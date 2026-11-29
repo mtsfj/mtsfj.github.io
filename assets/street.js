@@ -4774,6 +4774,20 @@
     D.m.visible = D.in && hrShade.visible;           // (the unlit picture there: the dojo dark)
   }
   FEAT.push(stepDojoNoren);
+  // the oden takes its noren in too once it has shut (おでん on red cloth over its door, its narrow panel beside it), a little
+  // after its lights are out, and hangs it out again as it opens: its door's lattice run up to the head as the unlit street has
+  // it (tools/oden_noren.py), graded as the street. As the hour finds it at load; still under reduced motion ----
+  const ONOR = { m: plane('assets/oden_noren_in.webp?v=1', 418, 532, 44, 60, 0.013), in: null, wait: 0 };
+  ONOR.m.visible = false;
+  function stepOdenNoren(dt) {
+    const D = ONOR, shut = HRS.k.oden < 0.01;
+    if (!D.m.material.userData.nrk) gradeSprite(D.m.material, 'street');
+    if (D.in === null || reduced || FADE.t0 < 0) D.in = shut;
+    else if (shut !== D.in && (D.wait += dt) > (shut ? 20 : 0)) { D.in = shut; D.wait = 0; }   // (taken in a while after closing; out at opening)
+    if (shut === D.in) D.wait = 0;
+    D.m.visible = D.in && hrShade.visible;           // (the unlit picture there: the oden dark)
+  }
+  FEAT.push(stepOdenNoren);
   // the oden's bench lamp (its green shade over the bench, its pool on the wall) is the oden's: it goes out as the oden shuts,
   // at the zone's own level, the part of its light left of the zone with it (tools/oden_bench_lamp.py: the unlit street there),
   // no longer half a pool cut along the zone's edge all night ----
