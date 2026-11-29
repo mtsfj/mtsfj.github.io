@@ -7267,6 +7267,13 @@
   function IRneon(k) { IRN.k = k == null ? 1 : Math.max(0, Math.min(1, +k || 0)); }
   LGT.pre.push(() => { IRN.op = neonMesh.material.opacity; neonMesh.material.opacity *= IRN.k; });
   LGT.done.push(() => { neonMesh.material.opacity = IRN.op; });
+  // the emblem, the board's round milky disc (its bowl, chopsticks and steam), is lit from inside with the neon, but both layers
+  // have it lit: it stayed bright on the dark board after the neon was out (Ichiraku shut, the power cut, the finale). Its
+  // unlit face (tools/ichiraku_emblem.py: the cool grey of the dagashi-ya's milky box shut) laid at one minus the neon's level
+  // as it is drawn (its closing, its sputter, the fuses' power) ----
+  const EMB = plane('assets/ichiraku_emblem_off.webp?v=1', 1116, 394, 27, 28, 0.013, { opacity: 0 }); EMB.visible = false;
+  FEAT.push(() => { if (!EMB.material.userData.nrk) gradeSprite(EMB.material, 'street'); });
+  LGT.post.push(() => { const o = 1 - Math.min(1, neonMesh.material.opacity / 0.965); EMB.material.opacity = o; EMB.visible = o > 0.004; });
   const shopOff = addTex('assets/shop_off.webp?v=14', 1112, 420, 164, 348, 0.49, false); shopOff.material.opacity = 0;   // the shop shut: its shop window dark, the street's reflection on it (the lanterns and the noren carry their own)
   const irSkin = addTex('assets/ramen_glass_skin.webp?v=3', 1150, 520, 80, 170, 0.48, true); irSkin.material.opacity = 0;   // the glass itself, lit:
   // what it really reflects, faint: the street turned over the panes' plane in the street's camera (the far left end, the oden's corner
