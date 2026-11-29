@@ -7275,6 +7275,10 @@
   FEAT.push(() => { if (!EMB.material.userData.nrk) gradeSprite(EMB.material, 'street'); });
   LGT.post.push(() => { const o = 1 - Math.min(1, neonMesh.material.opacity / 0.965); EMB.material.opacity = o; EMB.visible = o > 0.004; });
   const shopOff = addTex('assets/shop_off.webp?v=14', 1112, 420, 164, 348, 0.49, false); shopOff.material.opacity = 0;   // the shop shut: its shop window dark, the street's reflection on it (the lanterns and the noren carry their own)
+  // under it, the kitchen out: the front where the shop's light was (the room behind the glass, the lattice transom lit from inside
+  // and their light round them) as the unlit street has it (tools/ichiraku_shut.py), so the shut glass no longer lets the lit room
+  // through at 12 % and the transom no longer glows over a shut door (shop_off leaves its slats, under its own skew, uncovered)
+  const IRSH = plane('assets/ichiraku_shut.webp?v=1', 1112, 420, 164, 348, 0.485, { opacity: 0 }); IRSH.visible = false;
   const irSkin = addTex('assets/ramen_glass_skin.webp?v=3', 1150, 520, 80, 170, 0.48, true); irSkin.material.opacity = 0;   // the glass itself, lit:
   // what it really reflects, faint: the street turned over the panes' plane in the street's camera (the far left end, the oden's corner
   // and the sidewalk before it), a little more at its top and its edges, less over the people; a hint of sheen, the light along its
@@ -7340,6 +7344,8 @@
     SHOP.neon = neonMesh.material.opacity * IRN.k;
     SHOP.k = Math.max(0, Math.min(1, SHOP.k + (kW ? dt / 0.8 : -dt / 0.5)));   // the kitchen, last
     shopOff.material.opacity = (1 - SHOP.k) * 0.88 * pz;                       // (its panes lit by the street: none with the zone's power out, the unlit street's own front then)
+    if (!IRSH.material.userData.nrk) gradeSprite(IRSH.material, 'street');
+    IRSH.material.opacity = 1 - SHOP.k; IRSH.visible = SHOP.k < 0.996;      // (the kitchen out: its light gone from the front)
     irSkin.material.opacity = SHOP.k * pz * (0.8 + 0.2 * SKYF.dw);
     rlMesh.material.opacity = SHOP.k;
     rlMesh.material.color.setRGB(0.1 + 0.9 * pz, 0.1 + 0.9 * pz, 0.15 + 0.85 * pz);   // (its people: in the dark with the zone's power out)
