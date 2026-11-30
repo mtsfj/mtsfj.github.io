@@ -12467,6 +12467,45 @@
   }
   FEAT.push(stepRjx);
   // ==== end of RJX ====
+  // ==== feature: the cherry in the wind (SWAY) — its own block ====
+  // The big cherry (fuji_tree.webp, and the pixels of it promoted in front of the city, fuji_front.webp) sways in each gust
+  // as a whole, not only where its rustle shakes a limb: in its own shader each pixel looks up where it came from (whole
+  // pixels, no blur, the layer's own pixels only). Its crown moves more the farther it is from the trunk (behind B, about
+  // 975, 520), nothing near it; the wind from the right pushes it left and a little down, two damped springs on gust.k (the
+  // crown's slow lean and its ringing, a slower one and a quicker one) and a flutter at the tips in a strong gust, its
+  // clusters out of step (a smooth phase over the crown). 1 px at the tips in a shiver, 2 in a gust, 3 in a squall; still
+  // when the air is. Where the rustle is shaking a limb its own field rules (the sway held there, eased over 8 px).
+  // Its grades (the hours, the red night) as before, the same program for both planes. Never under reduced motion ----
+  const SWAY = { s1: 0, v1: 0, s2: 0, v2: 0, U: { uSw: { value: new THREE.Vector4() }, uSwHold: { value: new THREE.Vector4(-1e4, -1e4, -1e4, -1e4) } } };
+  [fujiTree.material, fujiFront.material].forEach((mat) => {
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(mat, sh, r);
+      Object.assign(sh.uniforms, SWAY.U);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n    uniform vec4 uSw, uSwHold;')
+        .replace('#include <map_fragment>', `
+    vec2 swP = vec2(vNRw.x, -vNRw.y);              // (scene px)
+    float swW = smoothstep(60.0, 380.0, length(swP - vec2(975.0, 520.0))); swW *= sqrt(swW);
+    vec2 swB = min(swP - uSwHold.xy, uSwHold.zw - swP); swW *= 1.0 - smoothstep(-8.0, 0.0, min(swB.x, swB.y));
+    float swF = 2.0 * sin(0.035 * swP.x + 0.021 * swP.y) + 1.6 * sin(0.047 * swP.y - 0.015 * swP.x + 1.3);
+    vec2 swD = floor(uSw.w * swW * vec2(-(uSw.x + 0.55 * uSw.y * cos(swF) + 0.3 * uSw.z * sin(1.7 * swF + 0.9)), 0.18 * uSw.x + 0.4 * uSw.y * sin(swF)) + 0.5);
+    vec2 swUv = vUv + vec2(-swD.x, swD.y) / 640.0;
+    vec4 texelColor = texture2D(map, swUv);
+    texelColor = mapTexelToLinear(texelColor);
+    diffuseColor *= texelColor;`)
+        .replace('texture2D(tUnder, vUv)', 'texture2D(tUnder, swUv)');
+    };
+    mat.customProgramCacheKey = () => 'nr-sway'; mat.needsUpdate = true;
+  });
+  FEAT.push((dt, t) => {
+    const S = SWAY, h = Math.min(dt, 0.05), k = reduced ? 0 : Math.max(0, gust.k), w1 = 2 * Math.PI * 0.42, w2 = 2 * Math.PI * 1.05;
+    S.v1 += (w1 * w1 * (k - S.s1) - 2 * 0.32 * w1 * S.v1) * h; S.s1 += S.v1 * h;                  // the crown's lean
+    S.v2 += (w2 * w2 * (0.6 * (k - S.s1) - S.s2) - 2 * 0.22 * w2 * S.v2) * h; S.s2 += S.v2 * h;   // its ringing
+    const fl = k > 0.5 ? (k - 0.5) * Math.sin(t * 6.1) * Math.sin(t * 2.3 + 1) : 0;               // the tips' flutter
+    S.U.uSw.value.set(S.s1, S.s2, fl, reduced ? 0 : 2);
+    const T = TREE; if (T.t >= 0 && T.mesh) S.U.uSwHold.value.set(T.x0, T.y0, T.x0 + T.W, T.y0 + T.W); else S.U.uSwHold.value.set(-1e4, -1e4, -1e4, -1e4);
+  });
+  // ==== end of SWAY ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
