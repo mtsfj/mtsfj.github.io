@@ -34,9 +34,10 @@ relative contrast), channel by channel, so the hue, the light (the street lamp's
 power cut, the red night) and the mean of each band of rows stay his; one tone per plane, no contrast added (each band's
 mean and std measured before and after, --preview). Left as they are (the grain faded out round them): the kerbs and the
 gutter's dark foot (ROAD), the lines and 止まれ (their own tools' coverage), the puddles and their reflections (wet.webp's
-still water), the painter's cracks, patches' edges and specks (a pixel off its neighbours' median by over CRACK). The
-ground lights that fall on the asphalt take the same factor (the light the ground sends back is its albedo's), from their
-before crops; the wet ground and its mirror (wet.webp) are unchanged. The draws are seeded: the same bytes each time.
+still water as it held them then: tools/src/edits/asphalt_wet_before.webp), the painter's cracks, patches' edges and
+specks (a pixel off its neighbours' median by over CRACK). The ground lights that fall on the asphalt take the same
+factor (the light the ground sends back is its albedo's), from their before crops; the wet ground and its mirror
+(wet.webp) are unchanged. The draws are seeded: the same bytes each time.
 Needs numpy, scipy, Pillow.
 """
 import os
@@ -146,7 +147,9 @@ def plan(V0, box=BOX):
     lc, _, _ = LL.lines(box)
     tc, _ = TM.marking(box)
     paint = nd.binary_dilation((lc > 1e-3) | (tc > 1e-3))         # (the lines, the stop line and 止まれ as they are)
-    wet = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'wet.webp')).convert('RGB'))[y0 - 600:y1 - 600, x0:x1]
+    # (the painter's puddles as wet.webp held them when the grain was laid, its crop kept: the road's water laid since,
+    # tools/road_water.py, is the wet pass's and leaves the layer's grain as it is)
+    wet = np.asarray(Image.open(os.path.join(EDITS, 'asphalt_wet_before.webp')).convert('RGB'))[y0 - BOX[1]:y1 - BOX[1], x0 - BOX[0]:x1 - BOX[0]]
     wp = feather(wet[..., 2] > 0, *PUDDLE)                         # (the puddles and what they mirror)
     L = 0.299 * V0[..., 0] + 0.587 * V0[..., 1] + 0.114 * V0[..., 2]
     dev = np.abs(L - nd.median_filter(L, size=(5, 9)))
