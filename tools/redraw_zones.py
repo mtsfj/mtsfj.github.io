@@ -596,6 +596,12 @@ ZONES = {
     # ceiling lamp's light taken out, the desk lamp's put in); its late frame added beside the comp winB gives back
     # (COMP_OUT), street.js a 'home' choosing it (tools/btop_room.py); the layers as they are; last: after winB
     'btop': dict(box=(963, 222, 1006, 363), tool='btop_room'),
+    # the road's water in steady rain (barely wet between the kerbs before, no still water but the painter's ten small
+    # ovals: at 14 h a dull damp asphalt): a film over the whole road, the water along both kerbs (the crown's fall), in
+    # the wheel ruts, in a few shallow dips and before the far crossing, real puddles of ragged outline from one water
+    # surface on the ground plane, crisp on the pixel grid, near-still mirrors for the wet pass; the paint proud of the
+    # water; only wet.webp on the road (tools/road_water.py); last: after every zone that writes the road's wet ground
+    'roadwater': dict(box=(330, 647, 1080, 816), tool='road_water'),
 }
 SHOP_OFF = dict(src='shop_off_before.webp', out='shop_off.webp', at=(1112, 448), grow_top=28,   # (grown upward: the transom)
                 clear=[(1128, 438), (1258, 398), (1258, 470), (1128, 498)],   # the old eave's and vent's lit strips, the dashes

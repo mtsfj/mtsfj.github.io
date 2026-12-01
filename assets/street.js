@@ -5315,8 +5315,10 @@
     for (const q of D.pools) { q.U.uDripT.value = D.t; if (q.dirty) { q.dirty = false; for (const k in q.A) q.A[k].needsUpdate = true; } }
   }
   // they land on the road between its curbs (zone 10: a curb's foot is x = 700 -/+ 1.986 (y - 615); at the junction its
-  // width), half of them in its puddles (centre x, y and half-sizes on screen), and are sized by their distance
-  const RING_PUD = [[495.1,724.9,2.8,4.2],[587.4,676.7,9.4,0.9],[534.1,702.3,6.6,1.8],[405.3,771.7,6.6,4.2],[1001.9,777.6,26.9,9.3],[831.4,688.0,11.5,1.8],[895.5,718.5,9.8,2.1],[647.0,669.5,7.3,0.5],[742.0,671.5,6.3,0.5],[592.3,699.9,5.2,3.0],[892.4,762.4,16.8,6.3],[733.7,792.7,11.2,6.0],[659.4,656.1,14.3,0.6],[746.9,650.5,14.3,0.5],[595.8,646.0,14.3,0.5],[719.1,646.0,8.0,0.5]];
+  // width), half of them in its puddles (centre x, y and half-sizes on screen), and are sized by their distance. The road's
+  // puddles (day01, tools/road_water.py --drops): cells of 12 x 4 px mostly still water, so the rings fall evenly over them;
+  // the cross street's four as they were
+  const RING_PUD = [[805,673,6,2],[588,677,6,2],[816,677,6,2],[576,681,6,2],[731,681,6,2],[829,685,6,2],[671,689,6,2],[828,689,6,2],[840,689,6,2],[540,701,6,2],[599,701,6,2],[865,701,6,2],[528,705,6,2],[865,705,6,2],[565,709,6,2],[516,713,6,2],[732,713,6,2],[744,713,6,2],[887,713,6,2],[505,717,6,2],[516,717,6,2],[733,717,6,2],[744,717,6,2],[876,717,6,2],[888,717,6,2],[504,721,6,2],[744,721,6,2],[780,722,6,2],[792,722,6,2],[888,721,6,2],[900,721,6,2],[492,725,6,2],[504,725,6,2],[780,725,6,2],[792,725,6,2],[803,725,6,2],[900,725,6,2],[911,725,6,2],[481,729,6,2],[492,729,6,2],[504,729,6,2],[744,729,6,2],[780,729,6,2],[792,729,6,2],[480,733,6,2],[491,733,6,2],[792,733,6,2],[804,733,6,2],[901,733,6,2],[912,733,6,2],[924,733,6,2],[468,737,6,2],[480,737,6,2],[901,737,6,2],[912,737,6,2],[924,737,6,2],[935,737,6,2],[457,741,6,2],[468,741,6,2],[480,741,6,2],[492,741,6,2],[517,741,6,2],[625,741,6,2],[636,741,6,2],[648,741,6,2],[660,741,6,2],[912,741,6,2],[924,741,6,2],[936,741,6,2],[456,745,6,2],[468,745,6,2],[480,745,6,2],[515,745,6,2],[624,745,6,2],[635,745,6,2],[913,745,6,2],[924,745,6,2],[444,749,6,2],[456,749,6,2],[468,749,6,2],[479,749,6,2],[505,749,6,2],[612,749,6,2],[624,749,6,2],[635,749,6,2],[936,749,6,2],[433,753,6,2],[504,753,6,2],[948,753,6,2],[960,753,6,2],[864,757,6,2],[876,757,6,2],[888,757,6,2],[900,757,6,2],[876,761,6,2],[888,761,6,2],[900,761,6,2],[912,761,6,2],[409,765,6,2],[420,765,6,2],[432,765,6,2],[888,765,6,2],[900,765,6,2],[912,765,6,2],[948,765,6,2],[960,765,6,2],[972,765,6,2],[984,765,6,2],[408,769,6,2],[420,769,6,2],[432,769,6,2],[444,769,6,2],[901,769,6,2],[912,769,6,2],[924,769,6,2],[960,769,6,2],[972,769,6,2],[984,769,6,2],[996,769,6,2],[396,773,6,2],[408,773,6,2],[420,773,6,2],[432,772,6,2],[492,774,6,2],[504,774,6,2],[816,774,6,2],[924,773,6,2],[973,773,6,2],[984,773,6,2],[996,773,6,2],[1007,773,6,2],[385,777,6,2],[396,777,6,2],[408,777,6,2],[493,777,6,2],[504,777,6,2],[516,777,6,2],[527,777,6,2],[805,777,6,2],[816,777,6,2],[828,777,6,2],[984,777,6,2],[996,777,6,2],[1008,777,6,2],[504,781,6,2],[516,781,6,2],[528,781,6,2],[792,781,6,2],[804,781,6,2],[816,781,6,2],[828,781,6,2],[840,781,6,2],[852,781,6,2],[863,781,6,2],[984,781,6,2],[996,781,6,2],[1008,781,6,2],[1020,781,6,2],[372,785,6,2],[504,785,6,2],[516,785,6,2],[720,785,6,2],[792,785,6,2],[804,785,6,2],[816,785,6,2],[828,785,6,2],[840,785,6,2],[852,785,6,2],[864,785,6,2],[984,785,6,2],[996,785,6,2],[1008,785,6,2],[1020,785,6,2],[1031,785,6,2],[492,789,6,2],[503,789,6,2],[708,789,6,2],[720,789,6,2],[732,789,6,2],[743,789,6,2],[768,789,6,2],[780,789,6,2],[792,789,6,2],[804,789,6,2],[816,789,6,2],[828,789,6,2],[840,789,6,2],[852,789,6,2],[864,789,6,2],[875,789,6,2],[985,789,6,2],[996,789,6,2],[1008,789,6,2],[1020,789,6,2],[1032,789,6,2],[720,793,6,2],[732,793,6,2],[744,793,6,2],[768,793,6,2],[780,793,6,2],[792,793,6,2],[804,793,6,2],[816,793,6,2],[828,793,6,2],[840,793,6,2],[852,792,6,2],[1008,793,6,2],[1020,793,6,2],[1032,793,6,2],[1044,793,6,2],[732,797,6,2],[744,797,6,2],[756,797,6,2],[768,797,6,2],[779,797,6,2],[793,797,6,2],[744,801,6,2],[756,801,6,2],[768,801,6,2],[780,801,6,2],[335,805,6,2],[757,805,6,2],[768,805,6,2],[780,805,6,2],[768,809,6,2],[780,809,6,2],[623,813,6,2],[769,813,6,2],[780,813,6,2],[659.4,656.1,14.3,0.6],[746.9,650.5,14.3,0.5],[595.8,646.0,14.3,0.5],[719.1,646.0,8.0,0.5]];
   function ringAt() {                          // where a drop lands: [x, y, in a puddle]
     if (Math.random() < 0.5) { const p = RING_PUD[Math.floor(Math.random() * RING_PUD.length)]; return [p[0] + (Math.random() * 2 - 1) * p[2], p[1] + (Math.random() * 2 - 1) * p[3], 1]; }
     const y = 650 + Math.random() * 164, hw = y < 664 ? 175 : 1.8 * (y - 615);
@@ -8594,9 +8596,10 @@
   // what must not be mirrored (rain, drop rings, road mists, steam, the flyer), is rendered small into a texture; a
   // sheet over the wet ground shows it mirrored about the line where the ground meets the wall above it
   // (assets/wet_mirror.webp), rippled by the rain, streaked on the rough asphalt, nearly still in the puddles
-  // (assets/wet.webp: R wetness, G the painted reflection's share, B still water; both made by make_wet.py). Inside the
-  // painted puddles their painted light is taken down, so the live reflection carries it. WET_ON = false: the painted
-  // reflections alone, as before ----
+  // (assets/wet.webp: R wetness, G the painted reflection's share, B still water; both made by make_wet.py, the road's water
+  // since by tools/road_water.py). Inside the painted puddles their painted light is taken down, so the live reflection
+  // carries it; in the road's puddles G is the asphalt the water hides, and their mirror carries the dim things too.
+  // WET_ON = false: the painted reflections alone, as before ----
   const WET_ON = true;
   const WET = { on: false, rt: null, mesh: null, hide: [], vis: [], q: 0.75, loaded: 0,
     skyLift: 0 };   // (meteo-08's hook: the lightning's flash in the water, 0..1; see uSkyLift below)
@@ -8611,7 +8614,7 @@
     uniform float uRedK, uRedFront;            // the red night here: its level, and the eleventh's wave front (scene x)
     varying vec2 vP;
     float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.103)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-    vec2 gP; float gRough, gRip, gHw, gYm, gD, gSpread, gJit, gGate;     // this pixel's parameters, set in main()
+    vec2 gP; float gRough, gRip, gHw, gYm, gD, gSpread, gJit, gGate, gHide;     // this pixel's parameters, set in main()
     vec3 tap(vec2 q) {
       vec2 uv = vec2((q.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - q.y) / (uCam.w - uCam.z));
       vec2 e = step(0.0, uv) * step(uv, vec2(1.0));
@@ -8622,8 +8625,11 @@
       float l = dot(c, vec3(0.3, 0.5, 0.2));
       // (in the red night the lights keep 81-98 % of their luminance; the gate follows that exposure, gGate < 1 there,
       // so that a reflection keeps the share of its light the light keeps instead of falling off the steep thresholds)
-      return max(c - mix(0.07, 0.12, gRough) * gGate, 0.0)
+      vec3 g = max(c - mix(0.07, 0.12, gRough) * gGate, 0.0)
         * (smoothstep(mix(0.06, 0.2, gRough) * gGate, mix(0.3, 0.55, gRough) * gGate, l) + uHot * smoothstep(0.45 * gGate, 0.9 * gGate, l));
+      // (day01) where the water hides the ground under it (wet.webp's G: the road's puddles), its mirror is all one sees
+      // there: a still surface gives back the dim things too (a dusk-lit wall, Fuji's flank), not only the lights
+      return mix(g, c * (1.0 + uHot * smoothstep(0.45 * gGate, 0.9 * gGate, l)), min(1.0, 2.0 * gHide));
     }
     // one tap k of 8 along the streak (written out below, not looped: no texture read inside a loop)
     vec4 streak(float k) {
@@ -8649,7 +8655,13 @@
       vec2 p = floor(vP) + 0.5;                // one value per scene pixel, like the painting
       vec3 w = texture2D(tWet, vec2(p.x / 1456.0, 1.0 - (p.y - 600.0) / 216.0)).rgb;
       vec2 m = texture2D(tMirror, vec2(p.x / 1456.0, 0.5)).rg;
-      float ym = 560.0 + floor(m.r * 255.0 + 0.5) + m.g * 255.0 / 256.0, d = p.y - ym;
+      float ym = 560.0 + floor(m.r * 255.0 + 0.5) + m.g * 255.0 / 256.0;
+      // (day01) water on the road lies 0.15 m under the sidewalk the fronts and the pole stand on: it mirrors them about the
+      // road's own level under their foot (its row 1.41 / 1.26 as far under the horizon), not about the foot itself; the far
+      // kerb's line (646.1) is the road's already. The road: between the kerbs' faces (|X| 2.8 m) up to the corners (26.3 m)
+      float zr = 1352.895 / max(p.y - 615.0, 1.0);
+      ym = mix(ym, 615.0 + (ym - 615.0) * 1.119, step(abs(p.x - 700.0) * zr / 959.5, 2.8) * step(zr, 26.3) * step(650.0, ym));
+      float d = p.y - ym;
       float on = step(0.002, w.r) * step(0.5, d);    // ground only (no early exit: texture reads stay in uniform flow)
       float rough = 1.0 - w.b, wet = w.r * 2.0;      // wetness is stored halved (up to 2: the dojo's and the shop's spots)
       // rain on the water: each row slides sideways a little (the painted strips), calmer right by the walls; on the
@@ -8660,7 +8672,7 @@
       // on the rough asphalt the reflection stretches along the view (a light leaves a streak toward the viewer,
       // strongest where its mirror image falls); in the puddles it stays nearly a mirror. The taps' jitter is shared
       // by short horizontal dashes (3 px, a random phase per row): the streaks break into strokes, not into noise
-      gP = p; gRough = rough; gRip = rip; gHw = 1.0 + 4.0 * rough; gYm = ym; gD = d; gSpread = mix(0.02, uSpread, rough);
+      gP = p; gRough = rough; gHide = w.g; gRip = rip; gHw = 1.0 + 4.0 * rough; gYm = ym; gD = d; gSpread = mix(0.02, uSpread, rough);
       gGate = 1.0 - 0.1 * max(uRedK, smoothstep(uRedFront - 30.0, uRedFront + 30.0, p.x));
       gJit = hash(vec2(floor(p.x / 3.0 + hash(vec2(row, 7.0)) * 3.0), row)) - 0.5;
       vec4 a = streak(0.0) + streak(1.0) + streak(2.0) + streak(3.0) + streak(4.0) + streak(5.0) + streak(6.0) + streak(7.0);
@@ -8684,7 +8696,7 @@
     const tex = (src) => { const tx = loader.load(src, () => { if (++WET.loaded === 2 && reduced) frame(); }); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; return tx; };
     WET.rt = new THREE.WebGLRenderTarget(16, 16, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false });
     const mat = new THREE.ShaderMaterial({
-      uniforms: { tScene: { value: WET.rt.texture }, tWet: { value: tex('assets/wet.webp?v=38') }, tMirror: { value: tex('assets/wet_mirror.webp?v=26') },
+      uniforms: { tScene: { value: WET.rt.texture }, tWet: { value: tex('assets/wet.webp?v=39') }, tMirror: { value: tex('assets/wet_mirror.webp?v=26') },
         uCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uTime: { value: 0 }, uGain: { value: 1 }, uDim: { value: 1 }, uRain: { value: 1 },
         uHot: { value: 1.5 }, uSpread: { value: 0.8 }, uRedK: { value: 0 }, uRedFront: { value: 1e5 },
         tStreet: { value: city.material.map }, uSkyLift: { value: 0 }, tRail: { value: null } },
