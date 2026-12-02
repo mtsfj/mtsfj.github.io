@@ -8,6 +8,12 @@
     <language>en</language>
     <lastBuildDate>Wed, 02 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
+      <title>Looking for curiosity inside an LLM</title>
+      <link>https://mtsfj.github.io/articles/curiosity.html</link>
+      <guid>https://mtsfj.github.io/articles/curiosity.html</guid>
+      <description>A probe and an SAE find curiosity everywhere inside a language model. What they really read, and what they do not prove: 120 short stories, a linear probe, a sparse autoencoder and an ablation, on Gemma 3 1B.</description>
+    </item>
+    <item>
       <title>Pinductor: learning the rules of a world you cannot see</title>
       <link>https://mtsfj.github.io/articles/pinductor.html</link>
       <guid>https://mtsfj.github.io/articles/pinductor.html</guid>
