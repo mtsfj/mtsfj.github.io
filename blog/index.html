@@ -2,6 +2,11 @@
 <html lang="fr" data-title-fr="Blog · Mathis Fajeau" data-title-en="Blog · Mathis Fajeau">
 <head>
 <meta charset="utf-8">
+<script>/* the page's language before its first paint, as site.js will choose it: ?lang=, then the last choice, then the browser's */
+try { var l = new URLSearchParams(location.search).get('lang'), s = localStorage.getItem('mtsfj-lang');
+  document.documentElement.lang = l === 'fr' || l === 'en' ? l : s === 'fr' || s === 'en' ? s : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; } catch (e) {}
+document.addEventListener('DOMContentLoaded', function () {   /* the same once the page is read, in case site.js never came */
+  var h = document.documentElement.lang; document.querySelectorAll('[data-lang]').forEach(function (el) { el.hidden = el.dataset.lang !== h; }); });</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blog · Mathis Fajeau</title>
 <meta name="description" content="Articles interactifs et notes de Mathis Fajeau : exploration autotélique, modèles du monde, évaluation des grands modèles génératifs.">
@@ -32,7 +37,7 @@
 {"@context":"https://schema.org","@type":"Blog","@id":"https://mtsfj.github.io/blog/#blog","url":"https://mtsfj.github.io/blog/","name":"Mathis Fajeau · Blog","inLanguage":["fr","en"],"author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"blogPost":[{"@type":"TechArticle","headline":"Looking for curiosity inside an LLM","url":"https://mtsfj.github.io/articles/curiosity.html","image":"https://mtsfj.github.io/assets/og_curiosity.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"}},{"@type":"TechArticle","headline":"Pinductor: learning the rules of a world you cannot see","url":"https://mtsfj.github.io/articles/pinductor.html","image":"https://mtsfj.github.io/assets/og_pinductor.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"inLanguage":"en"},{"@type":"TechArticle","headline":"Sycophancy, mapped","url":"https://mtsfj.github.io/articles/sycophancy.html","image":"https://mtsfj.github.io/assets/og_sycophancy.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"inLanguage":"en"}]}
 </script>
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
-<link rel="stylesheet" href="../assets/site.css?v=25">
+<link rel="stylesheet" href="../assets/site.css?v=26">
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/Silkscreen-400-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/InterTight-400-latin.woff2" crossorigin>
 </head>
@@ -140,7 +145,7 @@
   <span class="pixel">© 2026 Mathis Fajeau</span>
 </footer>
 
-<script src="../assets/site.js?v=22"></script>
+<script src="../assets/site.js?v=23"></script>
 <script src="../assets/walls.js?v=6"></script>
 <script src="../assets/analytics.js?v=3" defer></script>
 </body>
