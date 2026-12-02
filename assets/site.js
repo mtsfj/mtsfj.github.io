@@ -287,6 +287,9 @@
     hint();
   });
 
+  // ---- a "new" badge carries the day it stops being new (data-until="2027-01-02") and goes away by itself after it
+  document.querySelectorAll('[data-until]').forEach((el) => { const t = Date.parse(el.dataset.until); if (t && Date.now() > t) el.remove(); });
+
   // ---- the site's files kept in the browser between visits (sw.js, at the site's root), registered once the page is in
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 })();

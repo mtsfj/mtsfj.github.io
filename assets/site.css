@@ -135,6 +135,7 @@ strong, b { color: var(--paper); font-weight: 600; }
 a.chip:hover { border-color: var(--rule-2); color: var(--paper); }
 .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.06); font-size: 12px; font-weight: 500; color: var(--paper-dim); letter-spacing: .01em; }
 .badge.live { background: rgba(255,195,107,.12); color: var(--sodium); }
+.badge.new { background: rgba(255,138,209,.14); color: var(--pink); }
 .btns { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border: 1px solid var(--rule-2); border-radius: 999px; text-decoration: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--paper); background: rgba(255,255,255,.04); cursor: pointer; transition: background .2s, border-color .2s, transform .2s var(--ease); }
 .btn:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.28); color: #fff; transform: translateY(-1px); }
@@ -161,6 +162,7 @@ a.chip:hover { border-color: var(--rule-2); color: var(--paper); }
 .entries-grid .entry { flex-direction: column; gap: 20px; }
 .entry-media { flex-shrink: 0; display: block; line-height: 0; position: relative; z-index: 1; }
 .vignette { display: block; width: 168px; height: 112px; image-rendering: pixelated; border-radius: 12px; background: var(--night-deep); }
+.vignette.photo { image-rendering: auto; }
 /* in a grid the vignette is shown at a whole multiple of its pixels (168 x 112 at 3, 96 x 64 at 5), centred on the night */
 .entries-grid .entry-media { display: flex; justify-content: center; background: radial-gradient(120% 90% at 50% 0%, rgba(157,123,255,.18), var(--night-deep) 70%); border-radius: 14px; overflow: hidden; }
 .entries-grid .vignette { width: min(100%, 504px); height: auto; aspect-ratio: 3 / 2; border-radius: 0; background: none; }
@@ -174,6 +176,16 @@ a.chip:hover { border-color: var(--rule-2); color: var(--paper); }
 .entry .links, .entry .links a { position: relative; z-index: 2; }
 .entry-text { margin: 0 0 16px; color: var(--paper-dim); max-width: 60ch; font-size: 16px; }
 @media (max-width: 720px) { .entry { flex-direction: column; gap: 16px; } .vignette { width: 100%; height: auto; aspect-ratio: 3 / 2; } }
+/* a list given the whole width (the blog, on the home and on its page): the picture large on the left, the words beside it */
+.entries.wide { max-width: none; }
+.entries.wide .vignette { border: 1px solid var(--rule); }
+@media (min-width: 721px) {
+  .entries.wide .entry { align-items: center; gap: 44px; padding: 20px 44px 20px 20px; }
+  .entries.wide .entry-media { flex: 0 0 38%; }
+  .entries.wide .vignette { width: 100%; height: auto; aspect-ratio: 3 / 2; }
+  .entries.wide .entry-title { font-size: clamp(24px, 2.4vw, 32px); margin-bottom: 14px; }
+  .entries.wide .entry-text { font-size: 17px; }
+}
 
 /* ---- rows: a list spaced, not ruled (publications) ---- */
 .rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 26px; }
