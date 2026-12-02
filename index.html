@@ -324,7 +324,7 @@
   <canvas id="poster" aria-hidden="true"></canvas>
   <canvas id="street" aria-hidden="true"></canvas>
   <nav class="hero-nav" aria-label="Navigation">
-    <a href="#bio">Bio</a><a href="#articles" data-lang="fr">Articles</a><a href="#articles" data-lang="en" lang="en" hidden>Articles</a><a href="blog/">Blog</a><a href="#publications">Publications</a><a href="#engineering" data-lang="fr">Ingénierie</a><a href="#engineering" data-lang="en" lang="en" hidden>Engineering</a><a href="#contact">Contact</a>
+    <a href="#bio">Bio</a><a href="#articles" data-lang="fr">Articles</a><a href="#articles" data-lang="en" lang="en" hidden>Articles</a><a href="blog/">Blog</a><a href="#publications">Publications</a><a href="#contact">Contact</a>
     <button class="lang" id="lang-toggle" type="button" aria-label="Switch language">EN</button>
   </nav>
   <div class="hero-text">
@@ -377,7 +377,7 @@
 <nav class="toc" aria-label="Sommaire / Contents">
   <a class="toc-brand" href="#top">Mathis Fajeau</a>
   <div class="toc-links">
-    <a href="#bio">Bio</a><a href="#articles">Articles</a><a href="#publications">Publications</a><a href="#talks"><span data-lang="fr">Interventions</span><span data-lang="en" lang="en" hidden>Talks</span></a><a href="#engineering"><span data-lang="fr">Ingénierie</span><span data-lang="en" lang="en" hidden>Engineering</span></a><a href="#contact">Contact</a>
+    <a href="#bio">Bio</a><a href="#articles">Articles</a><a href="#publications">Publications</a><a href="#talks"><span data-lang="fr">Interventions</span><span data-lang="en" lang="en" hidden>Talks</span></a><a href="#contact">Contact</a>
   </div>
   <a class="toc-blog" href="blog/">Blog</a>
 </nav>
@@ -551,25 +551,8 @@
     </ul>
   </section>
 
-  <section class="section" id="engineering">
-    <header class="section-head"><div><span class="section-num">05</span><h2 class="section-title"><span data-lang="fr">Ingénierie</span><span data-lang="en" lang="en" hidden>Engineering</span></h2></div><p class="section-intro" data-lang="fr">Côté systèmes, j'écris mes propres kernels et je mesure où part le temps.</p><p class="section-intro" data-lang="en" lang="en" hidden>On the systems side, I write my own kernels and measure where the time goes.</p></header>
-    <ul class="projects">
-          <li class="project"><div class="row-title">HIP-Transformer <span class="row-meta">2024 – 2025</span></div>
-            <div class="row-sub" data-lang="fr">Transformer décodeur en C++/HIP, avec des kernels d'attention écrits à la main (tuilage SRAM, backward manuel), profilé à l'analyse Roofline.</div>
-            <div class="row-sub" data-lang="en" lang="en" hidden>Decoder-only Transformer in C++/HIP with hand-written attention kernels (SRAM tiling, manual backward pass), profiled with Roofline analysis.</div></li>
-          <li class="project"><div class="metric"><span class="metric-v">&lt; 1 ms</span><span class="metric-l" data-lang="fr">de latence, FPGA et GPU</span><span class="metric-l" data-lang="en" lang="en" hidden>latency, FPGA and GPU</span></div><div class="row-title"><span data-lang="fr">Quantification INT8/FP8</span><span data-lang="en" lang="en" hidden>Quantization INT8/FP8</span> <span class="row-meta">Thales · 2024</span></div>
-            <div class="row-sub" data-lang="fr">Quantification et sparsité des poids de Transformers pour FPGA et GPU. Latence sous la milliseconde, par fusion de couches et optimisation des accès mémoire.</div>
-            <div class="row-sub" data-lang="en" lang="en" hidden>Transformer quantization and weight sparsity for FPGA and GPU. Sub-millisecond latency through hardware-aware layer fusion and memory-access optimization.</div></li>
-          <li class="project"><div class="row-title">GRACE <span class="row-meta">2024 – 2025</span></div>
-            <div class="row-sub" data-lang="fr">Décodage chain-of-thought pas à pas, guidé par un vérificateur contrastif, sans fine-tuning du modèle.</div>
-            <div class="row-sub" data-lang="en" lang="en" hidden>Step-by-step chain-of-thought decoding guided by a contrastive step verifier, without fine-tuning the model.</div></li>
-        </ul>
-    <ul class="chips tools"><li class="chip">CUDA</li><li class="chip">HIP</li><li class="chip">Triton</li><li class="chip"><span data-lang="fr">tuilage SRAM</span><span data-lang="en" lang="en" hidden>SRAM tiling</span></li><li class="chip">Roofline</li><li class="chip">Nsight / Omniperf</li><li class="chip">Slurm</li></ul>
-  </section>
-
-
   <section class="section" id="contact">
-    <header class="section-head"><div><span class="section-num">06</span><h2 class="section-title">Contact</h2></div></header>
+    <header class="section-head"><div><span class="section-num">05</span><h2 class="section-title">Contact</h2></div></header>
     <div class="panel cta">
       <p class="cta-text" data-lang="fr">Une question, une idée de collaboration : écrivez-moi.</p>
       <p class="cta-text" data-lang="en" lang="en" hidden>A question, an idea for a collaboration: write to me.</p>
