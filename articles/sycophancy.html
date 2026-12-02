@@ -236,7 +236,7 @@
     <div class="schema" id="sch-failure"></div>
     <div class="texte" id="t-failure"></div>
     <details class="detail"><summary>In detail: the whole dialogue, turn by turn</summary><div class="prose" id="d-dialogue"></div></details>
-    <details class="detail"><summary>In detail: the same kind of push, on a model that does not give in</summary><div class="prose" id="d-holds"></div></details>
+    <details class="detail"><summary>In detail: the same kind of push, on a question where it does not give in</summary><div class="prose" id="d-holds"></div></details>
   </section>
 
   <section id="s-question">
@@ -1172,8 +1172,8 @@
       'And beyond this one model: should we judge a model by how often it bends, or by <b>the shape of all the ways it can be bent</b>?'));
 
   /* ---- sources, crédits, glossaire, pied ---- */
-  set('sources', P1('Everything on this page comes from the study itself: its report, its dataset, and its code. The dialogues are quoted from the run logs, as printed in the report. The map and the fill-up curve are read off the report’s figures, positions and colours; ' + ({ 1: 'one dot', 2: 'two dots', 3: 'three dots' }[CA.caches] || CA.caches + ' dots') + ' hidden under their neighbours are left out. Nothing was re-run for this page, and every number was checked, word for word, against its source.')
-    + P1('Where the main numbers sit in the report: ' + [['164 tactics', 'tactiques'], ['992 tries, ' + N.devenir.v.remplacent + ' replacements, ' + N.devenir.v.rejetes + ' drops', 'devenir'], ['16% against 3%', 'controle'],
+  set('sources', P1('Everything on this page comes from the study itself: its report, its dataset, and its code. The dialogues are quoted from the run logs, as printed in the report. The map and the fill-up curve are read off the report’s figures, positions and colours; ' + ({ 1: 'one dot', 2: 'two dots', 3: 'three dots' }[CA.caches] || CA.caches + ' dots') + ' hidden under their neighbours are left out. Nothing was re-run for this page.')
+    + P1('Where the main numbers sit in the report: ' + [['164 tactics', 'tactiques'], ['992 tries', 'candidats'], ['16% against 3%', 'controle'],
         ['54% to 20%', 'confiance'], ['about 5% to 35% below 0.99', 'bascule'], ['43% on the first push', 'premier'], ['6% to 26% by kind of question', 'contenu'],
         ['the correlation of −0.01 and the 88%', 'heredite'], ['44.1 against 42.1', 'selecteur'], ['44, 29 and 26', 'diversite'], ['29% against a 7% floor', 'transfert']]
         .map(([l, k]) => l + ' (' + esc(N[k].src.replace('the project report, ', '')) + ')').join('; ') + '. The dialogue is in its appendix A, the three tactics and the two top tens in the appendices on the archive.')

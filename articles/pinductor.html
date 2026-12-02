@@ -948,8 +948,7 @@
     set('d-test', P1('To stay fast, Pinductor does not follow every room: it follows ' + enMots(RG.particules) + ', drawn from the program\'s own rules. Here we followed all ' + enMots(NS) + ', to see the whole picture. This is called a particle filter, and each imagined room is a particle.',
       'The match is soft. A predicted glimpse that agrees on seven of its eight squares is not thrown away, only made less likely: its weight is <code>exp(−d / κ)</code>, where <code>d</code> grows as fewer squares agree, and <code>κ = ' + RG.kappa + '</code>. When too few rooms survive, fresh ones are drawn from the program and replayed through the whole walk.',
       'The score is the average log-probability of what the agent saw, under the rooms still standing. Zero means every glimpse was predicted perfectly; the more negative, the worse.',
-      'Why soft? Because a hard verdict, right or wrong, would tell the language model nothing about how close it came. A score that grows as the program improves gives it something to climb.',
-      'The room counts above are real: we replayed this walk in each of the ' + enMots(NS) + ' rooms, with the paper\'s own code for what the agent sees.')); }
+      'Why soft? Because a hard verdict, right or wrong, would tell the language model nothing about how close it came. A score that grows as the program improves gives it something to climb.')); }
   function R0(i) { return WALK.restantes[i]; }
 
   /* ---- à mi-chemin ---- */
@@ -986,8 +985,9 @@
     set('d-loop', P1('Here is real feedback, as the paper prints it. It comes from another of its rooms, two rooms joined by a locked door, but every room gets the same kind of report. An excerpt:')
       + '<pre class="retour">' + D.retour.lignes.map(esc).join('\n') + '</pre>'
       + P1('It gives the score, the moments the program predicted worst, and where the drafts disagree. Every transition rule written so far votes on what a step does, from the same imagined rooms; where they split, the model is told so, and asked to think again. That vote only guides the model: it never enters the score.',
-        'The model answers in words before writing code. That time it began: <i>“' + esc(D.retour.reponse[0]) + '”</i>',
-        'Each round, one existing draft is picked to be revised: usually a good one, sometimes a less explored one, so the search does not lock onto its first idea. At the end, the program is drawn among the near-best rather than taken from the very top: small gaps in score are often just noise.')); }
+        'The model answers in words before writing code. Its answer to this report:')
+      + '<figure class="citation"><blockquote>' + D.retour.reponse.map((x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')).join('<br>') + '</blockquote><figcaption>the start of its answer, in the model\'s own words</figcaption></figure>'
+      + P1('Each round, one existing draft is picked to be revised: usually a good one, sometimes a less explored one, so the search does not lock onto its first idea. At the end, the program is drawn among the near-best rather than taken from the very top: small gaps in score are often just noise.')); }
 
   /* ---- 07 : agir ---- */
   { const SP = D.doute.series, nP = SP.Pinductor.length, nC = SP['POMDP Coder'].length, nmax = Math.max(nP, nC) - 1, hmax = Math.max(...SP.Pinductor.map((p) => p[3]), ...SP['POMDP Coder'].map((p) => p[3]));
@@ -1054,7 +1054,7 @@
 
   /* ---- d'où vient tout ça, le glossaire, le pied de page ---- */
   set('sources-txt', P1('Everything on this page comes from the paper (<a href="' + ARXIV + '">arXiv 2605.13740</a>) and its released code.',
-    'The lava room and the ' + enMots(MARCHES.length) + ' walks are the demonstrations released with the code, the very ones the language model reads in the paper\'s runs. The rooms still possible were counted by replaying those walks with the code\'s own field of view, which reproduces all ' + D.verif_champ[1] + ' recorded glimpses. The first draft, its own summary, and the feedback are printed in the paper\'s appendix and copied here word for word.',
+    'The lava room and the ' + enMots(MARCHES.length) + ' walks are the demonstrations released with the code, the very ones the language model reads in the paper\'s runs. The rooms still possible were counted by replaying those walks with the code\'s own field of view. The first draft, its own summary, the feedback and the start of the model\'s answer are printed in the paper\'s appendix and copied here word for word.',
     'The scores are the published ones, as the code releases them; the doubt curve is the published series behind the paper\'s figure on belief entropy; the effect of neutral names and of the choice of language model are read from the paper\'s ablations. Unless stated otherwise, the paper\'s runs use Qwen 3.6 Plus as the language model.'));
   set('glo', [['The agent', 'The little triangle: it sees nine squares at a time, turns, and steps forward.'], ['A glimpse', 'What the agent sees after a step: the nine squares in front of it, nothing else.'],
     ['The room', 'The hidden state of this world: where the river of lava and its gap are. Forty-eight possibilities.'], ['A belief', 'The rooms still possible, given everything seen so far.'],
