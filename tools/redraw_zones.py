@@ -602,6 +602,12 @@ ZONES = {
     # surface on the ground plane, crisp on the pixel grid, near-still mirrors for the wet pass; the paint proud of the
     # water; only wet.webp on the road (tools/road_water.py); last: after every zone that writes the road's wet ground
     'roadwater': dict(box=(330, 647, 1080, 816), tool='road_water'),
+    # the two near sidewalks' water in steady rain, as the road's (less wet than the road before, still water on a tenth
+    # of them, none on the near left): a film over the open paving, the water at the kerb's back (the 2 % cross-fall), in
+    # settled flags and by the pole's foot, the drip line past the eaves, drier under them; real puddles of ragged outline,
+    # crisp on the pixel grid, near-still mirrors of the fronts over them; only ground pixels; only wet.webp on the
+    # sidewalks (tools/walk_water.py); last: after every zone that writes the sidewalks' wet ground
+    'walkwater': dict(box=(0, 646, 1456, 816), tool='walk_water'),
 }
 SHOP_OFF = dict(src='shop_off_before.webp', out='shop_off.webp', at=(1112, 448), grow_top=28,   # (grown upward: the transom)
                 clear=[(1128, 438), (1258, 398), (1258, 470), (1128, 498)],   # the old eave's and vent's lit strips, the dashes
