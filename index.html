@@ -55,7 +55,7 @@
   })();
 </script>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/site.css?v=25">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/Silkscreen-400-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/InterTight-400-latin.woff2" crossorigin>
 <meta name="theme-color" content="#0f0c22">
@@ -324,7 +324,7 @@
   <canvas id="poster" aria-hidden="true"></canvas>
   <canvas id="street" aria-hidden="true"></canvas>
   <nav class="hero-nav" aria-label="Navigation">
-    <a href="#bio">Bio</a><a href="#articles" data-lang="fr">Articles</a><a href="#articles" data-lang="en" lang="en" hidden>Articles</a><a href="blog/">Blog</a><a href="#publications">Publications</a><a href="#contact">Contact</a>
+    <a href="#bio">Bio</a><a href="#articles" data-lang="fr">Recherche</a><a href="#articles" data-lang="en" lang="en" hidden>Research</a><a href="blog/">Blog</a><a href="#publications">Publications</a><a href="#contact">Contact</a>
     <button class="lang" id="lang-toggle" type="button" aria-label="Switch language">EN</button>
   </nav>
   <div class="hero-text">
@@ -377,7 +377,7 @@
 <nav class="toc" aria-label="Sommaire / Contents">
   <a class="toc-brand" href="#top">Mathis Fajeau</a>
   <div class="toc-links">
-    <a href="#bio">Bio</a><a href="#articles">Articles</a><a href="#publications">Publications</a><a href="#talks"><span data-lang="fr">Interventions</span><span data-lang="en" lang="en" hidden>Talks</span></a><a href="#contact">Contact</a>
+    <a href="#bio">Bio</a><a href="#articles"><span data-lang="fr">Recherche</span><span data-lang="en" lang="en" hidden>Research</span></a><a href="#publications">Publications</a><a href="#talks"><span data-lang="fr">Interventions</span><span data-lang="en" lang="en" hidden>Talks</span></a><a href="#contact">Contact</a>
   </div>
   <a class="toc-blog" href="blog/">Blog</a>
 </nav>
@@ -406,6 +406,7 @@
         <div class="news panel">
           <span class="label">Actualités</span>
           <ul class="dated">
+            <li><span class="d">déc. 2026</span><span>Nouveau billet : <a href="articles/curiosity.html">chercher la curiosité dans un LLM</a>, avec une sonde et un SAE.</span></li>
             <li><span class="d">nov. 2026</span><span>Début de ma thèse dans l'équipe Flowers (Inria Bordeaux).</span></li>
             <li><span class="d">sept. 2026</span><span>Pinductor accepté à NeurIPS 2026 (poster).</span></li>
             <li><span class="d">mai 2026</span><span>Pinductor sur arXiv, avec le code.</span></li>
@@ -428,6 +429,7 @@
         <div class="news panel">
           <span class="label">News</span>
           <ul class="dated">
+            <li><span class="d">Dec 2026</span><span>New post: <a href="articles/curiosity.html">looking for curiosity inside an LLM</a>, with a probe and an SAE.</span></li>
             <li><span class="d">Nov 2026</span><span>My PhD starts in the Flowers team (Inria Bordeaux).</span></li>
             <li><span class="d">Sep 2026</span><span>Pinductor accepted at NeurIPS 2026 (poster).</span></li>
             <li><span class="d">May 2026</span><span>Pinductor on arXiv, with the code.</span></li>
@@ -472,7 +474,7 @@
   </section>
 
   <section class="section" id="articles">
-    <header class="section-head"><div><span class="section-num">02</span><h2 class="section-title">Articles</h2></div><p class="section-intro" data-lang="fr">Chaque article existe en deux versions : une page interactive, pour manipuler les idées, et le document classique.</p><p class="section-intro" data-lang="en" lang="en" hidden>Each article comes in two versions: an interactive page where you can try the ideas, and the written document.</p></header>
+    <header class="section-head"><div><span class="section-num">02</span><h2 class="section-title"><span data-lang="fr">Recherche</span><span data-lang="en" lang="en" hidden>Research</span></h2></div><p class="section-intro" data-lang="fr">Chaque article existe en deux versions : une page interactive, pour manipuler les idées, et le document classique.</p><p class="section-intro" data-lang="en" lang="en" hidden>Each article comes in two versions: an interactive page where you can try the ideas, and the written document.</p></header>
     <div data-lang="fr">
         <ul class="entries-grid">
           <li class="entry">
@@ -494,7 +496,6 @@
             </div>
           </li>
         </ul>
-        <p class="more"><a href="blog/">Tous les billets et articles →</a><button type="button" class="rss-btn">S'abonner (RSS)</button></p>
       </div>
     <div data-lang="en" lang="en" hidden>
         <ul class="entries-grid">
@@ -517,12 +518,43 @@
             </div>
           </li>
         </ul>
-        <p class="more"><a href="blog/">All posts and articles →</a><button type="button" class="rss-btn">Subscribe (RSS)</button></p>
       </div>
   </section>
 
+  <section class="section" id="blog">
+    <header class="section-head"><div><span class="section-num">03</span><h2 class="section-title">Blog</h2></div><p class="section-intro" data-lang="fr">Des billets plus courts : ce que j'explore et ce que j'apprends en chemin.</p><p class="section-intro" data-lang="en" lang="en" hidden>Shorter posts: what I explore and learn along the way.</p></header>
+    <div data-lang="fr">
+      <ul class="entries wide">
+        <li class="entry">
+          <a class="entry-media" href="articles/curiosity.html" tabindex="-1" aria-hidden="true"><img class="vignette photo" src="assets/cover_curiosity.webp" alt="" width="1200" height="800" loading="lazy" decoding="async"></a>
+          <div class="entry-body">
+            <p class="entry-meta"><span>déc. 2026 · interprétabilité</span><span class="badge new" data-until="2027-01-02">nouveau</span><span class="badge live">interactif</span></p>
+            <h3 class="entry-title"><a href="articles/curiosity.html">Chercher la curiosité dans un LLM</a></h3>
+            <p class="entry-text">Une sonde et un SAE la trouvent partout dans Gemma 3 1B. Ce qu'ils lisent vraiment, et ce qu'ils ne prouvent pas, sur 120 petites histoires.</p>
+            <div class="links"><a class="primary" href="articles/curiosity.html">Lire le billet</a></div>
+          </div>
+        </li>
+      </ul>
+      <p class="more"><a href="blog/">Tous les billets →</a><button type="button" class="rss-btn">S'abonner (RSS)</button></p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+      <ul class="entries wide">
+        <li class="entry">
+          <a class="entry-media" href="articles/curiosity.html" tabindex="-1" aria-hidden="true"><img class="vignette photo" src="assets/cover_curiosity.webp" alt="" width="1200" height="800" loading="lazy" decoding="async"></a>
+          <div class="entry-body">
+            <p class="entry-meta"><span>Dec 2026 · interpretability</span><span class="badge new" data-until="2027-01-02">new</span><span class="badge live">interactive</span></p>
+            <h3 class="entry-title"><a href="articles/curiosity.html">Looking for curiosity inside an LLM</a></h3>
+            <p class="entry-text">A probe and an SAE find it everywhere in Gemma 3 1B. What they really read, and what they do not prove, on 120 short stories.</p>
+            <div class="links"><a class="primary" href="articles/curiosity.html">Read the post</a></div>
+          </div>
+        </li>
+      </ul>
+      <p class="more"><a href="blog/">All posts →</a><button type="button" class="rss-btn">Subscribe (RSS)</button></p>
+    </div>
+  </section>
+
   <section class="section" id="publications">
-    <header class="section-head"><div><span class="section-num">03</span><h2 class="section-title">Publications</h2></div></header>
+    <header class="section-head"><div><span class="section-num">04</span><h2 class="section-title">Publications</h2></div></header>
     <div class="panel pub">
       <ul class="rows">
         <li><div><a href="https://arxiv.org/abs/2605.13740">Pinductor: Learning POMDP World Models from Observations with Language-Model Priors</a></div><div class="row-sub">V. Six*, F. Panse*, <strong>M. Fajeau</strong>*, L. Da Costa*, M. Sharma, A. Amayuelas, T. Z. Xiao, D. Hyland, P. Hennig, B. Schölkopf · <span data-lang="fr">* co-premiers auteurs</span><span data-lang="en" lang="en" hidden>* equal first authors</span></div><div class="row-venue">NeurIPS 2026 (poster) · arXiv 2605.13740</div><div class="links"><a class="primary" href="https://arxiv.org/pdf/2605.13740">PDF</a><a href="https://arxiv.org/abs/2605.13740">arXiv</a><a href="https://github.com/atomresearch/pinductor">Code</a><button type="button" class="bib-toggle" aria-expanded="false" aria-controls="bib-pinductor">BibTeX</button><button type="button" class="bib-copy" data-target="bib-pinductor" data-done-fr="Copié ✓" data-done-en="Copied ✓"><span data-lang="fr">Copier la citation</span><span data-lang="en" lang="en" hidden>Copy citation</span></button></div><pre class="codeblock" id="bib-pinductor" hidden>@inproceedings{six2026pinductor,
@@ -537,7 +569,7 @@
   </section>
 
   <section class="section" id="talks">
-    <header class="section-head"><div><span class="section-num">04</span><h2 class="section-title"><span data-lang="fr">Interventions</span><span data-lang="en" lang="en" hidden>Talks</span></h2></div></header>
+    <header class="section-head"><div><span class="section-num">05</span><h2 class="section-title"><span data-lang="fr">Interventions</span><span data-lang="en" lang="en" hidden>Talks</span></h2></div></header>
     <ul class="entries-grid talks">
       <li class="entry">
         <a class="entry-media" href="articles/pinductor.html" tabindex="-1" aria-hidden="true"><img class="vignette" src="assets/talk_poster.webp" alt="" width="168" height="112" loading="lazy" decoding="async"></a>
@@ -552,7 +584,7 @@
   </section>
 
   <section class="section" id="contact">
-    <header class="section-head"><div><span class="section-num">05</span><h2 class="section-title">Contact</h2></div></header>
+    <header class="section-head"><div><span class="section-num">06</span><h2 class="section-title">Contact</h2></div></header>
     <div class="panel cta">
       <p class="cta-text" data-lang="fr">Une question, une idée de collaboration : écrivez-moi.</p>
       <p class="cta-text" data-lang="en" lang="en" hidden>A question, an idea for a collaboration: write to me.</p>
@@ -572,7 +604,7 @@
   <span class="pixel">© 2026 Mathis Fajeau</span>
 </footer>
 
-<script src="assets/site.js?v=21"></script>
+<script src="assets/site.js?v=22"></script>
 <script src="assets/walls.js?v=6"></script>
 
 <script>

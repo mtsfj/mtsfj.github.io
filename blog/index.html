@@ -29,10 +29,10 @@
 <link rel="manifest" href="../site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Mathis Fajeau · Blog" href="https://mtsfj.github.io/blog/feed.xml">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Blog","@id":"https://mtsfj.github.io/blog/#blog","url":"https://mtsfj.github.io/blog/","name":"Mathis Fajeau · Blog","inLanguage":["fr","en"],"author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"blogPost":[{"@type":"TechArticle","headline":"Pinductor: learning the rules of a world you cannot see","url":"https://mtsfj.github.io/articles/pinductor.html","image":"https://mtsfj.github.io/assets/og_pinductor.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"inLanguage":"en"},{"@type":"TechArticle","headline":"Sycophancy, mapped","url":"https://mtsfj.github.io/articles/sycophancy.html","image":"https://mtsfj.github.io/assets/og_sycophancy.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"inLanguage":"en"}]}
+{"@context":"https://schema.org","@type":"Blog","@id":"https://mtsfj.github.io/blog/#blog","url":"https://mtsfj.github.io/blog/","name":"Mathis Fajeau · Blog","inLanguage":["fr","en"],"author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"blogPost":[{"@type":"TechArticle","headline":"Looking for curiosity inside an LLM","url":"https://mtsfj.github.io/articles/curiosity.html","image":"https://mtsfj.github.io/assets/og_curiosity.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"}},{"@type":"TechArticle","headline":"Pinductor: learning the rules of a world you cannot see","url":"https://mtsfj.github.io/articles/pinductor.html","image":"https://mtsfj.github.io/assets/og_pinductor.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"inLanguage":"en"},{"@type":"TechArticle","headline":"Sycophancy, mapped","url":"https://mtsfj.github.io/articles/sycophancy.html","image":"https://mtsfj.github.io/assets/og_sycophancy.jpg","author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"inLanguage":"en"}]}
 </script>
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
-<link rel="stylesheet" href="../assets/site.css?v=24">
+<link rel="stylesheet" href="../assets/site.css?v=25">
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/Silkscreen-400-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/InterTight-400-latin.woff2" crossorigin>
 </head>
@@ -59,10 +59,38 @@
     <p class="more"><button type="button" class="rss-btn" data-lang="fr">S'abonner (RSS)</button><button type="button" class="rss-btn" data-lang="en" lang="en" hidden>Subscribe (RSS)</button></p>
   </div>
 
-  <!-- A post: one <li class="entry"> per language list, newest first. Without a picture, the vignette draws itself:
+  <!-- Two lists, newest first, one <li class="entry"> per language list.
+       Billets (posts): a wide row (ul class "entries wide"), with its cover (class "vignette photo", 3:2) or, without one, a vignette that draws itself:
        <a class="entry-media" href="slug.html" tabindex="-1" aria-hidden="true"><canvas class="vignette" data-seed="slug"></canvas></a>
-       The tag: <span class="badge live">interactif</span> for an interactive article, <span class="badge">note</span> for a note. -->
-  <section class="section tight" aria-label="Posts">
+       Recherche (research): a card with its cover. Tags: <span class="badge live">interactif</span> for an interactive page, <span class="badge">note</span> for a note;
+       a new post: <span class="badge new" data-until="YYYY-MM-DD">nouveau</span>, which goes away by itself after that day. -->
+  <section class="section tight" aria-labelledby="g-billets">
+    <h2 class="eyebrow" id="g-billets"><span data-lang="fr">Billets</span><span data-lang="en" lang="en" hidden>Posts</span></h2>
+    <ul class="entries wide" data-lang="fr">
+      <li class="entry">
+        <a class="entry-media" href="../articles/curiosity.html" tabindex="-1" aria-hidden="true"><img class="vignette photo" src="../assets/cover_curiosity.webp" alt="" width="1200" height="800" loading="lazy" decoding="async"></a>
+        <div class="entry-body">
+          <p class="entry-meta"><span>déc. 2026 · interprétabilité</span><span class="badge new" data-until="2027-01-02">nouveau</span><span class="badge live">interactif</span></p>
+          <h3 class="entry-title"><a href="../articles/curiosity.html">Chercher la curiosité dans un LLM</a></h3>
+          <p class="entry-text">Une sonde et un SAE la trouvent partout dans Gemma 3 1B. Ce qu'ils lisent vraiment, et ce qu'ils ne prouvent pas, sur 120 petites histoires.</p>
+          <div class="links"><a class="primary" href="../articles/curiosity.html">Lire</a></div>
+        </div>
+      </li>
+    </ul>
+    <ul class="entries wide" data-lang="en" lang="en" hidden>
+      <li class="entry">
+        <a class="entry-media" href="../articles/curiosity.html" tabindex="-1" aria-hidden="true"><img class="vignette photo" src="../assets/cover_curiosity.webp" alt="" width="1200" height="800" loading="lazy" decoding="async"></a>
+        <div class="entry-body">
+          <p class="entry-meta"><span>Dec 2026 · interpretability</span><span class="badge new" data-until="2027-01-02">new</span><span class="badge live">interactive</span></p>
+          <h3 class="entry-title"><a href="../articles/curiosity.html">Looking for curiosity inside an LLM</a></h3>
+          <p class="entry-text">A probe and an SAE find it everywhere in Gemma 3 1B. What they really read, and what they do not prove, on 120 short stories.</p>
+          <div class="links"><a class="primary" href="../articles/curiosity.html">Read</a></div>
+        </div>
+      </li>
+    </ul>
+  </section>
+  <section class="section tight" aria-labelledby="g-recherche">
+    <h2 class="eyebrow" id="g-recherche"><span data-lang="fr">Recherche</span><span data-lang="en" lang="en" hidden>Research</span></h2>
     <ul class="entries-grid" data-lang="fr">
       <li class="entry">
         <a class="entry-media cover" href="../articles/pinductor.html" tabindex="-1" aria-hidden="true"><img src="../assets/cover_pinductor.webp" alt="" width="1200" height="800" loading="lazy"></a>
@@ -112,7 +140,7 @@
   <span class="pixel">© 2026 Mathis Fajeau</span>
 </footer>
 
-<script src="../assets/site.js?v=21"></script>
+<script src="../assets/site.js?v=22"></script>
 <script src="../assets/walls.js?v=6"></script>
 <script src="../assets/analytics.js?v=3" defer></script>
 </body>
