@@ -12594,6 +12594,162 @@
     N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
   });
   // ==== end of NSW ====
+  // ==== feature: Fuji's clouds (FJC) — its own block ====
+  // It rained in the street under a clear sky over Fuji. Now the mountain wears its two clouds of rainy weather, as they are
+  // described and photographed (weathernews.jp's and yamakei-online's notes on Fuji's clouds, the cap-cloud studies of the
+  // University of Tsukuba): (1) the cap cloud, 笠雲 kasagumo, the lenticular cloud on the summit that is read as rain coming:
+  // smooth lenses stacked like plates (two, three storeys and more as the moist wind strengthens), pointed tips, a flat
+  // base, standing still in the wind while it slowly changes shape; here just over the summit, the snowcap whole under it;
+  // (2) the low cloud of rainy days on the lower flank, over its smooth mauve slope: a level base (its condensation level),
+  // heaped tops, broken into banks with torn wisps, drifting with the wind, a little faster in the gusts (gust.k).
+  // Both are computed in their shader (no image): the cap from the standing wave over a bell-shaped hill (the lift
+  // eta = A / (1 + u^2); a moist layer's air condensing where it is lifted more than its deficit, lamina by lamina: the
+  // striated tips), the belt from lobes heaped on its base (each lit as a rounded surface), its banks from a slow field; on
+  // the scene's pixels, in hard tone steps with the house stipple between them, a grain in horizontal streaks as the sky's.
+  // Their dusk palette is the painting's at 14 h (the sky behind the summit, the snow, the rock, the valley's haze), backlit
+  // by the set sun: the cap's underside and tips aglow, mauve bodies; the belt's lobes lit by the sky, darker underneath.
+  // At Fuji's depth (z -1.47: before the sky, the stars, the moon and the mountain; behind the tower, the cherry, the street,
+  // the far city and its haze, the lamp and the rain), so what stands in front hides them as it hides Fuji; the cherry's
+  // lower canopy, painted in the mountain's own layer, by its pixels in fuji_aux (skCherry). The hours:
+  // Fuji's multiply by dusk; by night (from 22 h) dark clouds, their undersides faintly lit by the far city (uGlw); the dawn as Fuji's
+  // (dwFar); the red night as the sky's (nrSky); a lightning flash lights them. Natural: the power cut leaves them (only
+  // the far city's glow under them goes with its power). Reduced motion: held still ----
+  const FJC = { t: (Date.now() / 1000) % 86400, drift: 0, wisp: 0, m: [], U: null };
+  (function () {
+    const U = FJC.U = { uFjT: { value: FJC.t }, uDrift: { value: new THREE.Vector2(0, 0) }, uFl: { value: 0 } };
+    const vs = 'varying vec2 vW;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
+    const fs = NR_HEAD + `
+    uniform float uFjT, uKind, uFl; uniform vec2 uDrift;
+    varying vec2 vW;
+    vec3 fjPal(float i, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f) {   // a tone by its index (0 .. 5)
+      vec3 r = mix(a, b, step(0.5, i)); r = mix(r, c, step(1.5, i)); r = mix(r, d, step(2.5, i)); r = mix(r, e, step(3.5, i)); return mix(r, f, step(4.5, i));
+    }
+    float fjTone(float v, vec2 p) { float s = clamp(v, 0.0, 1.0) * 5.0, lo = floor(s); return min(5.0, lo + step(skDabG(p), s - lo)); }   // (between two tones: the stipple)
+    // a storey of the cap: the lift over the summit eta(x); its middle lifted by 0.45 eta; each lamina (a row of the layer's
+    // own air, rows counted from the lifted middle) condensed where eta passes its deficit (moister at the layer's core: the
+    // lens full, its tips pointed), 0.38 of it under the middle (a flat base, a domed top). Returns (in, s: 0 base .. 1 top, w: thickness here / at the middle, x along)
+    vec4 fjLens(vec2 p, float n, float x0, float base, float A, float d, float hl, float Tm) {
+      float c = 1.0 / sqrt(0.7), dx = p.x - x0, aa = hl * c * (dx < 0.0 ? 0.86 : 1.16), u = dx / aa, eta = A / (1.0 + u * u);   // (A0 / d0 = 1.7: the
+      float Tc = Tm * pow(max((A - d) / 0.7, 0.0), 0.62), y0 = base + 2.5 * A - 0.38 * Tc;   // layer just saturating at the crest: a full lens, pointed tips)
+      float z = y0 - 2.5 * eta - p.y, r = floor(z + 0.5);
+      float dr = d * (1.0 + 0.1 * (skH(vec2(r + 17.0 * n, 3.0 + n)) - 0.5) + 0.04 * sin(uFjT * 0.011 + r * 1.7 + 2.3 * n));
+      float T = Tm * pow(max((eta - dr) / 0.7, 0.0), 0.62);
+      vec4 o = vec4(0.0);
+      if (T > 0.0 && z > -0.38 * T && z < 0.62 * T) o = vec4(1.0, (z + 0.38 * T) / T, clamp(T / max(Tc, 0.5), 0.0, 1.0), dx / (aa * sqrt(max(A / d - 1.0, 0.04))));
+      return o;
+    }
+    float fjBase(float x) { return floor(426.5 + 1.6 * sin(x * 0.019 + 1.1) + 0.9 * sin(x * 0.047 + 2.3)); }   // the belt's base (on the mountain: it does not drift)
+    float fjBank(float u) {                                                // the banks along it (wind space), slowly forming and going
+      float b = 0.68 * skV(vec2(u / 92.0, uFjT / 640.0 + 3.0)) + 0.32 * skV(vec2(u / 31.0, uFjT / 290.0 + 7.0));
+      return smoothstep(0.3, 0.58, b);
+    }
+    float fjEnv(float x) { return smoothstep(405.0, 452.0, x) * (1.0 - smoothstep(862.0, 900.0, x)); }   // (where it shows: the mountain's open flank)
+    // a band of the belt (n: 0 the lowest, in front; each higher one further up the slope, drifting faster): lobes heaped
+    // on its level base (2 a cell of 30 px in the wind's frame, each as tall as its bank lets it, a flattened half-ellipse
+    // standing on the base), their envelope its top, torn in tufts. Returns (top, base, the top's slope there, 0)
+    vec4 fjBand(float x, float n) {
+      float u = x - floor(uDrift.x * (1.0 + 0.35 * n)) + 211.0 * n, ci = floor(u / 30.0), yb = fjBase(x) - 10.0 * n, top = 1e4, sl = 0.0;
+      for (int k = 0; k < 6; k++) {
+        float i = ci - 1.0 + floor(float(k) * 0.5), j = mod(float(k), 2.0); vec2 hh = vec2(i, 7.0 * j + 1.0 + 31.0 * n);
+        float h1 = skH(hh), h2 = skH(hh + 11.3), h3 = skH(hh + 23.7), h4 = skH(hh + 37.1);
+        float cu = (i + h1) * 30.0, sx = x + cu - u;
+        float life = 0.75 + 0.25 * sin(uFjT * (0.004 + 0.004 * h4) + 6.283 * h3);   // (each lobe swells and wanes over minutes)
+        float Ht = fjBank(cu + 97.0 * n) * fjEnv(sx) * life * (7.0 + 15.0 * h2) * (1.0 - 0.2 * n);
+        if (Ht < 1.5) continue;
+        float rx = min(Ht * (3.5 + 2.5 * h3), 30.0), dxn = (x - sx) / rx;
+        if (abs(dxn) >= 1.0) continue;
+        float tk = yb - Ht * sqrt(1.0 - dxn * dxn);
+        if (tk < top) { top = tk; sl = dxn; }
+      }
+      top += 2.6 * (skV(vec2(u / 5.0, 1.7 + uFjT / 900.0 + 5.0 * n)) - 0.5) * smoothstep(2.0, 7.0, yb - top);
+      return vec4(top, yb, sl, 0.0);
+    }
+    void main() {
+      vec2 q = vec2(vW.x, -vW.y), p = floor(q) + 0.5;
+      if (skCherry(p, vec3(0.0))) discard;                                 // (the cherry's lower canopy is in the mountain's layer: the clouds behind it)
+      float a = 0.0, v = 0.0, und = 0.0, tone = 0.0; vec3 dusk = vec3(0.0), night = vec3(0.0);
+      if (uKind < 0.5) {                                                    // ---- the cap
+        vec4 L = vec4(0.0); float n = 0.0, base = 256.5;                   // (its lowest base: 3 rows over the summit, 260)
+        for (int i = 0; i < 4; i++) {
+          float fi = float(i);
+          float A = 1.7 * (1.0 + 0.06 * sin(uFjT * 0.0071 + 1.3 * fi) + 0.04 * sin(uFjT * 0.0173 + 2.9 * fi)) * (fi > 2.5 ? 0.86 + 0.16 * sin(uFjT * 0.0049 + 0.4) : 1.0);
+          float d = 1.0 + 0.05 * sin(uFjT * 0.0093 + 0.7 + 2.1 * fi), Tm = 16.0 * pow(0.62, fi);
+          vec4 l = fjLens(p, fi, 606.0 + 6.5 * fi + 3.0 * sin(uFjT * 0.0061 + fi), base, A, d, (60.0 - 14.0 * fi) * (1.0 + 0.08 * sin(uFjT * 0.0057 + 2.6 * fi)), Tm);   // (its base where the storey below ends)
+          if (l.x > 0.5) { L = l; n = fi; }
+          base -= Tm * pow(max((A - d) / 0.7, 0.0), 0.62) + 1.6 + 1.2 * (0.5 + 0.5 * sin(uFjT * 0.0083 + 1.9 * fi));   // (its top, a gap of sky)
+        }
+        if (L.x > 0.5) {
+          float s = L.y, w = L.z, xl = clamp(L.w, -1.0, 1.0);
+          und = 1.0 - smoothstep(0.08, 0.5, s);
+          v = 0.4 + 0.18 * (1.0 - w)                                         // thinner, more of the glow through it
+            + 0.45 * und * (0.6 + 0.4 * w) * (1.0 - 0.12 * n)                 // its underside, lit from below by the set sun
+            + 0.3 * (1.0 - smoothstep(0.05, 0.35, w))                         // its tips aglow
+            - 0.15 * smoothstep(0.6, 1.0, s) * w                              // (its top in its own shade)
+            - 0.08 * xl - 0.04 * n                                            // (the glow from the left; the upper storeys further from it)
+            + 0.03 * (skH(vec2(floor(p.y), n + 5.0)) - 0.5);                 // (its laminae's own tones)
+          tone = fjTone(v, p); a = 1.0;
+          dusk = fjPal(tone, vec3(0.55, 0.28, 0.39), vec3(0.65, 0.32, 0.4), vec3(0.76, 0.37, 0.41), vec3(0.88, 0.45, 0.44), vec3(0.97, 0.56, 0.47), vec3(1.0, 0.69, 0.55));
+          night = fjPal(tone, vec3(0.12, 0.1, 0.18), vec3(0.135, 0.11, 0.19), vec3(0.15, 0.12, 0.2), vec3(0.17, 0.13, 0.21), vec3(0.19, 0.14, 0.22), vec3(0.21, 0.155, 0.23));
+        }
+      } else {                                                              // ---- the belt: three bands, the lowest in front
+        float u = p.x - uDrift.x; vec2 pu = vec2(u, p.y);
+        vec4 B = vec4(1e4); float n = 0.0;
+        for (int i = 0; i < 3; i++) { B = fjBand(p.x, float(i)); n = float(i); if (p.y >= B.x && p.y <= B.y) break; }
+        if (p.y >= B.x && p.y <= B.y) {
+          float H = B.y - B.x, dt = p.y - B.x;
+          und = 1.0 - smoothstep(0.0, 4.0, B.y - p.y);
+          v = 0.3 + 0.34 * (1.0 - smoothstep(0.5, 1.5 + 0.15 * H, dt)) * (0.75 + 0.25 * clamp(-B.z * 1.5, 0.0, 1.0))   // its top lit by the sky
+            + 0.08 * clamp(-B.z, 0.0, 1.0) - 0.15 * und + 0.09 * (skV(pu / vec2(23.0, 2.6)) - 0.5);   // (the lobes' left faces; darker underneath; streaks)
+          a = n < 0.5 ? (H < 3.0 ? 0.6 : 1.0) : n < 1.5 ? 0.8 : 0.55;       // (the higher bands thinner: seen through)
+        } else {                                                            // the wisps torn off the banks (higher: faster)
+          float u2 = p.x - uDrift.y, wi = floor(u2 / 64.0);
+          for (int k = 0; k < 3; k++) {
+            float i = wi - 1.0 + float(k); vec2 hh = vec2(i, 91.0);
+            float h1 = skH(hh), h2 = skH(hh + 5.1), h3 = skH(hh + 9.7), h4 = skH(hh + 13.3), h5 = skH(hh + 17.9);
+            float life = sin(uFjT * (0.005 + 0.004 * h5) + 6.283 * h1);       // (each forms and frays over minutes)
+            if (life < 0.15) continue;
+            float cx = (i + 0.2 + 0.6 * h1) * 64.0 + uDrift.y, len = (12.0 + 22.0 * h3) * min(1.0, life * 1.6), dx = (p.x - cx) / len;
+            float env = smoothstep(410.0, 450.0, cx) * (1.0 - smoothstep(860.0, 890.0, cx));
+            if (abs(dx) >= 1.0 || env < 0.5) continue;
+            float th = (0.8 + 1.2 * h4) * (1.0 - dx * dx), dy = p.y - (392.0 - 22.0 * h2 + 2.5 * dx * (h5 - 0.5));
+            if (abs(dy) < th) { a = 0.55; v = 0.48 + 0.12 * h3; }
+          }
+        }
+        if (a > 0.0) {
+          tone = fjTone(v, pu);
+          dusk = fjPal(tone, vec3(0.38, 0.25, 0.33), vec3(0.43, 0.28, 0.38), vec3(0.49, 0.31, 0.42), vec3(0.56, 0.35, 0.44), vec3(0.64, 0.39, 0.45), vec3(0.72, 0.44, 0.46));
+          night = fjPal(tone, vec3(0.13, 0.11, 0.17), vec3(0.145, 0.12, 0.18), vec3(0.16, 0.13, 0.19), vec3(0.175, 0.14, 0.2), vec3(0.19, 0.15, 0.21), vec3(0.205, 0.16, 0.22));
+        }
+      }
+      if (a <= 0.0) discard;
+      vec3 c = dusk * uNRfujiC, b = c;                                     // Fuji's multiply at the hour
+      if (uNT > 0.0) b = mix(b, night + uGlwC * uGlw.x * (uKind < 0.5 ? 0.35 * und : 0.25 + 0.6 * und), smoothstep(0.0, 0.28, uNT));   // the night (before the sky's: by 22 h they
+      // have lost the set sun's light, the sky's afterglow behind them): dark, the far city's glow under them
+      if (uDW > 0.0) b = mix(b, dwFar(c, dot(c, NRW), 0.5, q), uDW);      // the dawn as on the mountain
+      if (uNR > 0.0) b = mix(b, nrSky(c, q) * (uKind < 0.5 ? 1.0 : 0.85), uNR);   // the red night as the sky's (the belt in the mountain's shade)
+      b += uFl * vec3(0.5, 0.56, 0.72) * (0.2 + 0.3 * tone / 5.0);         // a lightning flash
+      vec2 g = uKind < 0.5 ? p : vec2(p.x - uDrift.x, p.y);                // the painting's grain: a slow mottling in streaks, a fine grain
+      b = b * (1.0 + 0.05 * (skV(g / vec2(40.0, 4.0)) - 0.5)) + vec3((skH(g) - skH(g + vec2(17.0, 31.0))) * 1.55 / 255.0);
+      gl_FragColor = vec4(b, a);
+    }`;
+    for (const [kind, x0, y0, w, h] of [[0, 520, 206, 200, 58], [1, 398, 370, 512, 86]]) {
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U, { uKind: { value: kind } }), vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x0 + w / 2, -(y0 + h / 2), -1.47 + 0.001 * kind);
+      scene.add(m); FJC.m.push(m);
+    }
+    try {                                                                   // (a broken shader: no clouds, the street as before)
+      const probe = new THREE.Scene(); FJC.m.forEach((m) => probe.add(m)); renderer.compile(probe, camera);
+      const ok = FJC.m.every((m) => { const pr = renderer.properties.get(m.material).currentProgram; return pr && !(pr.diagnostics && !pr.diagnostics.runnable); });
+      FJC.m.forEach((m) => { scene.add(m); m.visible = ok; });
+    } catch (e) { FJC.m.forEach((m) => { scene.add(m); m.visible = false; }); }
+  })();
+  FEAT.push((dt) => {
+    const F = FJC;
+    if (!reduced) { F.t += dt; const g = 1 + 1.6 * Math.max(0, gust.k); F.drift += dt * 0.22 * g; F.wisp += dt * 0.36 * g; }   // (the wind; in the gusts faster)
+    F.U.uFjT.value = F.t % 86400; F.U.uDrift.value.set(Math.floor(F.drift), Math.floor(F.wisp));
+    F.U.uFl.value = LT.k;
+  });
+  // ==== end of FJC ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
