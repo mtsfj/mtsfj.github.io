@@ -3,24 +3,38 @@
 (function () {
   // ---- the language: ?lang= wins, then the last choice, then the browser's (French only for a French browser).
   // A page in two languages marks its blocks data-lang="fr" / data-lang="en" and gives its titles as
-  // <html data-title-fr="…" data-title-en="…">; its toggle is the button .lang (it shows the other language).
+  // <html data-title-fr="…" data-title-en="…">; its toggle is the button .lang, which shows both languages, the one in use lit.
+  // One choice for the whole site, whatever the way in: a ?lang= in the address is a choice too (kept, so the next page opens
+  // in it); the button rewrites the address's ?lang= (a reload shows what the button shows); a page shown again by Back, or
+  // left open in another tab, takes the last choice. The page's <head> sets <html lang> the same way before the first paint,
+  // and site.css keeps the other language's blocks out of sight until this has run.
   const store = { get() { try { return localStorage.getItem('mtsfj-lang'); } catch (e) { return null; } },
     set(v) { try { localStorage.setItem('mtsfj-lang', v); } catch (e) {} } };
-  const root = document.documentElement, q = new URLSearchParams(location.search).get('lang');
-  const two = !!document.querySelector('[data-lang]');
-  let lang = q === 'fr' || q === 'en' ? q : store.get() || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+  const root = document.documentElement, two = !!document.querySelector('[data-lang]');
+  const valid = (v) => (v === 'fr' || v === 'en' ? v : null);
+  const q = valid(new URLSearchParams(location.search).get('lang'));
+  if (q && two) store.set(q);
+  let lang = q || valid(store.get()) || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
   function apply() {
     if (!two) return;
     root.lang = lang;
     document.querySelectorAll('[data-lang]').forEach((el) => { el.hidden = el.dataset.lang !== lang; });
     document.querySelectorAll('button.lang').forEach((b) => {
-      b.textContent = lang === 'fr' ? 'EN' : 'FR'; b.setAttribute('aria-label', lang === 'fr' ? 'Switch to English' : 'Passer en français');
+      if (b.children.length !== 2) b.innerHTML = '<span lang="fr">FR</span><span lang="en">EN</span>';
+      [...b.children].forEach((s) => s.classList.toggle('on', s.lang === lang));
+      const label = lang === 'fr' ? 'Switch to English' : 'Passer en français';
+      b.setAttribute('aria-label', label); b.title = label;
     });
     const t = root.dataset['title' + (lang === 'fr' ? 'Fr' : 'En')]; if (t) document.title = t;
+    const u = new URL(location.href);
+    if (u.searchParams.has('lang') && u.searchParams.get('lang') !== lang) { u.searchParams.set('lang', lang); history.replaceState(history.state, '', u); }
   }
   document.querySelectorAll('button.lang').forEach((b) => b.addEventListener('click', () => {
     lang = lang === 'fr' ? 'en' : 'fr'; store.set(lang); apply();
   }));
+  const last = () => { const v = valid(store.get()); if (v && v !== lang) { lang = v; apply(); } };
+  addEventListener('pageshow', (e) => { if (e.persisted) last(); });
+  addEventListener('storage', (e) => { if (e.key === 'mtsfj-lang') last(); });
   apply();
 
   // ---- the email: built on a click (never in the page's text, for the scrapers), then a plain link.
@@ -283,7 +297,7 @@
       cap.innerHTML = `<b>${d.title}</b><br>${bits.join(' · ')}`; };
     books.forEach((b) => { b.addEventListener('mouseenter', () => show(b)); b.addEventListener('focus', () => show(b)); });
     lib.addEventListener('mouseleave', hint); lib.addEventListener('focusout', (e) => { if (!lib.contains(e.relatedTarget)) hint(); });
-    document.querySelectorAll('button.lang').forEach((x) => x.addEventListener('click', () => setTimeout(hint)));
+    new MutationObserver(hint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });   // the button, Back, another tab
     hint();
   });
 

@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* the page's language before its first paint, as site.js will choose it: ?lang=, then the last choice, then the browser's */
+try { var l = new URLSearchParams(location.search).get('lang'), s = localStorage.getItem('mtsfj-lang');
+  document.documentElement.lang = l === 'fr' || l === 'en' ? l : s === 'fr' || s === 'en' ? s : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; } catch (e) {}
+document.addEventListener('DOMContentLoaded', function () {   /* the same once the page is read, in case site.js never came */
+  var h = document.documentElement.lang; document.querySelectorAll('[data-lang]').forEach(function (el) { el.hidden = el.dataset.lang !== h; }); });</script>
 <title>Chercher la curiosité dans un LLM · Mathis Fajeau</title>
 <link rel="icon" type="image/png" href="../favicon.png?v=3">
 <meta name="description" content="A probe and an SAE find curiosity everywhere inside a language model. What they really read, and what they do not prove: 120 short stories, a linear probe, a sparse autoencoder and an ablation, on Gemma 3 1B.">
@@ -34,7 +39,7 @@
 {"@context":"https://schema.org","@type":"TechArticle","headline":"Looking for curiosity inside an LLM","alternativeHeadline":"Chercher la curiosité dans un LLM","description":"A probe and an SAE find curiosity everywhere inside a language model. What they really read, and what they do not prove: 120 short stories, a linear probe, a sparse autoencoder and an ablation, on Gemma 3 1B.","url":"https://mtsfj.github.io/articles/curiosity.html","mainEntityOfPage":"https://mtsfj.github.io/articles/curiosity.html","image":"https://mtsfj.github.io/assets/og_curiosity.jpg","datePublished":"2026-12-02","inLanguage":["fr","en"],"author":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"publisher":{"@type":"Person","@id":"https://mtsfj.github.io/#me","name":"Mathis Fajeau","url":"https://mtsfj.github.io/"},"isPartOf":{"@id":"https://mtsfj.github.io/blog/#blog"},"about":["interpretability","linear probes","sparse autoencoders","curiosity in language models"]}
 </script>
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
-<link rel="stylesheet" href="../assets/site.css?v=25">
+<link rel="stylesheet" href="../assets/site.css?v=26">
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/Silkscreen-400-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/InterTight-400-latin.woff2" crossorigin>
 <style>
@@ -60,6 +65,7 @@
   .site-footer { padding: 36px clamp(20px, 4vw, 64px) 44px; box-shadow: inset 0 1px 0 var(--rule); font-size: 14px; color: var(--paper-dim); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
   .site-footer .pixel { font-family: var(--pixel); font-size: 11px; }
   .lang { font: inherit; font-family: var(--pixel); font-size: 11px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule-2); background: rgba(255,255,255,.04); color: var(--paper); cursor: pointer; }
+  .lang span { opacity: .45; } .lang span + span { margin-left: 7px; } .lang span.on { opacity: 1; }
 </style>
 <style>
   /* la page elle-même (après site.css) */
@@ -515,7 +521,7 @@
       </div>
     </details>
     <details class="detail" id="detail-geante">
-      <summary><span data-lang="fr">En détail : la coordonnée n° 1038</span><span data-lang="en" lang="en" hidden>In detail: coordinate n° 1038</span></summary>
+      <summary><span data-lang="fr">En détail : la coordonnée n° 1038</span><span data-lang="en" lang="en" hidden>In detail: coordinate #1038</span></summary>
       <div class="widget" id="geante">
         <div class="controls"><span class="lab"><span data-lang="fr">échelle verticale</span><span data-lang="en" lang="en" hidden>vertical scale</span></span>
           <button class="b on" data-echelle="1"><span data-lang="fr">vraie</span><span data-lang="en" lang="en" hidden>true</span></button>
@@ -531,7 +537,7 @@
         <p>Une sonde qui remettrait chaque coordonnée à sa propre échelle serait touchée autrement. Ce n'est pas mesuré.</p>
       </div>
       <div class="prose" data-lang="en" lang="en" hidden>
-        <p>Each bar is one of the <span data-v="dims">1,152</span> numbers of curious Mara's activation, averaged over her tokens. At true scale, only n° 1038 shows.</p>
+        <p>Each bar is one of the <span data-v="dims">1,152</span> numbers of curious Mara's activation, averaged over her tokens. At true scale, only #1038 shows.</p>
         <p>My probes put every coordinate on one common scale. So this one's variance dwarfs the others'.</p>
         <p>A probe that rescaled each coordinate separately would be affected differently. That is not measured.</p>
       </div>
@@ -875,7 +881,7 @@
 
 <div id="erreurs" hidden></div>
 <script src="curiosity-data.js?v=1"></script>
-<script src="../assets/site.js?v=22"></script>
+<script src="../assets/site.js?v=23"></script>
 <script>
 (function () {
   'use strict';
@@ -1103,7 +1109,7 @@
     trait([[xs, Y(A.part1)], [xb, Y(A.part1)], [xb, Y(A.add1)], [xs + 13, Y(A.add1)]], alpha(C.text, 0.65), 1.5, vu(3));
     trait([[xs, Y(A.part2)], [xb, Y(A.part2)], [xb, Y(A.add2)], [xs + 13, Y(A.add2)]], alpha(C.text, 0.65), 1.5, vu(7));
     sousCouche(A, xb, Y(A.n1), A.bw * 0.62, 21, 'RMSNorm', '', C.sodium, vu(3), 0);
-    sousCouche(A, xb, Y(A.att), A.bw, 40, 'Self-attention', lg('4 têtes · lisent les autres tokens', '4 heads · reads the other tokens'), C.coral, vu(4), o.att || 0);
+    sousCouche(A, xb, Y(A.att), A.bw, 40, lg('Attention', 'Self-attention'), lg('4 têtes · lisent les autres tokens', '4 heads · reads the other tokens'), C.coral, vu(4), o.att || 0);
     sousCouche(A, xb, Y(A.n2), A.bw * 0.62, 21, 'RMSNorm', '', C.sodium, vu(5), 0);
     sousCouche(A, xb, Y(A.n3), A.bw * 0.62, 21, 'RMSNorm', '', C.sodium, vu(7), 0);
     sousCouche(A, xb, Y(A.mlp), A.bw, 40, 'MLP', eI(1152) + ' → ' + eI(6912) + ' → ' + eI(1152), C.cyan, vu(8), o.mlp || 0);
@@ -1477,11 +1483,11 @@
         if (t >= 9.0 && t < 9.4) lueur(A.xs, lerp(A.Y(A.add2), A.Y(A.prise), seg(t, 9.0, 9.4)), C.cyan, 24, 1);
         // what each step is, said once, next to it
         const xl = A.droite + 54, dit = (a, b) => eOut(seg(t, a, a + 0.5)) * (1 - seg(t, b - 0.4, b));
-        txt(lg('chaque sous-layer lit le stream, calcule, et y ajoute son résultat', 'each sub-layer reads the stream, computes, and adds its result back'), xl, A.Y(0.60) + 5, { size: 14, color: C.text, alpha: dit(4.6, 9.2) });
-        txt(lg('le stream n\'est jamais remplacé : chaque layer ne fait qu\'y ajouter', 'the stream itself is never replaced: every layer only adds to it'), xl, A.Y(0.60) + 27, { size: 14, color: C.dim, alpha: dit(5.4, 9.2) });
+        txt(lg('chaque bloc lit le flux résiduel, calcule, et y ajoute son résultat', 'each sub-layer reads the stream, computes, and adds its result back'), xl, A.Y(0.60) + 5, { size: 14, color: C.text, alpha: dit(4.6, 9.2) });
+        txt(lg('le flux n\'est jamais remplacé : chaque layer ne fait qu\'y ajouter', 'the stream itself is never replaced: every layer only adds to it'), xl, A.Y(0.60) + 27, { size: 14, color: C.dim, alpha: dit(5.4, 9.2) });
         txt(lg('le même bloc, ' + D.n_layers + ' fois de suite', 'the same block, ' + D.n_layers + ' times over'), xl, A.Y(0.60) + 5, { size: 14, color: C.text, alpha: dit(9.3, 11.0) });
         ctx.save(); ctx.translate(A.xs - 15, A.Y(0.69)); ctx.rotate(-Math.PI / 2);
-        txt(lg('LE RESIDUAL STREAM', 'THE RESIDUAL STREAM'), 0, 0, { font: PX, size: 9, color: C.cyan, alpha: eOut(seg(t, 2.6, 3.4)) * 0.9, align: 'center' });
+        txt(lg('LE FLUX RÉSIDUEL', 'THE RESIDUAL STREAM'), 0, 0, { font: PX, size: 9, color: C.cyan, alpha: eOut(seg(t, 2.6, 3.4)) * 0.9, align: 'center' });
         ctx.restore();
         ctx.restore();                                                     // end of what moves with the architecture
         entreeJetons(A, t0);                                               // her tokens, on their way in
@@ -1498,7 +1504,7 @@
           txt(lg('LA SONDE LIT ICI', 'THE PROBE READS HERE'), A.xs + 22, A.Y(A.prise) - 11, { font: PX, size: 10, color: C.pink, alpha: prise * (1 - 0.0), glow: alpha(C.pink, 0.6), blur: 10 });
         }
         if (zoom > 0) {
-          txt(lg('LE RESIDUAL STREAM DE MARA, APRÈS LA LAYER 13', 'MARA’S RESIDUAL STREAM AFTER LAYER 13'), mx, my - 34, { font: PX, size: Math.max(11, Math.min(15, W / 90)), color: C.paper, alpha: zoom, glow: alpha(C.pink, 0.5) });
+          txt(lg('LE FLUX RÉSIDUEL DE MARA, APRÈS LA LAYER 13', 'MARA’S RESIDUAL STREAM AFTER LAYER 13'), mx, my - 34, { font: PX, size: Math.max(11, Math.min(15, W / 90)), color: C.paper, alpha: zoom, glow: alpha(C.pink, 0.5) });
           txt(lg('une ligne par token · ses ' + TK.n_dims + ' premiers nombres sur ' + eI(1152) + ' · rose positif, cyan négatif, plus vif = plus grand', 'one row per token · the first ' + TK.n_dims + ' of its 1,152 numbers · pink is positive, cyan negative, brighter is larger'), mx, my - 14, { size: 12.5, color: C.dim, alpha: zoom * (1 - fusion) });
           const ym = my + nj * pasL / 2 - 12;                                // where the mean row sits: in the middle of the rows it sums up
           TK.h.forEach((ligne, k) => {
@@ -1553,7 +1559,7 @@
         sym('h', x0 - 12, yh + 15.5, { size: 19, align: 'right', alpha: ah, glow: alpha(C.pink, 0.7) });
         // under the strip, the same vector in numbers: its first ones, and its largest
         const l0 = 'h = (' + EX.nombres.map((v) => String(v).replace('-', '−')).join(', ') + ', …)   ', w0 = mesure(l0, { size: 12.5 });
-        const l1 = 'n° ' + EX.geante.indice + ' = ' + eI(EX.geante.valeur), w1 = mesure(l1, { size: 12.5, weight: 600 });
+        const l1 = lg('n° ', '#') + EX.geante.indice + ' = ' + eI(EX.geante.valeur), w1 = mesure(l1, { size: 12.5, weight: 600 });
         txt(l0, x0, yh + hh + 17, { size: 12.5, color: C.text, alpha: ah });
         txt(l1, x0 + w0, yh + hh + 17, { size: 12.5, weight: 600, color: C.pink, alpha: ah });
         txt(lg('   ·   le texte de Mara à la layer 13 : ' + eI(1152) + ' nombres, dont ' + EX.n + ' en couleurs', '   ·   Mara’s text, as layer 13 holds it: 1,152 numbers, ' + EX.n + ' drawn as colours'), x0 + w0 + w1, yh + hh + 17, { size: 12, color: C.dim, alpha: ah });
@@ -1581,9 +1587,9 @@
         const GE = EX.geante, wG = GE.w_milliemes / 1000, pG = Math.round(GE.valeur * wG * 100) / 100, aw = 1 - parti, xz = x0 + 2, ech = Math.min(w * 0.5, 430) / Math.max(1e-9, GE.produit + Math.max(0, GE.autres)), yw = yb + 58, pw = 21;
         txt(lg('LE SCORE « CURIEUX » DE MARA, TERME À TERME', 'MARA’S “CURIOUS” SCORE, TERM BY TERM'), x0, yw - 9, { font: PX, size: 9, color: C.coral, alpha: aw * eOut(seg(t, 4.1, 4.6)) });
         ctx.save(); ctx.globalAlpha = 0.5 * aw * eOut(seg(t, 4.1, 4.6)); ctx.strokeStyle = C.paper; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(xz, yw - 1); ctx.lineTo(xz, yw + 3 * pw - 4); ctx.stroke(); ctx.restore();
-        [[0, GE.produit, C.pink, lg('la n° ' + GE.indice + ' seule : ' + eI(GE.valeur) + ' × ' + dI(wG, 5) + ' = +' + dI(pG, 2), 'n° ' + GE.indice + ' alone: ' + GE.valeur.toLocaleString('en-US') + ' × ' + wG.toFixed(5) + ' = +' + pG.toFixed(2)), 4.3],
+        [[0, GE.produit, C.pink, lg('la n° ' + GE.indice + ' seule : ' + eI(GE.valeur) + ' × ' + dI(wG, 5) + ' = +' + dI(pG, 2), '#' + GE.indice + ' alone: ' + GE.valeur.toLocaleString('en-US') + ' × ' + wG.toFixed(5) + ' = +' + pG.toFixed(2)), 4.3],
          [GE.produit, GE.produit + GE.autres, alpha(C.pink, 0.5), lg('les ' + eI(1151) + ' autres produits, additionnés : ', 'the 1,151 other products, added up: ') + (GE.autres >= 0 ? '+' : '−') + dI(Math.abs(GE.autres), 2), 4.9],
-         [GE.produit + GE.autres, EX.score, C.cyan, lg('le biais : −' + dI(Math.abs(EX.b), 2) + ', dont −' + dI(GE.dans_le_biais, 2) + ' compensent la n° ' + GE.indice + ', grande dans tous les textes', 'the bias: −' + Math.abs(EX.b).toFixed(2) + ', of which −' + GE.dans_le_biais.toFixed(2) + ' offsets n° ' + GE.indice + ', large in every text'), 5.5]]
+         [GE.produit + GE.autres, EX.score, C.cyan, lg('le biais : −' + dI(Math.abs(EX.b), 2) + ', dont −' + dI(GE.dans_le_biais, 2) + ' compensent la n° ' + GE.indice + ', grande dans tous les textes', 'the bias: −' + Math.abs(EX.b).toFixed(2) + ', of which −' + GE.dans_le_biais.toFixed(2) + ' offsets #' + GE.indice + ', large in every text'), 5.5]]
           .forEach(([a, b, coul, lab, ta], k) => {
             const vu = aw * eOut(seg(t, ta, ta + 0.4)), y = yw + k * pw, va = xz + a * ech, vb = xz + lerp(a, b, eOut(seg(t, ta, ta + 0.6))) * ech;
             ctx.save(); ctx.globalAlpha = vu; ctx.fillStyle = coul; boite(Math.min(va, vb), y, Math.max(2, Math.abs(vb - va)), 13, 3); ctx.fill(); ctx.restore();
@@ -1753,7 +1759,7 @@
           txt(lg('ses ' + nT + ' premiers nombres', 'its first ' + nT + ' numbers'), hx, yl, { size: 12.5, color: C.text, alpha: al });
           txt(lg('les 56 suivants, une couleur chacun :', 'the next 56, one colour each:'), hx + wT, yl, { size: 12.5, color: C.text, alpha: al });          // on two lines, clear of the label of n° 1038
           txt(lg('rose positif, cyan négatif, plus vif = plus grand', 'pink is positive, cyan negative, brighter is larger'), hx + wT, yl + 17, { size: 12.5, color: C.text, alpha: al });
-          txt('n° ' + NB.geante.indice, xg + 37, yl, { size: 12.5, align: 'center', color: C.pink, alpha: ag * vu2 });
+          txt(lg('n° ', '#') + NB.geante.indice, xg + 37, yl, { size: 12.5, align: 'center', color: C.pink, alpha: ag * vu2 });
         }
         // the dictionary: one cell per latent. The encoder fills it top to bottom, then the thresholds sweep it.
         const af = eOut(seg(t, 3.8, 4.4)), rempli = eIO(seg(t, 4.2, 6.3)), tri = eIO(seg(t, 7.2, 8.8));
@@ -1821,7 +1827,7 @@
           const ta = 10.2 + 0.42 * r, ar = eOut(seg(t, ta, ta + 0.5)), y = G.ly + r * pasR; if (ar <= 0) return;
           const c = G.centre(i), q = eIO(seg(t, ta - 0.1, ta + 0.45)), grandit = eOut(seg(t, ta + 0.2, ta + 0.8));
           ctx.save(); ctx.globalAlpha = lerp(0.6, 0.18, seg(t, ta + 0.9, ta + 1.8)) * ar; ctx.strokeStyle = C.green; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(lerp(c[0], G.lx - 8, q), lerp(c[1], y + hh / 2, q)); ctx.stroke(); ctx.restore();
-          txt('N° ' + i, G.lx, y + 12.5, { font: PX, size: 9, color: C.dim, alpha: ar });
+          txt(lg('N° ', '#') + i, G.lx, y + 12.5, { font: PX, size: 9, color: C.dim, alpha: ar });
           txt(String(Math.round(v * grandit)), xA + 40, y + 13.5, { font: PX, size: 13, align: 'right', color: C.green, alpha: ar, glow: alpha(C.green, 0.5), blur: 8 });
           txt('×', xA + 49, y + 14, { size: 13, align: 'center', color: C.text, alpha: ar });
           rangee(SA.directions[i].slice(0, 72), xD, y, wD, hh, ar, eOut(seg(t, ta + 0.05, ta + 0.6)));
@@ -1846,7 +1852,7 @@
         };
         if (a1 > 0) {
           ligne(y1, NB.h_chapeau, SA.h_chapeau, NB.geante.h_chapeau, 1, a1);
-          txt('N° ' + NB.geante.indice, xG + 27, y1 - 6, { font: PX, size: 8, align: 'center', color: C.dim, alpha: a1 });
+          txt(lg('N° ', '#') + NB.geante.indice, xG + 27, y1 - 6, { font: PX, size: 8, align: 'center', color: C.dim, alpha: a1 });
           hChapeau(xD - 10, y1 + 14, { alpha: a1, color: C.cyan, glow: alpha(C.cyan, 0.6) });
           txt(lg('les ' + NA + ' directions, additionnées', 'the ' + NA + ' directions, added up'), xC, y1 + 13, { size: 13, color: C.text, alpha: a1 });
         }
@@ -1865,7 +1871,7 @@
         // what each step is, said once
         const dit = (a, b) => eOut(seg(t, a, a + 0.5)) * (1 - seg(t, b - 0.4, b)), yd = H * 0.226;
         [[1.0, 4.0, lg('h : les ' + eI(1152) + ' nombres de « What », dans la question de Mara', 'h: the 1,152 numbers of “What”, in Mara’s question'),
-                    lg('95 % d\'entre eux entre −' + NB.etendue_95 + ' et ' + NB.etendue_95 + ' · l\'un d\'eux, la n° ' + NB.geante.indice + ', vaut ' + eI(NB.geante.h), '95% of them lie between −' + NB.etendue_95 + ' and ' + NB.etendue_95 + ' · one of them, n° ' + NB.geante.indice + ', is at ' + NB.geante.h.toLocaleString('en-US'))],
+                    lg('95 % d\'entre eux entre −' + NB.etendue_95 + ' et ' + NB.etendue_95 + ' · l\'un d\'eux, la n° ' + NB.geante.indice + ', vaut ' + eI(NB.geante.h), '95% of them lie between −' + NB.etendue_95 + ' and ' + NB.etendue_95 + ' · one of them, #' + NB.geante.indice + ', is at ' + NB.geante.h.toLocaleString('en-US'))],
          [4.0, 7.0, lg('l\'encodeur refait l\'opération de la sonde, W · h + b, avec ' + eI(16384) + ' lignes au lieu de 6', 'the encoder is the probe’s operation again, W · h + b, with 16,384 rows instead of 6'),
                     lg('chaque case est un latent : à quel point il approche son propre seuil', 'each cell is one latent: how close it comes to its own threshold')],
          [7.0, 10.0, lg('JumpReLU : un latent ne reste allumé que s\'il passe son propre seuil', 'JumpReLU: a latent stays on only if it passes its own threshold'), lg('tous les autres sont mis exactement à zéro', 'every other one is set to exactly zero')],
@@ -1904,12 +1910,12 @@
         if (quel !== null) {
           const arrive = eOut(seg(t, 4.9, 5.7)), ici = quel === i1 && change > 0.5 ? i2 : quel;
           const score = quel !== i1 ? SA.latents[quel].auroc : lerp(lerp(SA.latents[B[1]].auroc, D.reperes.meilleur_latent.grille, arrive), L2.auroc, change);
-          txt('LATENT N° ' + ici, xc, y1, { font: PX, size: 12, color: C.paper });
+          txt(lg('LATENT N° ', 'LATENT #') + ici, xc, y1, { font: PX, size: 12, color: C.paper });
           txt(nI(score), xc, y1 + 48, { font: PX, size: Math.max(28, Math.min(44, W / 32)), color: C.green, glow: alpha(C.green, 0.6), blur: 20 });
           txt(lg('AUROC · LES 20 TEXTES CURIEUX CONTRE LES 100 AUTRES', 'AUROC · THE 20 CURIOUS TEXTS AGAINST THE 100 OTHERS'), xc, ys, { font: PX, size: 9.5, color: C.dim });
           if (ici === i1) txtL(lg('LE MEILLEUR DES ' + eI(SA.n) + ' · CHOISI SUR 16 SITUATIONS, NOTÉ SUR LES 4 AUTRES', 'THE BEST OF ' + SA.n.toLocaleString('en-US') + ' · CHOSEN ON 16 SITUATIONS, SCORED ON THE 4 OTHERS'), xc, ys + 16, lc, { font: PX, size: 9.5, color: C.dim, alpha: arrive * (1 - change) }, 15);
           if (ici === i2) txtL(lg('ALLUMÉ SUR ' + Math.round(L2.part[0] * 20) + ' DES 20 TEXTES CURIEUX · ET SUR ' + Math.round(L2.part[2] * 20) + ' DES 20 INCERTAINS', 'ON FOR ' + Math.round(L2.part[0] * 20) + ' OF THE 20 CURIOUS TEXTS · AND FOR ' + Math.round(L2.part[2] * 20) + ' OF THE 20 UNCERTAIN ONES'), xc, ys + 16, lc, { font: PX, size: 9.5, color: C.dim, alpha: eOut(seg(t, 14.4, 15.0)) }, 15);
-          const lab1 = lg('SON NOM · ', 'ITS LABEL · ') + L1.label.toUpperCase(), lab2 = lg('SON NOM · ', 'ITS LABEL · ') + L2.label.toUpperCase();
+          const nomL = (L) => lg('SON NOM · « ' + L.label.toUpperCase() + ' »', 'ITS LABEL · ' + L.label.toUpperCase()), lab1 = nomL(L1), lab2 = nomL(L2);
           const tn = Math.max(12, Math.min(17, W / 78)), k = Math.min(1, lc / Math.max(mesure(lab1, { font: PX, size: tn }), mesure(lab2, { font: PX, size: tn })));
           const st = { font: PX, size: tn * k, color: C.sodium, glow: alpha(C.sodium, 0.55) };
           if (ici === i1 && t > 6.8) txt(lab1.slice(0, Math.round(lab1.length * seg(t, 6.9, 8.2))), xc, ys + 62, { ...st, alpha: 1 - seg(t, 12.2, 12.6) });
@@ -2203,7 +2209,7 @@
       T('embeddings, puis la sortie de chaque layer · survolez pour déplacer la sonde', 'embeddings, then the output of each layer · hover to move the probe'));
     $('layer-legend').innerHTML = '<span style="color:' + C.paper + '">' + (vue.layer === 0 ? 'embeddings' : 'layer ' + (vue.layer - 1)) + '</span>'
       + SER.map(([cle, nom, c]) => '<span><i style="background:' + c + '"></i>' + nom + ' <b>' + n2(S[cle][vue.layer]) + '</b></span>').join('')
-      + (seule ? '<span><i style="background:none;border-top:2px dotted ' + C.paper + ';height:0"></i>' + T('la coordonnée n° ' + DOM.indice[vue.layer] + ' seule', 'coordinate n° ' + DOM.indice[vue.layer] + ' alone') + ' <b>' + n2(seule[vue.layer]) + '</b></span>' : '')
+      + (seule ? '<span><i style="background:none;border-top:2px dotted ' + C.paper + ';height:0"></i>' + T('la coordonnée n° ' + DOM.indice[vue.layer] + ' seule', 'coordinate #' + DOM.indice[vue.layer] + ' alone') + ' <b>' + n2(seule[vue.layer]) + '</b></span>' : '')
       + '<span class="def">' + DEF()[vue.teinte] + '</span>';
   }
 
@@ -2230,22 +2236,22 @@
     g('rect', { x: (xg - 1.5).toFixed(2), y: (YM - hG).toFixed(2), width: 3.5, height: hG.toFixed(2), fill: C.pink, style: 'filter: drop-shadow(0 0 5px ' + C.pink + ')' });
     if (coupe) g('path', { d: 'M' + (xg - 6).toFixed(1) + ' ' + (YM - hG + 6).toFixed(1) + ' L' + (xg + 0.25).toFixed(1) + ' ' + (YM - hG - 3).toFixed(1) + ' L' + (xg + 6.5).toFixed(1) + ' ' + (YM - hG + 6).toFixed(1) + ' Z', fill: C.pink });
     g('text', { x: xg - 10, y: YM - Math.min(hG, DEMI) - (coupe ? 10 : 6), 'text-anchor': 'end', 'font-size': 12.5, 'font-weight': 600, fill: C.pink, 'font-family': 'Inter Tight, sans-serif' },
-      T('n° ' + GX.indice + ' : ' + ent(GX.valeur) + (coupe ? ', coupée' : ''), 'n° ' + GX.indice + ': ' + ent(GX.valeur) + (coupe ? ', cut off' : '')));
-    g('text', { x: X0g, y: 261, 'font-size': 11, fill: C.dim, 'font-family': 'Inter Tight, sans-serif' }, 'n° 0');
-    g('text', { x: X1g, y: 261, 'text-anchor': 'end', 'font-size': 11, fill: C.dim, 'font-family': 'Inter Tight, sans-serif' }, 'n° ' + ent(HG.length - 1));
+      T('n° ' + GX.indice + ' : ' + ent(GX.valeur) + (coupe ? ', coupée' : ''), '#' + GX.indice + ': ' + ent(GX.valeur) + (coupe ? ', cut off' : '')));
+    g('text', { x: X0g, y: 261, 'font-size': 11, fill: C.dim, 'font-family': 'Inter Tight, sans-serif' }, T('n° 0', '#0'));
+    g('text', { x: X1g, y: 261, 'text-anchor': 'end', 'font-size': 11, fill: C.dim, 'font-family': 'Inter Tight, sans-serif' }, T('n° ', '#') + ent(HG.length - 1));
     g('text', { x: (X0g + X1g) / 2, y: 261, 'text-anchor': 'middle', 'font-size': 11, fill: C.dim, 'font-family': 'Inter Tight, sans-serif' },
       T('les ' + ent(HG.length) + " nombres de l'activation, dans l'ordre · survolez pour en lire un", 'the ' + ent(HG.length) + ' numbers of the activation, in order · hover to read one'));
   }
   svgG.addEventListener('mousemove', (e) => {
     const r = svgG.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 900, k = Math.round((x - X0g) / pasG - 0.4);
-    $('geante-lu').textContent = k >= 0 && k < HG.length ? 'n° ' + k + ' = ' + ent(HG[k]) : '';
+    $('geante-lu').textContent = k >= 0 && k < HG.length ? T('n° ', '#') + k + ' = ' + ent(HG[k]) : '';
   });
   svgG.addEventListener('mouseleave', () => { $('geante-lu').textContent = ''; });
   function textesGeante() {
     const autres = HG.filter((v, k) => k !== GX.indice), mini = Math.min.apply(null, autres), maxi = Math.max.apply(null, autres);
     let v = T('Dans le texte de Mara curieuse, la coordonnée <b>n° ' + GX.indice + '</b> vaut <b>' + ent(GX.valeur) + '</b> ; les ' + ent(autres.length) + ' autres restent entre ' + ent(mini) + ' et ' + ent(maxi)
       + '. Elle porte <b>' + pct(GX.part_norme2) + '</b> de la norme au carré, et elle est grande dans tous les textes (moyenne ' + ent(GX.moyenne) + ').',
-      'In curious Mara’s text, coordinate <b>n° ' + GX.indice + '</b> is <b>' + ent(GX.valeur) + '</b>; the ' + ent(autres.length) + ' others stay between ' + ent(mini) + ' and ' + ent(maxi)
+      'In curious Mara’s text, coordinate <b>#' + GX.indice + '</b> is <b>' + ent(GX.valeur) + '</b>; the ' + ent(autres.length) + ' others stay between ' + ent(mini) + ' and ' + ent(maxi)
       + '. It holds <b>' + pct(GX.part_norme2) + '</b> of the squared norm, and it is large in every text (mean ' + ent(GX.moyenne) + ').');
     if (SANS_D) {
       const sd = SANS_D.logistique, av = V2.par_layer.logistique;
@@ -2324,7 +2330,7 @@
       + ' style="background:' + (vals[k] > 0 ? alpha(C.green, 0.16 + 0.6 * vals[k]) : 'none') + (vals[k] > 0.72 ? ';color:' + C.ground : '') + '">' + echappe(j.trim()) + '</span>').join('');
     const tok = echappe(SA.jetons[dico.jeton].trim().toUpperCase());
     $('dico-titre').innerHTML = T('« ' + tok + ' » : ' + P.actifs + ' LATENTS ALLUMÉS SUR ' + ent(SA.n), '“' + tok + '”: ' + P.actifs + ' OF ' + ent(SA.n) + ' LATENTS ON');
-    $('dico-liste').innerHTML = P.premiers.slice(0, 6).map(([i, v]) => '<button class="lat' + (i === dico.latent ? ' on' : '') + '" data-i="' + i + '"><span class="bar"><i style="width:' + (100 * v / zmax).toFixed(0) + '%"></i></span><small>N° ' + i + '</small>'
+    $('dico-liste').innerHTML = P.premiers.slice(0, 6).map(([i, v]) => '<button class="lat' + (i === dico.latent ? ' on' : '') + '" data-i="' + i + '"><span class="bar"><i style="width:' + (100 * v / zmax).toFixed(0) + '%"></i></span><small>' + T('N° ', '#') + i + '</small>'
       + label(SA.latents[i], 'span') + '</button>').join('');
     const emax = Math.max.apply(null, L.etats.concat([1e-9])), v2 = V2 && V2.latents[dico.latent] ? V2.latents[dico.latent].forme : null, autres = D.grille.textes - D.grille.curieux;
     $('dico-fiche').innerHTML = '<div class="head">' + T('LE LATENT CHOISI, SUR LES ' + D.grille.textes + ' TEXTES', 'THE SELECTED LATENT, ON THE ' + D.grille.textes + ' TEXTS') + '</div>' + label(L, 'div class="nom"')
@@ -2385,6 +2391,10 @@
       const v = fin(t.nodeValue); if (v !== t.nodeValue) t.nodeValue = v;
     }
   }
+  function etiquettesFig() {                                       // the two figures' descriptions, for screen readers, in the page's language
+    $('layer-svg').setAttribute('aria-label', T('AUROC d\'une sonde placée à chacun des 27 points de lecture du modèle', 'AUROC of a probe attached at each of the 27 reading points of the model'));
+    $('geante-svg').setAttribute('aria-label', T('Les 1 152 nombres de l\'activation d\'un texte à la layer 13, une barre chacun : l\'un d\'eux écrase tous les autres', 'The 1,152 numbers of one text\'s activation at layer 13, one bar each: one of them dwarfs all the others'));
+  }
   function rendreTout() {
     remplir();
     phare();
@@ -2397,6 +2407,7 @@
     dessineDico();
     effacement();
     nommeIntro();
+    etiquettesFig();
     typo();
   }
   exemplesPaires();

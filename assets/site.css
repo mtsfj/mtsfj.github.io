@@ -108,6 +108,13 @@ strong, b { color: var(--paper); font-weight: 600; }
 @media (max-width: 560px) { .site-bar { flex-direction: column; align-items: flex-start; gap: 10px; } .site-bar nav { gap: 4px 18px; font-size: 14px; } }
 .lang { font: inherit; font-family: var(--pixel); font-size: 11px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule-2); background: rgba(255,255,255,.04); color: var(--paper); cursor: pointer; transition: border-color .2s, background .2s; }
 .lang:hover { border-color: var(--pink); background: rgba(255,138,209,.08); }
+/* the button shows both languages, the one in use lit (site.js) */
+.lang span { color: var(--paper); opacity: .42; transition: opacity .2s, text-shadow .2s; }
+.lang span + span { margin-left: 7px; }
+.lang span.on { opacity: 1; text-shadow: 0 0 8px rgba(255,138,209,.7); }
+.lang:hover span:not(.on) { opacity: .75; }
+/* until site.js has run, the blocks in the other language stay out of sight (the page's <head> has already set <html lang>) */
+html[lang="en"] [data-lang="fr"] { display: none !important; }
 
 /* ---- a page's head (blog, a post): eyebrow, title, lede, its meta ---- */
 .masthead { padding: 80px 0 40px; }
