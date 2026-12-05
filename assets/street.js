@@ -12594,6 +12594,83 @@
     N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
   });
   // ==== end of NSW ====
+  // ==== feature: the last light on Fuji (FJG, 紅富士) — its own block ====
+  // At the painter's dusk the sun has left the street, but Fuji's high snow still catches its last light: the alpenglow
+  // (WMO Cloud Atlas, « Alpenglühen »: the tops still in the sun's direct rays take a rosy, pink or yellow tint; it ends in
+  // a short blue phase when the Earth's shadow reaches them), on Fuji the 紅富士 (beni-Fuji) of the snowy months, the snow
+  // cap pink to crimson for a few minutes about sunrise and sunset. Nothing is drawn: the painter's own snow is relit, pixel
+  // for pixel. tools/fuji_glow.py (assets/fuji_glow.webp) marks his lit facets (light from the left) and how high each sits
+  // for the shadow line: a ridge or a broad tongue of snow keeps the light a little lower down, a gully loses it first. In
+  // the band, each pixel takes one of five warm tones by its own lightness (his strokes carried, a step apart), the broad
+  // facets a step lighter than a gully's edge, a step lighter toward the summit, which is gold-peach where the edge is rose
+  // (the sun seen from the top is a little higher, its light less reddened); under the band's crisp lower edge, his lit
+  // snow is in the Earth's shadow: three cool violet tones from its own lightness, as his shaded snow on the right. The
+  // gullies, the shaded right-hand facets, the rock and the slope's rim under the band stay as painted.
+  // At Fuji's depth (z -1.495: over fuji_night, under the lightning's ridge rims, the climber, the tower, the cherry, the
+  // street, the far city, the rain), so all that stands before the mountain stands before its light. The hours: full at the
+  // painter's dusk (all day); with the sky's night curve (SKYF: nt, then the dawn's dw) the shadow line climbs to the summit
+  // (22 h: a little up; 22:30: half; 23 h: the summit's tip), the light going rose then crimson, and goes; none by night
+  // (1 h-8 h 30), the dusk's again after the morning. Its light under the night's multiply as the mountain's (uNRfujiC); the
+  // red night grades it as the mountain (nrFar); the lightning's rims add over it as over the mountain. Sunlight: the power
+  // cut leaves it. Its life: the climb and fade with the hours, and a very slow breath (the sun behind thin far haze: a tone
+  // boundary creeps a pixel or two over a minute or more). Reduced motion: held at its hour, no breath ----
+  const FJG = { t: (Date.now() / 1000) % 3600, m: null, U: null, ok: false, edge: 342, red: 1 };
+  (function () {
+    const c3 = (a) => a.map((c) => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
+    const U = FJG.U = {
+      tGlow: { value: crisp('assets/fuji_glow.webp?v=1', () => { FJG.ok = true; if (reduced) frame(); }) },
+      uAg: { value: new THREE.Vector4(1, 1, 0, FJG.edge) },   // x: the light's progress (1 the dusk .. 0 gone), y: its weight, z: its breath, w: the band's lower edge at dusk (row)
+      uAgX: { value: new THREE.Vector4(0, FJG.red, 0, 0) },   // x: the late crimson's share, y: graded in the red night (1) or out (0)
+      uAgR: { value: c3([[198, 96, 108], [216, 112, 116], [230, 130, 126], [240, 150, 138], [246, 172, 152]]) },   // by the edge: rose
+      uAgG: { value: c3([[212, 106, 106], [230, 128, 116], [242, 152, 128], [249, 176, 144], [253, 198, 160]]) },  // at the top: gold-peach
+      uAgC: { value: c3([[160, 66, 92], [178, 78, 100], [194, 90, 108], [206, 104, 116], [216, 120, 126]]) },      // late, near its end: crimson
+      uAgS: { value: c3([[116, 76, 106], [130, 86, 116], [144, 96, 126]]) } };                                    // in the Earth's shadow
+    const vs = 'varying vec2 vW;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
+    const fs = NR_HEAD + `
+    uniform sampler2D tGlow; uniform vec4 uAg, uAgX; uniform vec3 uAgR[5], uAgG[5], uAgC[5], uAgS[3];
+    varying vec2 vW;
+    vec3 agPick(float i, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) { vec3 r = mix(a, b, step(0.5, i)); r = mix(r, c, step(1.5, i)); r = mix(r, d, step(2.5, i)); return mix(r, e, step(3.5, i)); }
+    void main() {
+      vec2 q = vec2(vW.x, -vW.y), p = floor(q) + 0.5;
+      vec4 d = texture2D(tGlow, vec2((p.x - 376.0) / 456.0, 1.0 - (p.y - 256.0) / 140.0));
+      if (d.a < 0.5) discard;                                             // (not a lit facet: as painted)
+      float hgt = 210.0 + floor(d.r * 255.0 + 0.5) / 1.25, rim = step(d.b, 0.75);
+      vec3 c0 = texture2D(tUnder, vec2((p.x - 376.0) / 640.0, 1.0 - (p.y - 66.0) / 640.0)).rgb;   // the painter's pixel
+      float L = dot(c0, NRW), E = 260.0 + (uAg.w - 260.0) * pow(max(uAg.x, 0.0), 0.8);   // the shadow line's row now
+      vec3 b; float a = uAg.y;
+      if (hgt <= E) {                                                     // in the last light
+        float I = clamp(1.0 - (hgt - 260.0) / max(E - 260.0, 1.0), 0.0, 1.0);
+        float t = clamp(floor((0.6 * I + 0.4 * (d.g - 0.75) + 5.0 * (L - 0.47) + 0.3 + uAg.z) * 5.0), 0.0, 4.0);
+        vec3 r = agPick(t, uAgR[0], uAgR[1], uAgR[2], uAgR[3], uAgR[4]), g = agPick(t, uAgG[0], uAgG[1], uAgG[2], uAgG[3], uAgG[4]);
+        b = mix(r, g, min(1.0, floor(I * 3.0) * 0.5));                    // (rose by the edge, gold-peach at the top: in three steps)
+        b = mix(b, agPick(t, uAgC[0], uAgC[1], uAgC[2], uAgC[3], uAgC[4]), uAgX.x) * uNRfujiC;   // (late: crimson)
+      } else {                                                            // under it: the Earth's shadow, cool
+        if (rim > 0.5) discard;                                           // (the silhouette's rim: the sky's light, as painted)
+        float ts = floor((0.5 + 5.0 * (L - 0.47)) * 3.0);                 // (his strokes carried here too, a step apart)
+        b = mix(mix(uAgS[0], uAgS[1], step(0.5, ts)), uAgS[2], step(1.5, ts)) * uNRfujiC;
+        if (uNT > 0.0) b = mix(b, ntFar(b, L, 0.0, q), uNT);              // (the night as on the mountain)
+      }
+      if (uAgX.y > 0.5) b = mix(b, nrFar(b, q), uNR); else a *= 1.0 - uNR;   // the red night: as the mountain (or out)
+      gl_FragColor = vec4(b, a);
+    }`;
+    const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U), vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
+    const m = FJG.m = new THREE.Mesh(new THREE.PlaneGeometry(456, 140), mat); m.position.set(376 + 228, -(256 + 70), -1.495);
+    try {                                                                 // (a broken shader: no light, the mountain as painted)
+      const probe = new THREE.Scene(); probe.add(m); renderer.compile(probe, camera);
+      const pr = renderer.properties.get(mat).currentProgram;
+      FJG.dead = !pr || !!(pr.diagnostics && !pr.diagnostics.runnable);
+    } catch (e) { FJG.dead = true; }
+    m.visible = false; scene.add(m);
+  })();
+  FEAT.push((dt) => {
+    const F = SKYF, W = (1 - F.nt) * (1 - F.dw), U = FJG.U, k = skSm(0, 0.3, 1 - F.nt) * (1 - F.dw);   // (its weight: the night's, and in the morning
+    // the dawn's cross-fade back to the dusk, as the painted mountain's)
+    if (!reduced) FJG.t += dt;
+    const br = reduced ? 0 : 0.028 * (0.6 * Math.sin(FJG.t * 0.065) + 0.4 * Math.sin(FJG.t * 0.023 + 1.3));   // (its breath: periods of 97 and 273 s)
+    U.uAg.value.set(W, k, br, FJG.edge); U.uAgX.value.set(0.85 * Math.pow(1 - W, 1.3), FJG.red, 0, 0);
+    FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
+  });
+  // ==== end of FJG ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
