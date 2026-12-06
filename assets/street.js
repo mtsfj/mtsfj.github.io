@@ -12671,6 +12671,96 @@
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
   // ==== end of FJG ====
+  // ==== feature: the street lamp lights the cherry (YZK, 夜桜) — its own block ====
+  // The lamp on the right pole hangs its head in the cherry's crown, and is lit from the painter's dusk on. The cherry lit
+  // by the night lamps is the 夜桜 (yozakura) loved in Japan: the blossoms nearest a lamp pale and luminous, the rest of the
+  // crown in the dusk. Nothing is drawn: the painter's own blossom pixels are relit, pixel for pixel. tools/cherry_lamp.py
+  // (assets/cherry_lamp.webp) says which of his pixels take the light and how much: the inverse square of their distance
+  // to the lens in three dimensions, the hood's shade above it (nothing above the lens's horizontal but a few degrees of its
+  // rim's grazing light), and the clusters' facing (their relief from the blossoms themselves: the sides and undersides
+  // turned to the lens take it, those turned away keep the dusk); the deep gaps, the twigs and the limbs are not his
+  // blossoms and stay as painted. Here each such pixel takes one of seven tones, from his lightest blossom's rose to the
+  // lens's own pale pink-white (its core, 252 235 232), by the light it gets (four steps for five doublings, so the light
+  // falls off in steps, its edge ragged with the clusters; its share at most five steps, so even by the lens his darker
+  // strokes stay under his lighter ones) and by its own painted lightness (a step for each 1/16: his strokes carried, a
+  // step apart); under the lowest step, as painted. About 1.3 m of crown round the lens. In the cherry's shader, both its planes
+  // (fuji_tree, and the pixels of it in front of the city, fuji_front), so all that stands before the cherry stands before
+  // its light (B, the pole, the lamp's head, the rain); its sway (SWAY, when there is one) moves the light with the crown,
+  // pixel for pixel; the rustle's overlay (TREE) lights the pixels it moves the same way, where they land. Graded as the
+  // cherry: its night multiply, then the red night (as the cherry's red, the lamp at half its light there, as its glass and
+  // its pool). Its level the lamp's own as it is drawn (its hours, its breath, the fuses' cut and its flicker, the red
+  // night's wave, the finale's dying lights: read just before the cherry is drawn, as the lamp's pool reads it), against
+  // the daylight as the pool (dayL); out with the lamp. Reduced motion: still, at the lamp's level ----
+  const YZK = { ok: false, dead: false, miss: false, G: 8.5, a: 0.8, cap: 5, B: 16, k: 0, U: null, HEAD: '' };   // G: the light's reach (log2), a: steps per doubling, cap: its top step, B: steps per unit of lightness
+  (function () {
+    const T = [[198, 113, 130], [207, 132, 147], [216, 152, 163], [224, 172, 180], [233, 192, 196], [242, 212, 213], [251, 232, 229]];   // (his lightest blossom .. the lens's core)
+    const U = YZK.U = {
+      tYz: { value: crisp('assets/cherry_lamp.webp?v=1', () => { YZK.ok = true; if (reduced) frame(); }) },
+      uYz: { value: new THREE.Vector4(-99, YZK.a, YZK.B, YZK.cap) },   // x: the light's level now (log2, its reach in; -99: none), y: steps per doubling, z: per unit of lightness, w: the top step
+      uYzBox: { value: new THREE.Vector4(808, 66, 208, 320) },     // (the texture's box in the scene)
+      uYzT: { value: T.map((c) => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255)) } };
+    const HEAD = `
+    uniform sampler2D tYz; uniform vec4 uYz, uYzBox; uniform vec3 uYzT[7];
+    vec4 yzLight(vec2 p, vec3 c) {                 // a scene pixel (x, y down) of the cherry and his colour there: its tone (a 1), or none (a 0)
+      vec2 b = (p + 0.5 - uYzBox.xy) / uYzBox.zw; vec4 r = vec4(c, 0.0);
+      if (uYz.x > -50.0 && b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < 1.0) {
+        vec4 a = texture2D(tYz, vec2(b.x, 1.0 - b.y));
+        if (a.a > 0.5) {
+          float e = floor(a.r * 255.0 + 0.5) / 18.0 - 14.0;                       // (log2 of the light it gets)
+          float i = floor(min(uYz.y * (e + uYz.x), uYz.w) + uYz.z * (dot(c, vec3(0.299, 0.587, 0.114)) - 0.5));
+          if (i >= 0.0) { vec3 t = uYzT[0]; for (int k = 1; k < 7; k++) { if (float(k) <= i) t = uYzT[k]; } r = vec4(t, 1.0); }
+        }
+      }
+      return r;
+    }`;
+    YZK.HEAD = HEAD;
+    const mats = [fujiTree.material, fujiFront.material], keep = mats.map((m) => [m.onBeforeCompile, m.customProgramCacheKey]);
+    mats.forEach((mat, j) => {
+      const [prev, key] = keep[j];
+      mat.onBeforeCompile = (sh, r) => {
+        if (prev) prev.call(mat, sh, r);
+        Object.assign(sh.uniforms, U);
+        const uv = sh.fragmentShader.includes('swUv') ? 'swUv' : 'vUv';   // (the crown's sway, when there is one: the light where the pixel came from)
+        const body = `
+    {                                              // the street lamp's light on the blossoms (YZK)
+      vec2 yzT = floor(${uv} * 640.0);
+      vec4 yz = yzLight(vec2(376.0 + yzT.x, 705.0 - yzT.y), texelColor.rgb);
+      if (yz.a > 0.5) diffuseColor.rgb = diffuse * yz.rgb;   // (then graded as the cherry: below)
+    }`;
+        const at = NR_FRAG.split('\n').find((l) => l.trim());   // (before the cherry's grade: its first line, which the sway leaves as it is)
+        if (!sh.fragmentShader.includes(at)) { YZK.miss = true; return; }
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', () => '#include <common>' + HEAD).replace(at, () => body + '\n' + at);
+      };
+      mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '|yzk'; mat.needsUpdate = true;
+    });
+    try {                                          // (a broken shader: no light, the cherry as painted)
+      const probe = new THREE.Scene(); probe.add(new THREE.Mesh(fujiTree.geometry, fujiTree.material)); renderer.compile(probe, camera);
+      const pr = renderer.properties.get(fujiTree.material).currentProgram;
+      YZK.dead = !pr || !!(pr.diagnostics && !pr.diagnostics.runnable);
+    } catch (e) { YZK.dead = true; }
+    if (YZK.dead) mats.forEach((mat, j) => { mat.onBeforeCompile = keep[j][0]; mat.customProgramCacheKey = keep[j][1]; mat.needsUpdate = true; });
+    const level = () => {                          // the lamp's light now, as it is drawn (the fuses' and the red night's wave act on it then)
+      const c = lampComp; if (!YZK.ok || YZK.dead || !c || !c.visible) return 0;
+      const m = c.material, nr = m.userData.nrk ? m.userData.nrk.value : 0;
+      return Math.max(0, m.opacity) * SKYF.dayL * (1 - 0.5 * nr);   // (the red night: half its light, as its glass)
+    };
+    const set = () => { const k = YZK.k = level(); U.uYz.value.set(k > 0.004 ? YZK.G + Math.log2(k) : -99, YZK.a, YZK.B, YZK.cap); };
+    for (const p of [fujiTree, fujiFront]) { const pb = p.onBeforeRender; p.onBeforeRender = function (...a) { if (pb) pb.apply(this, a); set(); }; }
+  })();
+  FEAT.push(() => {                                // the rustle's overlay (TREE), once graded per kind: its blossom pixels lit where they land
+    const m = TREE.mesh && TREE.mesh.material;
+    if (!m || YZK.dead || m.userData.yzk || m.userData.nr !== 'kinds') return;
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey, at = 'diffuseColor.rgb *= nrK < 0.5 ? uNRskyC : nrK < 2.5 ? uNRfujiC : uNRcity;\n';
+    m.userData.yzk = true;
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(m, sh, r);
+      Object.assign(sh.uniforms, YZK.U);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', () => '#include <common>' + YZK.HEAD)
+        .replace(at, () => at + '      if (abs(nrK - 2.0) < 0.5) { vec4 yz = yzLight(floor(vec2(vNRw.x, -vNRw.y)), texelColor.rgb); if (yz.a > 0.5) diffuseColor.rgb = uNRfujiC * yz.rgb; }\n');
+    };
+    m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|yzk'; m.needsUpdate = true;
+  });
+  // ==== end of YZK ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
