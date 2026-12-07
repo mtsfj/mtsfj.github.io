@@ -12489,8 +12489,12 @@
   // ==== end of RJX ====
   // ==== feature: the dojo's noren in the wind (NSW) — its own block ====
   // The dojo's noren (空手道場, four panels of navy cloth, x 0-79, y 452-540) swings in the gusts: each panel from its rail,
-  // its hem most (the swing growing as the 1.5th power of the way down), lifted a pixel or two as it blows out, the wind
-  // from the right sending it left; each panel on its own spring and a little late after the one beside it, never in step.
+  // its hem most (the swing growing as the 1.5th power of the way down), the wind from the right sending it left. A short
+  // noren (about half a metre over doors of about 1.8 m: some 140 px a metre here), wet, in a doorway the street's wind
+  // mostly runs past: a gust tilts it some 10-20 degrees out of the doorway, its hem up to 5-6 px aside and lifted 2-3 px
+  // as it blows out. Each panel is its own strip of cloth: its own spring, the gust reaching it a little after the one on
+  // its right, and its own eddies on top (two slow swells and a quicker flick, their own frequencies and phases, a third of
+  // the gust's push at most): never in step with the next one, never thrown across it.
   // What a panel uncovers is the doorway behind it (assets/dojo_noren_sway.webp, tools/dojo_noren_sway.py: the doors run up
   // to the lintel, lit, and dark as the unlit layer has them; the cloth lit and unlit; the panels' map), the doors' light
   // between the parting panels. One overlay plane (z 0.0125: over the street and its shut places' quad, under the noren
@@ -12498,7 +12502,8 @@
   // dark with the power (the fuses' cut: its unlit pixels). Only while the dojo is open (shut, its noren is in), on screen,
   // never under reduced motion ----
   const NSW = { x0: 0, y0: 452, W: 84, H: 110, ok: false, D: null, mesh: null, tex: null, g2: null, id: null, key: '',
-    P: [0, 1, 2, 3].map((i) => ({ x: 0, v: 0, kf: 0, w: 2 * Math.PI * (0.9 + 0.16 * i + 0.1 * Math.random()), g: 0.85 + 0.3 * Math.random(), tau: 0.04 + 0.09 * (3 - i) })) };
+    T: 0, P: [0, 1, 2, 3].map((i) => ({ x: 0, v: 0, kf: 0, w: 2 * Math.PI * (0.8 + [0.3, 0, 0.42, 0.14][i] + 0.12 * Math.random()), g: 0.85 + 0.25 * Math.random(), tau: 0.05 + 0.12 * (3 - i),
+      e: [0.45 + 0.4 * Math.random(), 0.9 + 0.5 * Math.random(), 1.9 + 0.9 * Math.random()].map((f) => [2 * Math.PI * f, 2 * Math.PI * Math.random()]) })) };
   const nswImg = new Image(); lateImg(nswImg, 'assets/dojo_noren_sway.webp?v=1');
   function nswInit() {
     const N = NSW; if (!nswImg.complete || !nswImg.naturalWidth) return;
@@ -12514,11 +12519,13 @@
   FEAT.push((dt) => {
     const N = NSW; if (reduced || N.ok === null) return;
     const open = HRS.k.dojo > 0.999, k = open ? Math.max(0, gust.k) : 0, h = Math.min(dt, 0.05);
-    for (const p of N.P) {                             // (each panel: the gust reaching it a little late, its own spring)
+    N.T += h;
+    for (const p of N.P) {                             // (each panel: the gust reaching it a little late, its own eddies, its own spring)
       p.kf += (k - p.kf) * Math.min(1, h / p.tau);
-      p.v += (p.w * p.w * (p.kf * p.g - p.x) - 2 * 0.28 * p.w * p.v) * h; p.x += p.v * h;
+      const [a, b, c] = p.e, ed = p.kf * (0.3 * Math.sin(a[0] * N.T + a[1]) + 0.2 * Math.sin(b[0] * N.T + b[1]) + 0.1 * Math.sin(c[0] * N.T + c[1]));
+      p.v += (p.w * p.w * (p.kf * p.g + ed - p.x) - 2 * 0.3 * p.w * p.v) * h; p.x += p.v * h;
     }
-    const sw = N.P.map((p) => -2.4 * p.x), li = N.P.map((p) => 1.1 * Math.max(0, p.x));
+    const sw = N.P.map((p) => Math.min(3, Math.max(-7, -4.4 * p.x))), li = N.P.map((p) => Math.min(3, 2.2 * Math.max(0, p.x)));   // (px at the hem; never past the box's right edge)
     const still = sw.every((a, i) => Math.abs(a) < 0.5 && li[i] < 0.5);
     if (still || !open || camera.left > N.x0 + N.W) { if (N.mesh) N.mesh.visible = false; N.key = ''; return; }
     if (!N.ok) { nswInit(); if (!N.ok) return; }
