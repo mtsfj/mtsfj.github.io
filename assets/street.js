@@ -12639,32 +12639,6 @@
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
   // ==== end of FJG ====
-  // ==== feature: Ichiraku's lights on the right pole (IRP) — its own block ====
-  // The right pole stands on the sidewalk right in front of Ichiraku (in the street's camera its axis at X 3.19 m, Z 8.89 m;
-  // the right fronts on the plane X 4.45 m): its neon 一楽ラーメン runs along the board on that front 1.1 m from the pole,
-  // level with it (its letters from Z 7.6 to 9.3 m, 3.3-3.6 m up), and its two wall lamps hang 1.2 m and 1.7 m from it
-  // (2.4 m up). Their light reaches the side of the pole turned toward the shop: the neon's red-orange high on its right
-  // flank, the near lamp's a warm grey on its right half and front under its shade's edge (one crisp line, about 2 m up),
-  // brightest where the pole faces it and falling to its dark side and down to its foot; the far lamp, a little behind
-  // it, only a thin line down its right edge. Lambert's cosine over the square of the distance, the neon a set of points
-  // along its tubes, each lamp a point under its shade (tools/pole_ichiraku_light.py: assets/pole_ichiraku.webp, three
-  // cells, each light in five crisp steps from the light alone, the concrete's lighter patches half a step more; nothing
-  // drawn, only light added on the painter's pixels).
-  // Each cell added at its source's level as it is drawn (LAY): the neon's (its hours, its stutter as the shop opens and
-  // shuts, its slow life, the zone's power in the cut, the finale), each lamp's (its own, out one after the other);
-  // its own light, red in the red night. Over the street and the pole (z 0.495), under whoever walks in front of it, the
-  // lamps and the rain. Off a phone's first view: fetched with the late sprites there ----
-  const IRP = { box: [1021, 180, 45, 572], AW: 135, ok: false, src: 'assets/pole_ichiraku.webp?v=2' };
-  (function () {
-    const t = new THREE.Texture(); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-    const [x, y, w, h] = IRP.box;
-    [neonMesh, IRL[0].m[2], IRL[1].m[2]].forEach((src, i) => {   // (the neon, the far lamp's glow, the near lamp's)
-      const m = irMesh(t, IRP.box, 0.495, true); irUV(m, i * w, 0, w, h, IRP.AW, h); m.visible = false;
-      LAY.push([m, src, () => (IRP.ok ? 1 : 0)]);
-    });
-    offView(x, x + w, () => imgLoader.load(IRP.src, (img) => { t.image = img; t.needsUpdate = true; IRP.ok = true; if (reduced) frame(); }));
-  })();
-  // ==== end of IRP ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
