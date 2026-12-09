@@ -4358,6 +4358,7 @@
     add(() => lcCone, 882); add(() => lcPool, 882); add(() => lcRain, 882); add(() => wlMesh, 1228); add(() => neonMesh, 1196); add(() => rlMesh, 1190);
     add(() => nwRoom.mesh, 1329); add(() => nwBath.mesh, 1406);   // (Naruto's two windows on his end wall: NWIN)
     add(() => RLT.mesh, 1207);                                   // (the lights on his roof terrace: RLT)
+    try { for (const m of TLU.m) add(() => m, -1); } catch (e) {}   // (the far tower's floodlights, its three banks: with the far city, TLU)
     add(() => vendOff, 314); add(() => winMesh, 554); add(() => odenDn, 486, 1); add(() => odenUp, 486, 1); add(() => OWIN.mesh, 482);
     add(() => ODOOR.mesh, 442); add(() => ODOOR.win, 474); add(() => lanMesh, 413);
     add(() => ASGN.tubes, 1400); add(() => ASGN.bulbs, 1400); add(() => ASGN.glowM, 1400);   // (the game centre's sign: the arcade's power)
@@ -12639,6 +12640,52 @@
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
   // ==== end of FJG ====
+  // ==== feature: Ho-Oh's tower lit up in the mist (TLU, 夜間ライトアップ) — its own block ====
+  // In cherry season Kyoto's temples are lit up at night (Tō-ji's spring light-up, 2026: 14 March to 12 April, 18:00 to
+  // 21:30, as its autumn one; the Higashiyama Hanatōro lit 18:00 to 21:30), and a pagoda's floodlights, a warm white for
+  // the wood (3000 K on Sensō-ji's pagoda), light it from below. Far off in the evening mist, the Bell Tower is lit so:
+  // its floodlights hidden in the haze at its foot, their light on the painter's own pixels (tools/tower_lightup.py,
+  // assets/tower_light.webp; nothing drawn). A face takes light only if it faces the lamps (Lambert's cosine law): the
+  // eaves' undersides and their brackets most, the fascia and the upper wall of each storey a step less, the roofs' upper
+  // faces none (as painted), and each roof shades the foot of the storey above it (its railing); each pixel's light from its own lightness in four whole steps, a 3000 K gold, through
+  // the painter's mist (the tower's own alpha: the lower tiers fainter in the haze, the upper ones clear). Added over the
+  // tower at its depth (z -1.2995: over the tower, under all that passes before it: the Battle Bus, the fireworks, Kirua on
+  // the spire, the cherry, the flyer); the tower's plane has no drift of its own (the camera's scroll moves both). Three
+  // banks of floods, each its own mesh: the upper two tiers, the middle two, the lower three in the mist. The hours: on with
+  // the painted dusk, everything open (8:30 on: lit at 14 h, and under a poster), off each night at its own moment between
+  // 21:30 and 22:00 (the light-up's end), bank after bank from the top, 1.2-2 s apart, each in a halogen's short fall
+  // (0.2 s); dark then till the morning (the night grade, the dawn: as the tower is now). Its life: the mist before it
+  // thickening and thinning, slowly (each bank's light by 2, 5, 9 % at most, top to foot, on its own two waves of half a
+  // minute to three minutes), and its hours. The power: the far city's (pwList, x -1: out in the power cut and back last, with its flicker; the finale's
+  // dying lights with the far city); the red night: red at its own luminance as every light (nrHook), the eleventh's wave
+  // with the far city. Reduced motion: held at its hour, no mist's drift, its banks out at once ----
+  const TLU = { m: [], ok: false, st: null, t: 99, T: Math.random() * 600, on: 21.5 + Math.random() * 0.5,
+    rows: [[0, 121], [121, 166], [166, 234]], gap: [0], mist: [0.02, 0.05, 0.09], w: [] };
+  TLU.gap.push(1.2 + Math.random() * 0.8); TLU.gap.push(TLU.gap[1] + 1.2 + Math.random() * 0.8);
+  for (let i = 0; i < 3; i++) TLU.w.push([6.283 / (70 + Math.random() * 110), 6.283 / (35 + Math.random() * 40), Math.random() * 6.283, Math.random() * 6.283]);
+  NHOURS.tower = [8.5, TLU.on];
+  (function () {
+    const W = 163, H = 234, X = 378, Y = 104;                          // (tower.webp's box: towerMesh)
+    const tex = crisp('assets/tower_light.webp?v=1', () => { TLU.ok = true; if (reduced) frame(); });
+    for (const [r0, r1] of TLU.rows) {                                 // a bank: its rows of the picture
+      const g = new THREE.PlaneGeometry(W, r1 - r0), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) > 0.5 ? 1 - r0 / H : 1 - r1 / H);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+      m.position.set(X + W / 2, -(Y + (r0 + r1) / 2), -1.2995); m.visible = false; scene.add(m); TLU.m.push(m);
+    }
+  })();
+  FEAT.push((dt) => {
+    const on = !!(POSTER && POSTER.on) || nightOpen('tower');
+    if (TLU.st === null || NIGHT.snap || reduced) TLU.t = 99;          // (the page opening, reduced motion: at once)
+    if (on !== TLU.st) { if (TLU.st !== null && !NIGHT.snap && !reduced) TLU.t = 0; TLU.st = on; }
+    TLU.t += dt; if (!reduced) TLU.T += dt;
+    for (let i = 0; i < 3; i++) {
+      const u = Math.max(0, Math.min(1, (TLU.t - TLU.gap[i]) / 0.2)), lv = on ? u : (1 - u) * (1 - u);   // (on: its catch; off: a halogen's fall, quick, then its last glow)
+      const w = TLU.w[i], mist = reduced ? 1 : 1 - TLU.mist[i] * (0.5 + 0.3 * Math.sin(TLU.T * w[0] + w[2]) + 0.2 * Math.sin(TLU.T * w[1] + w[3]));
+      const m = TLU.m[i]; m.material.opacity = lv * mist; m.visible = TLU.ok && lv > 0.001;
+    }
+  });
+  // ==== end of TLU ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
