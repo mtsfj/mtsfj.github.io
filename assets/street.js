@@ -7188,9 +7188,9 @@
 
   // ---- Ichiraku Ramen, one design (package 5). The neon on the cornice (its texture and its glow on the board: lumieres-06; its
   // own factor IRneon(k): the closing's); the two red lanterns (droite-02: lacquered caps, a cord from a hook on an iron
-  // bracket, bamboo ribs bowed as seen from below, ラーメン in ink) and the noren (droite-06: 一 | 楽 dyed on its two panels) are
+  // bracket, bamboo ribs bowed as seen from below, ラーメン in ink) and the noren (droite-06: 一 | 楽 dyed on two of its three panels) are
   // sprites, out of the street, so the gusts move them (meteo-04: each lantern a damped pendulum about its hook at its own
-  // length, pushed as the wind's square, rocked by eddies; the noren's hem lifted to the left in three frames). The shop shuts
+  // length, pushed as the wind's square, rocked by eddies; the noren's three panels each on its own spring: IRNW). The shop shuts
   // as a little stage, by the hour (lumieres-07; openK('ramen'), eased over 6 min at 1:54-2:00 and 8:30-8:36): the neon first,
   // the lanterns one after the other, then Teuchi takes the noren in (behind it the doors' upper panes, the room still lit),
   // the kitchen last; in the morning the other way. A driven hour, the first frame or reduced motion: each part at once. The
@@ -7237,8 +7237,99 @@
   const IRWL = { W: 93, H: 306, cells: [[0, 46, 252, 1114, 490], [46, 47, 306, 1220, 466]] };
   const irWallTex = irTex('assets/ichiraku_wall_light.webp?v=1');
   IRL.forEach((L, i) => { const [u, w, h, x, y] = IRWL.cells[i]; L.fan = irMesh(irWallTex, [x, y, w, h], 0.495, true); irUV(L.fan, u, 0, w, h, IRWL.W, IRWL.H); });
-  // the noren: base | lit, at rest and three lifts; taken in (hidden) at closing, hung out in the morning
+  // the noren: base | lit, at rest (its atlas's three old lifts are no longer drawn: the wind is IRNW's, below); taken in (hidden)
+  // at closing, hung out in the morning
   const IRNR = { box: [1150, 500, 79, 104], AW: 316, AH: 208, f: -1, m: [0, 1].map((r) => irMesh(irNorTex, [1150, 500, 79, 104], 0.5 + 0.0002 * r, false)) };
+  // the noren in the gusts (IRNW), as the dojo's across the street (NSW): the same wind, the same gesture. Its three panels (the
+  // plain far one, 一, 楽: the slits at the box's columns 22 and 46, open from rows 46 and 41 down) hang from the pole outside, in
+  // front of the head beam (tools/ichiraku_front.py), on the right-hand fronts (some 85-115 px a metre there): a half noren of
+  // about 0.7-0.9 m, 72-79 px of cloth (the nearer panel the longer on the screen). The wind that slants the rain from the right
+  // takes it out toward the street, its hem to the left and up, as it takes the lanterns' feet beside it. In a gust each panel
+  // tilts as the dojo's do, their 5-6 px aside and 2-3 px up over 67 px of cloth scaled to its own length (here up to 6-8 px
+  // aside, 2-3 up): each on its own spring (a little slower than the dojo's: a longer cloth), the gust reaching it a little after
+  // the panel on its right, its own eddies; the joined top under the pole moves as one, the panels part only below the slits'
+  // top; a panel never more than 3 px over the next at the hem. The cloth's own pixels move whole, row by row per panel, never
+  // resampled, the rows of 一 and 楽 as one block (neither sheared nor squeezed); what a panel uncovers is what is behind it, the
+  // street's own front (the layers hold it without the noren: the head beam, the glass, the lit room, Teuchi), and the slit's
+  // painted light gives way to it as its two panels part. Two canvases over IRNR's meshes while it moves (its base and lit rows,
+  // frame 0's pixels; the grade, the shop's light, the zone's power and the cut's blue read off IRNR's own each frame), redrawn
+  // only when a panel's pixels move; IRNR itself at rest, the noren taken in, off screen and under reduced motion ----
+  const IRNW = { x0: 1142, PAD: 8, W: 87, H: 104, ok: false, D: null, pid: null, id: null, cv: [], tex: [], m: null, key: '', T: 0, G: 1,
+    S: 46, TC: 19, HC: 95, HEM: [97, 95, 92], LEN: [72, 76, 79], A: [0, 0, 0], L: [0, 0, 0], LET: [null, [56, 60], [47, 63]],
+    P: [0, 1, 2].map((i) => ({ x: 0, v: 0, kf: 0, w: 2 * Math.PI * 0.8 * (0.8 + [0.3, 0, 0.42][i] + 0.12 * Math.random()), g: 0.85 + 0.25 * Math.random(), tau: 0.05 + 0.12 * (2 - i),
+      e: [0.45 + 0.4 * Math.random(), 0.9 + 0.5 * Math.random(), 1.9 + 0.9 * Math.random()].map((f) => [2 * Math.PI * f, 2 * Math.PI * Math.random()]) })) };
+  IRNW.m = [0, 1].map((r) => {                         // (made right after IRNR's: drawn in its place among the lamps)
+    const c = document.createElement('canvas'); c.width = IRNW.W; c.height = IRNW.H; IRNW.cv.push(c);
+    const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; IRNW.tex.push(t);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(IRNW.W, IRNW.H), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    m.position.set(IRNW.x0 + IRNW.W / 2, -(IRNR.box[1] + IRNR.box[3] / 2), 0.5 + 0.0002 * r); m.visible = false; scene.add(m); return m;
+  });
+  function irnwInit() {                                 // once, at the first gust its atlas is in for: frame 0's pixels, each one's panel
+    const N = IRNW, im = irNorTex.image; if (!im || !im.complete || !im.naturalWidth) return;
+    try {
+      const c = document.createElement('canvas'); c.width = 79; c.height = 208; const g = c.getContext('2d', { willReadFrequently: true });
+      g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, 79, 208, 0, 0, 79, 208);
+      const D = N.D = g.getImageData(0, 0, 79, 208).data, P = N.pid = new Uint8Array(79 * 104);   // (D: the base rows, then the lit rows)
+      for (let x = 0; x < 79; x++) {                    // 1-3 its panel (left to right), 4 the pole (its first rows: it stays), 5 the slit's light
+        let top = -1;
+        for (let y = 0; y < 104; y++) { if (!D[(y * 79 + x) * 4 + 3]) continue; if (top < 0) top = y; P[y * 79 + x] = y < top + 4 ? 4 : x === 46 && y >= 44 ? 5 : x <= 22 ? 1 : x <= 46 ? 2 : 3; }
+      }
+      N.id = N.cv.map((cv) => cv.getContext('2d').createImageData(N.W, N.H)); N.ok = true;
+    } catch (e) { N.ok = null; }                        // (no pixels to read: the noren stays still)
+  }
+  function irnwShow(on) {                               // the moving noren in IRNR's place (its state read off IRNR's meshes), or IRNR itself
+    const N = IRNW;
+    if (!on) { N.m[0].visible = N.m[1].visible = false; return; }
+    N.m.forEach((m, r) => { const s = IRNR.m[r]; m.visible = s.visible; m.position.y = s.position.y; s.visible = false; });
+    N.m[0].material.color.copy(IRNR.m[0].material.color); N.m[1].material.opacity = IRNR.m[1].material.opacity;
+  }
+  function irnwStep(dt, vis) {                          // (stepShop's, after it has set IRNR for this frame)
+    const N = IRNW; if (reduced || N.ok === null) { irnwShow(false); return; }
+    const k = vis ? Math.max(0, gust.k) : 0, h = Math.min(dt, 0.05);
+    N.T += h;
+    N.P.forEach((p, i) => {                            // (each panel: the gust reaching it a little late, its own eddies, its own spring)
+      p.kf += (k - p.kf) * Math.min(1, h / p.tau);
+      const [a, b, c] = p.e, ed = p.kf * (0.3 * Math.sin(a[0] * N.T + a[1]) + 0.2 * Math.sin(b[0] * N.T + b[1]) + 0.1 * Math.sin(c[0] * N.T + c[1]));
+      p.v += (p.w * p.w * (p.kf * p.g + ed - p.x) - 2 * 0.3 * p.w * p.v) * h; p.x += p.v * h;
+      const r = N.LEN[i] / 67;                         // (the dojo's gesture at this panel's length: its hem px aside and up, at the hem)
+      N.A[i] = N.G * Math.min(2, Math.max(-7 * r, -4.4 * r * p.x)); N.L[i] = N.G * Math.min(3, 2.2 * r * Math.max(0, p.x));
+    });
+    for (let i = 1; i < 3; i++) N.A[i] = Math.max(N.A[i], N.A[i - 1] - 3);   // (never more than 3 px over the panel on its left)
+    const still = N.A.every((a, i) => Math.abs(a) < 0.5 && N.L[i] < 0.5);
+    if (still || !vis || camera.right < N.x0 || camera.left > N.x0 + N.W) { irnwShow(false); N.key = ''; return; }
+    if (!N.ok) { irnwInit(); if (!N.ok) { irnwShow(false); return; } }
+    const W = N.W, H = N.H, ab = (N.A[0] + N.A[1] + N.A[2]) / 3, rows = [];
+    for (let y = 0; y < H; y++) {                      // each panel's shift at each row: the joined top's (as one) and its own below the slits;
+      rows.push(N.A.map((a, i) => {                    // the rows of its letter (一 at 56-60, 楽 at 47-63) as one block, at their middle's shift
+        const E = N.LET[i], yy = E && y >= E[0] && y <= E[1] ? (E[0] + E[1]) >> 1 : y;
+        const sc = Math.min(1, Math.max(0, (yy - N.TC) / (N.HC - N.TC))), v = Math.min(1, Math.max(0, (yy - N.S) / (N.HEM[i] - N.S)));
+        return [Math.round(ab * Math.pow(sc, 1.5) + (a - ab) * Math.pow(v, 1.5)), Math.round(-N.L[i] * sc * sc)];
+      }));
+    }
+    const key = rows.join('|');
+    if (key !== N.key) {
+      N.key = key;
+      const D = N.D, P = N.pid, ob = N.id[0].data, ol = N.id[1].data, AL = 79 * 104 * 4;
+      ob.fill(0); ol.fill(0);
+      for (let y = 0; y < H; y++) {
+        const R = rows[y], slit = !R[1][0] && !R[1][1] && !R[2][0] && !R[2][1];   // (its two panels where they hang: the slit as painted)
+        for (let X = 0; X < W; X++) {
+          const x = X - N.PAD; let o = -1;
+          for (let p = 2; p >= 0; p--) {               // a panel moved here, the nearest first (the right-hand one): its cloth from where it came from
+            const sx = x - R[p][0], sy = y - R[p][1];
+            if (sx >= 0 && sx < 79 && sy >= 0 && sy < H && P[sy * 79 + sx] === p + 1) { o = sy * 79 + sx; break; }
+          }
+          if (o < 0 && x >= 0 && x < 79) { const q = P[y * 79 + x]; if (q === 4 || (q === 5 && slit)) o = y * 79 + x; }
+          if (o < 0) continue;                         // (else what is behind: the street's own front)
+          const i4 = (y * W + X) * 4, s4 = o * 4;
+          ob[i4] = D[s4]; ob[i4 + 1] = D[s4 + 1]; ob[i4 + 2] = D[s4 + 2]; ol[i4] = D[AL + s4]; ol[i4 + 1] = D[AL + s4 + 1]; ol[i4 + 2] = D[AL + s4 + 2];
+          ob[i4 + 3] = ol[i4 + 3] = 255;
+        }
+      }
+      N.cv.forEach((cv, r) => cv.getContext('2d').putImageData(N.id[r], 0, 0)); N.tex[0].needsUpdate = N.tex[1].needsUpdate = true;
+    }
+    irnwShow(true);
+  }
   const irPow = () => PW.on && IR.zone >= 0 ? pwShade.material.uniforms.uPow.value[IR.zone] : 1;   // the zone's power
   const IR_ON = [0.3, 0.8, 0.5, 1], IR_OFF = [0.6, 0.2, 0.45, 0];              // a lantern catching, going out (70 ms steps)
   // droite-08: when Naruto leaves his window (its panes go out), now and then he goes down to Ichiraku (he lives above it): some
@@ -7263,7 +7354,7 @@
   }
   function stepShop(dt, t) {
     SHOP.t += dt;
-    if (!IR.graded) { IR.graded = true; for (const L of IRL) { L.m.forEach((m, r) => gradeSprite(m.material, r ? 'self' : 'street')); gradeSprite(L.fan.material, 'self'); } gradeSprite(IRNR.m[0].material, 'street'); gradeSprite(IRNR.m[1].material, 'self'); gradeSprite(rlMesh.material, 'self'); gradeSprite(irSkin.material, 'street'); }
+    if (!IR.graded) { IR.graded = true; for (const L of IRL) { L.m.forEach((m, r) => gradeSprite(m.material, r ? 'self' : 'street')); gradeSprite(L.fan.material, 'self'); } gradeSprite(IRNR.m[0].material, 'street'); gradeSprite(IRNR.m[1].material, 'self'); gradeSprite(IRNW.m[0].material, 'street'); gradeSprite(IRNW.m[1].material, 'self'); gradeSprite(rlMesh.material, 'self'); gradeSprite(irSkin.material, 'street'); }
     const hk = openK('ramen'), pz = irPow();
     if (!SHOP.open && !OPEN.on && hk > 0.99 && SHOP.t > 2) { SHOP.open = true; SHOP.t = 0; }   // (shut by the opening's script at night: open again in its hours)
     const sc = SHOP.open, nW = sc && hk > 0.92, lW = [sc && hk > 0.78, sc && hk > 0.7], kW = sc && hk > 0.2, oW = hk > 0.5;   // the stage: each part at its own share of the hour's ease
@@ -7305,12 +7396,11 @@
       dy = u < 0.8 ? 0 : u < 1.2 ? -2 : -4; vis = u < 1.6;
       if (IR.take > 2.4) IR.take = -1;
     }
-    let lf = 0;
-    if (!reduced) { const gk = gust.k * (1 + 0.15 * Math.sin(t * 7.3)); lf = gk > 0.85 ? 3 : gk > 0.6 ? 2 : gk > 0.35 ? 1 : 0; }
-    if (lf !== IRNR.f) { IRNR.f = lf; IRNR.m.forEach((m, r) => irUV(m, lf * 79, r * 104, 79, 104, IRNR.AW, IRNR.AH)); }
+    if (IRNR.f !== 0) { IRNR.f = 0; IRNR.m.forEach((m, r) => irUV(m, 0, r * 104, 79, 104, IRNR.AW, IRNR.AH)); }   // (at rest: frame 0)
     IRNR.m.forEach((m) => { m.visible = vis; m.position.y = -(IRNR.box[1] + IRNR.box[3] / 2) - dy; });
     IRNR.m[1].material.opacity = SHOP.k * pz;                                    // lit from behind, by the kitchen
     IRNR.m[0].material.color.setRGB(0.25 + 0.75 * pz, 0.28 + 0.72 * pz, 0.45 + 0.55 * pz);   // (its lamps' and the street's light: gone with the zone's power, the cut's blue)
+    irnwStep(dt, vis);                                                           // the wind: its panels on their springs (IRNW), in its place while they move
   }
 
   // ---- the oden shop across the street (left, x 400-510): its roof light box stutters now and then, the red paper
