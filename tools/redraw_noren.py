@@ -5,7 +5,8 @@ at rest, lit (tools/src/edits/noren_model.webp, from noren_prompt.txt, on a flat
     python3 tools/redraw_noren.py        writes assets/ichiraku_noren.webp (then its ?v= in street.js)
 
 The atlas is street.js's (IRNR): 4 frames of 79 x 104 (at rest, then the hem lifted to the left by three gusts), in two
-rows (base: the cloth as the street lights it; lit: with the shop's light through it). The old atlas
+rows (base: the cloth as the street lights it; lit: with the shop's light through it). street.js now draws frame 0 only: in
+the gusts IRNW moves its three panels itself (frame 0's rows shifted per panel, what they uncover the street behind). The old atlas
 (tools/src/edits/noren_before.webp) gives the outline of each frame and the light the shop adds; the drawing gives the
 cloth:
 - lit, frame 0: the drawing (its ground keyed out, its slits left open onto the doorway behind), boxed down to scene
