@@ -3999,48 +3999,6 @@
       if (y1 > y0) ag.fillRect(x * AK, y0 * AK, AK, (y1 - y0) * AK);
     }
   }
-  // the game centre's roller shutter: a Japanese game centre shuts at night (its hours, NHOURS.arcade) and its staff roll the
-  // shutter down over the doorway, up again in the morning. The painter's own shutter is still in the street's layer under the
-  // room: once the room is dark (HRS.k.arcade out) it comes down in about six seconds, its slats and its bottom bar moving with
-  // it (each column of the doorway its own height: the wall recedes), and goes up as the arcade opens, before its tubes catch.
-  // Its pixels the layer's, graded as the street (the cut leaves that wall as it is). While it is down: no room, no light on the
-  // sill or the sidewalk, its machines and its fuse box out of reach (the grey box on the Center's pier still cuts the power).
-  // As the hour finds it at load; still under reduced motion ----
-  const ARSH = { s: -1, mesh: null, g: null, tex: null, im: null, drawn: -1, sb: null };
-  function stepArcShutter(dt) {
-    const S = ARSH, want = HRS.k.arcade < 0.01 ? 1 : 0;
-    if (!S.mesh) {                                   // (once, when the layer's image is in)
-      const im = city.material.map && city.material.map.image; if (!im || !im.complete || !im.naturalWidth) return;
-      const c = document.createElement('canvas'); c.width = ARC.w; c.height = ARC.h; S.g = c.getContext('2d'); S.im = im;
-      S.tex = new THREE.CanvasTexture(c); S.tex.magFilter = S.tex.minFilter = THREE.NearestFilter; S.tex.generateMipmaps = false;
-      S.mesh = new THREE.Mesh(new THREE.PlaneGeometry(ARC.w, ARC.h), new THREE.MeshBasicMaterial({ map: S.tex, transparent: true, depthWrite: false }));
-      S.mesh.position.set(ARC.x + ARC.w / 2, -(ARC.y + ARC.h / 2), 0.83); S.mesh.visible = false; scene.add(S.mesh); gradeSprite(S.mesh.material, 'street');
-      S.sb = [];                                     // its bottom bar, column by column: the darkest of the rows over the sill
-      try {
-        S.g.drawImage(im, -ARC.x, -ARC.y); const d = S.g.getImageData(0, 0, ARC.w, ARC.h).data;
-        for (let lx = 0; lx < ARC.w; lx++) {
-          const bot = Math.min(ARC.h, Math.round(botAt(lx + 0.5))); let best = bot, bl = 1e9;
-          for (let y = bot - 9; y < bot; y++) { const o = (y * ARC.w + lx) * 4, L = d[o] + d[o + 1] + d[o + 2]; if (L < bl) { bl = L; best = y + 1; } }
-          S.sb.push(best);
-        }
-      } catch (e) { S.sb = null; }
-    }
-    if (S.s < 0 || reduced || FADE.t0 < 0) S.s = want;   // (the hour found at load, the street not shown yet, or still: no motion)
-    else if (S.s !== want) S.s = want ? Math.min(1, S.s + dt / 6) : Math.max(0, S.s - dt / 5);
-    const e = Math.round(S.s * 400) / 400;
-    if (e !== S.drawn) {                              // the shutter's rows: the layer's, from its bottom bar up, as far down as it is
-      S.drawn = e; const g = S.g; g.clearRect(0, 0, ARC.w, ARC.h);
-      for (let lx = 0; lx < ARC.w; lx++) {
-        const top = Math.round(topAt(lx + 0.5)), bot = Math.min(ARC.h, Math.round(botAt(lx + 0.5))), sb = S.sb ? S.sb[lx] : bot, k = Math.round(e * (sb - top));
-        if (k > 0) g.drawImage(S.im, ARC.x + lx, ARC.y + sb - k, 1, k, lx, top, 1, k);
-        if (e >= 1 && bot > sb) g.drawImage(S.im, ARC.x + lx, ARC.y + sb, 1, bot - sb, lx, sb, 1, bot - sb);   // (landed: on its sill)
-      }
-      S.tex.needsUpdate = true;
-      if (e >= 1 || S.drawn === 0) drawArcade();
-    }
-    S.mesh.visible = e > 0;
-  }
-  FEAT.push(stepArcShutter);
   function drawArcade() {
     ag.clearRect(0, 0, ACW, ACH);
     ag.imageSmoothingEnabled = false;
@@ -4070,7 +4028,6 @@
     ag.strokeStyle = 'rgba(200,190,230,' + 0.1 * pw + ')'; ag.lineWidth = 1;
     for (let k = 0; k < 18; k++) { const rx = ((k * 37 + Math.floor(arcS.t * 40) * 3) % ARC.w) * AK, ry = (30 + (k * 53) % 300) * AK; ag.beginPath(); ag.moveTo(rx, ry); ag.lineTo(rx - 2, ry + 14 * AK); ag.stroke(); }
     ag.restore();
-    if (ARSH.s >= 1) ag.clearRect(0, 0, ACW, 360 * AK);   // (the shutter down: nothing of the room)
     // the threshold and the wet pavement before the door, painted at scene pixels (build_arcade_sill.py): the stone sill seen
     // from above, its riser in its own shade, the sidewalk's wet tiles; then the room's light on them, as much as the room has
     // (its power: dark in a power cut; its hours: the screens' glow alone once it shuts). Never a stroke, never a gradient
@@ -4078,7 +4035,7 @@
       ag.imageSmoothingEnabled = false;
       ag.drawImage(ARC_SILL, 0, 0, ARC.w, 26, 0, 360 * AK, ARC.w * AK, 26 * AK);
       let ak = 1; try { ak = openK('arcade'); } catch (e) {}                   // (it is first drawn before the hours' table exists)
-      const kl = pw * (0.3 + 0.7 * ak) * (1 - Math.max(0, ARSH.s));   // (none through the shutter)
+      const kl = pw * (0.3 + 0.7 * ak);
       if (kl > 0.004) {
         ag.globalCompositeOperation = 'lighter'; ag.globalAlpha = Math.min(1, kl);
         ag.drawImage(ARC_SILL, 0, 26, ARC.w, 26, 0, 360 * AK, ARC.w * AK, 26 * AK);
@@ -4222,7 +4179,7 @@
     const x = camera.left + u * (camera.right - camera.left), y = -(camera.top + v * (camera.bottom - camera.top)), lx = x - ARC.x, ly = y - ARC.y;
     if (x >= FZG[0] && x <= FZG[0] + FZG[2] && y >= FZG[1] && y <= FZG[1] + FZG[3]) return true;
     const [bx, by, bw, bh] = ARC_PINS.box;
-    return ARSH.s < 0.5 && lx >= bx - 2 && lx <= bx + bw + 2 && ly >= by - 2 && ly <= by + bh + 2;   // (behind the shutter when it is down)
+    return lx >= bx - 2 && lx <= bx + bw + 2 && ly >= by - 2 && ly <= by + bh + 2;
   }
   // ---- the machines' games: a click on a cabinet (its screen and its body around it in the room's picture) or on what the far
   // post leaves of the claw machine opens that machine's game (assets/arcade.js and arcade.css, loaded at the first open: the
@@ -4233,7 +4190,7 @@
   // top, its glass, its base); a finger's box grown to 44 CSS px, a mouse's to 24 (the nearest machine when two meet) ----
   const ARC_MACH = [[19, 164, 51, 300], [51, 164, 83, 300], [83, 164, 100, 300], [7, 122, 19, 302]];
   function arcAt(ev) {
-    if (PW.on || ARSH.s > 0.5) return -1;   // (the power cut; the shutter down)
+    if (PW.on) return -1;
     const r = canvas.getBoundingClientRect(), u = (ev.clientX - r.left) / r.width, v = (ev.clientY - r.top) / r.height;
     const lx = camera.left + u * (camera.right - camera.left) - ARC.x, ly = -(camera.top + v * (camera.bottom - camera.top)) - ARC.y;
     const [bx, by, bw, bh] = ARC_PINS.box;
@@ -4769,48 +4726,9 @@
     const L = HRL(), k = HRS.k.oden, ks = HRS.ks; HRS.keep.length = 0;
     for (const [o, off, sg] of L) { HRS.keep.push(o.material.opacity, o.visible); const kk = sg ? ks : k; if (kk >= 0.999) continue;
       if (off) { if (1 - kk > o.material.opacity) { o.material.opacity = 1 - kk; o.visible = true; } } else o.material.opacity *= kk; }
-    HRS.spill = spill.material.opacity; spill.material.opacity *= (0.25 + 0.75 * HRS.k.arcade) * (1 - Math.max(0, ARSH.s));
+    HRS.spill = spill.material.opacity; spill.material.opacity *= 0.25 + 0.75 * HRS.k.arcade;
   });
   LGT.done.push(() => { HRL().forEach(([o], i) => { o.material.opacity = HRS.keep[i * 2]; o.visible = HRS.keep[i * 2 + 1]; }); spill.material.opacity = HRS.spill; });
-  // the dojo takes its noren in once it has shut (暖簾をしまう: a curtain out says open), a little after its lights are out, and
-  // hangs it out again as it opens: over its door while it is dark, its doorway with the curtain gone as the unlit street has
-  // it (tools/dojo_noren.py: the two doors run up to the lintel, the painter's own panels one rail up), graded as the street.
-  // As the hour finds it at load; still under reduced motion ----
-  const DNOR = { m: plane('assets/dojo_noren_in.webp?v=1', 0, 452, 84, 110, 0.013), in: null, wait: 0 };
-  DNOR.m.visible = false;
-  function stepDojoNoren(dt) {
-    const D = DNOR, shut = HRS.k.dojo < 0.01;
-    if (!D.m.material.userData.nrk) gradeSprite(D.m.material, 'street');
-    if (D.in === null || reduced || FADE.t0 < 0) D.in = shut;
-    else if (shut !== D.in && (D.wait += dt) > (shut ? 15 : 0)) { D.in = shut; D.wait = 0; }   // (taken in a while after closing; out at opening)
-    if (shut === D.in) D.wait = 0;
-    D.m.visible = D.in && hrShade.visible;           // (the unlit picture there: the dojo dark)
-  }
-  FEAT.push(stepDojoNoren);
-  // the oden takes its noren in too once it has shut (おでん on red cloth over its door, its narrow panel beside it), a little
-  // after its lights are out, and hangs it out again as it opens: its door's lattice run up to the head as the unlit street has
-  // it (tools/oden_noren.py), graded as the street. As the hour finds it at load; still under reduced motion ----
-  const ONOR = { m: plane('assets/oden_noren_in.webp?v=1', 418, 532, 44, 60, 0.013), in: null, wait: 0 };
-  ONOR.m.visible = false;
-  function stepOdenNoren(dt) {
-    const D = ONOR, shut = HRS.k.oden < 0.01;
-    if (!D.m.material.userData.nrk) gradeSprite(D.m.material, 'street');
-    if (D.in === null || reduced || FADE.t0 < 0) D.in = shut;
-    else if (shut !== D.in && (D.wait += dt) > (shut ? 20 : 0)) { D.in = shut; D.wait = 0; }   // (taken in a while after closing; out at opening)
-    if (shut === D.in) D.wait = 0;
-    D.m.visible = D.in && hrShade.visible;           // (the unlit picture there: the oden dark)
-  }
-  FEAT.push(stepOdenNoren);
-  // the oden's bench lamp (its green shade over the bench, its pool on the wall) is the oden's: it goes out as the oden shuts,
-  // at the zone's own level, the part of its light left of the zone with it (tools/oden_bench_lamp.py: the unlit street there),
-  // no longer half a pool cut along the zone's edge all night ----
-  const OBL = plane('assets/oden_bench_off.webp?v=1', 352, 576, 48, 124, 0.013, { opacity: 0 });
-  OBL.visible = false;
-  function stepBenchLamp() {
-    if (!OBL.material.userData.nrk) gradeSprite(OBL.material, 'street');
-    OBL.material.opacity = 1 - HRS.k.oden; OBL.visible = hrShade.visible && HRS.k.oden < 0.999;
-  }
-  FEAT.push(stepBenchLamp);
   LGT.pre.push(() => { for (const [m] of LAY) if (!m.material.userData.nrk) gradeSprite(m.material, 'self'); });
   LGT.post.push(() => { for (const [m, src, f] of LAY) { const o = src ? src.material.opacity * f() : 0; m.material.opacity = o; m.visible = !!src && src.visible && o > 0.004; } });
   LGT.pre.push(() => { HEAL.keep = busShop ? busShop.material.opacity : 1; });   // the healing machine: on the Center's power (its shop's, as
@@ -7290,18 +7208,7 @@
   function IRneon(k) { IRN.k = k == null ? 1 : Math.max(0, Math.min(1, +k || 0)); }
   LGT.pre.push(() => { IRN.op = neonMesh.material.opacity; neonMesh.material.opacity *= IRN.k; });
   LGT.done.push(() => { neonMesh.material.opacity = IRN.op; });
-  // the emblem, the board's round milky disc (its bowl, chopsticks and steam), is lit from inside with the neon, but both layers
-  // have it lit: it stayed bright on the dark board after the neon was out (Ichiraku shut, the power cut, the finale). Its
-  // unlit face (tools/ichiraku_emblem.py: the cool grey of the dagashi-ya's milky box shut) laid at one minus the neon's level
-  // as it is drawn (its closing, its sputter, the fuses' power) ----
-  const EMB = plane('assets/ichiraku_emblem_off.webp?v=1', 1116, 394, 27, 28, 0.013, { opacity: 0 }); EMB.visible = false;
-  FEAT.push(() => { if (!EMB.material.userData.nrk) gradeSprite(EMB.material, 'street'); });
-  LGT.post.push(() => { const o = 1 - Math.min(1, neonMesh.material.opacity / 0.965); EMB.material.opacity = o; EMB.visible = o > 0.004; });
   const shopOff = addTex('assets/shop_off.webp?v=14', 1112, 420, 164, 348, 0.49, false); shopOff.material.opacity = 0;   // the shop shut: its shop window dark, the street's reflection on it (the lanterns and the noren carry their own)
-  // under it, the kitchen out: the front where the shop's light was (the room behind the glass, the lattice transom lit from inside
-  // and their light round them) as the unlit street has it (tools/ichiraku_shut.py), so the shut glass no longer lets the lit room
-  // through at 12 % and the transom no longer glows over a shut door (shop_off leaves its slats, under its own skew, uncovered)
-  const IRSH = plane('assets/ichiraku_shut.webp?v=1', 1112, 420, 164, 348, 0.485, { opacity: 0 }); IRSH.visible = false;
   const irSkin = addTex('assets/ramen_glass_skin.webp?v=3', 1150, 520, 80, 170, 0.48, true); irSkin.material.opacity = 0;   // the glass itself, lit:
   // what it really reflects, faint: the street turned over the panes' plane in the street's camera (the far left end, the oden's corner
   // and the sidewalk before it), a little more at its top and its edges, less over the people; a hint of sheen, the light along its
@@ -7458,8 +7365,6 @@
     SHOP.neon = neonMesh.material.opacity * IRN.k;
     SHOP.k = Math.max(0, Math.min(1, SHOP.k + (kW ? dt / 0.8 : -dt / 0.5)));   // the kitchen, last
     shopOff.material.opacity = (1 - SHOP.k) * 0.88 * pz;                       // (its panes lit by the street: none with the zone's power out, the unlit street's own front then)
-    if (!IRSH.material.userData.nrk) gradeSprite(IRSH.material, 'street');
-    IRSH.material.opacity = 1 - SHOP.k; IRSH.visible = SHOP.k < 0.996;      // (the kitchen out: its light gone from the front)
     irSkin.material.opacity = SHOP.k * pz * (0.8 + 0.2 * SKYF.dw);
     rlMesh.material.opacity = SHOP.k;
     rlMesh.material.color.setRGB(0.1 + 0.9 * pz, 0.1 + 0.9 * pz, 0.15 + 0.85 * pz);   // (its people: in the dark with the zone's power out)
@@ -10958,7 +10863,7 @@
     const C = R6C, M = C.m;
     if (!M.base.visible) { if (!LATE.ready.r6) return; M.base.visible = true; r6Kb.hidden = false; }   // (and the keyboard's way in to its screen)
     const pz = PW.on ? pwShade.material.uniforms.uPow.value[0] : 1;   // (the arcade's circuit: the fuses' cut, the finale's dying lights)
-    const arc = spill.material.opacity * (0.25 + 0.75 * HRS.k.arcade) * (1 - Math.max(0, ARSH.s));   // (the arcade's light now: its flicker, its power, its hours)
+    const arc = spill.material.opacity * (0.25 + 0.75 * HRS.k.arcade);   // (the arcade's light now: its flicker, its power, its hours)
     M.rim.material.opacity = Math.min(1, arc); M.rim.visible = arc > 0.01;
     C.out = pz < 0.5 && (FINS.t < 0 || FIN.dawn >= 0) ? C.out + dt : 0;
     C.bat = C.out > 2 ? Math.min(1, C.bat + dt / 1.2) : Math.max(0, C.bat - dt * 3);
@@ -12577,81 +12482,6 @@
   }
   FEAT.push(stepRjx);
   // ==== end of RJX ====
-  // ==== feature: the dojo's noren in the wind (NSW) — its own block ====
-  // The dojo's noren (空手道場, four panels of navy cloth, x 0-79, y 452-540) swings in the gusts: each panel from its rail,
-  // its hem most (the swing growing as the 1.5th power of the way down), the wind from the right sending it left. A short
-  // noren (about half a metre over doors of about 1.8 m: some 140 px a metre here), wet, in a doorway the street's wind
-  // mostly runs past: a gust tilts it some 10-20 degrees out of the doorway, its hem up to 5-6 px aside and lifted 2-3 px
-  // as it blows out. Each panel is its own strip of cloth: its own spring, the gust reaching it a little after the one on
-  // its right, and its own eddies on top (two slow swells and a quicker flick, their own frequencies and phases, a third of
-  // the gust's push at most): never in step with the next one, never thrown across it.
-  // What a panel uncovers is the doorway behind it (assets/dojo_noren_sway.webp, tools/dojo_noren_sway.py: the doors run up
-  // to the lintel, lit, and dark as the unlit layer has them; the cloth lit and unlit; the panels' map), the doors' light
-  // between the parting panels. One overlay plane (z 0.0125: over the street and its shut places' quad, under the noren
-  // taken in), redrawn only when a panel's pixels move, only what differs from the curtain at rest; graded as the street,
-  // dark with the power (the fuses' cut: its unlit pixels). Only while the dojo is open (shut, its noren is in), on screen,
-  // never under reduced motion ----
-  const NSW = { x0: 0, y0: 452, W: 84, H: 110, ok: false, D: null, mesh: null, tex: null, g2: null, id: null, key: '',
-    T: 0, P: [0, 1, 2, 3].map((i) => ({ x: 0, v: 0, kf: 0, w: 2 * Math.PI * (0.8 + [0.3, 0, 0.42, 0.14][i] + 0.12 * Math.random()), g: 0.85 + 0.25 * Math.random(), tau: 0.05 + 0.12 * (3 - i),
-      e: [0.45 + 0.4 * Math.random(), 0.9 + 0.5 * Math.random(), 1.9 + 0.9 * Math.random()].map((f) => [2 * Math.PI * f, 2 * Math.PI * Math.random()]) })) };
-  const nswImg = new Image(); lateImg(nswImg, 'assets/dojo_noren_sway.webp?v=1');
-  function nswInit() {
-    const N = NSW; if (!nswImg.complete || !nswImg.naturalWidth) return;
-    try {
-      N.D = roofRead(nswImg, 0, 0, N.W, 5 * N.H);
-      const cv = document.createElement('canvas'); cv.width = N.W; cv.height = N.H; N.g2 = cv.getContext('2d'); N.id = N.g2.createImageData(N.W, N.H);
-      N.tex = new THREE.CanvasTexture(cv); N.tex.magFilter = N.tex.minFilter = THREE.NearestFilter; N.tex.generateMipmaps = false;
-      const mat = new THREE.MeshBasicMaterial({ map: N.tex, transparent: true, depthWrite: false }); gradeSprite(mat, 'street');
-      N.mesh = new THREE.Mesh(new THREE.PlaneGeometry(N.W, N.H), mat); N.mesh.position.set(N.x0 + N.W / 2, -(N.y0 + N.H / 2), 0.0125); N.mesh.visible = false; scene.add(N.mesh);
-      N.ok = true;
-    } catch (e) { N.ok = null; }                       // (no pixels to read: the noren stays still)
-  }
-  FEAT.push((dt) => {
-    const N = NSW; if (reduced || N.ok === null) return;
-    const open = HRS.k.dojo > 0.999, k = open ? Math.max(0, gust.k) : 0, h = Math.min(dt, 0.05);
-    N.T += h;
-    for (const p of N.P) {                             // (each panel: the gust reaching it a little late, its own eddies, its own spring)
-      p.kf += (k - p.kf) * Math.min(1, h / p.tau);
-      const [a, b, c] = p.e, ed = p.kf * (0.3 * Math.sin(a[0] * N.T + a[1]) + 0.2 * Math.sin(b[0] * N.T + b[1]) + 0.1 * Math.sin(c[0] * N.T + c[1]));
-      p.v += (p.w * p.w * (p.kf * p.g + ed - p.x) - 2 * 0.3 * p.w * p.v) * h; p.x += p.v * h;
-    }
-    const sw = N.P.map((p) => Math.min(3, Math.max(-7, -4.4 * p.x))), li = N.P.map((p) => Math.min(3, 2.2 * Math.max(0, p.x)));   // (px at the hem; never past the box's right edge)
-    const still = sw.every((a, i) => Math.abs(a) < 0.5 && li[i] < 0.5);
-    if (still || !open || camera.left > N.x0 + N.W) { if (N.mesh) N.mesh.visible = false; N.key = ''; return; }
-    if (!N.ok) { nswInit(); if (!N.ok) return; }
-    const pw = PW.on ? roofPow(40, 500) : 1;
-    const H = N.H, W = N.W, Y0 = N.y0, rows = [];
-    for (let y = 0; y < H; y++) {
-      const s = Math.min(1, Math.max(0, (y + Y0 - 470) / 67)), a = Math.pow(s, 1.5);
-      rows.push(N.P.map((p, i) => [Math.round(sw[i] * a), Math.round(-li[i] * s * s)]));
-    }
-    const key = rows[H - 1].join() + rows[Math.round(H * 0.8)].join() + rows[Math.round(H * 0.6)].join() + (pw * 20 | 0);
-    if (key === N.key) { N.mesh.visible = true; return; }
-    N.key = key;
-    const D = N.D, od = N.id.data, PL = 4 * W * H;      // (D's blocks: behind lit, behind unlit, cloth lit, cloth unlit, the map)
-    od.fill(0);
-    for (let y = 0; y < H; y++) {
-      const R = rows[y];
-      for (let x = 0; x < W; x++) {
-        let o = -1;
-        for (let p = 0; p < 4; p++) {                  // a panel moved here: its cloth from where it came from
-          const dx = R[p][0], dy = R[p][1]; if (!dx && !dy) continue;
-          const X = x - dx, Yy = y - dy;
-          if (X >= 0 && Yy >= 0 && X < W && Yy < H && D[4 * PL + (Yy * W + X) * 4] === p + 1) { o = 2 * PL + (Yy * W + X) * 4; break; }
-        }
-        const i4 = (y * W + x) * 4;
-        if (o < 0) {                                   // else, where its own panel left: the doorway behind
-          const p = D[4 * PL + i4]; if (!p) continue;
-          const r = R[p - 1]; if (!r[0] && !r[1]) continue;
-          if (!D[i4 + 3]) continue; o = i4;
-        }
-        for (let c = 0; c < 3; c++) od[i4 + c] = D[o + PL + c] + (D[o + c] - D[o + PL + c]) * pw;   // (its power: lit .. unlit)
-        od[i4 + 3] = 255;
-      }
-    }
-    N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
-  });
-  // ==== end of NSW ====
   // ==== feature: the last light on Fuji (FJG, 紅富士) — its own block ====
   // At the painter's dusk the sun has left the street, but Fuji's high snow still catches its last light: the alpenglow
   // (WMO Cloud Atlas, « Alpenglühen »: the tops still in the sun's direct rays take a rosy, pink or yellow tint; it ends in
@@ -12729,6 +12559,81 @@
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
   // ==== end of FJG ====
+  // ==== feature: the dojo's noren in the wind (NSW) — its own block ====
+  // The dojo's noren (空手道場, four panels of navy cloth, x 0-79, y 452-540) swings in the gusts: each panel from its rail,
+  // its hem most (the swing growing as the 1.5th power of the way down), the wind from the right sending it left. A short
+  // noren (about half a metre over doors of about 1.8 m: some 140 px a metre here), wet, in a doorway the street's wind
+  // mostly runs past: a gust tilts it some 10-20 degrees out of the doorway, its hem up to 5-6 px aside and lifted 2-3 px
+  // as it blows out. Each panel is its own strip of cloth: its own spring, the gust reaching it a little after the one on
+  // its right, and its own eddies on top (two slow swells and a quicker flick, their own frequencies and phases, a third of
+  // the gust's push at most): never in step with the next one, never thrown across it.
+  // What a panel uncovers is the doorway behind it (assets/dojo_noren_sway.webp, tools/dojo_noren_sway.py: the doors run up
+  // to the lintel, lit, and dark as the unlit layer has them; the cloth lit and unlit; the panels' map), the doors' light
+  // between the parting panels. One overlay plane (z 0.0125: over the street and its shut places' quad, under the noren
+  // taken in), redrawn only when a panel's pixels move, only what differs from the curtain at rest; graded as the street,
+  // dark with the power (the fuses' cut: its unlit pixels). Only while the dojo is open (shut, its noren is in), on screen,
+  // never under reduced motion ----
+  const NSW = { x0: 0, y0: 452, W: 84, H: 110, ok: false, D: null, mesh: null, tex: null, g2: null, id: null, key: '',
+    T: 0, P: [0, 1, 2, 3].map((i) => ({ x: 0, v: 0, kf: 0, w: 2 * Math.PI * (0.8 + [0.3, 0, 0.42, 0.14][i] + 0.12 * Math.random()), g: 0.85 + 0.25 * Math.random(), tau: 0.05 + 0.12 * (3 - i),
+      e: [0.45 + 0.4 * Math.random(), 0.9 + 0.5 * Math.random(), 1.9 + 0.9 * Math.random()].map((f) => [2 * Math.PI * f, 2 * Math.PI * Math.random()]) })) };
+  const nswImg = new Image(); lateImg(nswImg, 'assets/dojo_noren_sway.webp?v=1');
+  function nswInit() {
+    const N = NSW; if (!nswImg.complete || !nswImg.naturalWidth) return;
+    try {
+      N.D = roofRead(nswImg, 0, 0, N.W, 5 * N.H);
+      const cv = document.createElement('canvas'); cv.width = N.W; cv.height = N.H; N.g2 = cv.getContext('2d'); N.id = N.g2.createImageData(N.W, N.H);
+      N.tex = new THREE.CanvasTexture(cv); N.tex.magFilter = N.tex.minFilter = THREE.NearestFilter; N.tex.generateMipmaps = false;
+      const mat = new THREE.MeshBasicMaterial({ map: N.tex, transparent: true, depthWrite: false }); gradeSprite(mat, 'street');
+      N.mesh = new THREE.Mesh(new THREE.PlaneGeometry(N.W, N.H), mat); N.mesh.position.set(N.x0 + N.W / 2, -(N.y0 + N.H / 2), 0.0125); N.mesh.visible = false; scene.add(N.mesh);
+      N.ok = true;
+    } catch (e) { N.ok = null; }                       // (no pixels to read: the noren stays still)
+  }
+  FEAT.push((dt) => {
+    const N = NSW; if (reduced || N.ok === null) return;
+    const open = HRS.k.dojo > 0.999, k = open ? Math.max(0, gust.k) : 0, h = Math.min(dt, 0.05);
+    N.T += h;
+    for (const p of N.P) {                             // (each panel: the gust reaching it a little late, its own eddies, its own spring)
+      p.kf += (k - p.kf) * Math.min(1, h / p.tau);
+      const [a, b, c] = p.e, ed = p.kf * (0.3 * Math.sin(a[0] * N.T + a[1]) + 0.2 * Math.sin(b[0] * N.T + b[1]) + 0.1 * Math.sin(c[0] * N.T + c[1]));
+      p.v += (p.w * p.w * (p.kf * p.g + ed - p.x) - 2 * 0.3 * p.w * p.v) * h; p.x += p.v * h;
+    }
+    const sw = N.P.map((p) => Math.min(3, Math.max(-7, -4.4 * p.x))), li = N.P.map((p) => Math.min(3, 2.2 * Math.max(0, p.x)));   // (px at the hem; never past the box's right edge)
+    const still = sw.every((a, i) => Math.abs(a) < 0.5 && li[i] < 0.5);
+    if (still || !open || camera.left > N.x0 + N.W) { if (N.mesh) N.mesh.visible = false; N.key = ''; return; }
+    if (!N.ok) { nswInit(); if (!N.ok) return; }
+    const pw = PW.on ? roofPow(40, 500) : 1;
+    const H = N.H, W = N.W, Y0 = N.y0, rows = [];
+    for (let y = 0; y < H; y++) {
+      const s = Math.min(1, Math.max(0, (y + Y0 - 470) / 67)), a = Math.pow(s, 1.5);
+      rows.push(N.P.map((p, i) => [Math.round(sw[i] * a), Math.round(-li[i] * s * s)]));
+    }
+    const key = rows[H - 1].join() + rows[Math.round(H * 0.8)].join() + rows[Math.round(H * 0.6)].join() + (pw * 20 | 0);
+    if (key === N.key) { N.mesh.visible = true; return; }
+    N.key = key;
+    const D = N.D, od = N.id.data, PL = 4 * W * H;      // (D's blocks: behind lit, behind unlit, cloth lit, cloth unlit, the map)
+    od.fill(0);
+    for (let y = 0; y < H; y++) {
+      const R = rows[y];
+      for (let x = 0; x < W; x++) {
+        let o = -1;
+        for (let p = 0; p < 4; p++) {                  // a panel moved here: its cloth from where it came from
+          const dx = R[p][0], dy = R[p][1]; if (!dx && !dy) continue;
+          const X = x - dx, Yy = y - dy;
+          if (X >= 0 && Yy >= 0 && X < W && Yy < H && D[4 * PL + (Yy * W + X) * 4] === p + 1) { o = 2 * PL + (Yy * W + X) * 4; break; }
+        }
+        const i4 = (y * W + x) * 4;
+        if (o < 0) {                                   // else, where its own panel left: the doorway behind
+          const p = D[4 * PL + i4]; if (!p) continue;
+          const r = R[p - 1]; if (!r[0] && !r[1]) continue;
+          if (!D[i4 + 3]) continue; o = i4;
+        }
+        for (let c = 0; c < 3; c++) od[i4 + c] = D[o + PL + c] + (D[o + c] - D[o + PL + c]) * pw;   // (its power: lit .. unlit)
+        od[i4 + 3] = 255;
+      }
+    }
+    N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
+  });
+  // ==== end of NSW ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
