@@ -47,6 +47,14 @@ document.addEventListener('DOMContentLoaded', function () {   /* the same once t
       if (!location.hash && !(nav && /reload|back_forward/.test(nav.type))) document.documentElement.classList.add('cv-boot');   // (not for a link to a section, nor where the browser puts the page back where it was: laid out at once, to land there)
       var q = new URLSearchParams(location.search), ls = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
       if (q.get('night') === 'red' || ls('mtsfj-eleven') !== null || ls('mtsfj-moon') === 'gone') return;
+      var snowDay = function () {               // (street.js snowDay, the same rule: a snow day has no poster, its first frame has snow)
+        var P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { P[x.type] = x.value; });
+        if (!(P.month === '12' || P.month === '01' || P.month === '02')) return false;
+        var s = P.year + '-' + P.month + '-' + P.day, h = 0x811c9dc5;
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        return h % 4 === 0;
+      };
+      if (/[?&]snow\b/.test(location.search) || (!/[?&]nosnow\b/.test(location.search) && snowDay())) return;
       var h = q.get('hour'), d = new Date();
       h = h !== null && h !== '' && isFinite(+h) ? ((+h % 24) + 24) % 24 : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
       if (!(h >= 8.75 && h < 19.95)) return;
@@ -619,7 +627,7 @@ document.addEventListener('DOMContentLoaded', function () {   /* the same once t
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=156', E = window.__early = {}; if (window.fetch) E[c] = fetch(c);   // (the street's biggest layer, with them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=132'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=152'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready && !P.got) { P.go = go; P.ready.then(go, go); setTimeout(go, 800); } else go();
   })();

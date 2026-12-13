@@ -1,0 +1,6 @@
+This crop (the right side of the street, the shops): a dark building with a utility pole and a lit entrance on the left; a ramen shop with its glowing red neon sign in Japanese letters, a lit lattice transom, two warm wall lamps and its red noren; on the right an arcade with a tiled lean-to roof, a neon GAME sign (a cyan pixel icon, pink letters) and its pink-lit room; a balcony underside at the top.
+Snow here (the image is about 3.5 times the painting's pixels):
+- The tiled lean-to roof over the arcade: the whole roof covered with snow (8 cm), the tile courses showing as soft rounded ridges under it, a thick rounded edge about 28 px with a lip along its gutter; the snow takes the neon light: cyan and pink glow on its lower edge from the GAME sign below, red from the ramen shop's neon on its left end.
+- The small eave on the left of the ramen shop's neon sign: a pillow about 18 px, tinted red-orange by the neon.
+- The small canopy over the lit entrance on the left: a pillow about 16 px.
+- Keep exactly as they are: the neon signs and their letters, the sign box's top (it is sheltered by the balcony above), the wall lamps, the transom, the noren, the arcade's room, the GAME sign, the walls, the pole, the balcony.

@@ -1,0 +1,8 @@
+Edit this image. It is a crop of a pixel-art painting of a quiet Japanese side street at dusk (a pink-gold sunset sky, a few lit windows, neon signs). Return the SAME picture: the same framing, every building, object, edge, window, sign, letter, character and colour exactly where and as it is, the same painter's style and palette. Change only one thing: it has been snowing heavily for several hours (wet snow near 0 °C) and fresh snow now lies on every surface that faces the sky and is open to it.
+
+How the snow must look:
+- Real thickness, in soft rounded shapes: pillows and drifts on roofs, a rounded lip curling a little over each eave's or ledge's front edge, ridges on rails, copings and sills, clumps on the upper side of leaf masses. Snow sits ON TOP of each surface and keeps the painter's edges visible under it.
+- No snow on vertical walls, doors, shutters, poles, machine fronts, under eaves, roofs, balconies or canopies (sheltered), on glass, on neon tubes, on lamps' lenses, on people or characters.
+- Lit by the dusk sky: the tops that face the sky a pale pink-gold white, the shaded sides and lips a cool lavender grey; near a light, the snow takes that light's colour (warm white under a lamp, red-orange by a red neon, cyan or magenta by those neons, the warm glow of a lit window on its sill).
+- Painted in the same crisp pixel-art manner as the rest: flat tones, a lit top tone, a mid tone and a shaded tone per shape, crisp edges, no outline, no glow, no blur, no gradient.
+- Do NOT draw falling snowflakes or any snow in the air. Do NOT add, remove or move anything else. No text, no people, no new objects.

@@ -1,0 +1,7 @@
+This crop (the end of the street on the right, far away): a two-storey wooden house with a gable roof, lit windows, a small balcony and a paper lantern by its door; a small shop building with a round red-and-white ball sign, a red curved awning over its lit glass door and a green exit sign, a boy in red with a small yellow creature sitting on its roof edge; on the right a dark building with a lit shop window and a bicycle; the sidewalk and the road's far end at the bottom.
+Snow here (the image is about 3.7 times the painting's pixels):
+- The wooden house: snow along both edges of its gable roof and its ridge, about 8 px; a ridge on its balcony rail and on the small roof over its ground floor, about 6 px.
+- The shop with the ball sign: a ridge along its roof edge (the boy and the yellow creature sit on it, keep them exactly), about 8 px; a cap on top of the red awning, about 10 px.
+- The dark building on the right: a thin ridge on its shop window's sill; a little snow on the bicycle's saddle and rack.
+- The sidewalk and the road at the bottom: white with snow (5 cm), a dark wet tyre rut in the road.
+- Keep exactly as they are: the ball sign, the windows, the lantern, the glass doors, the exit sign, the boy and the yellow creature, the walls, the cherry blossom above.

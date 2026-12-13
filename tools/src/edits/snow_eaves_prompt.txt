@@ -1,0 +1,8 @@
+This crop (the left side of the street, looking up): at the top left the dark tiled eave of a house corner; down its diagonal, the long tiled eave of a red-walled house, seen from below, with a white-haired boy sitting on its edge near the right; under that eave a bay window with a lit room (a picture and a monitor); a big dark evergreen tree on the left; at the bottom the top of a karate dojo's entrance (blue noren with white letters), a shop sign box (だがし), a large framed screen and a small tiled canopy over vending machines.
+Snow here (the image is about 2.6 times the painting's pixels):
+- On the top-left eave's tiles and along the whole diagonal eave: a band of snow about 18-20 px thick lying on the roof above the tile line, with rounded pillows over each tile ridge and a slight lip over the front edge. Keep the boy exactly as he is, sitting on top of the snow.
+- The big tree: snow clumps 10-20 px thick on the upper side of each leaf mass, none under them; the tree's shape unchanged.
+- The bay window's bottom ledge and the small window at the top left behind the tree: a thin ridge, 6 px.
+- The top of the だがし sign box: a pillow about 14 px. The dojo's lit eave above the noren: a band about 14 px.
+- The tiled canopy over the vending machines (bottom right): a band of snow about 18 px on top of its row of round tile ends, with a lip.
+- Keep bare: the giant framed screen and its picture, the lit windows, the noren, the walls, the drainpipes, the sky.
