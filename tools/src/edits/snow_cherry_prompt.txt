@@ -1,0 +1,7 @@
+This crop (the middle right of the street, high up): the dusk sky with a few stars; a big cherry tree in full pink bloom; a street lamp's curved arm and its LED head shining down; on the right the top corner of a dark apartment building, its roof edge running diagonally, a lit window and a small balcony; a far spire on the left.
+Snow here (the image is about 3.7 times the painting's pixels):
+- The cherry: small white clumps of snow on the tops of the blossom clusters, 4-8 px, the pink blossom still showing everywhere; denser on the upper side of the crown, none under the branches.
+- The street lamp: a rounded pillow of snow about 18 px along the top of its LED head and a thin ridge on its arm; its lens and its light unchanged.
+- The building's diagonal roof edge (parapet coping): a ridge about 16 px with a rounded lip.
+- The small balcony's top rail: a ridge about 10 px.
+- Keep exactly as they are: the sky, the stars, the far spire, the lit windows, the walls.

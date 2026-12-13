@@ -1,0 +1,6 @@
+This crop (the right side of the street, looking up): a concrete utility pole with a domed cap on the left; a dark building with a lit window; on the right a taller dark building with a roof garden (red bonsai, a parasol) and a large lit window with a balcony railing.
+Snow here (the image is about 4.7 times the painting's pixels):
+- The pole's domed cap: a rounded dome of snow about 26 px.
+- The dark building's roof edge (its coping, the top edge against the sky): a ridge about 18 px with a rounded lip.
+- The sill under its lit window: a ridge about 12 px.
+- Keep exactly as they are: the roof garden, the bonsai, the parasol, the large lit window, its balcony and railing (no snow on them), the pole's shaft, the walls, the sky.

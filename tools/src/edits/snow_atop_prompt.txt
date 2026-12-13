@@ -1,0 +1,6 @@
+This crop (the top right of the street): a dark building's flat roof edge against the dusk sky; on its wall two dark windows and a small vent; at the bottom an air-conditioner outdoor unit with its fan, on brackets, above a tiled lean-to roof; at the left edge a lit window and a balcony railing.
+Snow here (the image is about 4.7 times the painting's pixels):
+- The roof edge (the coping along the top, against the sky): a ridge about 18 px with a rounded lip.
+- The top of the air-conditioner unit: a thick pillow of snow about 36 px, rounded at its ends, a slight lip over the front edge; the fan grille and the front bare.
+- The tiled lean-to roof at the bottom: covered with snow.
+- Keep exactly as they are: the windows, the lit window and the balcony railing at the left edge (no snow on them), the vent, the walls, the sky.
