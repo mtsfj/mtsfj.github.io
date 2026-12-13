@@ -13127,6 +13127,69 @@
     N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
   });
   // ==== end of NSW ====
+  // ==== feature: near roofs at the street's end (NRF) — its own block ====
+  // (tools/near_roofs.py) Just past the belvedere's railing, where the eye ends (the vanishing point at 700, 615), the far
+  // city's nearest band was a purple smear with a few orange blocks; the nearest part of a town a few hundred metres off keeps
+  // more form than its skyline (aerial perspective). Now low roofs step down the far hillside into the valley, from a
+  // generated draft of the street at 14 h in the painter's hand (tools/src/edits/nrf_*), brought down to the scene's pixels on
+  // the painter's own light (his haze and its colour kept, the draft's structure only, a palette of flat tones), fading into
+  // the town as painted from row 546; a lane climbs between them with two street lamps. Its sheet (assets/nrf_roofs.webp, or
+  // nrf_snow.webp on a snow day: the same town under snow, from its own draft, with its own window maps): the band lit, its
+  // windows dark, over the band with the power out. Graded as the street's
+  // layer grades its far city (the hours, the red night: NR_FRAG with night_far's plane) and as the fuses' unlit quad grades
+  // it (the power cut: pwShade's zones and wave), so it sits over that quad (z 0.0101) and under all the rest: the far
+  // city's windows (FAR, 0.58), the last train, the railing's dark picture, the far cars, the skyline's haze. Its living
+  // windows: the far city's own (FAR's ids, their hours, floors and houses), re-placed by the tool on the new walls (the
+  // window maps nrf_far_*, a copy of far_* with the band's moved: swapped in once all are loaded, never half); the lamps are
+  // far lights of the lower lanterns' kind (their hours, their breath, out with the power). The far cars take the lane.
+  // Nothing moves of its own: the windows live as the rest of the city's do ----
+  const NRF = { box: [606, 544, 160, 96], road: [[722, 636], [719, 624], [716, 613], [715, 603], [716, 593], [719, 584], [723, 576]], m: null, n: 0 };
+  (function () {
+    const B = NRF.box, PU = pwShade.material.uniforms, maps = {};
+    const ready = () => {
+      if (++NRF.n < 5) return;                  // (the sheet and the four window maps: all in, or nothing changes)
+      const U = farMat.uniforms;
+      U.tIds.value = maps.ids; U.tOn.value = maps.on; U.tOff.value = maps.off; U.tAux.value = maps.aux; NRU.tNRaux.value = maps.aux;
+      ROAD.splice(0, ROAD.length, ...NRF.road); RLEN.length = 0; roadL = 0;   // (the far cars: up the lane)
+      for (let i = 1; i < ROAD.length; i++) { roadL += Math.hypot(ROAD[i][0] - ROAD[i - 1][0], ROAD[i][1] - ROAD[i - 1][1]); RLEN.push(roadL); }
+      NRF.m.visible = true; if (reduced && FADE.t0 >= 0) frame();   // (reduced motion: the fade's own frame shows it, unless
+    };                                          // the fade has already begun: no extra frame, the street's random states as before)
+    const tex = (src) => { const t = crisp(src, ready); return t; };
+    const sfx = SNOW.on ? '_snow' : '';           // (a snow day: the same town under snow, its own draft and its windows' maps)
+    for (const k of ['ids', 'on', 'off', 'aux']) maps[k] = tex(`assets/nrf_far_${k}${sfx}.webp?v=1`);
+    const sheet = tex(SNOW.on ? 'assets/nrf_snow.webp?v=1' : 'assets/nrf_roofs.webp?v=1');
+    const mat = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ tR: { value: sheet }, uCC: PU.uCC, uZone: PU.uZone, uPow: PU.uPow, uFront: PU.uFront, uAmb: PU.uAmb, uPw: { value: 0 } }, NRU),
+      vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: NR_HEAD + `
+        uniform sampler2D tR; uniform vec3 uCC; uniform vec4 uZone[11]; uniform float uPow[11], uFront, uAmb, uPw;
+        varying vec2 vUv;
+        vec3 nrfGrade(vec4 t, vec2 q) {          // a far-city pixel of the street's layer at this hour (NR_FRAG, mode 3)
+          vec3 c = t.rgb * uCC, b = c;
+          if (uNT > 0.0 || uDW > 0.0) b = skHours(c, t.rgb, t.a, q, 3.0, 0.0);
+          if (uNR > 0.0) b = mix(b, nrStreet(skPlane(c, q), q), uNR);
+          return b;
+        }
+        void main() {
+          vec4 L = texture2D(tR, vec2(vUv.x, 0.5 + 0.5 * vUv.y)), D = texture2D(tR, vec2(vUv.x, 0.5 * vUv.y));   // (lit; the power out)
+          if (L.a < 0.5) discard;
+          vec2 q = vec2(${B[0]}.0 + vUv.x * ${B[2]}.0, ${B[1]}.0 + (1.0 - vUv.y) * ${B[3]}.0);
+          float pw = 1.0;
+          if (uPw > 0.5) {                        // (the fuses' reward: its zones' power and its wave, as pwShade)
+            pw = uAmb * smoothstep(uFront - 60.0, uFront + 60.0, q.x);
+            for (int i = 0; i < 11; i++) {
+              vec4 z = uZone[i]; vec2 a = smoothstep(z.xy - 6.0, z.xy + 6.0, q) * (1.0 - smoothstep(z.zw - 6.0, z.zw + 6.0, q));
+              pw = mix(pw, uPow[i], a.x * a.y);
+            }
+          }
+          gl_FragColor = vec4(mix(nrfGrade(D, q), nrfGrade(L, q), pw), 1.0);
+        }`,
+      transparent: true, depthWrite: false });
+    NRF.m = new THREE.Mesh(new THREE.PlaneGeometry(B[2], B[3]), mat);
+    NRF.m.position.set(B[0] + B[2] / 2, -(B[1] + B[3] / 2), 0.0101); NRF.m.visible = false; scene.add(NRF.m);
+    FEAT.push(() => { mat.uniforms.uPw.value = pwShade.visible && PW.ready ? 1 : 0; });
+  })();
+  // ==== end of NRF ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
