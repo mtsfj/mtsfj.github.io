@@ -756,8 +756,8 @@
   // them nearly level. The camera (focal 959.5 px) puts a flake at depth Z at 959.5 / Z px a metre: 96 px/s at 10 m, 240 at 4 m,
   // 32 at 30 m; a 5-10 mm flake is under a pixel past 10 m, 1-2 px at 5 m. The rain's two curtains become flakes on whole scene
   // pixels (1 px; near the lens 2 x 1, 1 x 2 and a few 2 x 2, one diagonal dimmer so they read round, never a square), each at its
-  // own depth (its fall, its drift, its size, how much of its pixel it covers) with its own slow wander, the air's eddies (+-1-2 px
-  // over 1-3 s, wider in a gust): ONE instanced draw a curtain as the rain's, nothing uploaded per frame (two wind phases and a
+  // own depth (its fall, its drift, its size, how much of its pixel it covers) with its own slow wander, the air's eddies (below,
+  // kazahana's: 5-12 cm over 2-4 s, wider in a gust): ONE instanced draw a curtain as the rain's, nothing uploaded per frame (two wind phases and a
   // clock, on the GPU). Lit by the live street as the rain is (the water pass's render under the flake and its surround's excess: a
   // neon's hue beside it, the lamp's warm white under it, the rain's floor of light so they read faintly on the dark walls), but
   // laid OVER the street instead of added to it: a flake is white and opaque, never brighter than the light it gets, so no white
@@ -770,6 +770,16 @@
   // ?hour= moves the hour, never the day), a snow day when the FNV-1a hash of its 'YYYY-MM-DD' is a multiple of 4: about one
   // day in four, the same for everyone, no two winters alike (2026-27: 21 days; 13/12/2026 is one). index.html's poster keeps
   // the same rule (no poster on a snow day: its first frame has no snow) ----
+  // Kazahana, 風花 (13/12, the owner: « neige qui tombe plus légère »): what falls is the flurry of a clear sky, not a snowfall. Snow
+  // falls from a cloud, and a snowfall hides the stars and the moon and cuts the view to 1 km or less (AMS Glossary: light snow,
+  // 1 km and more; heavy, under 0.5 km), while his sky keeps its stars, its crescent and a sharp Fuji 100 km off: the snow lying is
+  // the day's earlier fall, and what drifts now is kazahana, a few flakes on the wind in a clear sky, like petals (precious.jp,
+  // 晴天の中、花びらが舞うようにちらつく雪). So: a sixth of the snowfall's flakes (10,200 read as a snowfall, 80 a 10k px of sky
+  // against 1.4 stars), the same sixth in the lamp's cone and the bus's beam; small flakes on a breeze, slower (single crystals
+  // fall at 0.3-0.7 m/s, wet aggregates at ~1: Locatelli and Hobbs 1974), each on its own eddy (a swing of 5-12 cm over 2-4 s,
+  // the falling leaf's zigzag: quicker through the swing's middle, hanging at its ends), carried off level by a gust as before.
+  // Over the snow lying a flake is the same snow under the same light: its step over that light x0.3 there (the snow's cover read
+  // under each of its pixels), so no white specks on the white ground ----
   function snowDay(now) {
     let y, m, d;
     try {
@@ -782,16 +792,17 @@
     return h % 4 === 0;
   }
   const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
-    F: 959.5, zr: 10, vt: 1, drip: 0.3, t: 0, cone: 1, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
-    c: [{ n: 8000, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
-        { n: 2200, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],        // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
-                                                                                            // (variants tried at 14 h: 2,500 + 650 and 5,000 + 1,300 read as a flurry; this one as a snowfall)
-    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white)
+    F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying; the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
+    c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
+        { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
+                                                                                            // (kazahana: a sixth of the snowfall's 8,000 + 2,200; 2,500 + 650 and 5,000 + 1,300 read as a flurry still dense)
+    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
   const snowWind = () => 0.3 + 2.3 * gust.k;    // the air across the street (m/s), from the wind that slants the rain: 0.3 calm, 2.6 in a gust, 3.3 in a squall
+  const flurryWind = () => snowWind() + SNOW.br;   // (the flakes' air: the breeze that carries the flurry on, the gusts as they were; the clumps' powder keeps snowWind)
   SNOW.vs = `
-    attribute vec2 aQ; attribute vec4 aD, aE;     // the quad's corner; a flake: x, y, its fall and its drift (x 1/20) | wander (rad/s, phase, px), kind + coverage
+    attribute vec2 aQ; attribute vec4 aD, aE;     // the quad's corner; a flake: x, y, its fall and its drift (x 1/20) | its eddy (rad/s, phase, its swing in px), kind + coverage
     uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl;
-    varying vec3 vC; varying float vA, vKd; varying vec2 vL;
+    varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }
     #else
@@ -801,8 +812,9 @@
     void main() {
       float kd = floor(aE.w + 0.001), a = min(1.0, fract(aE.w + 0.001) / 0.99);
       vec2 wh = vec2(kd == 1.0 || kd > 2.5 ? 2.0 : 1.0, kd > 1.5 ? 2.0 : 1.0);   // 0: 1 px; 1: 2 x 1; 2: 1 x 2; 3, 4: 2 x 2
-      vec2 hd = vec2(mod(aD.x - uPh.x * aD.w / 20.0, uWrap.x) - 8.0, mod(aD.y + uPh.y * aD.z / 20.0, uWrap.y) - 12.0);
-      hd.x += aE.z * uFl * sin(aE.x * uT + aE.y);                  // its wander, side to side
+      float w = aE.x * uT + aE.y;                                  // its eddy: a swing across with a third of its third harmonic (no two alike), and through the
+      vec2 sw = aE.z * uFl * vec2(sin(w) + 0.3 * sin(3.0 * w + 6.2832 * fract(aE.y * 7.13)), 0.35 * sin(2.0 * w));   // swing's middle a quicker fall, at its ends a hang
+      vec2 hd = vec2(mod(aD.x - uPh.x * aD.w / 20.0 + sw.x, uWrap.x) - 8.0, mod(aD.y + uPh.y * aD.z / 20.0 + sw.y, uWrap.y) - 12.0);   // (in the wrap: it leaves and comes back off screen)
       vec2 pix = floor(hd), pc = pix + 0.5 * wh;                   // whole scene pixels
       vec3 c0 = lt(pc), rg = (lt(pc + vec2(12.0, 0.0)) + lt(pc - vec2(12.0, 0.0)) + lt(pc + vec2(0.0, 12.0)) + lt(pc - vec2(0.0, 12.0))
         + lt(pc + vec2(9.0, 9.0)) + lt(pc + vec2(-9.0, 9.0)) + lt(pc + vec2(9.0, -9.0)) + lt(pc - vec2(9.0, 9.0))) / 8.0;   // (the rain's light)
@@ -810,29 +822,30 @@
       float l = max(s.r, max(s.g, s.b)), k = smoothstep(uK.x, uK.y, l);
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);
-      vC = min(vec3(0.94), s + vec3(0.9, 0.91, 1.0) * tint * mix(uLv.x, uLv.y, k));   // its light, and a step lighter: white, never past 0.94
-      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vL = aQ * wh;
+      vS = s; vD = vec3(0.9, 0.91, 1.0) * tint * mix(uLv.x, uLv.y, k);   // its light, and a step lighter: white, never past 0.94 (the fragment's: less over the snow lying)
+      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vL = aQ * wh; vP = pix + aQ * wh;
       gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(pix.x + aQ.x * wh.x, -(pix.y + aQ.y * wh.y), 0.0, 1.0));
     }`;
-  SNOW.fs = `varying vec3 vC; varying float vA, vKd; varying vec2 vL;
+  SNOW.fs = `uniform sampler2D tSL; uniform float uSL; varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP;
     void main() {
-      vec2 q = floor(vL); float a = vA;
+      vec2 q = floor(vL), p = floor(vP) + 0.5; float a = vA;
       if (vKd > 2.5) a *= (q.x == q.y) == (vKd < 3.5) ? 1.0 : 0.55;   // 2 x 2: one diagonal dimmer (round, not a square)
       else if (vKd > 0.5) a *= q.x + q.y < 0.5 ? 1.0 : 0.6;            // 2 x 1, 1 x 2: its second pixel dimmer
-      gl_FragColor = vec4(vC * a, a);                                   // (over the street, premultiplied)
+      float sn = step(252.5, 255.0 * texture2D(tSL, vec2(p.x / 1456.0, 1.0 - p.y / 1632.0)).a);   // the snow lying under this pixel (its cover: 253-255)
+      gl_FragColor = vec4(min(vec3(0.94), vS + vD * mix(1.0, uSL, sn)) * a, a);   // (over the street, premultiplied; over the snow, the same snow: x0.3 its step)
     }`;
   function snowCurtain(C, ci) {                 // (from the rain's loop) a curtain of flakes: one quad an instance, on whole pixels
     const P = SNOW.c[ci], n = P.n, g = new THREE.InstancedBufferGeometry(), D = new Float32Array(n * 4), E = new Float32Array(n * 4);
     g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
     g.setAttribute('aQ', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     for (let i = 0; i < n; i++) {
-      const Z = Math.sqrt(P.z[0] * P.z[0] + Math.random() * (P.z[1] * P.z[1] - P.z[0] * P.z[0])), d = SNOW.zr / Z, vt = 0.85 + 0.35 * Math.random();   // (more of them far)
+      const Z = Math.sqrt(P.z[0] * P.z[0] + Math.random() * (P.z[1] * P.z[1] - P.z[0] * P.z[0])), d = SNOW.zr / Z, vt = SNOW.vt * (0.85 + 0.35 * Math.random());   // (more of them far; its own fall, about the reference)
       D[i * 4] = Math.random() * RAIN.W; D[i * 4 + 1] = Math.random() * RAIN.H;
       D[i * 4 + 2] = Math.max(1, Math.round(20 * d * vt / SNOW.vt)); D[i * 4 + 3] = Math.max(1, Math.round(20 * d));   // its fall (its own speed) and its drift, x 1/20 (the phases wrap exactly)
       const r = Math.random(), kind = Z < P.big ? (r < 0.4 ? 3 : r < 0.8 ? 4 : r < 0.9 ? 1 : 2) : Z < P.two ? (r < 0.3 ? 1 : r < 0.6 ? 2 : 0) : 0;
       const u = Math.min(1, Math.max(0, (d - SNOW.zr / P.z[1]) / (SNOW.zr / P.z[0] - SNOW.zr / P.z[1])));   // near (1) .. far (0) in its curtain
-      E[i * 4] = 2 * Math.PI * (200 + Math.floor(Math.random() * 401)) / 600; E[i * 4 + 1] = 2 * Math.PI * Math.random();   // its wander: 1-3 s (whole cycles in 600 s: the clock wraps clean)
-      E[i * 4 + 2] = Math.min(2, 0.9 + 0.3 * d); E[i * 4 + 3] = kind + 0.99 * (P.a[0] + (P.a[1] - P.a[0]) * u);
+      E[i * 4] = 2 * Math.PI * (150 + Math.floor(Math.random() * 151)) / 600; E[i * 4 + 1] = 2 * Math.PI * Math.random();   // its eddy: 2-4 s (whole cycles in 600 s: the clock wraps clean)
+      E[i * 4 + 2] = (SNOW.sw[0] + (SNOW.sw[1] - SNOW.sw[0]) * Math.random()) * SNOW.F / Z; E[i * 4 + 3] = kind + 0.99 * (P.a[0] + (P.a[1] - P.a[0]) * u);   // (its swing at its depth: 5-12 cm, 5-12 px at 10 m)
     }
     g.setAttribute('aD', new THREE.InstancedBufferAttribute(D, 4)); g.setAttribute('aE', new THREE.InstancedBufferAttribute(E, 4)); g.instanceCount = n;
     C.ph = [0, 0];
@@ -844,7 +857,7 @@
     C.m.position.z = C.z; C.m.frustumCulled = false; C.m.visible = !reduced;
   }
   function stepSnow(dt) {                       // (stepRain's, with ?snow) the lull, the light's frame, the wind's phases, the wander's clock
-    const U = RAIN.U, fall = SNOW.F * SNOW.vt / SNOW.zr, drift = SNOW.F * snowWind() / SNOW.zr;   // px/s at the reference depth
+    const U = RAIN.U, fall = SNOW.F * SNOW.vt / SNOW.zr, drift = SNOW.F * flurryWind() / SNOW.zr;   // px/s at the reference depth
     stepLull(dt);
     const amt = rainAmount();
     U.uGain.value = NIGHT.rain * (0.6 + 0.4 * amt);   // (the finale's dawn thins them; a lull takes them away)
@@ -852,28 +865,46 @@
     U.uCam.value.set(camera.left, camera.right, -camera.top, -camera.bottom);
     U.uLive.value = WET.on && WET.loaded >= 2 ? 1 : 0; if (U.uLive.value) U.tLight.value = WET.rt.texture;
     if (PW.on) U.uPow.value.set(pwShade.material.uniforms.uFront.value, pwShade.material.uniforms.uAmb.value); else U.uPow.value.set(-1e4, 1);
-    SNOW.t = (SNOW.t + dt) % 600; SNOW.U.uT.value = SNOW.t; SNOW.U.uFl.value = 1 + 1.2 * Math.max(0, gust.k);   // (a gust's eddies: a wider wander)
+    SNOW.t = (SNOW.t + dt) % 600; SNOW.U.uT.value = SNOW.t; SNOW.U.uFl.value = 1 + 1.2 * Math.max(0, gust.k);   // (a gust's eddies: a wider swing)
+    if (SNOW.U.uSL.value === 1 && SNOWL.m.length) {   // (the snow lying's cover, once its texture is in: the flakes' step less over it)
+      const tx = SNOWL.m[0].material.uniforms.tSL.value; if (tx && tx.image && tx.image.naturalWidth) { SNOW.U.tSL.value = tx; SNOW.U.uSL.value = SNOW.sl; SNOW.cov = snowCover(tx.image); }
+    }
     for (const C of RAIN.c) {
       C.ph[0] = (C.ph[0] + drift * dt) % (RAIN.W * 20); C.ph[1] = (C.ph[1] + fall * dt) % (RAIN.H * 20);
       C.m.material.uniforms.uPh.value.set(C.ph[0], C.ph[1]);
     }
   }
-  function stepSnowCone(dt, k) {                // (stepLampCone's, with ?snow) the flakes in the lamp's cone: 1 px, at its depth (9 m: 107 px/s), wandering
-    const vy = SNOW.F * SNOW.vt / SNOW.lamp, vx = vy * snowWind() / SNOW.vt, W = LR.x1 - LR.x0, A = SNOW.lit, fl = 1.2 * SNOW.U.uFl.value;
-    if (!SNOW.lw) { SNOW.lw = new Float32Array(LR.n); SNOW.lp = new Float32Array(LR.n); for (let i = 0; i < LR.n; i++) { SNOW.lw[i] = 2 * Math.PI * (200 + Math.floor(Math.random() * 401)) / 600; SNOW.lp[i] = 2 * Math.PI * Math.random(); } }
+  function snowCover(im) {                      // the snow lying's cover for the CPU's flakes (the lamp's cone, the bus's beam): 1 a scene px where it lies, read once off its asset
+    const m = new Uint8Array(IW * IH);
+    try {
+      const cv = document.createElement('canvas'); cv.width = IW; cv.height = IH; const cx = cv.getContext('2d', { willReadFrequently: true });
+      cx.drawImage(im, 0, 0, IW, IH, 0, 0, IW, IH); const d = cx.getImageData(0, 0, IW, IH).data;
+      for (let i = 0; i < IW * IH; i++) m[i] = d[i * 4 + 3] >= 253 ? 1 : 0;
+    } catch (e) {}
+    return m;
+  }
+  const snowOn = (x, y) => { const C = SNOW.cov; x = Math.floor(x); y = Math.floor(y); return C && x >= 0 && x < IW && y >= 0 && y < IH ? C[y * IW + x] : 0; };   // (1: the snow lies under scene px x, y)
+  function stepSnowCone(dt, k) {                // (stepLampCone's, with ?snow) the flakes in the lamp's cone: 1 px, at its depth (9 m: 75 px/s), on their eddies
+    const vy = SNOW.F * SNOW.vt / SNOW.lamp, vx = vy * flurryWind() / SNOW.vt, W = LR.x1 - LR.x0, A = SNOW.lit, fl = SNOW.U.uFl.value;
+    if (!SNOW.lw) {                             // (each its eddy, as the curtains' flakes: 2-4 s, a swing of 5-12 cm at 9 m)
+      SNOW.lw = new Float32Array(LR.n); SNOW.lp = new Float32Array(LR.n); SNOW.la = new Float32Array(LR.n);
+      for (let i = 0; i < LR.n; i++) { SNOW.lw[i] = 2 * Math.PI * (150 + Math.floor(Math.random() * 151)) / 600; SNOW.lp[i] = 2 * Math.PI * Math.random(); SNOW.la[i] = (SNOW.sw[0] + (SNOW.sw[1] - SNOW.sw[0]) * Math.random()) * SNOW.F / SNOW.lamp; }
+    }
     let q = 0; lcF++; const nL = Math.round(LR.n * SNOW.cone * rainAmount());
     for (let i = 0; i < LR.n; i++) {            // as the rain's lit drops: one that leaves comes back above, or on the upwind side
       let x = lcP[i * 2] - vx * dt, y = lcP[i * 2 + 1] + vy * dt;
       if (y > LR.y1) { y -= LR.y1 - LR.y0; x = LR.x0 + Math.random() * W; lcRoll(i); } else if (x < LR.x0) x += W;
       lcP[i * 2] = x; lcP[i * 2 + 1] = y;
       if (k < 0.004 || i >= nL) continue;
-      const lit = lcLit(x, y); if (lit < 0.09 || lcR[i] > lit * 2) continue;
+      const w = SNOW.lw[i] * SNOW.t + SNOW.lp[i], sa = fl * SNOW.la[i];   // (its eddy, as the curtains' flakes; lit where it is)
+      const px = Math.round(x + sa * (Math.sin(w) + 0.3 * Math.sin(3 * w + 2 * Math.PI * ((SNOW.lp[i] * 7.13) % 1)))), py = Math.round(y + 0.35 * sa * Math.sin(2 * w));
+      if (py < LC.top || py > LR.y1 || px < LR.x0 - 8 || px > LR.x1 + 7) continue;
+      const lit = lcLit(px, py); if (lit < 0.09 || lcR[i] > lit * 2) continue;
       const v = lit + lcJ[i], b = v > 0.55 ? 0 : v > 0.33 ? 1 : v > 0.18 ? 2 : 3;
-      const px = Math.round(x + fl * Math.sin(SNOW.lw[i] * SNOW.t + SNOW.lp[i])), py = Math.round(y); if (py < LC.top) continue;
       const s = (py - LC.top) * lcSW + px - LR.x0 + 8; if (lcS[s] === lcF) continue; lcS[s] = lcF;
       const o = q * 12, c = q * 16 + 3;
       lcV[o] = lcV[o + 9] = px; lcV[o + 3] = lcV[o + 6] = px + 1; lcV[o + 1] = lcV[o + 4] = -py; lcV[o + 7] = lcV[o + 10] = -py - 1;
-      lcC[c] = lcC[c + 4] = lcC[c + 8] = lcC[c + 12] = A[b]; q++;
+      lcC[c] = lcC[c + 4] = lcC[c + 8] = lcC[c + 12] = snowOn(px, py) ? Math.round(A[b] * SNOW.sl) : A[b]; q++;   // (over the snow lying, x0.3: no white speck on it)
     }
     lcGeo.setDrawRange(0, q * 6);
     if (q) { lcPA.updateRange.count = q * 12; lcPA.needsUpdate = true; lcCA.updateRange.count = q * 16; lcCA.needsUpdate = true; }
@@ -10491,7 +10522,7 @@
   // steps. The wet road mirrors the headlight and the tail light: under each a broken vertical streak, 1-3 px wide, fading downward,
   // its gaps and widths a hash of its row and of a slot of time (the water moving). Whole scene pixels, additive ----
   const BLT = { n: 2400, drops: [], t: 0 };
-  for (let i = 0; i < 70; i++) BLT.drops.push({ u: Math.random(), y: Math.random(), r: Math.random(), L: 2 + Math.floor(Math.random() * 4) });
+  for (let i = 0; i < (SNOW.on ? 12 : 70); i++) BLT.drops.push({ u: Math.random(), y: Math.random(), r: Math.random(), L: 2 + Math.floor(Math.random() * 4) });   // (SNOW: kazahana, a sixth of them)
   const busLights = (() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BLT.n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(BLT.n * 3), 3));
@@ -10511,7 +10542,7 @@
     const x0 = Math.round(S.x), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0, dir = L ? -1 : 1;
     const sx = (c) => (L ? BUS.W - 1 - c : c);
     const hx = x0 + sx(BUS.head[0]) + (L ? 0 : 1), hy = y0 + BUS.head[1] + bob, tx = x0 + sx(BUS.tail[0]), ty = y0 + BUS.tail[1] + bob;
-    const hk = S.hk, vy = SNOW.on ? SNOW.bus : 520 + 260 * gust.k, vx = SNOW.on ? SNOW.bus * snowWind() : 40 + 260 * gust.k, BW = BUS.beam[0];   // (SNOW: flakes at its depth)
+    const hk = S.hk, vy = SNOW.on ? SNOW.bus * SNOW.vt : 520 + 260 * gust.k, vx = SNOW.on ? SNOW.bus * flurryWind() : 40 + 260 * gust.k, BW = BUS.beam[0];   // (SNOW: flakes at its depth, on the flurry's air)
     let n = 0;
     const put = (x, y, r, g, b) => { if (n >= BLT.n) return; P[n * 3] = Math.floor(x) + 0.5; P[n * 3 + 1] = -(Math.floor(y) + 0.5); P[n * 3 + 2] = 0; Cc[n * 3] = r; Cc[n * 3 + 1] = g; Cc[n * 3 + 2] = b; n++; };
     for (const D of BLT.drops) {                 // the drops in the beam
@@ -10520,7 +10551,7 @@
       const s = (yy - hy) / half, lit = Math.exp(-s * s * 1.3) * Math.pow(1 - dx / (BW + 4), 1.3) * hk;
       if (lit < 0.08 || D.r > lit * 2.2) continue;
       const a = lit > 0.5 ? 0.42 : lit > 0.3 ? 0.3 : lit > 0.16 ? 0.2 : 0.12;
-      for (let j = 0; j < (SNOW.on ? 1 : D.L); j++) { const k = a * (1 - j / (D.L + 0.5)); put(xx + (vx / vy) * j, yy - j, k, k * 0.9, k * 0.78); }
+      for (let j = 0; j < (SNOW.on ? 1 : D.L); j++) { const k = a * (1 - j / (D.L + 0.5)) * (SNOW.on && snowOn(xx, yy) ? SNOW.sl : 1); put(xx + (vx / vy) * j, yy - j, k, k * 0.9, k * 0.78); }   // (SNOW: x0.3 over the snow lying)
     }
     const streak = (lx, ly, r, g, b, k0) => {    // a lamp mirrored in the wet road: under it, fading down, broken
       const top = busGround(lx) + 2, bot = top + 2 * Math.max(4, busGround(lx) - ly) + 10, f = Math.floor(BLT.t * 9);
@@ -12405,7 +12436,7 @@
     const B = IRG; if (!B.mesh || reduced) return;
     const pz = irPow(), lit = (0.35 + 0.65 * SHOP.k) * (0.3 + 0.7 * pz);
     // the drops on the glass: born with the rain (its gusts drive it onto the pane; a lull starts none), at most five
-    const rain = NIGHT.rain * LULL.k * (SNOW.on ? 0.9 * Math.max(0, gust.k - 0.3) : 0.45 + 0.9 * Math.max(0, gust.k));   // (SNOW: only flakes a gust drives onto it, melted)
+    const rain = NIGHT.rain * LULL.k * (SNOW.on ? 0.15 * Math.max(0, gust.k - 0.3) : 0.45 + 0.9 * Math.max(0, gust.k));   // (SNOW: only flakes a gust drives onto it, melted: kazahana's few, a sixth)
     if (B.run.length < 5 && Math.random() < dt * 0.35 * rain) {
       const xs = Object.keys(B.rows), x = +xs[(Math.random() * xs.length) | 0], [y0, y1] = B.rows[x];
       const y = y0 + 2 + Math.floor(Math.random() * Math.min(50, y1 - y0 - 8));
