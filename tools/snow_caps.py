@@ -295,7 +295,7 @@ REGIONS = [
     # the outdoor unit on the arcade's lean-to (its top against the wall), the lean-to's tiles
     dict(name='outdoor unit', kind='lip', box=(1358, 186, 1446, 216), pxm=110, first=0.1, pred=ac_body, face='edge_near'),
     dict(name='lean-to', kind='face', box=(1244, 286, 1456, 404), pxm=110, first=0.3, pred=lit_face, face='face_near',
-         skip=((1356, 186, 1446, 294), (1284, 278, 1314, 298))),               # (the outdoor unit's casing stands on it; the wall's vent hood: warm air)
+         skip=((1356, 186, 1446, 294), (1284, 270, 1334, 300))),               # (the outdoor unit's casing stands on it; the wall's vent hood: warm air)
     # the cherry (its far layers, where they show), its lit clusters' tops
     dict(name='cherry', kind='crown', layer='tree', box=(780, 60, 1010, 470), pxm=21, first=0.0, pct=72, jump=26, face='crown_far'),
 ]
