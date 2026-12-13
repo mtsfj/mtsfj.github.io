@@ -12874,13 +12874,13 @@
   // setting moon's path (the cap off its whole disc, at every hour) and the far spire.
   // Life: the cap holds still (its light lives with the hours and FJG's breath); each bank creeps on its own slow swell, out of
   // step, and the street's gusts reach it late and faintly, pushing it a pixel or three to the left. Reduced motion: still ----
-  const FJCL_D = {"sheet":[645,82],"layers":{"cap":[562,247,78,24,0],"bank1":[352,373,298,73,80],"bank2":[660,370,188,82,380],"bank3":[626,419,73,18,570]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]]};   // (tools/fuji_clouds.py writes this line)
+  const FJCL_D = {"sheet":[565,82],"layers":{"bank1":[352,373,298,73,0],"bank2":[660,370,188,82,300],"bank3":[626,419,73,18,490]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]]};   // (tools/fuji_clouds.py writes this line)
   const FJCL = { t: (Date.now() / 1000) % 3600, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };
   (function () {
     const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     if (!D.layers) { FJCL.dead = true; return; }
     const U = FJCL.U = {
-      tCl: { value: crisp('assets/fuji_clouds.webp?v=2', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
+      tCl: { value: crisp('assets/fuji_clouds.webp?v=3', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
       uSheet: { value: new THREE.Vector2(D.sheet[0], D.sheet[1]) },
       uAgC: { value: new THREE.Vector4(1, 1, 0, 342) },   // FJG's: x its progress (1 the dusk .. 0 gone), y its weight, z its breath, w its shadow line's row at dusk
       uClF: { value: new THREE.Vector4(0, 0, 0, 0) },     // x the late crimson's share, y the lightning's first stage (the sky's), z its pulses

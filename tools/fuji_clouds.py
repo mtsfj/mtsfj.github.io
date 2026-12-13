@@ -84,6 +84,7 @@ BANKS = dict(draft=1, ref=1, rows=(352, 462), x0=354)          # the banks: draf
 CAP = dict(draft=4, ref=2, guide=4, reach=40, rows=(236, 274), scale=0.75, at=(605, 272), to=(601, 269))   # the cap: draft 4
 # (drawn in a guide) against input 2: cut out within reach (scene px) of its guide and those rows, brought down at
 # scale (K / scale answer px a scene px), the draft's base centre `at` set at `to` (scene px)
+CAP_ON = False                                    # 13/12, the owner: « Non le nuage sur le fuji oublie » (the cap dropped; the banks kept)
 MOON_GAP = 4                                      # the cap's least distance to the moon's disc at any hour (px)
 T_DE = 16                                         # a cloud pixel: the draft departs from the painting by this much (max channel)
 MIN_PART = 100                                    # (smaller pieces dropped)
@@ -287,7 +288,7 @@ def build(preview=None):
     palb, idxb = families(dn[mb], K_BANK); palc, idxc = families(dc[mc], K_CAP)
     colb = np.zeros((H0, W0, 3)); colb[mb] = palb[idxb]; colc = np.zeros((H0, W0, 3)); colc[mc] = palc[idxc]
     datb = layer_data(mb, idxb, palb, K_BANK); datc = layer_data(mc, idxc, palc, K_CAP)
-    layers = [('cap', colc, datc, mc, False)]
+    layers = [('cap', colc, datc, mc, False)] if CAP_ON else []
     for s in (1, 2, 3):
         m = mb & (sl == s)
         if m.any(): layers.append((f'bank{s}', colb, datb, m, True))
