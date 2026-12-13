@@ -1,7 +1,7 @@
 /* mtsfj.github.io · the street (the home's hero): its scene, its systems and its events, in three.js. Loaded by index.html
    after three.min.js, at the end of the body (the page above it already parsed). */
 (async function () {                             // (async: its setup in parts, SETUP below)
-  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=156", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=1", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
+  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=159", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=1", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
   const IW = 1456, IH = 816;
   const canvas = document.getElementById('street');
   const hero = document.querySelector('.hero');
@@ -11,7 +11,7 @@
   // for them, its painting stands still in the hero; the page's text is the same for everyone. A whole three.js street in a
   // crawler's software GL costs far more than its render budget (Google's tools gave up on the home, not on the blog) ----
   if (/Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google|Google-Read-Aloud|bingbot|BingPreview|DuckDuckBot|YandexBot|Applebot|Baiduspider|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot/i.test(navigator.userAgent)) {
-    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=156') 50% 70% / cover no-repeat"; return;
+    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=159') 50% 70% / cover no-repeat"; return;
   }
   // ---- no zoom on the home (the owner's wish: the street is pixel art drawn for whole device pixels, and a pinch or a ctrl +
   // wheel would blur it): the viewport says so (index.html: maximum-scale=1, user-scalable=no); iOS Safari ignores that, so its
@@ -792,7 +792,7 @@
     return h % 4 === 0;
   }
   const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
-    F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying; the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
+    F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, slc: 0.12, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying (the lamp's lit flakes': their added light, whole, x0.12 there: lit by the lamp as the snow behind them is, +13 at most, no speck on its pool); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
                                                                                             // (kazahana: a sixth of the snowfall's 8,000 + 2,200; 2,500 + 650 and 5,000 + 1,300 read as a flurry still dense)
@@ -904,7 +904,7 @@
       const s = (py - LC.top) * lcSW + px - LR.x0 + 8; if (lcS[s] === lcF) continue; lcS[s] = lcF;
       const o = q * 12, c = q * 16 + 3;
       lcV[o] = lcV[o + 9] = px; lcV[o + 3] = lcV[o + 6] = px + 1; lcV[o + 1] = lcV[o + 4] = -py; lcV[o + 7] = lcV[o + 10] = -py - 1;
-      lcC[c] = lcC[c + 4] = lcC[c + 8] = lcC[c + 12] = snowOn(px, py) ? Math.round(A[b] * SNOW.sl) : A[b]; q++;   // (over the snow lying, x0.3: no white speck on it)
+      lcC[c] = lcC[c + 4] = lcC[c + 8] = lcC[c + 12] = snowOn(px, py) ? Math.round(A[b] * SNOW.slc) : A[b]; q++;   // (over the snow lying, x0.12: no white speck on it)
     }
     lcGeo.setDrawRange(0, q * 6);
     if (q) { lcPA.updateRange.count = q * 12; lcPA.needsUpdate = true; lcCA.updateRange.count = q * 16; lcCA.needsUpdate = true; }
@@ -1804,6 +1804,7 @@
     const t = loader.load('assets/om_ground.webp?v=2'); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     const [bx, by, bw, bh] = OMR.box, m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
     m.position.set(bx + bw / 2, -(by + bh / 2), 1.16); scene.add(m);          // over the water's sheet: no reflection on the paper
+    OMR.m = m;                                                                 // (SNOW: on the snow, SNOWL lights it as the snow round it)
   }
   // the flyer: a hit on it while it falls (its rotated sheet); caught, it stops a moment, then the wind whisks it away
   function overFlyer(ev) {
@@ -4582,7 +4583,7 @@
   const NRH = farMat.uniforms.uNRh;            // the red's hue (max channel 1), shared with the far city's shader
   const NRC = { tex: { value: city.material.map }, col: { value: city.material.color }, mode: { value: 3 } };   // the street unlit, its night multiply
   function pwUnlit(then) {                     // the street with its power out (street_unlit.webp, build_zzzsec_unlit.py): loaded once
-    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=139', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
+    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=142', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
     if (then) { if (PW.ready) then(); else (PW.onUnlit = PW.onUnlit || []).push(then); }
   }
   function nrSetHue(rgb) { const m = Math.max(rgb[0], rgb[1], rgb[2], 1e-3); NRH.value.set(rgb[0] / m, rgb[1] / m, rgb[2] / m); }
@@ -9446,7 +9447,7 @@
       uRSky: { value: new THREE.Color(1, 1, 1) }, uRFar: { value: new THREE.Color(1, 1, 1) }, uSkyO: { value: new THREE.Vector2(0, 0) },
       uGlw: { value: new THREE.Vector4(0, 0, 0, 0) }, uGlwC: { value: new THREE.Vector3(0.17, 0.115, 0.15) },   // the valley's lit haze: its strength now; its light (the far city's, warm mauve)
       tUnder: { value: fujiNight.material.map }, tNRaux: { value: farMat.uniforms.tAux.value }, uNRauxR: { value: v4(FAR.box) },
-      tSunL: { value: crisp('assets/street_sun.webp?v=21') },   // (the street's faces lit by the low sun: build_zzzsunlit.py)
+      tSunL: { value: crisp('assets/street_sun.webp?v=24') },   // (the street's faces lit by the low sun: build_zzzsunlit.py)
       tFjAux: { value: crisp('assets/fuji_aux.webp?v=10') }, uFjAuxR: { value: new THREE.Vector4(320, 66, 696, 640) },   // (the far layers' box, pixel for pixel: the cherry's, the slope's rim; tools/fuji_aux.py)
       uFarPow: { value: 1 }, uFarLit: { value: 1 }, uFarOn: { value: new THREE.Vector3(1, 1, 1) } };   // (the far city's power, and its lights against the daylight (1 by night): its own lights keep their colour only while both are there)
   })();
@@ -9739,10 +9740,10 @@
   // sheen and mirror only where the ground is bare (the ruts, the gutters, under the eaves); the walkers' reflections and
   // the gutter's petals go under the snow. Its life: now and then, in a strong gust, a clump slides off a lip (an eave, a
   // branch, a sill) and falls apart in a short puff of flakes (none under reduced motion). Nothing uploaded per frame ----
-  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_cyan","game_pink"],"hue":[[0,0,0],[1.168,0.99,0.614],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[0.59,1.182,1.139],[1.644,0.593,1.407]],"ug":3.3,"up":[0,7,5,1,0,1,1,10,2,2,0,4,2,11,1,2,64,3,2,78,13,3,0,5,3,8,5,3,63,7,4,0,14,4,59,5,4,66,4,5,0,9,5,12,3,5,59,5,5,68,2,6,1,8,6,13,3,6,58,6,6,67,3,7,0,3,7,6,3,7,14,3,7,58,6,7,67,2,8,0,4,8,5,4,8,15,3,8,53,10,8,66,2,9,0,12,9,16,3,9,53,10,9,66,1,10,0,12,10,17,3,10,57,7,10,70,1,11,3,10,11,18,2,11,56,5,11,62,2,11,81,1,11,86,5,12,9,5,12,19,2,12,53,8,12,84,7,13,0,6,13,9,5,13,19,3,13,53,7,13,62,2,13,69,1,13,84,3,14,0,7,14,9,5,14,21,2,14,52,8,14,69,2,15,1,5,15,8,1,15,12,3,15,18,1,15,21,3,15,53,6,15,67,4,16,0,10,16,11,4,16,22,2,16,51,8,16,67,3,16,90,1,17,0,6,17,9,2,17,12,3,17,50,9,17,66,2,17,81,2,17,90,1,18,5,10,18,50,9,18,62,1,18,66,1,18,86,5,19,0,5,19,6,6,19,13,2,19,50,9,19,85,6,20,0,8,20,10,3,20,14,2,20,54,7,20,62,2,20,83,8,21,0,7,21,10,4,21,15,2,21,52,9,21,62,2,21,81,10,22,4,4,22,11,4,22,17,2,22,51,12,22,80,11,23,6,3,23,13,2,23,18,2,23,50,12,23,78,11,24,3,5,24,9,2,24,22,3,24,54,7,24,77,8,25,5,5,25,12,3,25,21,6,25,56,3,25,77,5,26,5,2,26,8,2,26,13,2,26,21,7,26,35,2,26,77,2,27,8,4,27,21,8,27,35,2,27,51,2,27,56,3,27,61,2,27,68,2,28,1,3,28,7,1,28,9,3,28,21,8,28,30,7,28,49,4,28,56,6,28,66,4,29,1,5,29,7,4,29,21,1,29,23,15,29,47,4,29,62,1,29,66,1,30,8,6,30,21,11,30,47,6,30,56,3,30,63,1,31,21,2,31,26,4,31,31,1,31,46,2,31,54,3,31,59,3,32,22,3,32,26,5,32,49,8,32,59,1,32,66,3,33,24,1,33,28,4,33,48,7,33,66,2,34,17,7,34,31,1,34,47,8,34,60,3,35,21,3,35,47,9,35,59,2,36,48,2,36,52,3,36,60,2,37,47,1,38,47,3,38,60,1,39,46,2,39,59,3,40,46,2,40,59,4,41,59,3,42,59,3,43,60,1],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,57,46,66,12,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,85,50,0,85],"hi":[4,3,1,5,4,1,13,68,2,14,13,1,14,67,2,15,67,1,18,61,2,19,14,1,19,60,3,20,14,2,20,60,3,21,15,3,21,60,2,22,17,2,22,60,1,23,18,2,27,61,2,28,60,2,29,62,1,34,18,4,35,21,1],"lip":[1,144,7,228,31,41,35,224,62,278,117,96,123,130,135,1,172,216,173,26,174,74,196,275,211,239,225,302,275,159,313,201,347,414,363,522,403,484,406,413,825,292,860,194,893,145,925,182,928,132,939,227,1059,52,1105,66,1378,370,1409,193]};   // (tools/snow_lying.py)
-  const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0, mask: null, shed: null, pend: null };
+  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_cyan","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[0.59,1.182,1.139],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,78,13,3,0,7,3,8,5,3,63,7,4,0,14,4,59,5,4,66,4,5,1,8,5,12,3,5,59,5,5,68,2,6,1,8,6,13,3,6,58,6,6,67,3,7,0,4,7,6,2,7,14,3,7,58,6,7,67,2,8,0,10,8,15,3,8,53,10,8,66,2,9,0,12,9,16,3,9,53,10,9,66,1,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,81,1,11,86,5,12,10,4,12,19,2,12,53,8,12,84,7,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,16,0,14,16,21,3,16,51,8,16,67,3,16,90,1,17,6,9,17,50,9,17,66,2,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,85,6,20,0,7,20,10,3,20,54,7,20,62,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,62,2,21,81,10,22,4,1,22,6,3,22,12,3,22,51,12,22,79,10,22,90,1,23,5,6,23,13,2,23,50,12,23,78,8,23,87,4,24,3,5,24,10,2,24,22,3,24,51,10,24,77,7,24,86,1,25,4,6,25,12,3,25,21,6,25,51,8,25,77,4,26,8,3,26,13,2,26,21,7,26,35,2,26,50,7,27,8,3,27,21,8,27,35,2,27,48,11,27,61,2,27,68,2,28,1,3,28,9,1,28,21,8,28,30,7,28,48,5,28,56,6,28,66,4,29,2,3,29,8,3,29,21,1,29,23,15,29,47,4,29,62,1,29,66,1,30,8,6,30,21,11,30,47,6,30,56,3,30,63,1,31,21,2,31,26,4,31,31,1,31,46,2,31,54,3,31,59,3,32,22,3,32,26,5,32,49,8,32,59,1,32,66,3,33,24,1,33,28,4,33,48,7,33,66,2,34,16,8,34,31,1,34,47,8,34,60,3,35,18,1,35,20,5,35,47,9,35,59,2,36,48,2,36,52,3,36,60,2,37,47,1,38,47,3,38,60,1,39,46,2,39,60,1,40,46,2,40,59,4,41,59,3,42,59,3,43,60,1],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,57,46,66,8,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,24,81,2,27,61,2,28,60,2,29,62,1,34,17,5,35,18,1,35,21,1,49,84,3,50,84,7],"lip":[5,319,10,43,45,78,48,167,61,343,78,95,114,355,122,159,131,3,141,281,171,33,186,271,196,352,223,101,349,433,365,255,390,483,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1252,410,1364,216,1370,370,1404,357,1417,193]};   // (tools/snow_lying.py)
+  const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0, mask: null, shed: null, pend: null, paper: 1.2 };
   if (SNOW.on && SNOWL_D.src) (() => {
-    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=3', () => { if (reduced) frame(); });
+    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=5', () => { if (reduced) frame(); });
     const gone = [0, 1, 2, 3].map(() => new THREE.Vector4(-99, -99, 0, -1e4));   // (the notches the clumps leave: x, y, 16 half-width + height, when)
     const lv = D.src.map(() => new THREE.Vector3()), U = { tSL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug }, uGone: { value: gone }, uSLt: { value: 0 } };
     const HEAD = NR_HEAD + `
@@ -9763,7 +9764,9 @@
         b = mix(b, nrFar(min(1.4 * b, vec3(1.0)), q), uNR);                  // the red night: as his snow on Fuji)
         vec3 add = uUG * (l.g * L1 + l.b * L2);                              // its lights now; where one dominates, its colour sets the snow's
         float la = dot(add, NRW), lb = dot(b, NRW), w = clamp(la / (la + lb + 1e-3), 0.0, 1.0);   // (snow takes the colour of the light on it:
-        b = mix(b, vec3(lb) * vec3(0.94, 0.95, 1.0), 0.8 * w) * (1.0 - 0.3 * w);   // amber under the lamp, cold white before the machines)
+        b = mix(b, vec3(lb) * mix(vec3(0.94, 0.95, 1.0), add / max(la, 1e-3), 0.15), min(1.0, 2.0 * w)) * (1.0 - 0.3 * w);   // amber under the lamp,
+        // cold white before the machines: from a third of the light on, none of the sky's violet left in it, a touch of the light's own hue
+        // instead (13/12, night: at dusk the lamp's faint pool was the violet plus its warm white, a pink one)
         return min(b + add, vec3(1.0));
       }
       vec3 slAt(vec2 q, out float a) {           // the same, less the notches the falling clumps left (they fill again over four minutes)
@@ -9789,6 +9792,12 @@
         if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
         k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
       }
+      if (OMR.m) {                              // the flyer lying on the road under reduced motion: painted for the wet asphalt at dusk, on the
+        const P = SNOWL.paper, nt = NRU.uNT.value, dw = NRU.uDW.value, q = Math.min(1, Math.max(0, NRU.uDP.value - 1));   // snow a dark slab;
+        let r = P * (1 - 0.442 * nt), g = P * (1 - 0.405 * nt), b = P * (1 - 0.268 * nt);   // so lit as the snow round it is (the hours as its
+        const f = P * (0.62 + 0.08 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
+        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7), a paper's tone a little under
+      }                                         // the snow's (x1.2 its painted one: 96 against the snow's 105-115 at 14 h)
     }
     const mk = (runs, z, gr) => {               // one draw: the tiles that hold its snow
       const mat = new THREE.ShaderMaterial({
@@ -13127,6 +13136,69 @@
     N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
   });
   // ==== end of NSW ====
+  // ==== feature: near roofs at the street's end (NRF) — its own block ====
+  // (tools/near_roofs.py) Just past the belvedere's railing, where the eye ends (the vanishing point at 700, 615), the far
+  // city's nearest band was a purple smear with a few orange blocks; the nearest part of a town a few hundred metres off keeps
+  // more form than its skyline (aerial perspective). Now low roofs step down the far hillside into the valley, from a
+  // generated draft of the street at 14 h in the painter's hand (tools/src/edits/nrf_*), brought down to the scene's pixels on
+  // the painter's own light (his haze and its colour kept, the draft's structure only, a palette of flat tones), fading into
+  // the town as painted from row 546; a lane climbs between them with two street lamps. Its sheet (assets/nrf_roofs.webp, or
+  // nrf_snow.webp on a snow day: the same town under snow, from its own draft, with its own window maps): the band lit, its
+  // windows dark, over the band with the power out. Graded as the street's
+  // layer grades its far city (the hours, the red night: NR_FRAG with night_far's plane) and as the fuses' unlit quad grades
+  // it (the power cut: pwShade's zones and wave), so it sits over that quad (z 0.0101) and under all the rest: the far
+  // city's windows (FAR, 0.58), the last train, the railing's dark picture, the far cars, the skyline's haze. Its living
+  // windows: the far city's own (FAR's ids, their hours, floors and houses), re-placed by the tool on the new walls (the
+  // window maps nrf_far_*, a copy of far_* with the band's moved: swapped in once all are loaded, never half); the lamps are
+  // far lights of the lower lanterns' kind (their hours, their breath, out with the power). The far cars take the lane.
+  // Nothing moves of its own: the windows live as the rest of the city's do ----
+  const NRF = { box: [606, 544, 160, 96], road: [[722, 636], [719, 624], [716, 613], [715, 603], [716, 593], [719, 584], [723, 576]], m: null, n: 0 };
+  (function () {
+    const B = NRF.box, PU = pwShade.material.uniforms, maps = {};
+    const ready = () => {
+      if (++NRF.n < 5) return;                  // (the sheet and the four window maps: all in, or nothing changes)
+      const U = farMat.uniforms;
+      U.tIds.value = maps.ids; U.tOn.value = maps.on; U.tOff.value = maps.off; U.tAux.value = maps.aux; NRU.tNRaux.value = maps.aux;
+      ROAD.splice(0, ROAD.length, ...NRF.road); RLEN.length = 0; roadL = 0;   // (the far cars: up the lane)
+      for (let i = 1; i < ROAD.length; i++) { roadL += Math.hypot(ROAD[i][0] - ROAD[i - 1][0], ROAD[i][1] - ROAD[i - 1][1]); RLEN.push(roadL); }
+      NRF.m.visible = true; if (reduced && FADE.t0 >= 0) frame();   // (reduced motion: the fade's own frame shows it, unless
+    };                                          // the fade has already begun: no extra frame, the street's random states as before)
+    const tex = (src) => { const t = crisp(src, ready); return t; };
+    const sfx = SNOW.on ? '_snow' : '';           // (a snow day: the same town under snow, its own draft and its windows' maps)
+    for (const k of ['ids', 'on', 'off', 'aux']) maps[k] = tex(`assets/nrf_far_${k}${sfx}.webp?v=1`);
+    const sheet = tex(SNOW.on ? 'assets/nrf_snow.webp?v=1' : 'assets/nrf_roofs.webp?v=1');
+    const mat = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ tR: { value: sheet }, uCC: PU.uCC, uZone: PU.uZone, uPow: PU.uPow, uFront: PU.uFront, uAmb: PU.uAmb, uPw: { value: 0 } }, NRU),
+      vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: NR_HEAD + `
+        uniform sampler2D tR; uniform vec3 uCC; uniform vec4 uZone[11]; uniform float uPow[11], uFront, uAmb, uPw;
+        varying vec2 vUv;
+        vec3 nrfGrade(vec4 t, vec2 q) {          // a far-city pixel of the street's layer at this hour (NR_FRAG, mode 3)
+          vec3 c = t.rgb * uCC, b = c;
+          if (uNT > 0.0 || uDW > 0.0) b = skHours(c, t.rgb, t.a, q, 3.0, 0.0);
+          if (uNR > 0.0) b = mix(b, nrStreet(skPlane(c, q), q), uNR);
+          return b;
+        }
+        void main() {
+          vec4 L = texture2D(tR, vec2(vUv.x, 0.5 + 0.5 * vUv.y)), D = texture2D(tR, vec2(vUv.x, 0.5 * vUv.y));   // (lit; the power out)
+          if (L.a < 0.5) discard;
+          vec2 q = vec2(${B[0]}.0 + vUv.x * ${B[2]}.0, ${B[1]}.0 + (1.0 - vUv.y) * ${B[3]}.0);
+          float pw = 1.0;
+          if (uPw > 0.5) {                        // (the fuses' reward: its zones' power and its wave, as pwShade)
+            pw = uAmb * smoothstep(uFront - 60.0, uFront + 60.0, q.x);
+            for (int i = 0; i < 11; i++) {
+              vec4 z = uZone[i]; vec2 a = smoothstep(z.xy - 6.0, z.xy + 6.0, q) * (1.0 - smoothstep(z.zw - 6.0, z.zw + 6.0, q));
+              pw = mix(pw, uPow[i], a.x * a.y);
+            }
+          }
+          gl_FragColor = vec4(mix(nrfGrade(D, q), nrfGrade(L, q), pw), 1.0);
+        }`,
+      transparent: true, depthWrite: false });
+    NRF.m = new THREE.Mesh(new THREE.PlaneGeometry(B[2], B[3]), mat);
+    NRF.m.position.set(B[0] + B[2] / 2, -(B[1] + B[3] / 2), 0.0101); NRF.m.visible = false; scene.add(NRF.m);
+    FEAT.push(() => { mat.uniforms.uPw.value = pwShade.visible && PW.ready ? 1 : 0; });
+  })();
+  // ==== end of NRF ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
