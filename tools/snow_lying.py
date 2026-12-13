@@ -161,13 +161,14 @@ NEVER = {'study': (500, 488, 609, 567), 'naruto_terrace': (1118, 24, 1254, 162),
 # per crop: T the lightening (luma levels) that marks the snow; no: boxes the survey says NO to (sheltered, lit, vertical);
 # up: how far snow may rise over the sky above its support (px); k: tone families
 RULES = {
-    'eaves': dict(T=30, up=11, k=6, no=[(0, 470, 140, 590), (140, 490, 232, 590), (300, 575, 392, 590)]),
+    'eaves': dict(T=30, up=11, k=6, no=[(0, 470, 140, 590), (140, 490, 232, 590), (300, 575, 392, 590),
+                                        (184, 49, 197, 56)]),                       # (a speck off the gutter's end: it floats)
     'oden': dict(T=30, up=8, k=6, no=[(440, 548, 600, 640), (330, 545, 440, 640)],
                  thin=[((488, 400, 615, 470), 3, 'all')]),                                       # (the study building's roof: 30 px/m)
-    'cherry': dict(T=26, up=8, k=6, no=[(843, 153, 921, 190)], thin=[((740, 40, 1020, 470), 2, 'tree')]),   # (its clusters: 21 px/m)
-    'centre': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (800, 600, 930, 700)],
+    'cherry': dict(T=26, up=8, k=6, no=[(843, 153, 921, 190), (1010, 72, 1020, 108)], thin=[((740, 40, 1020, 470), 2, 'tree')]),   # (its clusters: 21 px/m)
+    'centre': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (800, 600, 930, 700), (776, 596, 788, 610), (995, 550, 1003, 650)],   # (a lit pane, moved; B's window frame)
                    thin=[((748, 420, 840, 600), 2, 'all'), ((840, 420, 946, 600), 3, 'all')]),     # (the back house, the Centre: 24-28 px/m)
-    'rtop': dict(T=30, up=10, k=6, no=[]),
+    'rtop': dict(T=30, up=10, k=6, no=[(1020, 72, 1024, 108)]),                 # (down the pole's side, under its cap)
     'atop': dict(T=30, up=12, k=6, no=[]),
     'ramen': dict(T=30, up=12, k=7, no=[(1110, 300, 1280, 326), [(1110, 326), (1236, 326), (1236, 470), (1110, 470)],   # (its sign box, sheltered by the balcony)
                                         [(1296, 394), (1456, 365), (1456, 470), (1296, 470)], (1090, 470, 1300, 600)]),   # (the GAME sign under the gutter's edge; the shop's front)
@@ -297,7 +298,7 @@ SOURCES = ['', 'lamp', 'oden', 'z7_vending', 'win_z4_shop', 'win_z7_shop', 'z4_e
            'ramen', 'win_z1_warm', 'dojo', 'z7_dagsign', 'win_z7_up', 'win_c_top', 'win_z1_top', 'win_dojo', 'win_z9_window',
            'win_b_shop', 'ramen_neon', 'game_cyan', 'game_pink']
 # above the ground, each surface's own light (scene box, source), the first that holds a pixel wins (survey, "its light")
-SRC_BOXES = [((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
+SRC_BOXES = [((955, 282, 1010, 302), ''), ((760, 545, 880, 553), ''), ((760, 560, 880, 570), ''), ((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
              ((44, 58, 96, 112), 'win_dojo'), ((294, 530, 392, 582), 'z7_vending'), ((440, 455, 575, 552), 'oden'),
              ((330, 470, 440, 552), 'oden'), ((952, 250, 1022, 322), 'win_z1_top'), ((1084, 212, 1142, 264), 'win_c_top'),
              ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1372, 420), 'game_cyan'),
@@ -308,6 +309,9 @@ HUE_BOXES = {'z7_dagsign': (140, 490, 228, 535), 'win_z7_up': (222, 200, 305, 37
              'win_z1_top': (966, 230, 1004, 360), 'win_dojo': (53, 67, 83, 98), 'win_z9_window': (806, 499, 859, 530),
              'win_b_shop': (952, 552, 1002, 660), 'ramen_neon': (1125, 330, 1275, 420), 'game_cyan': (1325, 395, 1375, 445),
              'game_pink': (1380, 375, 1450, 430)}
+# (B's balcony rail, the back house's rail and eave over the lantern: lit from above, not by the glass or the lantern under them)
+LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, the signs' light on its lip
+RR_MIN = 0.5        # a surface's own light: at most half its snow's brightness in the 14 h drafts (the sky lights the rest)
 UG = 1.6            # snow under a light: the light the street's ground-light layer adds to the wet asphalt, times this (display space)
 GLD = 0.75          # the drafts' own: their ground snow lifts by 0.75 of that layer's light (median luma by bins of it), taken off
 
@@ -394,12 +398,30 @@ def comp_cover():
         p = os.path.join(ROOT, c['src'].split('?')[0])
         if not os.path.exists(p): continue
         x, y, w, h = c['x'], c['y'], c['w'], c['h']
-        al = Image.open(p).convert('RGBA').getchannel('A')
-        if al.size != (w, h): al = al.resize((w, h), Image.NEAREST)
-        a = np.asarray(al)[:IH - y] > 0
+        al = np.asarray(Image.open(p).convert('RGBA').getchannel('A'))
+        if al.shape[1] % w == 0 and al.shape[0] == h:                   # (an atlas: its frames side by side, any of them shown)
+            al = al.reshape(h, al.shape[1] // w, w).max(1)
+        else:
+            al = np.asarray(Image.fromarray(al).resize((w, h), Image.NEAREST))
+        a = al[:IH - y] > 0
         low = n.startswith('win_z9') or n.startswith('z5_') or n in ('win_z4_shop', 'win_b_shop')
         (lo if low else hi)[y:y + h, x:x + w] |= a
     return lo, hi
+
+
+def streaks(M, G):
+    """Snow standing in a thin upright line (a frame's side, a pipe's, a pole's: a draft's edge a pixel off): none holds there."""
+    from scipy import ndimage as nd
+    up = M & ~G; w = np.zeros((IH, IW), int)
+    for y in range(IH):
+        d = np.diff(np.r_[0, up[y].astype(int), 0]); s, e = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+        for a, b in zip(s, e): w[y, a:b] = b - a
+    th = up & (w <= 3)
+    lab, n = nd.label(th, np.ones((3, 3))); out = np.zeros((IH, IW), bool)
+    for i, s in enumerate(nd.find_objects(lab)):
+        h, wd = s[0].stop - s[0].start, s[1].stop - s[1].start
+        if h >= 6 and wd <= 4 and h >= 2 * wd: out[s] |= lab[s] == i + 1
+    return out
 
 
 def build(names=None, verbose=True):
@@ -436,6 +458,10 @@ def build(names=None, verbose=True):
             lab[~neu] = np.abs(luma(X[~neu])[:, None] - luma(cen)[None]).argmin(1)
         else:
             cen, lab = kmeans(X, k)
+            dark = (cen[:, 0] - cen[:, 2] > 25) & (luma(cen) < 120)      # (a dark warm family: a lit pane's or a frame's, moved by
+            if dark.any():                                              # a draft that sits loose (the centre's): no snow's colour)
+                keep = ~dark[lab]; ys, xs = np.nonzero(mm); mm[ys[~keep], xs[~keep]] = False
+                X = X[keep]; lab = lab[keep]
         q = np.zeros((IH, IW), int) - 1; q[mm] = lab
         q = mode3(q, len(cen))
         M |= mm; C[mm] = cen[q[mm]]
@@ -445,8 +471,9 @@ def build(names=None, verbose=True):
     lo, hi = comp_cover()
     rm = M & (lo | (hi & G))
     M &= ~rm; G &= M
+    st = streaks(M, G); M &= ~st; G &= M
     H = M & hi & ~G
-    infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum())}
+    infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum()), 'streaks': int(st.sum())}
     if verbose: print('comps', infos['comps'])
     return M, C, G, H, infos
 
@@ -478,17 +505,36 @@ def light(M, C, G):
     for k in range(1, 18):                                              # (its support: the first non-snow pixel under it)
         yy = np.minimum(ys + k, IH - 1); free = ~M[yy, xs] & (sy == ys)
         sy[free] = yy[free]
-    rr = r[sy, xs]
+    rr = np.maximum(r[sy, xs], RR_MIN)
     hue = source_hues()
+    hv = np.array([[1.0, 1.0, 1.0]] + [hue[n] for n in SOURCES[1:]])
     srcmap = np.zeros((IH, IW), int)
     for (x0, y0, x1, y1), n in reversed(SRC_BOXES): srcmap[y0:y1, x0:x1] = SOURCES.index(n)
     sid = srcmap[ys, xs]
-    loc = C[ys, xs] * (1 - rr)
+
+    def give(c, frac, i):
+        """What a light took off a snow colour, given back in its own colour only (the 14 h street then shows the draft's
+        colour exactly): its luma t (the most of its colour that fits in what it took) and the base under it."""
+        f = frac if frac.ndim == 2 else frac[:, None]                   # (per channel, or one share for all three)
+        h = hv[i]; t = np.maximum(np.min(c * f / np.maximum(h, 1e-3), axis=1), 0.0)
+        return c - t[:, None] * h, t
+
     has = sid > 0
-    base[ys[has], xs[has]] = C[ys[has], xs[has]] - loc[has]
-    hl = np.array([luma(np.array(hue[SOURCES[i]])) if i else 1.0 for i in range(len(SOURCES))])
+    b, t = give(C[ys[has], xs[has]], 1 - rr[has], sid[has])
+    base[ys[has], xs[has]] = b
     s1[ys[has], xs[has]] = sid[has]
-    I1[ys[has], xs[has]] = luma(loc[has]) / UG
+    I1[ys[has], xs[has]] = t / UG
+    # the lean-to: the signs hang under its edge, they light its lip (3 px) and not its top (the support's own colour, the
+    # pink letters, the cyan invader, would tint the base: box by box it went green)
+    x0, y0, x1, y1 = LEAN
+    inl = (xs >= x0) & (xs < x1) & (ys >= y0) & (ys < y1)
+    lip = inl & (sy > ys) & (sy - ys <= 3) & (ys >= 340)
+    top = inl & ~lip
+    base[ys[top], xs[top]] = C[ys[top], xs[top]]; s1[ys[top], xs[top]] = 0; I1[ys[top], xs[top]] = 0
+    rl = np.clip((luma(unl[sy[lip], xs[lip], :3]) + 4) / (luma(lit[sy[lip], xs[lip]]) + 4), 0.5, 1.0)
+    si = np.where(xs[lip] < 1300, SOURCES.index('ramen_neon'), SOURCES.index('game_pink'))
+    b, t = give(C[ys[lip], xs[lip]], 1 - rl, si)
+    base[ys[lip], xs[lip]] = b; s1[ys[lip], xs[lip]] = si; I1[ys[lip], xs[lip]] = t / UG
     return base, s1, s2, np.clip(np.round(I1), 0, 255), np.clip(np.round(I2), 0, 255)
 
 
@@ -524,6 +570,7 @@ def runs(mask, T=16):
 
 # where a clump can slide off in a gust (street.js SNOWL's puffs): the lips of the near eaves, trees, sills and caps
 LIP_BOXES = [(0, 0, 392, 470), (330, 395, 470, 545), (1020, 0, 1236, 330), (1236, 150, 1456, 412)]
+LIP_TREE = (760, 60, 940, 430)      # (the cherry's crown, the lamp's head and B's wall left out)
 
 
 def lips(M, G, n=24, gap=28):
@@ -540,7 +587,16 @@ def lips(M, G, n=24, gap=28):
     for i in order:
         if all(abs(xs[i] - a) + abs(ys[i] - b) >= gap for a, b in out): out.append((int(xs[i]), int(ys[i])))
         if len(out) == n: break
-    return [v for p in sorted(out) for v in p]
+    # the cherry: its caps thinned to 2 px, a branch's puff in a gust (the phone's middle view has no eave): 6, its own tree under
+    _, tree = support_mask()
+    e2 = up.copy(); e2[:-1] &= ~up[1:]; e2[1:] &= up[:-1]; e2[:-1] &= tree[1:]
+    x0, y0, x1, y1 = LIP_TREE; inb2 = np.zeros_like(up); inb2[y0:y1, x0:x1] = True
+    ys, xs = np.nonzero(e2 & inb2)
+    rng = np.random.default_rng(14); order = rng.permutation(len(xs)); out2 = []
+    for i in order:
+        if all(abs(xs[i] - a) + abs(ys[i] - b) >= 40 for a, b in out2): out2.append((int(xs[i]), int(ys[i])))
+        if len(out2) == 6: break
+    return [v for p in sorted(out + out2) for v in p]
 
 
 def write(M, C, G, H, verbose=True):
