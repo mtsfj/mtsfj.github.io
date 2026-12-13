@@ -1,0 +1,6 @@
+This crop (the middle right of the street, high up): the dusk sky; a big cherry tree in full pink bloom on the left; a street lamp's curved arm coming from a concrete utility pole on the right, its LED head at the left edge; the top corner of a dark apartment building whose roof edge (its parapet coping) runs diagonally from the pole down to the left, against the cherry.
+Snow here (the image is about 7.3 times the painting's pixels):
+- The dark building's long diagonal roof edge, from the pole all the way down to the left where it meets the cherry: a continuous ridge of snow standing on it the whole way, about 30 px tall, with a rounded lip curling a little over its front edge; its top pale pink-white, its lip a cool lavender grey. No gap, no break along it.
+- The lamp's curved arm: a thin ridge about 10 px along its top.
+- The cherry: small white clumps on the tops of the blossom clusters, the pink still showing everywhere.
+- Keep exactly as they are, on their pixels: the cherry's outline, the lamp head and its light, the pole's shaft and its brackets, the building's dark faces and its edge's line, the sky.
