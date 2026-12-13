@@ -1,0 +1,14 @@
+Edit this image. It is a crop of a pixel-art painting of a quiet Japanese side street at dusk, enlarged six times (each pixel of the painting is a 6 x 6 block here). At the end of the street a belvedere's low white railing; beyond it the ground drops into a valley and a hazy town climbs the far hillside up to its skyline of towers under a pink-violet dusk sky. On the right, a near two-storey wooden house with lit windows; on the left, the edge of a nearer building.
+
+Return the SAME picture: the same framing and pixel grid, and everything kept exactly where and as it is (the railing, the house on the right, the building on the left, the street, the sky, the skyline and the upper part of the town, their colours and their haze), except ONE part: the nearest part of the town, the band just behind and above the railing, from the railing up to a little above the middle of the picture, between the left building and the house on the right, and what shows of it between the railing's bars. Today that band is a shapeless purple smear with a few orange blocks.
+
+Repaint that band as the nearest houses of the town, a few hundred metres away across the valley:
+- low traditional Japanese houses and a few small two- or three-storey buildings, packed close, stepping down the hillside toward the valley floor behind the railing, row behind row;
+- their roofs seen slightly from above: dark grey kawara tile roofs, hipped and gabled, and a few flat roofs; each roof one plane of one tone, the ridges and the upper edges of the eaves catching the pink-gold dusk light, the eaves throwing a thin dark shadow on the walls under them;
+- the walls in the soft mauve shade of dusk, a few small warm amber lit windows (one or two painting pixels each), more of them lower down;
+- a narrow lane winding up from behind the middle of the railing toward the right into the town, with two small street lamps along it;
+- aerial perspective: these nearest roofs clearer and a little more contrasted than the town above them, the haze thickening upward so that they melt seamlessly into the existing hazy town higher up; still much softer and less detailed than the house on the right, which is far nearer.
+
+Keep the small red sign and the orange lantern at the left end just above the railing exactly as they are.
+
+Style: the same painter's pixel-art hand as the rest of the picture: crisp square pixels on the 6 x 6 grid, flat tones, a lit tone and a shaded tone per plane, no outlines, no blur, no gradients, the picture's own palette of violet, mauve, dusty rose, slate grey and amber. No people, no cars, no text, no trees in front, nothing added in front of the railing, nothing above the band changed.
