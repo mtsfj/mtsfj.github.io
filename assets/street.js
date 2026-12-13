@@ -12736,6 +12736,125 @@
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
   // ==== end of FJG ====
+  // ==== feature: Fuji's clouds, painted (FJCL) — its own block ====
+  // The rainy evening's two clouds on Fuji, from generated drafts in the painter's hand (tools/fuji_clouds.py: their shapes and
+  // tones brought down from tools/src/edits/fuji_clouds_*; nothing drawn here): (1) the cap cloud, 笠雲 kasagumo, seated on the
+  // summit. Air lifted up the slope condenses on the windward side and evaporates on the lee, so it stands still in the wind
+  // (Weathernews, 2/11/2026); a smooth lens with well-defined outlines (WMO Cloud Atlas 2.2.2.2.8), here clinging to the summit
+  // on the right, where the wind comes from (the rain slants left), its long tail on the lee to the left. (2) Banks along the
+  // flanks: stratocumulus, « rounded masses ... which may or may not be merged » (WMO 2.3.7.1), on flat bases at the
+  // condensation level, 1.2-2.2 km up, in three pieces. The cap is above FJG's shadow line: in the last sun as the summit snow,
+  // rose-gold on its tail and its upper left edge, gold-peach at its top; as the line climbs (FJG's progress) its lit tones go
+  // crimson and then into the Earth's shadow (its own two shade tones), with FJG's slow breath. The banks are in the Earth's
+  // shadow already: the west sky's soft rose on them, mauve bodies, violet bases. By night: the night sky's own colour at their
+  // row (the sky's ramp), a step darker in their shaded tones, their bases lit faintly by the far city in the valley's haze
+  // (skGlowF, uGlw: its power), never lighter than the sky around (Kyba et al. 2011: clouds over a city are lit from below);
+  // the dawn as the sky's west, the first sun's line on them as on the snow; the red night as the sky's (nrSky); a lightning
+  // flash as the sky's. Natural: the power cut leaves them (only the city's glow under them goes with its power).
+  // Depth: z -1.47 (cap) and -1.474 .. -1.472 (banks): over fuji_night (-1.5), FJG's light (-1.495) and the lightning's ridge
+  // rims (-1.49), so a cloud hides what it covers of them; under the summit climber (-1.45), Ho-Oh, the tower, the cherry
+  // (and its lower canopy in the mountain's layer: skCherry), the street, the far city, the rain; the wet road's mirror renders
+  // the scene, so it shows them where it shows the mountain. Kept off the setting moon's path and the far spire.
+  // Life: the cap holds still (its light lives with the hours and FJG's breath); each bank creeps on its own slow swell, out of
+  // step, and the street's gusts reach it late and faintly, pushing it a pixel or three to the left. Reduced motion: still ----
+  const FJCL_D = {"sheet":[699,82],"layers":{"cap":[512,236,132,40,0],"bank1":[352,373,298,73,134],"bank2":[660,370,188,82,434],"bank3":[626,419,73,18,624]},"shade":[[0.3817,0.2799,0.3891],[0.5388,0.3344,0.4403]]};   // (tools/fuji_clouds.py writes this line)
+  const FJCL = { t: (Date.now() / 1000) % 3600, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };
+  (function () {
+    const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    if (!D.layers) { FJCL.dead = true; return; }
+    const U = FJCL.U = {
+      tCl: { value: crisp('assets/fuji_clouds.webp?v=1', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
+      uSheet: { value: new THREE.Vector2(D.sheet[0], D.sheet[1]) },
+      uAgC: { value: new THREE.Vector4(1, 1, 0, 342) },   // FJG's: x its progress (1 the dusk .. 0 gone), y its weight, z its breath, w its shadow line's row at dusk
+      uClF: { value: new THREE.Vector4(0, 0, 0, 0) },     // x the late crimson's share, y the lightning's first stage (the sky's), z its pulses
+      uSh0: { value: v3(D.shade[0]) }, uSh1: { value: v3(D.shade[1]) } };   // the cap's two shade tones (its Earth's shadow)
+    const vs = 'varying vec2 vW;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
+    const fs = NR_HEAD + `
+    uniform sampler2D tCl; uniform vec2 uSheet; uniform vec4 uBox, uAgC, uClF; uniform float uSx, uDrift, uKind; uniform vec3 uSh0, uSh1;
+    varying vec2 vW;
+    float clSkyL(float y) {                                              // the dusk sky's lightness at a row (the knots of skRamp)
+      float L = mix(0.2544, 0.3979, clamp(y / 180.0, 0.0, 1.0));
+      L = mix(L, 0.546, clamp((y - 180.0) / 100.0, 0.0, 1.0)); L = mix(L, 0.59, clamp((y - 280.0) / 57.0, 0.0, 1.0));
+      L = mix(L, 0.6229, clamp((y - 337.0) / 53.0, 0.0, 1.0)); L = mix(L, 0.6486, clamp((y - 390.0) / 50.0, 0.0, 1.0));
+      return mix(L, 0.6766, clamp((y - 440.0) / 54.0, 0.0, 1.0));
+    }
+    void main() {
+      vec2 q = vec2(vW.x, -vW.y), p = floor(q) + 0.5;
+      float lx = p.x - uDrift - uBox.x, ly = p.y - uBox.y;
+      if (lx < 0.0 || lx > uBox.z || ly < 0.0 || ly > uBox.w) discard;   // (a fragment past its quad's edge, as on a phone's scale, would read the sheet's data half)
+      float u = (uSx + lx) / uSheet.x;
+      vec4 c = texture2D(tCl, vec2(u, 1.0 - ly / (2.0 * uSheet.y)));
+      if (c.a < 0.5 || skCherry(p, vec3(0.0))) discard;                  // (not the cloud's; the cherry's pixels in the mountain's layer)
+      vec3 d = texture2D(tCl, vec2(u, 1.0 - (ly + uSheet.y) / (2.0 * uSheet.y))).rgb;
+      float rank = d.r, lit = d.g, und = d.b;                            // its tone's rank (dark .. light), its share of the warm light, its underside
+      vec2 g = vec2(p.x - uDrift, p.y);                                  // (its own grain moves with it)
+      vec3 b = c.rgb;                                                    // the painter's dusk, as the draft lit it
+      if (uKind < 0.5) {                                                 // the cap: FJG's light
+        float E = 260.0 + (uAgC.w - 260.0) * pow(max(uAgC.x, 0.0), 0.8) - 3.0 * (rank - 0.5);   // (FJG's shadow line; its lighter laminae keep the light a row longer)
+        float sun = (p.y <= E ? 1.0 : 0.0) * uAgC.y;                      // (in the last light, as much as the snow under it)
+        vec3 lt = mix(b, b * vec3(0.95, 0.68, 0.8), uClF.x) * (1.0 + 0.6 * uAgC.z);   // (late: crimson; its slow breath)
+        b = mix(mix(uSh0, uSh1, rank), lt, mix(1.0, sun, lit));          // (out of it: its own shade tones; what was in shade stays)
+      }
+      b *= uNRfujiC;                                                     // the mountain's multiply at the hour (its depth)
+      float Ls = clSkyL(p.y);
+      if (uNT > 0.0) {                                                   // the night: the night sky's colour at its row, a step darker in its shade,
+        vec3 sN = ntSky(Ls), n = sN * (uKind < 0.5 ? 0.8 + 0.16 * rank : 0.66 + 0.22 * rank);   // (the cap, high in the sky's own light: a faint silhouette); the city's glow under them; never lighter than the sky around
+        n += uGlwC * (skGlowF(p) * uGlw.x * (0.35 + 0.65 * und));
+        float Ln = dot(n, NRW), Lm = dot(sN, NRW); if (Ln > Lm) n *= Lm / Ln;
+        b = mix(b, n, uNT);
+      }
+      if (uDW > 0.0) {                                                   // the dawn: the sky's west at its row; above the first sun's line, its light as on the snow
+        vec3 w = dwSky(Ls) * (0.82 + 0.18 * rank);
+        float sn = (0.58 + 0.42 * rank) * (1.0 - 0.22 * und);              // (its shaded side and its base: the painter's ranks; a step under the snow)
+        vec3 alp = vec3(1.0, 0.76, 0.64) * sn, gold = vec3(1.0, 0.88, 0.7) * sn, day = vec3(0.94, 0.94, 0.97) * sn;
+        vec3 sl = uSun.z < 0.5 ? mix(alp, gold, uSun.z * 2.0) : mix(gold, day, uSun.z * 2.0 - 1.0);
+        sl = min(sl * (0.6 + 0.3 * clamp(uDP, 0.0, 1.0)), vec3(1.0));
+        w = mix(w, sl, uSun.w * (1.0 - smoothstep(uSun.x - uSun.y, uSun.x + uSun.y, p.y)));
+        b = mix(b, w, uDW);
+      }
+      if (uNR > 0.0) {                                                   // the red night: as the sky's, from its dusk colour held at the sky's lightness
+        vec3 r = c.rgb * uNRfujiC; float Lr = dot(r, NRW), Lk = Ls * (0.74 + 0.16 * rank);
+        b = mix(b, nrSky(r * min(1.0, Lk / max(Lr, 1e-3)), q), uNR);
+      }
+      b += vec3(0.75, 0.82, 1.0) * (0.065 * uClF.y + 0.1 * uClF.z * (0.5 + 0.5 * rank));   // a lightning flash (the sky's first stage, the pulses)
+      b = b * (1.0 + 0.04 * (skV(g / vec2(40.0, 4.0)) - 0.5)) + vec3((skH(g) - skH(g + vec2(17.0, 31.0))) * 1.55 / 255.0);   // (the sky's fine grain)
+      gl_FragColor = vec4(b, 1.0);
+    }`;
+    let i = 0;
+    for (const name of ['cap', 'bank1', 'bank2', 'bank3']) {
+      const L = D.layers[name]; if (!L) continue;
+      const [x, y, w, h, sx] = L, kind = name === 'cap' ? 0 : 1;
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U, { uBox: { value: new THREE.Vector4(x, y, w, h) }, uSx: { value: sx }, uDrift: { value: 0 }, uKind: { value: kind } }),
+        vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
+      const pad = kind ? 8 : 0;                                          // (a bank's quad reaches its drift)
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * pad, h), mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), kind ? -1.474 + 0.001 * i : -1.47);
+      m.userData.bank = kind ? i++ : -1; m.visible = false; FJCL.m.push(m);
+    }
+    try {                                                                 // (a broken shader: no clouds, the mountain as before)
+      const probe = new THREE.Scene(); FJCL.m.forEach((m) => probe.add(m)); renderer.compile(probe, camera);
+      FJCL.dead = !FJCL.m.every((m) => { const pr = renderer.properties.get(m.material).currentProgram; return pr && !(pr.diagnostics && !pr.diagnostics.runnable); });
+    } catch (e) { FJCL.dead = true; }
+    FJCL.m.forEach((m) => scene.add(m));
+  })();
+  FEAT.push((dt) => {
+    const F = FJCL; if (F.dead) return;
+    const A = FJG.U.uAg.value, U = F.U; U.uAgC.value.set(A.x, A.y, reduced ? 0 : A.z, A.w);
+    U.uClF.value.set(FJG.U.uAgX.value.x, LT.k1 || 0, LT.k || 0, 0);
+    if (!reduced) F.t += dt;
+    const k = Math.max(0, gust.k);
+    for (const m of F.m) {
+      const i = m.userData.bank; m.visible = F.ok;
+      if (i < 0) continue;
+      let x = 0;
+      if (!reduced) {
+        const a = [3.0, 3.5, 2.0][i], p1 = [263, 331, 197][i], p2 = [419, 557, 347][i], ph = F.ph[i];   // (its own slow swell: periods of minutes)
+        F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);               // (the gust reaching it late, smoothed)
+        x = a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
+      }
+      m.material.uniforms.uDrift.value = Math.round(x);
+    }
+  });
+  // ==== end of FJCL ====
   // ==== feature: the dojo's noren in the wind (NSW) — its own block ====
   // The dojo's noren (空手道場, four panels of navy cloth, x 0-79, y 452-540) swings in the gusts: each panel from its rail,
   // its hem most (the swing growing as the 1.5th power of the way down), the wind from the right sending it left. A short
