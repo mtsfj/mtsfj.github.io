@@ -763,7 +763,7 @@
   // blotch on the sky or a sign. The followers: no rings in the puddles, no crowns on the lamp (a flake melts where it lands, it does
   // not splash), the water as still as in a lull, the eaves dripping melt only, the lamp's cone and the bus's beams lighting flakes
   // instead of streaks, drops on Ichiraku's glass only when a gust drives the flakes onto it, no moths. Kept as for the rain: the lull,
-  // the finale's thinning, the power cut (the street's wave), the red night, reduced motion (none). No settled snow anywhere ----
+  // the finale's thinning, the power cut (the street's wave), the red night, reduced motion (none). The settled snow: SNOWC ----
   const SNOW = { on: (() => { try { return /[?&]snow\b/.test(location.search); } catch (e) { return false; } })(),   // (a date rule, later: OR-ed in here)
     F: 959.5, zr: 10, vt: 1, drip: 0.3, t: 0, cone: 1, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 8000, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
@@ -835,6 +835,7 @@
     U.uCam.value.set(camera.left, camera.right, -camera.top, -camera.bottom);
     U.uLive.value = WET.on && WET.loaded >= 2 ? 1 : 0; if (U.uLive.value) U.tLight.value = WET.rt.texture;
     if (PW.on) U.uPow.value.set(pwShade.material.uniforms.uFront.value, pwShade.material.uniforms.uAmb.value); else U.uPow.value.set(-1e4, 1);
+    if (SNOW.caps) stepSnowCaps(dt);              // (SNOW, SNOWC: the settled snow)
     SNOW.t = (SNOW.t + dt) % 600; SNOW.U.uT.value = SNOW.t; SNOW.U.uFl.value = 1 + 1.2 * Math.max(0, gust.k);   // (a gust's eddies: a wider wander)
     for (const C of RAIN.c) {
       C.ph[0] = (C.ph[0] + drift * dt) % (RAIN.W * 20); C.ph[1] = (C.ph[1] + fall * dt) % (RAIN.H * 20);
@@ -9666,6 +9667,63 @@
     try { if (clb) gradeSprite(clb.material, 'far'); } catch (e) {}              // the climber on Fuji
     try { for (const m of catEyes) gradeSprite(m.material, 'self'); gradeSprite(catGlow.material, 'self'); } catch (e) {}   // the cat's eyes
   })();
+  // ==== feature: snow caps (SNOWC) — its own block ====
+  // With ?snow only (12/12 b: "faut qu'elle tienne sur les surfaces un peu"): a dusting of settled snow, nothing drawn. The mask
+  // (assets/snow_caps.webp, tools/snow_caps.py) says which of the painter's own top pixels a light fall (1-3 cm: 1-3 px at the
+  // near fronts, 88-108 px a metre; under a pixel far) has covered, how much of each pixel (in quarters, from his own edge),
+  // in what order it came, and on which face: the tiled eaves' discs, the copings and parapets, the pole's cap, Ichiraku's side
+  // eave, the outdoor unit's top, the lean-to's tiles (where his tiles face the sky), the cherry's lit clusters. Never on
+  // the road or the pavements (wet, above 0 °C: it melts on contact), under an eave, on the lamp, the neon, the lit signs and
+  // windows, on Naruto's windows, balcony and roof, the study's window, the giant screen, the sky, Fuji or the moon; the
+  // characters are drawn over it. Snow-load slope factor: full to 30 degrees, none from 70 (NRC Canada CBD-193; ASCE 7's Cs).
+  // Its light: the dusk's (one tone a face, the lit top and a darker lip: the sky's pink-gold where the low sun reaches his
+  // rims, its lavender elsewhere, dimmer in the alley), then the street's hours as the painter's sun-lit faces take them
+  // (skSunN by night, from its own lightness: snow keeps a floor of the night sky's cool light; skSunM at dawn; in the red
+  // night, the red his own snow on Fuji takes, a step dimmer). It has been snowing before the page
+  // opened: 60 % of it is there at load, and it settles in the mask's order over 3-4 min of snowfall (none in a lull: it holds),
+  // whole at once with reduced motion. One mesh over the street, the mask's tiles that hold a cap (above the city, its shades
+  // and the roof garden; under the characters, the comps, the rain's flakes). No random numbers ----
+  if (SNOW.on) (() => {
+    const D = {"box":[140,0,1316,563],"pal":[[0,0,0],[196,166,192],[134,114,152],[246,204,180],[196,156,164],[176,150,184],[150,126,162],[172,146,180],[122,104,142],[128,116,156],[96,88,124],[172,152,194],[132,116,160],[228,204,218],[206,180,198]],"runs":[0,0,2,1,1,2,2,2,2,2,69,14,3,2,2,3,55,3,4,3,2,4,51,3,4,55,1,4,57,5,5,4,2,5,50,5,6,5,2,6,50,5,7,6,2,7,49,5,8,7,2,8,49,5,9,8,2,9,49,5,10,9,2,10,49,3,11,10,2,11,44,2,11,49,3,12,11,2,12,44,7,12,77,5,13,12,1,13,44,7,13,76,2,14,12,2,14,44,6,15,13,2,15,43,7,16,14,1,16,43,7,17,41,10,17,73,2,17,81,2,18,41,9,18,78,5,19,41,9,19,76,7,20,42,8,20,74,9,21,43,7,21,72,9,22,42,9,22,71,8,22,80,2,23,41,10,23,69,7,23,78,4,24,44,6,24,69,4,24,75,7,25,48,3,25,69,2,25,72,10,26,26,2,27,26,3,27,42,2,27,46,5,27,60,1,28,22,7,28,40,5,28,59,2,29,23,2,29,26,1,29,28,2,29,39,2,30,38,1,34,10,5,35,14,2]};   // (tools/snow_caps.py: the mask's box; per face its lit top and its lip; the runs of its 16 px tiles that hold a cap: [row, first, count])
+    const NP = D.pal.length, B = D.box;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ tCap: { value: crisp('assets/snow_caps.webp?v=1') }, uPal: { value: D.pal.map((c) => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255)) },
+        uU: { value: reduced ? 1 : 0.6 }, uBox: { value: new THREE.Vector4(B[0], B[1], B[2], B[3]) } }, NRU),
+      vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: NR_HEAD + `
+        uniform sampler2D tCap; uniform vec3 uPal[${NP}]; uniform float uU; uniform vec4 uBox;
+        varying vec2 vUv;
+        void main() {
+          vec4 m = texture2D(tCap, vUv);
+          float f = floor(m.b * 255.0 + 0.5), ramp = clamp((uU - m.g) / 0.02 + 1.0, 0.0, 1.0);   // (its turn in the fall: in quarters over 2 % of it)
+          float a = floor(4.0 * m.r * ramp + 0.5) / 4.0;
+          if (f < 0.5 || a < 0.01) discard;
+          vec3 P = uPal[0];
+          for (int i = 1; i < ${NP}; i++) if (float(i) == f) P = uPal[i];
+          vec2 q = vec2(uBox.x + vUv.x * uBox.z, uBox.y + (1.0 - vUv.y) * uBox.w);   // (scene px)
+          vec3 c = P * uNRcity, b = skSunN(c, uNT) * (1.0 - 0.2 * uNT);   // (lit by the sky: the hours as the painter's sun-lit faces take them,
+          b = mix(b, skSunM(c), uDW); b = mix(b, nrFar(0.7 * b, q), uNR);   // then the red night: as the painter's snow on Fuji takes it, dimmer)
+          gl_FragColor = vec4(b * a, a);          // (over the street, premultiplied)
+        }`,
+      transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    const P = [], UV = [], T = 16;                // (only the box's 16 px tiles that hold a cap, row by row: a twelfth of it)
+    for (let k = 0; k < D.runs.length; k += 3) {
+      const x0 = T * D.runs[k + 1], x1 = Math.min(B[2], T * (D.runs[k + 1] + D.runs[k + 2])), y0 = T * D.runs[k], y1 = Math.min(B[3], y0 + T);
+      const u0 = x0 / B[2], u1 = x1 / B[2], v0 = 1 - y0 / B[3], v1 = 1 - y1 / B[3], X0 = B[0] + x0, X1 = B[0] + x1, Y0 = -(B[1] + y0), Y1 = -(B[1] + y1);
+      P.push(X0, Y0, 0, X0, Y1, 0, X1, Y1, 0, X0, Y0, 0, X1, Y1, 0, X1, Y0, 0); UV.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+    const m = new THREE.Mesh(g, mat);
+    m.position.z = 0.016; m.frustumCulled = false; scene.add(m);
+    SNOW.caps = { m, u: mat.uniforms.uU.value, rate: 0.4 / 210 };   // (60 % to whole in 3.5 min of full snowfall)
+  })();
+  function stepSnowCaps(dt) {                   // (stepSnow's) the snow settles while it falls, in the mask's order; in a lull it holds
+    const C = SNOW.caps; if (reduced || C.u >= 1) return;
+    C.u = Math.min(1, C.u + Math.min(dt, 0.25) * C.rate * rainAmount()); C.m.material.uniforms.uU.value = C.u;
+  }
+  // ==== end of SNOWC ====
+
   // ---- the Pokémon Center's PC (DP's, as in every Center): inside, as in the games, on the interior's far side wall, seen
   // through the upper door glass above the Gyarados showcase, the door's mullions in front of it: it crosses no line of the
   // street (against B's shutter it cut the slats). c3/pkpc/build_pkpc3.py drew it in zone 4's model (f 959.5, eye 1.26 m):
