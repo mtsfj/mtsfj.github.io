@@ -93,7 +93,7 @@ def capture(port, settled, pre, tmp):
     if 'NODE_PATH' not in env:
         g = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
         if g: env['NODE_PATH'] = g
-    subprocess.run(['node', js, f'http://127.0.0.1:{port}/index.html?hour={HOUR}', out, '1' if settled else '0', str(pre)], check=True, env=env)
+    subprocess.run(['node', js, f'http://127.0.0.1:{port}/index.html?hour={HOUR}&nosnow', out, '1' if settled else '0', str(pre)], check=True, env=env)
     return np.asarray(Image.open(out).convert('RGB'))
 
 

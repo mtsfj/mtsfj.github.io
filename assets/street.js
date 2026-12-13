@@ -541,16 +541,16 @@
   const moonMesh = plane('assets/moon.webp', MOONP.x, MOONP.y, MOONP.s, MOONP.s, -2.5, { opacity: 0.1 });   // le plus loin possible, à peine suggérée
 
   // mount Fuji and its sakura in the sky gap, behind the skyline and the flying events
-  const fujiNight = plane('assets/fuji_night.webp?v=28', 376, 66, 640, 640, -1.5);
+  const fujiNight = plane('assets/fuji_night.webp?v=29', 376, 66, 640, 640, -1.5);
   // the cherry tree, nearer than the mountain: the Battle Bus and fireworks pass behind it, in front of mount Fuji
-  const fujiTree = plane('assets/fuji_tree.webp?v=6', 376, 66, 640, 640, -0.9);
+  const fujiTree = plane('assets/fuji_tree.webp?v=7', 376, 66, 640, 640, -0.9);
   // Ho-Oh's tower (the Bell Tower of Ecruteak) far off in the evening mist: nearer than the mountain, behind the street;
   // the Battle Bus and fireworks pass in front of it
   const towerMesh = plane('assets/tower.webp?v=1', 378, 104, 163, 234, -1.3);
   // the far orange skyline, blurred and dimmed so the depth reads mount > distant city
   const skyDim = plane('assets/skyline_dim.webp?v=14', 540, 400, 260, 260, 0.05);
   // hand-picked pixels of the same layer promoted in front of the city, so the foliage covers the wires
-  const fujiFront = plane('assets/fuji_front.webp?v=33', 376, 66, 640, 640, 0.5);
+  const fujiFront = plane('assets/fuji_front.webp?v=34', 376, 66, 640, 640, 0.5);
 
 
 
@@ -8249,7 +8249,7 @@
   // overshoot; 1-2 px, whole pixels, no blur, and it never tears (each pixel looks up where it came from). Where it opens, the foliage
   // there shows darker (its own deeper foliage), where it closes a touch of light. Through a gap at the limb: two glints, a flame's tip ----
   const TREE = { spots: CBM.tree.spots, W: 64, rin: CBM.tree.rin, rad: CBM.tree.rad, next: 40 + Math.random() * 50, t: -1, dur: 0, since: 99, state: 0, tries: 0,
-    cur: -1, last: -1, x0: 0, y0: 0, box: [0, 0, 0, 0], mesh: null, tex: null, g2: null, id: null, A: null, rd: null, acc: 0, clock: 0, t0: 0, gust: null, tab: null,
+    cur: -1, last: -1, x0: 0, y0: 0, box: [0, 0, 0, 0], mesh: null, snow: null, tex: null, g2: null, id: null, A: null, rd: null, acc: 0, clock: 0, t0: 0, gust: null, tab: null,
     norm: null, hintT: 0, hint: null, u0x: 0, u0y: 0, petals: [], shapes: [], pick: null, windy: false, keepNext: 0, gustSeen: 0 };   // (windy: this rustle is a gust's, not the glimpse's)
   function treeNoise(W, H, sc, seed) {         // smooth value noise in [-1, 1], one random value per sc px
     const r = cbRng(seed), cw = Math.floor(W / sc) + 3, g = new Float32Array(cw * (Math.floor(H / sc) + 3)), out = new Float32Array(W * H);
@@ -8334,6 +8334,7 @@
   function treeSetup(si) {                     // the window around a spot: the picture there, and the field of this rustle (new noise each time)
     const B = TREE, A = B.A, Wd = B.W, N = Wd * Wd, c0 = Wd / 2, sp = B.spots[si], sx = sp[0], sy = sp[1], tx = sp[2], ty = sp[3], x0 = sx - c0, y0 = sy - c0;
     B.cur = si; B.x0 = x0; B.y0 = y0; B.box = [sx - 22, sy - 22, sx + 22, sy + 22]; B.mesh.position.set(x0 + c0, -(y0 + c0), 0.51);
+    B.snow = SNOWL.mask ? SNOWL.mask(x0, y0, Wd, Wd) : null;                     // (a snow day: the snow lying in the window, never painted over)
     const S = B.rd('sky', x0, y0), Nn = B.rd('night', x0, y0), T = B.rd('tree', x0, y0); A.C = B.rd('city', x0, y0); A.Dm = B.rd('dim', x0, y0); A.F = B.rd('front', x0, y0); A.T = T; A.N = Nn;
     if (!B.aux) try { const im = NRU.tFjAux.value.image; if (im && im.complete && im.naturalWidth) B.aux = { im, gp: { width: 696, height: 640 }, p: { x: 320 + 348, y: -(66 + 320) } }; } catch (e) {}
     A.K = B.aux ? B.rd(B.aux, x0, y0) : null;                                    // (the cherry's pixels of the far layers: fuji_aux R)
@@ -8363,7 +8364,7 @@
     const B = TREE, A = B.A, Wd = B.W, N = Wd * Wd, tb = B.tab, n0 = tb[0].length - 1, DX = A.DX, DY = A.DY, od = B.id.data, V = A.V, P = A.P, fol = A.fol, T = A.T, tmp = A.tmp;
     const at = (a, s) => { if (s <= 0) return 0; const f = s * 240, k = f | 0; if (k >= n0) return 0; return a[k] + (a[k + 1] - a[k]) * (f - k); };
     od.fill(0);
-    const kd = B.kd, NN = A.N, KK = A.K, C = A.C, F = A.F;
+    const kd = B.kd, NN = A.N, KK = A.K, C = A.C, F = A.F, SN = B.snow;
     const kindOf = (i, q, fi) => C[i * 4 + 3] >= 128 ? 3 : KK && KK[q * 4 + 2] >= 128 ? 1 : ((fi >= 0 && F[fi * 4 + 3] >= 128) || T[q * 4 + 3] >= 128) ? 2 : NN[q * 4 + 3] >= 128 ? (KK && KK[q * 4] >= 128 ? 2 : 1) : 0;
     const kput = (i, k) => { const x = i % Wd, y = (i / Wd) | 0; kd[((Wd - 1 - y) * Wd + x) * 4] = k * 40; };
     for (let i = 0; i < N; i++) {                                                  // the field: three springs, each its own lag, outward from the limb
@@ -8372,7 +8373,7 @@
       DX[i] = e0 * B.u0x + e1 * A.u1x[i] + e2 * A.u2x[i]; DY[i] = e0 * B.u0y + e1 * A.u1y[i] + e2 * A.u2y[i];
     }
     for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) {
-      const i = y * Wd + x, dx = Math.round(DX[i]), dy = Math.round(DY[i]); if (!dx && !dy) continue;
+      const i = y * Wd + x, dx = Math.round(DX[i]), dy = Math.round(DY[i]); if ((!dx && !dy) || (SN && SN[i])) continue;
       const q = Math.min(Wd - 1, Math.max(0, y - dy)) * Wd + Math.min(Wd - 1, Math.max(0, x - dx));
       let r = P[q * 3], g = P[q * 3 + 1], b = P[q * 3 + 2];
       if (fol[q] && x > 0 && x < Wd - 1 && y > 0 && y < Wd - 1) {                  // where the field opens, the deeper foliage shows (darker, same palette); where it closes, a touch of light
@@ -8388,7 +8389,7 @@
     if (ht > -0.04 && ht < 0.62) {
       const al = Math.max(0, Math.min(1, (ht + 0.04) / 0.1, (0.62 - ht) / 0.14)), hq = H.cy * Wd + H.cx, ox = Math.round(DX[hq]), oy = Math.round(DY[hq]);
       const cur = (x, y, k) => { const i = y * Wd + x; return od[i * 4 + 3] ? od[i * 4 + k] : V[i * 3 + k]; };
-      const put = (x, y, r, g, b, own) => { if (x < 0 || y < 0 || x >= Wd || y >= Wd) return; const i = y * Wd + x; if (own) kput(i, 4); else if (!od[i * 4 + 3]) kput(i, kindOf(i, i, i)); od[i * 4] = r; od[i * 4 + 1] = g; od[i * 4 + 2] = b; od[i * 4 + 3] = 255; };
+      const put = (x, y, r, g, b, own) => { if (x < 0 || y < 0 || x >= Wd || y >= Wd) return; const i = y * Wd + x; if (SN && SN[i]) return; if (own) kput(i, 4); else if (!od[i * 4 + 3]) kput(i, kindOf(i, i, i)); od[i * 4] = r; od[i * 4 + 1] = g; od[i * 4 + 2] = b; od[i * 4 + 3] = 255; };
       const lum = (x, y) => 0.3 * cur(x, y, 0) + 0.5 * cur(x, y, 1) + 0.2 * cur(x, y, 2);
       const flame = ht > 0.02 && ht < 0.5 && al > 0.6, eyes = ht < 0.3 && !(ht > 0.12 && ht < 0.17) && al > 0.6, fs = Math.floor((ht - 0.02) * 13) % 3, bright = [];
       const FL = [['.y.', 'omo', 'omo', '.o.'], ['y..', 'omo', '.mo', '.o.'], ['..y', 'omo', 'om.', '.o.']], FC = { o: [255, 118, 34], m: [255, 176, 52], y: [255, 228, 120] };
@@ -8407,6 +8408,7 @@
   }
   function treeSpawn() {                       // 5-7 petals and a leaf or two come loose around the spot, one after the other
     const B = TREE, n = 5 + Math.floor(Math.random() * 3), nl = 1 + Math.floor(Math.random() * 2), cx = B.x0 + B.W / 2, cy = B.y0 + B.W / 2;
+    if (SNOWL.shed) SNOWL.shed(cx, cy);         // (a snow day: the shaken limb lets a clump of its snow go, and keeps the notch)
     B.petals.forEach((l, i) => {
       l.live = l.leaf ? i - 8 < nl : i < n; l.on = false; l.m.visible = false; if (!l.live) return;
       const a = Math.random() * 6.28, d = 3 + Math.random() * 11;
@@ -9706,14 +9708,15 @@
   // sheen and mirror only where the ground is bare (the ruts, the gutters, under the eaves); the walkers' reflections and
   // the gutter's petals go under the snow. Its life: now and then, in a strong gust, a clump slides off a lip (an eave, a
   // branch, a sill) and falls apart in a short puff of flakes (none under reduced motion). Nothing uploaded per frame ----
-  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_cyan","game_pink"],"hue":[[0,0,0],[1.384,0.91,0.456],[2.351,0.48,0.135],[1.077,0.989,0.854],[1.673,0.771,0.414],[2.257,0.523,0.158],[1.661,0.75,0.552],[2.342,0.473,0.194],[1.426,0.892,0.44],[1.218,0.98,0.533],[2.224,0.543,0.146],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[0.59,1.182,1.139],[1.137,0.937,0.966]],"ug":1.6,"up":[0,7,5,1,0,1,1,10,2,2,0,4,2,8,1,2,11,1,2,64,2,2,78,13,3,0,5,3,8,5,3,63,4,3,78,13,4,0,14,4,59,6,4,66,4,5,0,9,5,11,4,5,59,5,5,68,2,6,1,8,6,13,3,6,58,5,6,67,3,7,0,4,7,5,4,7,14,3,7,58,5,7,67,2,8,0,9,8,15,3,8,54,8,8,66,2,9,0,12,9,16,3,9,53,9,9,66,1,10,0,12,10,17,3,10,57,6,10,70,1,11,1,1,11,3,10,11,18,2,11,53,1,11,55,6,11,62,2,11,89,2,12,7,7,12,19,2,12,53,6,12,84,7,13,0,6,13,9,5,13,19,3,13,52,8,13,62,2,13,69,1,13,84,3,14,0,8,14,9,5,14,21,2,14,52,7,14,68,3,15,1,10,15,12,3,15,18,1,15,21,3,15,51,8,15,67,4,16,0,15,16,22,2,16,51,8,16,67,3,16,90,1,17,0,6,17,8,7,17,50,9,17,66,3,17,81,2,17,90,1,18,5,10,18,50,9,18,62,1,18,66,2,18,81,2,18,86,5,19,0,12,19,13,2,19,50,9,19,85,6,20,0,8,20,10,6,20,53,5,20,59,2,20,83,8,21,0,7,21,10,4,21,15,2,21,51,9,21,81,10,22,3,6,22,10,5,22,17,2,22,50,11,22,80,11,23,0,1,23,5,5,23,12,3,23,18,2,23,52,7,23,78,11,24,3,8,24,14,1,24,22,3,24,52,6,24,77,8,25,3,7,25,11,4,25,21,6,25,57,1,25,77,4,26,5,2,26,8,2,26,13,2,26,21,7,26,35,2,26,77,2,27,8,4,27,21,8,27,34,3,27,51,2,27,55,4,27,61,2,27,68,2,28,0,5,28,7,1,28,9,3,28,21,8,28,30,7,28,49,8,28,59,2,28,66,4,29,1,5,29,7,4,29,21,17,29,47,3,29,60,4,29,66,2,30,8,6,30,21,11,30,46,2,30,49,4,30,59,5,31,21,3,31,25,5,31,31,1,31,46,1,31,55,2,31,59,3,32,21,10,32,49,7,32,59,1,32,66,3,33,21,6,33,28,4,33,49,6,33,66,2,34,17,7,34,31,1,34,48,9,34,59,5,35,21,3,35,47,10,35,58,3,36,48,1,36,58,1,37,46,2,38,47,3,39,46,2,39,59,2,40,46,4,40,59,4,41,59,3,42,59,3,43,60,1],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,14,26,45,42,5,45,48,16,45,66,4,45,71,3,46,9,30,46,40,7,46,50,15,46,66,12,47,2,1,47,4,35,47,40,7,47,50,30,48,0,39,48,40,8,48,50,34,49,0,38,49,39,10,49,50,2,49,53,32,50,0,19,50,20,65],"hi":[4,3,1,5,4,1,13,68,2,14,13,1,14,67,3,15,67,2,18,61,2,19,14,1,19,60,2,20,14,2,20,60,3,21,15,3,21,60,2,22,17,2,22,60,1,23,18,2,27,61,2,28,53,3,28,60,2,29,61,2,30,60,2,34,18,4,35,21,1],"lip":[0,54,3,229,11,323,38,153,48,175,82,360,99,409,105,329,143,444,167,24,178,77,181,180,188,338,193,270,252,140,314,202,357,455,359,415,390,531,857,241,860,192,877,378,882,269,930,139,935,262,1057,62,1102,261,1309,391,1399,371,1432,194]};   // (tools/snow_lying.py)
-  const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0 };
+  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_cyan","game_pink"],"hue":[[0,0,0],[1.168,0.99,0.614],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[0.59,1.182,1.139],[1.644,0.593,1.407]],"ug":3.3,"up":[0,7,5,1,0,1,1,10,2,2,0,4,2,11,1,2,64,3,2,78,13,3,0,5,3,8,5,3,63,7,4,0,14,4,59,5,4,66,4,5,0,9,5,12,3,5,59,5,5,68,2,6,1,8,6,13,3,6,58,6,6,67,3,7,0,3,7,6,3,7,14,3,7,58,6,7,67,2,8,0,4,8,5,4,8,15,3,8,53,10,8,66,2,9,0,12,9,16,3,9,53,10,9,66,1,10,0,12,10,17,3,10,57,7,10,70,1,11,3,10,11,18,2,11,56,5,11,62,2,11,81,1,11,86,5,12,9,5,12,19,2,12,53,8,12,84,7,13,0,6,13,9,5,13,19,3,13,53,7,13,62,2,13,69,1,13,84,3,14,0,7,14,9,5,14,21,2,14,52,8,14,69,2,15,1,5,15,8,1,15,12,3,15,18,1,15,21,3,15,53,6,15,67,4,16,0,10,16,11,4,16,22,2,16,51,8,16,67,3,16,90,1,17,0,6,17,9,2,17,12,3,17,50,9,17,66,2,17,81,2,17,90,1,18,5,10,18,50,9,18,62,1,18,66,1,18,86,5,19,0,5,19,6,6,19,13,2,19,50,9,19,85,6,20,0,8,20,10,3,20,14,2,20,54,7,20,62,2,20,83,8,21,0,7,21,10,4,21,15,2,21,52,9,21,62,2,21,81,10,22,4,4,22,11,4,22,17,2,22,51,12,22,80,11,23,6,3,23,13,2,23,18,2,23,50,12,23,78,11,24,3,5,24,9,2,24,22,3,24,54,7,24,77,8,25,5,5,25,12,3,25,21,6,25,56,3,25,77,5,26,5,2,26,8,2,26,13,2,26,21,7,26,35,2,26,77,2,27,8,4,27,21,8,27,35,2,27,51,2,27,56,3,27,61,2,27,68,2,28,1,3,28,7,1,28,9,3,28,21,8,28,30,7,28,49,4,28,56,6,28,66,4,29,1,5,29,7,4,29,21,1,29,23,15,29,47,4,29,62,1,29,66,1,30,8,6,30,21,11,30,47,6,30,56,3,30,63,1,31,21,2,31,26,4,31,31,1,31,46,2,31,54,3,31,59,3,32,22,3,32,26,5,32,49,8,32,59,1,32,66,3,33,24,1,33,28,4,33,48,7,33,66,2,34,17,7,34,31,1,34,47,8,34,60,3,35,21,3,35,47,9,35,59,2,36,48,2,36,52,3,36,60,2,37,47,1,38,47,3,38,60,1,39,46,2,39,59,3,40,46,2,40,59,4,41,59,3,42,59,3,43,60,1],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,57,46,66,12,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,85,50,0,85],"hi":[4,3,1,5,4,1,13,68,2,14,13,1,14,67,2,15,67,1,18,61,2,19,14,1,19,60,3,20,14,2,20,60,3,21,15,3,21,60,2,22,17,2,22,60,1,23,18,2,27,61,2,28,60,2,29,62,1,34,18,4,35,21,1],"lip":[1,144,7,228,31,41,35,224,62,278,117,96,123,130,135,1,172,216,173,26,174,74,196,275,211,239,225,302,275,159,313,201,347,414,363,522,403,484,406,413,825,292,860,194,893,145,925,182,928,132,939,227,1059,52,1105,66,1378,370,1409,193]};   // (tools/snow_lying.py)
+  const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0, mask: null, shed: null, pend: null };
   if (SNOW.on && SNOWL_D.src) (() => {
-    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=1', () => { if (reduced) frame(); });
-    const lv = D.src.map(() => new THREE.Vector3()), U = { tSL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug } };
+    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=3', () => { if (reduced) frame(); });
+    const gone = [0, 1, 2, 3].map(() => new THREE.Vector4(-99, -99, 0, -1e4));   // (the notches the clumps leave: x, y, 16 half-width + height, when)
+    const lv = D.src.map(() => new THREE.Vector3()), U = { tSL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug }, uGone: { value: gone }, uSLt: { value: 0 } };
     const HEAD = NR_HEAD + `
-      uniform sampler2D tSL; uniform vec3 uLv[${NS}]; uniform float uUG;
-      vec3 slAt(vec2 q, out float a) {           // the snow at scene px q, lit now; a: its cover (255 above the ground, 254 on it)
+      uniform sampler2D tSL; uniform vec3 uLv[${NS}]; uniform float uUG; uniform vec4 uGone[4]; uniform float uSLt;
+      vec3 slRaw(vec2 q, out float a) {          // the snow at scene px q, lit now; a: its cover (255 above the ground, 254 on it)
         vec2 u = vec2(q.x / 1456.0, 1.0 - q.y / 1632.0);
         vec4 s = texture2D(tSL, u);
         a = floor(s.a * 255.0 + 0.5);
@@ -9722,11 +9725,23 @@
         float code = floor(l.r * 255.0 + 0.5), s2 = floor(code / 32.0), s1 = code - 32.0 * s2;
         vec3 L1 = vec3(0.0), L2 = vec3(0.0);
         if (code > 0.5) for (int i = 1; i < ${NS}; i++) { if (float(i) == s1) L1 = uLv[i]; if (float(i) == s2) L2 = uLv[i]; }   // (unlit: no lights to look up)
-        vec3 c = s.rgb * uNRcity; float L = dot(c, NRW), m = clamp(uDP - 1.0, 0.0, 1.0);   // (lit by the sky: the hours as his sun-lit faces
-        vec3 b = mix(c, L * 0.72 * vec3(0.8, 0.96, 1.7), uNT);              // take them, from its own lightness, but snow stays the street's
-        b = mix(b, L * mix(0.8, 0.88, m) * mix(vec3(0.82, 0.97, 1.55), vec3(0.9, 0.97, 1.3), m), uDW);   // palest face: by night 0.72 of
-        b = mix(b, nrFar(min(1.4 * b, vec3(1.0)), q), uNR);                  // it (theirs 0.46), at dawn 0.8-0.88; the red night: as his snow on Fuji)
-        return min(b + uUG * (l.g * L1 + l.b * L2), vec3(1.0));             // (and its lights: what each adds now)
+        vec3 c = s.rgb * uNRcity; float L = dot(c, NRW), m = clamp(uDP - 1.0, 0.0, 1.0);   // (lit by the sky: the hours from its own lightness, a
+        vec3 g = vec3(L) + (c - vec3(L)) * 0.3;                              // third of its dusk colour kept; by night 0.6 of it in the night's
+        vec3 b = mix(c, g * 0.62 * vec3(0.9, 0.96, 1.18), uNT);              // violet (no moon after 22 h: nothing lights it blue; as dim as
+        b = mix(b, g * mix(0.62, 0.7, m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7;
+        b = mix(b, nrFar(min(1.4 * b, vec3(1.0)), q), uNR);                  // the red night: as his snow on Fuji)
+        vec3 add = uUG * (l.g * L1 + l.b * L2);                              // its lights now; where one dominates, its colour sets the snow's
+        float la = dot(add, NRW), lb = dot(b, NRW), w = clamp(la / (la + lb + 1e-3), 0.0, 1.0);   // (snow takes the colour of the light on it:
+        b = mix(b, vec3(lb) * vec3(0.94, 0.95, 1.0), 0.8 * w) * (1.0 - 0.3 * w);   // amber under the lamp, cold white before the machines)
+        return min(b + add, vec3(1.0));
+      }
+      vec3 slAt(vec2 q, out float a) {           // the same, less the notches the falling clumps left (they fill again over four minutes)
+        vec3 c = slRaw(q, a);
+        if (a > 252.5 && a != 254.0) for (int k = 0; k < 4; k++) {
+          vec4 g = uGone[k]; float hw = floor(g.z / 16.0), hm = g.z - 16.0 * hw, dt = uSLt - g.w;
+          if (dt > 0.05 && dt < 240.0 && abs(q.x - g.x) <= hw + 0.1 - floor(max(dt - 120.0, 0.0) / 20.0) && q.y <= g.y + 0.1 && q.y >= g.y - hm - 0.1) a = 0.0;
+        }
+        return c;
       }`;
     const byName = {}; for (const c of comps) byName[c.userData.name] = c;
     const PLACE = { oden: ['oden', 450, 1], ramen: ['ramen', 1195, 7], dojo: ['dojo', 52, 9], ramen_neon: ['ramen', 1196, 3],
@@ -9738,10 +9753,10 @@
         const n = D.src[i], c = byName[n], h = D.hue[i]; let k = 0, nr = 0;
         if (c) { const cm = c.material; k = c.visible ? cm.opacity : 0; nr = cm.userData.nrk ? cm.userData.nrk.value : 0; col.copy(cm.color); }
         else { const p = PLACE[n]; if (p) { k = openK(p[0]) * (PW.on ? pwAt(p[1], p[2]) : 1); nr = REDN.wave ? twAt(p[1], p[2])[0] : REDN.k; } col.setRGB(1, 1, 1); }
-        col.multiply(cc);
-        let r = h[0] * col.r, g = h[1] * col.g, b = h[2] * col.b;
+        col.multiply(cc); const ly = Math.max(0, 0.299 * col.r + 0.587 * col.g + 0.114 * col.b);   // (their level, not their tint: a light
+        let r = h[0] * ly, g = h[1] * ly, b = h[2] * ly;                   // keeps its own colour on the snow, the lamp's warm white at dusk too)
         if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
-        k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(r * k, g * k, b * k);
+        k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
       }
     }
     const mk = (runs, z, gr) => {               // one draw: the tiles that hold its snow
@@ -9780,29 +9795,43 @@
       }
     }
     if (HANA.P) HANA.P.visible = false;           // (the gutter's petals: under the snow)
+    const mcv = document.createElement('canvas'), mcx = mcv.getContext('2d', { willReadFrequently: true });
+    SNOWL.mask = (x0, y0, w, h) => {              // where snow lies above the ground in a scene window (1), read off the asset itself
+      const out = new Uint8Array(w * h), im = tex.image;
+      if (!im || !im.naturalWidth) return out;
+      const a0 = Math.max(0, x0), b0 = Math.max(0, y0), a1 = Math.min(1456, x0 + w), b1 = Math.min(816, y0 + h); if (a1 <= a0 || b1 <= b0) return out;
+      try {
+        mcv.width = w; mcv.height = h; mcx.clearRect(0, 0, w, h); mcx.drawImage(im, a0, b0, a1 - a0, b1 - b0, a0 - x0, b0 - y0, a1 - a0, b1 - b0);
+        const d = mcx.getImageData(0, 0, w, h).data;
+        for (let i = 0; i < w * h; i++) { const a = d[i * 4 + 3]; out[i] = a >= 253 && a !== 254 ? 1 : 0; }
+      } catch (e) {}
+      return out;
+    };
     if (reduced || !D.lip.length) return;
-    // a clump off a lip: 24 flakes from its 4 x 2 px. Nearly half are the lump (2 px grains, off within 0.04 s, held together,
-    // falling to 2.6 m/s at about 10 m: 260 px/s, in 0.25 s); the rest its powder (1 px, off over 0.4 s, falling to 0.7-1.1
-    // m/s, spreading 22 px and drifting with the gust); whole scene pixels, the lip's lit snow's colour, gone in 0.9-2.2 s
-    const N = 24, Q = [], A = [], C4 = [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]];   // (each grain's two triangles, facing the camera once y is flipped)
-    for (let i = 0; i < N; i++) { const r = [Math.random(), i < 11 ? 0.45 * Math.random() : 0.45 + 0.55 * Math.random(), Math.random(), Math.random()]; for (const c of C4) { Q.push(c[0], c[1]); A.push(r[0], r[1], r[2], r[3]); } }
+    // a clump off a lip: the snow it leaves, a notch 7-11 px wide and up to 6 px deep (the run above the lip, read off the asset),
+    // falls as that many grains: the lump (2 px, 1 on the far cherry: its pixels, off within 0.04 s, held together, falling to
+    // 2.6 m/s, 260 px/s at about 10 m, 55 at the cherry's 45 m) and its powder (1 px, off over 0.4 s, falling to 0.7-1.1 m/s,
+    // spreading 0.2 m and drifting with the gust); the lip's lit snow's colour, gone in 0.9-2.2 s; the notch fills again over
+    // four minutes (Miller 1966: bodies of intercepted snow slide off a branch)
+    const N = 48, Q = [], A = [], C4 = [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]];   // (each grain's two triangles, facing the camera once y is flipped)
+    for (let i = 0; i < N; i++) { const r = [Math.random(), i < 24 ? 0.45 * Math.random() : 0.45 + 0.55 * Math.random(), Math.random(), Math.random()]; for (const c of C4) { Q.push(c[0], c[1], i); A.push(r[0], r[1], r[2], r[3]); } }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 18), 3));
-    g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('aR', new THREE.Float32BufferAttribute(A, 4));
-    const PU = Object.assign({ uPf: { value: new THREE.Vector3(0, 0, -99) }, uPt: { value: 0 }, uPw: { value: 0 } }, U, NRU);   // (its own names: NR_HEAD has a uT)
+    g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(A, 4));
+    const PU = Object.assign({ uPf: { value: new THREE.Vector3(0, 0, -99) }, uPt: { value: 0 }, uPw: { value: 0 }, uPn: { value: new THREE.Vector4(11, 13, 2, 1) }, uPb: { value: new THREE.Vector2(2, 1) } }, U, NRU);   // (its own names: NR_HEAD has a uT)
     const pm = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: PU,
       vertexShader: `
-        attribute vec2 aQ; attribute vec4 aR; uniform vec3 uPf; uniform float uPt, uPw; varying float vA;
-        void main() {
-          float lump = step(aR.y, 0.45);
+        attribute vec3 aQ; attribute vec4 aR; uniform vec3 uPf; uniform float uPt, uPw; uniform vec4 uPn; uniform vec2 uPb; varying float vA;
+        void main() {                           // (uPn: the lump's grains, the powder's, the lump's grain size, the depth's scale; uPb: the notch's half-width, height)
+          float lump = step(aR.y, 0.45), on = lump > 0.5 ? step(aQ.z + 0.5, uPn.x) : step(aQ.z - 23.5, uPn.y), k = uPn.w;
           float t0 = uPt - uPf.z - mix(0.08 + 0.4 * (aR.y - 0.45) / 0.55, 0.04 * aR.x, lump), t = max(t0, 0.0);
           float life = mix(1.4 + 0.8 * aR.x, 0.9 + 0.5 * aR.x, lump), tau = mix(0.12, 0.25, lump);
-          float vy = mix(70.0 + 40.0 * aR.w, 240.0 + 40.0 * aR.w, lump), s = t - tau * (1.0 - exp(-t / tau));
-          float sp = mix(22.0 * (1.0 - exp(-t / 0.6)), 3.0 * (1.0 - exp(-t / 0.8)), lump);
-          vec2 o = uPf.xy + floor(vec2(4.0 * aR.z - 2.0, 2.0 * aR.w - 1.0))
-            + vec2(uPw * mix(0.8 + 0.6 * aR.x, 0.3, lump) * s + (aR.z - 0.5) * sp, vy * s);
-          vec2 pix = floor(o) + aQ * mix(vec2(1.0), vec2(2.0, 2.0 - step(0.5, aR.x)), lump);
-          vA = step(0.0, t0) * (1.0 - smoothstep(mix(0.5, 0.7, lump) * life, life, t));
+          float vy = k * mix(70.0 + 40.0 * aR.w, 240.0 + 40.0 * aR.w, lump), s = t - tau * (1.0 - exp(-t / tau));
+          float sp = k * mix(22.0 * (1.0 - exp(-t / 0.6)), 3.0 * (1.0 - exp(-t / 0.8)), lump);
+          vec2 o = uPf.xy + floor(vec2((2.0 * uPb.x + 1.0) * aR.z - uPb.x, -uPb.y * aR.w))
+            + vec2(k * uPw * mix(0.8 + 0.6 * aR.x, 0.3, lump) * s + (aR.z - 0.5) * sp, vy * s);
+          vec2 pix = floor(o) + aQ.xy * mix(vec2(1.0), vec2(uPn.z, uPn.z - step(0.5, aR.x) * (uPn.z - 1.0)), lump);
+          vA = on * step(0.0, t0) * (1.0 - smoothstep(mix(0.5, 0.7, lump) * life, life, t));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pix.x, -pix.y, 0.0, 1.0);
         }`,
       fragmentShader: HEAD + `
@@ -9811,18 +9840,37 @@
           if (vA < 0.01) discard;
           float a; vec3 c = vec3(0.0), q;
           for (int k = 0; k < 35; k++) {          // (5 px across, 7 up: a thin cap's lit streak can be beside its edge)
-            q = slAt(floor(uPf.xy) + vec2(float(k - 5 * (k / 5)) - 1.5, 0.5 - float(k / 5)), a);
+            q = slRaw(floor(uPf.xy) + vec2(float(k - 5 * (k / 5)) - 1.5, 0.5 - float(k / 5)), a);
             if (a > 252.5 && dot(q, vec3(0.3, 0.59, 0.11)) > dot(c, vec3(0.3, 0.59, 0.11))) c = q;
           }
           gl_FragColor = vec4(c, vA);
         }`,
       transparent: true, depthWrite: false }));
     pm.position.z = 3; pm.frustumCulled = false; pm.visible = false; scene.add(pm);
-    SNOWL.pf = { m: pm, U: PU, cool: 6 };
+    SNOWL.pf = { m: pm, U: PU, cool: 6, slot: 0 };
+    SNOWL.puffAt = (x, y, far) => {               // a clump off the lip at scene (x, y): the snow over it goes, and falls
+      const hw = far ? 3 : 5, H = far ? 3 : 6, W = 2 * hw + 1, mk = SNOWL.mask(x - hw, y - H + 1, W, H);
+      let n = 0, top = H;
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (mk[r * W + c]) { n++; top = Math.min(top, r); }
+      if (!n) return false;
+      const hm = H - top, gs = far ? 1 : 2, lumpN = Math.max(far ? 4 : 6, Math.min(24, Math.round(n / (gs * gs) * 0.75)));
+      PU.uPf.value.set(x, y, SNOWL.t); PU.uPw.value = -96 * snowWind();
+      PU.uPn.value.set(lumpN, Math.min(24, Math.max(6, Math.round(n * 0.35))), gs, far ? 0.22 : 1); PU.uPb.value.set(hw, hm);
+      const P = SNOWL.pf; gone[P.slot].set(x + 0.5, y + 0.5, 16 * hw + hm - 1, SNOWL.t); P.slot = (P.slot + 1) % 4;
+      pm.visible = true; return true;
+    };
     SNOWL.puff = (i) => {                         // (a clump off lip i, now; the gust's drift at the eaves' depth, 96 px a metre)
       const L = D.lip, k = 2 * ((i == null ? Math.random() * L.length / 2 : i) | 0) % L.length;
-      PU.uPf.value.set(L[k], L[k + 1], SNOWL.t); PU.uPw.value = -96 * snowWind(); pm.visible = true;
-      SNOWL.pf.cool = 25 + 20 * Math.random();    // (one at a time: the next not before this one is gone, 25-45 s on)
+      if (SNOWL.puffAt(L[k], L[k + 1], L[k] >= 740 && L[k] < 1020)) SNOWL.pf.cool = 25 + 20 * Math.random();   // (one at a time: the next not before this one is gone, 25-45 s on)
+    };
+    SNOWL.shed = (x, y) => {                      // the cherry shaken at (x, y): the lowest cap near it lets a clump go (none if one is falling)
+      if (pm.visible && SNOWL.t - PU.uPf.value.z < 2.4) return;
+      const R = 18, W = 2 * R + 1, mk = SNOWL.mask(x - R, y - R, W, W); let best = null;
+      for (let r = 1; r < W - 1; r++) for (let c = 2; c < W - 2; c++) {
+        if (!mk[r * W + c] || mk[(r + 1) * W + c] || !mk[r * W + c - 1] || !mk[r * W + c + 1]) continue;   // (a cap's lower edge, not a speck)
+        const d = (r - R) * (r - R) + (c - R) * (c - R); if (!best || d < best[0]) best = [d, x - R + c, y - R + r];
+      }
+      if (best) SNOWL.pend = { x: best[1], y: best[2], t: SNOWL.t + 0.15 };   // (as the limb swings)
     };
   })();
   if (SNOW.on && SNOWL.m.length) FEAT.push((dt, t) => {   // the walkers' reflections under the snow; a clump in a strong gust
@@ -9833,8 +9881,9 @@
     for (const o of SNOWL.refl) o.visible = false;
     if (HANA.P) HANA.P.visible = false;
     const P = SNOWL.pf; if (!P) return;
-    P.U.uPt.value = t; P.cool -= dt;
+    P.U.uPt.value = t; P.U.uSLt.value = t; P.cool -= dt;
     if (P.m.visible && t - P.U.uPf.value.z > 3) P.m.visible = false;
+    const sh = SNOWL.pend; if (sh && t >= sh.t) { SNOWL.pend = null; SNOWL.puffAt(sh.x, sh.y, true); }   // (the cherry shaken: its clump, as the limb swings)
     if (P.cool <= 0 && gust.k > 0.75 && Math.random() < dt / 3) SNOWL.puff();   // (rare: a strong gust, two a minute at most)
   });
   // ==== end of SNOWL ====
@@ -12851,6 +12900,127 @@
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
   // ==== end of FJG ====
+  // ==== feature: Fuji's clouds, painted (FJCL) — its own block ====
+  // The rainy evening's two clouds on Fuji, from generated drafts in the painter's hand (tools/fuji_clouds.py: their shapes and
+  // tones brought down from tools/src/edits/fuji_clouds_*; nothing drawn here): (1) the cap cloud, 笠雲 kasagumo, seated on the
+  // summit. Air lifted up the slope condenses on the windward side and evaporates on the lee, so it stands still in the wind
+  // (Weathernews, 2/11/2026); smooth lenses with well-defined outlines (WMO Cloud Atlas 2.2.2.2.8), stacked in storeys
+  // (Yamakei Online), sitting on the summit like a hat: the summit goes up into its base, the crater's notch just under its
+  // rim. Its draft drew it wider than the moon's way down allows: brought down smaller, not cut. (2) Banks along the
+  // flanks: stratocumulus, « rounded masses ... which may or may not be merged » (WMO 2.3.7.1), on flat bases at the
+  // condensation level, 1.2-2.2 km up, in three pieces. The cap is above FJG's shadow line: in the last sun as the summit snow,
+  // rose-gold on its left end and its upper left edge, gold-peach at its top; as the line climbs (FJG's progress) its lit tones go
+  // crimson and then into the Earth's shadow (its own two shade tones), with FJG's slow breath. The banks are in the Earth's
+  // shadow already: the west sky's soft rose on them, mauve bodies, violet bases. By night: the night sky's own colour at their
+  // row (the sky's ramp), a step darker in their shaded tones, their bases lit faintly by the far city in the valley's haze
+  // (skGlowF, uGlw: its power), never lighter than the sky around (Kyba et al. 2011: clouds over a city are lit from below);
+  // the dawn as the sky's west, the first sun's line on them as on the snow; the red night as the sky's (nrSky); a lightning
+  // flash as the sky's. Natural: the power cut leaves them (only the city's glow under them goes with its power).
+  // Depth: z -1.44 (cap) and -1.474 .. -1.472 (banks): over fuji_night (-1.5), FJG's light (-1.495) and the lightning's ridge
+  // rims (-1.49), so a cloud hides what it covers of them; the cap also over the summit climber (-1.45), who walks up into it;
+  // under Ho-Oh (-1.32), the tower, the cherry (and its lower canopy in the mountain's layer: skCherry), the street, the far
+  // city, the rain; the wet road's mirror renders the scene, so it shows them where it shows the mountain. Kept off the
+  // setting moon's path (the cap off its whole disc, at every hour) and the far spire.
+  // Life: the cap holds still (its light lives with the hours and FJG's breath); each bank creeps on its own slow swell, out of
+  // step, and the street's gusts reach it late and faintly, pushing it a pixel or three to the left. Reduced motion: still ----
+  const FJCL_D = {"sheet":[565,82],"layers":{"bank1":[352,373,298,73,0],"bank2":[660,370,188,82,300],"bank3":[626,419,73,18,490]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]]};   // (tools/fuji_clouds.py writes this line)
+  const FJCL = { t: (Date.now() / 1000) % 3600, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };
+  (function () {
+    const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+    if (!D.layers) { FJCL.dead = true; return; }
+    const U = FJCL.U = {
+      tCl: { value: crisp('assets/fuji_clouds.webp?v=3', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
+      uSheet: { value: new THREE.Vector2(D.sheet[0], D.sheet[1]) },
+      uAgC: { value: new THREE.Vector4(1, 1, 0, 342) },   // FJG's: x its progress (1 the dusk .. 0 gone), y its weight, z its breath, w its shadow line's row at dusk
+      uClF: { value: new THREE.Vector4(0, 0, 0, 0) },     // x the late crimson's share, y the lightning's first stage (the sky's), z its pulses
+      uSh0: { value: v3(D.shade[0]) }, uSh1: { value: v3(D.shade[1]) } };   // the cap's two shade tones (its Earth's shadow)
+    const vs = 'varying vec2 vW;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
+    const fs = NR_HEAD + `
+    uniform sampler2D tCl; uniform vec2 uSheet; uniform vec4 uBox, uAgC, uClF; uniform float uSx, uDrift, uKind; uniform vec3 uSh0, uSh1;
+    varying vec2 vW;
+    float clSkyL(float y) {                                              // the dusk sky's lightness at a row (the knots of skRamp)
+      float L = mix(0.2544, 0.3979, clamp(y / 180.0, 0.0, 1.0));
+      L = mix(L, 0.546, clamp((y - 180.0) / 100.0, 0.0, 1.0)); L = mix(L, 0.59, clamp((y - 280.0) / 57.0, 0.0, 1.0));
+      L = mix(L, 0.6229, clamp((y - 337.0) / 53.0, 0.0, 1.0)); L = mix(L, 0.6486, clamp((y - 390.0) / 50.0, 0.0, 1.0));
+      return mix(L, 0.6766, clamp((y - 440.0) / 54.0, 0.0, 1.0));
+    }
+    void main() {
+      vec2 q = vec2(vW.x, -vW.y), p = floor(q) + 0.5;
+      float lx = p.x - uDrift - uBox.x, ly = p.y - uBox.y;
+      if (lx < 0.0 || lx > uBox.z || ly < 0.0 || ly > uBox.w) discard;   // (a fragment past its quad's edge, as on a phone's scale, would read the sheet's data half)
+      float u = (uSx + lx) / uSheet.x;
+      vec4 c = texture2D(tCl, vec2(u, 1.0 - ly / (2.0 * uSheet.y)));
+      if (c.a < 0.5 || skCherry(p, vec3(0.0))) discard;                  // (not the cloud's; the cherry's pixels in the mountain's layer)
+      vec3 d = texture2D(tCl, vec2(u, 1.0 - (ly + uSheet.y) / (2.0 * uSheet.y))).rgb;
+      float rank = d.r, lit = d.g, und = d.b;                            // its tone's rank (dark .. light), its share of the warm light, its underside
+      vec2 g = vec2(p.x - uDrift, p.y);                                  // (its own grain moves with it)
+      vec3 b = c.rgb;                                                    // the painter's dusk, as the draft lit it
+      if (uKind < 0.5) {                                                 // the cap: FJG's light
+        float E = 260.0 + (uAgC.w - 260.0) * pow(max(uAgC.x, 0.0), 0.8) - 3.0 * (rank - 0.5);   // (FJG's shadow line; its lighter laminae keep the light a row longer)
+        float sun = (p.y <= E ? 1.0 : 0.0) * uAgC.y;                      // (in the last light, as much as the snow under it)
+        vec3 lt = mix(b, b * vec3(0.95, 0.68, 0.8), uClF.x) * (1.0 + 0.6 * uAgC.z);   // (late: crimson; its slow breath)
+        b = mix(mix(uSh0, uSh1, rank), lt, mix(1.0, sun, lit));          // (out of it: its own shade tones; what was in shade stays)
+      }
+      b *= uNRfujiC;                                                     // the mountain's multiply at the hour (its depth)
+      float Ls = clSkyL(p.y);
+      if (uNT > 0.0) {                                                   // the night: the night sky's colour at its row, a step darker in its shade,
+        vec3 sN = ntSky(Ls), n = sN * (uKind < 0.5 ? 0.8 + 0.16 * rank : 0.66 + 0.22 * rank);   // (the cap, high in the sky's own light: a faint silhouette); the city's glow under them; never lighter than the sky around
+        n += uGlwC * (skGlowF(p) * uGlw.x * (0.35 + 0.65 * und));
+        float Ln = dot(n, NRW), Lm = dot(sN, NRW); if (Ln > Lm) n *= Lm / Ln;
+        b = mix(b, n, uNT);
+      }
+      if (uDW > 0.0) {                                                   // the dawn: the sky's west at its row; above the first sun's line, its light as on the snow
+        vec3 w = dwSky(Ls) * (0.82 + 0.18 * rank);
+        float sn = (0.58 + 0.42 * rank) * (1.0 - 0.22 * und);              // (its shaded side and its base: the painter's ranks; a step under the snow)
+        vec3 alp = vec3(1.0, 0.76, 0.64) * sn, gold = vec3(1.0, 0.88, 0.7) * sn, day = vec3(0.94, 0.94, 0.97) * sn;
+        vec3 sl = uSun.z < 0.5 ? mix(alp, gold, uSun.z * 2.0) : mix(gold, day, uSun.z * 2.0 - 1.0);
+        sl = min(sl * (0.6 + 0.3 * clamp(uDP, 0.0, 1.0)), vec3(1.0));
+        w = mix(w, sl, uSun.w * (1.0 - smoothstep(uSun.x - uSun.y, uSun.x + uSun.y, p.y)));
+        b = mix(b, w, uDW);
+      }
+      if (uNR > 0.0) {                                                   // the red night: as the sky's, from its dusk colour held at the sky's lightness
+        vec3 r = c.rgb * uNRfujiC; float Lr = dot(r, NRW), Lk = Ls * (0.74 + 0.16 * rank);
+        b = mix(b, nrSky(r * min(1.0, Lk / max(Lr, 1e-3)), q), uNR);
+      }
+      b += vec3(0.75, 0.82, 1.0) * (0.065 * uClF.y + 0.1 * uClF.z * (0.5 + 0.5 * rank));   // a lightning flash (the sky's first stage, the pulses)
+      b = b * (1.0 + 0.04 * (skV(g / vec2(40.0, 4.0)) - 0.5)) + vec3((skH(g) - skH(g + vec2(17.0, 31.0))) * 1.55 / 255.0);   // (the sky's fine grain)
+      gl_FragColor = vec4(b, 1.0);
+    }`;
+    let i = 0;
+    for (const name of ['cap', 'bank1', 'bank2', 'bank3']) {
+      const L = D.layers[name]; if (!L) continue;
+      const [x, y, w, h, sx] = L, kind = name === 'cap' ? 0 : 1;
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U, { uBox: { value: new THREE.Vector4(x, y, w, h) }, uSx: { value: sx }, uDrift: { value: 0 }, uKind: { value: kind } }),
+        vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
+      const pad = kind ? 8 : 0;                                          // (a bank's quad reaches its drift)
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * pad, h), mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), kind ? -1.474 + 0.001 * i : -1.44);   // (the cap in front of the climber)
+      m.userData.bank = kind ? i++ : -1; m.visible = false; FJCL.m.push(m);
+    }
+    try {                                                                 // (a broken shader: no clouds, the mountain as before)
+      const probe = new THREE.Scene(); FJCL.m.forEach((m) => probe.add(m)); renderer.compile(probe, camera);
+      FJCL.dead = !FJCL.m.every((m) => { const pr = renderer.properties.get(m.material).currentProgram; return pr && !(pr.diagnostics && !pr.diagnostics.runnable); });
+    } catch (e) { FJCL.dead = true; }
+    FJCL.m.forEach((m) => scene.add(m));
+  })();
+  FEAT.push((dt) => {
+    const F = FJCL; if (F.dead) return;
+    const A = FJG.U.uAg.value, U = F.U; U.uAgC.value.set(A.x, A.y, reduced ? 0 : A.z, A.w);
+    U.uClF.value.set(FJG.U.uAgX.value.x, LT.k1 || 0, LT.k || 0, 0);
+    if (!reduced) F.t += dt;
+    const k = Math.max(0, gust.k);
+    for (const m of F.m) {
+      const i = m.userData.bank; m.visible = F.ok;
+      if (i < 0) continue;
+      let x = 0;
+      if (!reduced) {
+        const a = [3.0, 3.5, 2.0][i], p1 = [263, 331, 197][i], p2 = [419, 557, 347][i], ph = F.ph[i];   // (its own slow swell: periods of minutes)
+        F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);               // (the gust reaching it late, smoothed)
+        x = a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
+      }
+      m.material.uniforms.uDrift.value = Math.round(x);
+    }
+  });
+  // ==== end of FJCL ====
   // ==== feature: the dojo's noren in the wind (NSW) — its own block ====
   // The dojo's noren (空手道場, four panels of navy cloth, x 0-79, y 452-540) swings in the gusts: each panel from its rail,
   // its hem most (the swing growing as the 1.5th power of the way down), the wind from the right sending it left. A short

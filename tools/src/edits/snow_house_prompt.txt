@@ -1,0 +1,7 @@
+This crop (the far end of the street, right of centre, seen from far away): a two-storey wooden house with a gable roof, lit windows, a small balcony and a paper lantern by its door; a small shop building with a round red-and-white sign, a red curved awning over its lit glass door and a small green sign; two tiny figures sitting on the shop's roof edge; at the right edge the corner of a dark building; the sidewalk and the road's far end at the bottom; pink cherry blossom at the top.
+Snow here (the image is about 5 times the painting's pixels):
+- The wooden house's roof: its visible left slope white with snow, the tile courses faintly showing through; a cap about 20 px along both verges and along the ridge; a rounded lip at the eaves.
+- The wooden house: a ridge about 16 px on its balcony rail; a cap about 16 px on the small roof (hood) over its ground-floor window and door.
+- The shop: a ridge about 16 px along its roof edge on either side of the two tiny figures (no snow on them); a cap about 20 px on top of the red awning.
+- The sidewalk and the road at the bottom: white with snow.
+- Keep every edge on its pixel: do not redraw, move or resize the house, the shop, the windows, the lantern, the round sign (no snow on it), the glass door, the green sign, the two figures, the blossom.
