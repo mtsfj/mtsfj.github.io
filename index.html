@@ -6,7 +6,17 @@
 try { var l = new URLSearchParams(location.search).get('lang'), s = localStorage.getItem('mtsfj-lang');
   document.documentElement.lang = l === 'fr' || l === 'en' ? l : s === 'fr' || s === 'en' ? s : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; } catch (e) {}
 document.addEventListener('DOMContentLoaded', function () {   /* the same once the page is read, in case site.js never came */
-  var h = document.documentElement.lang; document.querySelectorAll('[data-lang]').forEach(function (el) { el.hidden = el.dataset.lang !== h; }); });</script>
+  var h = document.documentElement.lang; document.querySelectorAll('[data-lang]').forEach(function (el) { el.hidden = el.dataset.lang !== h; }); });
+/* a snow day (street.js snowDay, the same rule: one winter day in four, by the Paris date; ?snow and ?nosnow force it): no poster,
+   and a dark halo under the title and the language button, over the white snow (.snowy) */
+window.__snowy = (function () { try {
+  var q = location.search; if (/[?&]snow\b/.test(q)) return true; if (/[?&]nosnow\b/.test(q)) return false;
+  var P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { P[x.type] = x.value; });
+  if (!(P.month === '12' || P.month === '01' || P.month === '02')) return false;
+  var s = P.year + '-' + P.month + '-' + P.day, h = 0x811c9dc5;
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h % 4 === 0; } catch (e) { return false; } })();
+if (window.__snowy) document.documentElement.classList.add('snowy');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mathis Fajeau · PhD student, Inria Bordeaux (Flowers)</title>
 <meta name="description" content="Mathis Fajeau, PhD student in the Flowers team at Inria Bordeaux: automatic discovery of LLM failure modes, through autotelic exploration.">
@@ -47,14 +57,7 @@ document.addEventListener('DOMContentLoaded', function () {   /* the same once t
       if (!location.hash && !(nav && /reload|back_forward/.test(nav.type))) document.documentElement.classList.add('cv-boot');   // (not for a link to a section, nor where the browser puts the page back where it was: laid out at once, to land there)
       var q = new URLSearchParams(location.search), ls = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
       if (q.get('night') === 'red' || ls('mtsfj-eleven') !== null || ls('mtsfj-moon') === 'gone') return;
-      var snowDay = function () {               // (street.js snowDay, the same rule: a snow day has no poster, its first frame has snow)
-        var P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { P[x.type] = x.value; });
-        if (!(P.month === '12' || P.month === '01' || P.month === '02')) return false;
-        var s = P.year + '-' + P.month + '-' + P.day, h = 0x811c9dc5;
-        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-        return h % 4 === 0;
-      };
-      if (/[?&]snow\b/.test(location.search) || (!/[?&]nosnow\b/.test(location.search) && snowDay())) return;
+      if (window.__snowy) return;               // (a snow day has no poster: its first frame has snow; the rule is in the head)
       var h = q.get('hour'), d = new Date();
       h = h !== null && h !== '' && isFinite(+h) ? ((+h % 24) + 24) % 24 : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
       if (!(h >= 8.75 && h < 19.95)) return;
@@ -253,7 +256,7 @@ document.addEventListener('DOMContentLoaded', function () {   /* the same once t
   .slab-tip { position: absolute; z-index: 3; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; padding: 8px; background: rgba(15,12,34,.92); border: 1px solid rgba(255,138,209,.45); box-shadow: 0 0 24px rgba(255,138,209,.25); border-radius: 4px; }
   .slab-tip.on { opacity: 1; transform: none; }
   .slab-tip img { display: block; width: 300px; height: auto; max-height: calc(100svh - 40px); object-fit: contain; image-rendering: pixelated; }
-  /* the title: no veil over the street. Narrow views (phones): a plain block, bottom left. Wide views: .anchored, placed by
+  /* the title: no veil over the street (a snow day aside: a soft dark halo, .snowy below). Narrow views (phones): a plain block, bottom left. Wide views: .anchored, placed by
      frame() in scene px on the dark wood top left (--tx, --ty) and scaled with the street (--k = css px per scene px) */
   .hero-text { position: absolute; z-index: 1; left: 18px; bottom: 26px; max-width: calc(100vw - 36px); }
   .hero-text.anchored { left: 0; top: 0; bottom: auto; max-width: none; transform: translate(var(--tx, 44px), var(--ty, 36px)); will-change: transform; }
@@ -262,6 +265,13 @@ document.addEventListener('DOMContentLoaded', function () {   /* the same once t
   .hero p { margin: 0; font-size: 15px; line-height: 1.35; color: #e6e0f2; text-shadow: 1px 1px 0 var(--night-deep), 0 0 8px rgba(15,12,34,.95); }
   .hero-text.anchored p { font-size: calc(16px * var(--k, 1)); text-shadow: calc(1px * var(--k, 1)) calc(1px * var(--k, 1)) 0 var(--night-deep), 0 0 calc(8px * var(--k, 1)) rgba(15,12,34,.95); }
   .hero p strong { display: block; color: var(--paper); font-weight: 500; }
+  /* a snow day: the white snow under the title and the language button, so a soft dark halo behind them (no box, no edge) */
+  .snowy .hero-text::before { content: ""; position: absolute; z-index: -1; inset: -22% -12% -26% -14%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(15,12,34,.7), rgba(15,12,34,.48) 55%, rgba(15,12,34,0)); }
+  .snowy .hero p { text-shadow: 1px 1px 0 var(--night-deep), 0 0 8px rgba(15,12,34,.95), 0 0 3px rgba(15,12,34,.9); }
+  .snowy .hero-text.anchored p { text-shadow: calc(1px * var(--k, 1)) calc(1px * var(--k, 1)) 0 var(--night-deep), 0 0 calc(8px * var(--k, 1)) rgba(15,12,34,.95), 0 0 calc(3px * var(--k, 1)) rgba(15,12,34,.9); }
+  .snowy .hero-nav .lang { background: rgba(15,12,34,.55); }
+  .snowy .hero-nav a { text-shadow: 0 1px 8px rgba(15,12,34,.95), 0 0 3px rgba(15,12,34,.8); }
   /* narrow views: the title block is bottom left, so the counter and its list go bottom right (one source of truth: the mode set by titleMode) */
   .hero.title-narrow .secrets, .hero.title-narrow .secrets-list { left: auto; right: 14px; }
   .hero-nav { position: absolute; z-index: 1; top: 22px; right: clamp(20px, 6vw, 96px); display: flex; gap: 26px; font-size: 15px; }
@@ -627,7 +637,7 @@ document.addEventListener('DOMContentLoaded', function () {   /* the same once t
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=156', E = window.__early = {}; if (window.fetch) E[c] = fetch(c);   // (the street's biggest layer, with them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=157'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=158'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready && !P.got) { P.go = go; P.ready.then(go, go); setTimeout(go, 800); } else go();
   })();
