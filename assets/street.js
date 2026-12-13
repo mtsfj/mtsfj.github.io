@@ -13206,6 +13206,120 @@
     FEAT.push(() => { mat.uniforms.uPw.value = pwShade.visible && PW.ready ? 1 : 0; });
   })();
   // ==== end of NRF ====
+  // ==== feature: hanami days (HANAMI) — its own block ====
+  // 花見, the cherries' days (14/12, the owner: « J'aime que l'entrée d'avril »): petals in the street's air. A pilot, behind
+  // ?hanami only (?nohanami, and any snow day, never): no date rule yet, nothing lying yet (the plan: agents' day17d plan.md).
+  // Tokyo's Somei-Yoshino open about 24 March and are full about 31 March (JMA, normals 1991-2020); a few days after full
+  // bloom every tree lets its petals go at once, without wind (the separation layer at each petal's base: Weathernews,
+  // 10/4/2024), for about a week. A petal (the flower 3-3.5 cm across: about 1.5 cm long) falls at about 0.8 m/s in still air
+  // (22 timed drops, 78 +- 5 cm/s), tumbling and swinging like a falling leaf; with so little inertia (v / g, a tenth of a
+  // second) it goes with the air, as the snow's flakes do: the wind that slants the rain carries it, nearly level in a gust.
+  // Drawn in the street's own petal stamps (E33's Gommage: four sizes, 2 x 3 to 4 x 5, four frames of a tumble, a dark
+  // base, the petal's tone, a pale tip; mirrored or not) in three cherry tones, at twice a petal's true size (as the snow's
+  // near flakes: legible, never a 1 px speck): so only the near air holds them, 3 to 13 m from the lens (4 x 5 nearer than
+  // 6.4 m, 2 x 3 past 9.6 m; more of them far, as the volume grows), each on whole scene pixels at its own depth (its fall,
+  // its drift, its eddy, its size). Lit as the snow's flakes are (the live street under it and round it, a neon's hue by its
+  // light) plus a step in the petal's three tones, the cherry's painted pinks: its shade tone in the dark street, its lit
+  // blossoms' over the sky. Two kinds: a light steady fall from the trees round about (220), and the gusts' 花吹雪: a gust
+  // picks up the unseen trees' petals upwind and brings a cloud of them in from the right, as far into it as the air has
+  // gone since it rose (each petal a little behind the front, a ragged edge), and it passes on to the left when the gust
+  // has died (up to 700 more, as many as its strength; four clouds at most at once, a gust with no free one brings none). One
+  // draw, nothing uploaded per frame (the wind's phases and the gusts' fronts as uniforms, the paths on the GPU); its own
+  // seeded draws, so the street's random states are those of any other day. Over the rain, under the flyer; not in the
+  // water's picture (its light is read there). None under reduced motion, as the rain. The rustle's few petals at the
+  // cherry and the gutter's 花筏 are left as they are (theirs, not doubled) ----
+  const HAN = { on: (() => { try { const q = location.search; return /[?&]hanami\b/.test(q) && !/[?&]nohanami\b/.test(q) && !SNOW.on; } catch (e) { return false; } })(),
+    F: 959.5, zr: 10, vt: 0.8, z: [3, 13], k: 2, len: 0.015, nb: 220, ng: 700, sw: [0.06, 0.15], lo: 0.36, hi: 0.52, clear: 2300, P: null, U: null, ph: [0, 0], tr: 0, g: [], seen: 0, a: 0, T: 0, tum: 0 };
+  const hanWind = () => 0.7 + 2.3 * gust.k;     // the air across the street (m/s): the snow's breeze and gusts (0.7 calm, 3.0 in a gust)
+  if (HAN.on && !reduced) (() => {
+    // E33's petal stamps (the same rows): [size][frame], 5 rows of 5 (. none, 1 the base, 2 the petal, 3 the pale tip)
+    const PS = [
+      ['.....|..3..|.21..|.1...|.....', '.....|..3..|..2..|..1..|.....', '.....|..1..|.12..|.3...|.....', '.....|.....|.23..|.....|.....'],
+      ['.....|..33.|.221.|..1..|.....', '.....|..3..|.22..|.1...|.....', '.....|..1..|.122.|..33.|.....', '.....|...3.|..2..|.1...|.....'],
+      ['..33.|.323.|.221.|..1..|.....', '...3.|..32.|.21..|.1...|.....', '.....|..1..|.122.|.323.|..33.', '....3|...3.|..2..|.1...|.....'],
+      ['..33.|.3322|32221|.221.|..1..', '...3.|..32.|.322.|.21..|.1...', '..1..|.122.|12223|2233.|.33..', '....3|...3.|..2..|.2...|1....']];
+    const pd = new Uint8Array(20 * 20 * 4);
+    PS.forEach((fr, si) => fr.forEach((f, fi) => f.split('|').forEach((row, y) => [...row].forEach((ch, x) => { const o = ((si * 5 + y) * 20 + fi * 5 + x) * 4; pd[o] = ch === '.' ? 0 : +ch * 80; pd[o + 3] = 255; }))));
+    const pTex = new THREE.DataTexture(pd, 20, 20, THREE.RGBAFormat); pTex.magFilter = pTex.minFilter = THREE.NearestFilter; pTex.flipY = false; pTex.needsUpdate = true;
+    const H = HAN, n = H.nb + H.ng, rnd = cbRng(0x82b1), D = new Float32Array(n * 4), E = new Float32Array(n * 4), G = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const z0 = H.z[0] ** 3, Z = Math.cbrt(z0 + rnd() * (H.z[1] ** 3 - z0)), d = H.zr / Z, vt = H.vt * (0.8 + 0.4 * rnd());   // (its depth: as many a cubic metre near as far; its own fall)
+      const L = H.k * H.F * H.len / Z, sz = L >= 4.5 ? 4 : L >= 3.7 ? 3 : L >= 3 ? 2 : 1;                                    // (its stamp: its length on screen, twice true)
+      D[i * 4] = rnd() * (IW + 16); D[i * 4 + 1] = rnd() * (IH + 24);
+      D[i * 4 + 2] = Math.max(1, Math.round(20 * d * vt / H.vt)); D[i * 4 + 3] = Math.max(1, Math.round(20 * d));   // its fall and its drift, x 1/20 (the phases wrap exactly)
+      E[i * 4] = 2 * Math.PI * (100 + Math.floor(rnd() * 126)) / 600; E[i * 4 + 1] = 2 * Math.PI * rnd();         // its eddy: 1.5-3 s (whole cycles in 600 s)
+      E[i * 4 + 2] = (H.sw[0] + (H.sw[1] - H.sw[0]) * rnd()) * H.F / Z; E[i * 4 + 3] = sz;                            // (its swing at its depth: 6-15 cm)
+      G[i * 4] = (750 + Math.floor(rnd() * 601)) / 150; G[i * 4 + 1] = Math.floor(rnd() * 4) + (rnd() < 0.5 ? 0.5 : 0);   // its tumble: 5-9 frames a second (whole turns in 600 s); its first frame, mirrored or not
+      G[i * 4 + 2] = i < H.nb ? 0 : 0.002 + 0.998 * (i - H.nb) / H.ng; G[i * 4 + 3] = rnd() * 240;                 // 0: the steady fall; else the gust's strength that brings it; its lag behind the front (px)
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('aD', new THREE.BufferAttribute(D, 4)); g.setAttribute('aE', new THREE.BufferAttribute(E, 4)); g.setAttribute('aG', new THREE.BufferAttribute(G, 4));
+    const U = H.U = Object.assign({ tPet: { value: pTex }, uPh: { value: new THREE.Vector2() }, uT: { value: 0 }, uTum: { value: 0 }, uFl: { value: 1 }, uPx: { value: 1 }, uA: { value: 0 },
+      uLv: { value: new THREE.Vector2(H.lo, H.hi) }, uGs: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1e5, 0, 0)) } },
+      { tLight: RAIN.U.tLight, uLive: RAIN.U.uLive, uCam: RAIN.U.uCam, uWrap: RAIN.U.uWrap, uK: RAIN.U.uK });
+    const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+      defines: renderer.capabilities.maxVertexTextures > 0 ? {} : { NOTEX: '' },
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: `
+        attribute vec4 aD, aE, aG;                   // x, y, its fall, its drift (x 1/20) | its eddy (rad/s, phase, swing px), its stamp | its tumble (frames/s, first frame + 0.5 mirrored), the gust it needs, its lag
+        uniform vec2 uPh, uWrap, uK, uLv; uniform vec4 uCam, uGs[4]; uniform float uLive, uT, uTum, uFl, uPx, uA;
+        varying vec3 vS3, vD; varying vec2 vS; varying float vA;
+        #ifdef NOTEX
+        vec3 lt(vec2 p) { return vec3(0.34); }
+        #else
+        uniform highp sampler2D tLight;
+        vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z))).rgb; }
+        #endif
+        void main() {
+          gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 1.0; vA = 0.0; vS3 = vD = vec3(0.0); vS = vec2(0.0);
+          float xr = mod(aD.x - uPh.x * aD.w / 20.0, uWrap.x) - 8.0, on = aG.z < 0.001 ? 1.0 : 0.0;
+          if (on < 0.5) {                            // a gust's petal: in while it has come in from the right since that gust rose, and before it died
+            float since = uWrap.x - 8.0 - xr + aG.w;
+            for (int s = 0; s < 4; s++) { vec4 q = uGs[s]; if (q.z >= aG.z && since <= q.x * aD.w / 20.0 && (q.y < 0.0 || since >= q.y * aD.w / 20.0)) on = 1.0; }
+          }
+          if (on < 0.5 || uA <= 0.0) return;
+          float w = aE.x * uT + aE.y;                // its eddy: a swing across with a third of its third harmonic, quicker through the middle, a hang at the ends
+          vec2 sw = aE.z * uFl * vec2(sin(w) + 0.3 * sin(3.0 * w + 6.2832 * fract(aE.y * 7.13)), 0.35 * sin(2.0 * w));
+          vec2 c = floor(vec2(xr + sw.x, mod(aD.y + uPh.y * aD.z / 20.0 + sw.y, uWrap.y) - 12.0)) + 0.5;   // (whole scene pixels)
+          vec3 c0 = lt(c), rg = (lt(c + vec2(12.0, 0.0)) + lt(c - vec2(12.0, 0.0)) + lt(c + vec2(0.0, 12.0)) + lt(c - vec2(0.0, 12.0))
+            + lt(c + vec2(9.0, 9.0)) + lt(c + vec2(-9.0, 9.0)) + lt(c + vec2(9.0, -9.0)) + lt(c - vec2(9.0, 9.0))) / 8.0;   // (the rain's light: under it and round it)
+          vec3 s = mix(vec3(0.34), max(c0, 1.5 * rg - 0.5 * c0), uLive);
+          float l = max(s.r, max(s.g, s.b)), k = smoothstep(uK.x, uK.y, l);   // how lit (its brightest channel)
+          vS3 = s; vD = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k) * mix(uLv.x, uLv.y, k);   // its light, and its step over it (a neon's hue only by its light), as the snow's flakes
+          float fr = mod(floor(uTum * aG.x + aG.y), 4.0);
+          vS = vec2(aE.w, fr + (fract(aG.y) > 0.25 ? 4.0 : 0.0)); vA = uA;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = 5.0 * uPx;
+        }`,
+      fragmentShader: `uniform sampler2D tPet; varying vec3 vS3, vD; varying vec2 vS; varying float vA;
+        void main() {
+          vec2 o = floor(gl_PointCoord * 5.0);       // (this fragment's px in the 5 x 5 stamp, from its top left)
+          float fr = mod(vS.y, 4.0); if (vS.y > 3.5) o.x = 4.0 - o.x;   // (mirrored)
+          float tone = floor(texture2D(tPet, vec2((fr * 5.0 + o.x + 0.5) / 20.0, ((vS.x - 1.0) * 5.0 + o.y + 0.5) / 20.0)).r * 255.0 / 80.0 + 0.5);
+          if (tone < 0.5 || vA <= 0.0) discard;
+          vec3 p = tone < 1.5 ? vec3(0.62, 0.3, 0.42) : tone < 2.5 ? vec3(0.9, 0.48, 0.58) : vec3(1.0, 0.8, 0.84);   // (its base, its pink, its pale tip: the cherry's painted tones over their light)
+          gl_FragColor = vec4(min(vec3(0.94), vS3 + vD * p) * vA, vA);
+        }` });
+    const P = H.P = new THREE.Points(g, mat); P.position.z = 3.004; P.frustumCulled = false; P.visible = false; scene.add(P);
+    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); };
+    if (WET.on) WET.hide.push(P);               // (not in the water's picture: its light is read there)
+    FEAT.push((dt) => {
+      if (!FADE.done) return;
+      const fall = H.F * H.vt / H.zr, drift = H.F * hanWind() / H.zr;   // px/s at the reference depth (10 m)
+      H.ph[0] = (H.ph[0] + drift * dt) % ((IW + 16) * 20); H.ph[1] = (H.ph[1] + fall * dt) % ((IH + 24) * 20); H.tr += drift * dt;
+      if (gust.on && gust.t0 !== H.seen && gust.phase === 'push') {   // a gust rising: its cloud comes in from the right (on a free front: four at most)
+        H.seen = gust.t0;
+        const amt = Math.min(1, gust.peak / 1.3), q = H.g.length < 4 ? (H.g.push({}), H.g[H.g.length - 1]) : H.g.find((r) => r.e >= 0 && H.tr - r.e > H.clear);
+        if (q) Object.assign(q, { s: H.tr, e: -1, a: amt });   // (no free front: this gust brings none, never a cloud cut short)
+      }
+      for (const q of H.g) if (q.e < 0 && !(gust.on && gust.t0 === H.seen)) q.e = H.tr;   // (its gust has died: no more come in)
+      H.g.forEach((q, i) => U.uGs.value[i].set(Math.min(1e5, H.tr - q.s), q.e < 0 ? -1 : Math.min(1e5, H.tr - q.e), q.a, 0));
+      H.T = (H.T + dt) % 600; H.tum = (H.tum + dt * (1 + 0.8 * Math.max(0, gust.k))) % 600;   // (a gust: a quicker tumble)
+      U.uPh.value.set(H.ph[0], H.ph[1]); U.uT.value = H.T; U.uTum.value = H.tum; U.uFl.value = 1 + 1.2 * Math.max(0, gust.k);
+      H.a = Math.min(1, H.a + dt / 1.5); U.uA.value = H.a; P.visible = true;   // (in over 1.5 s once the street is live)
+    });
+  })();
+  // ==== end of HANAMI ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
