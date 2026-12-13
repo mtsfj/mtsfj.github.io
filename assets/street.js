@@ -12952,10 +12952,13 @@
   // under Ho-Oh (-1.32), the tower, the cherry (and its lower canopy in the mountain's layer: skCherry), the street, the far
   // city, the rain; the wet road's mirror renders the scene, so it shows them where it shows the mountain. Kept off the
   // setting moon's path (the cap off its whole disc, at every hour) and the far spire.
-  // Life: the cap holds still (its light lives with the hours and FJG's breath); each bank creeps on its own slow swell, out of
-  // step, and the street's gusts reach it late and faintly, pushing it a pixel or three to the left. Reduced motion: still ----
+  // Life: the cap holds still (its light lives with the hours and FJG's breath). The banks drift with the wind, leftward, each at
+  // its own pace (0.45-0.6 px/s, a pixel every 2 s or so: the lower and smaller the faster), from their painted places at the
+  // page's start: out behind the left house (opaque over their rows up to x 330) and back in behind the right-hand buildings
+  // (opaque from x 941), so a bank's loop is never seen (20-34 min); on it, its own slow swell, out of step, and the street's
+  // gusts reaching it late and faintly, a pixel or three to the left. Reduced motion: still, where the painter's draft put them ----
   const FJCL_D = {"sheet":[559,82],"layers":{"bank1":[358,373,292,73,0],"bank2":[660,370,188,82,294],"bank3":[626,419,73,18,484]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]]};   // (tools/fuji_clouds.py writes this line)
-  const FJCL = { t: (Date.now() / 1000) % 3600, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };
+  const FJCL = { t: (Date.now() / 1000) % 3600, c: 0, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };   // (c: the drift's time, from the page's start)
   (function () {
     const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     if (!D.layers) { FJCL.dead = true; return; }
@@ -13025,7 +13028,7 @@
         vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
       const pad = kind ? 8 : 0;                                          // (a bank's quad reaches its drift)
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * pad, h), mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), kind ? -1.474 + 0.001 * i : -1.44);   // (the cap in front of the climber)
-      m.userData.bank = kind ? i++ : -1; m.visible = false; FJCL.m.push(m);
+      m.userData.bank = kind ? i++ : -1; m.userData.x0 = x; m.userData.w = w; m.userData.px = m.position.x; m.visible = false; FJCL.m.push(m);
     }
     try {                                                                 // (a broken shader: no clouds, the mountain as before)
       const probe = new THREE.Scene(); FJCL.m.forEach((m) => probe.add(m)); renderer.compile(probe, camera);
@@ -13037,18 +13040,20 @@
     const F = FJCL; if (F.dead) return;
     const A = FJG.U.uAg.value, U = F.U; U.uAgC.value.set(A.x, A.y, reduced ? 0 : A.z, A.w);
     U.uClF.value.set(FJG.U.uAgX.value.x, LT.k1 || 0, LT.k || 0, 0);
-    if (!reduced) F.t += dt;
+    if (!reduced) { F.t += dt; F.c += Math.min(dt, 0.25); }   // (a hidden tab's long frame does not throw the banks across)
     const k = Math.max(0, gust.k);
     for (const m of F.m) {
-      const i = m.userData.bank; m.visible = F.ok;
+      const i = m.userData.bank, u = m.userData; m.visible = F.ok;
       if (i < 0) continue;
       let x = 0;
       if (!reduced) {
+        const v = [0.45, 0.5, 0.6][i], xl = 319 - u.w, sp = 953 - xl;   // (its pace; its loop: from right end at x 319, hidden, to left end at 953, hidden)
+        const c = xl + (((u.x0 - xl - v * F.c) % sp) + sp) % sp - u.x0;  // (its way along the loop from its painted place)
         const a = [3.0, 3.5, 2.0][i], p1 = [263, 331, 197][i], p2 = [419, 557, 347][i], ph = F.ph[i];   // (its own slow swell: periods of minutes)
         F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);               // (the gust reaching it late, smoothed)
-        x = a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
+        x = c + a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
       }
-      m.material.uniforms.uDrift.value = Math.round(x);
+      x = Math.round(x); m.material.uniforms.uDrift.value = x; m.position.x = u.px + x;   // (whole pixels: the quad goes with it)
     }
   });
   // ==== end of FJCL ====
