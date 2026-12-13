@@ -12740,30 +12740,32 @@
   // The rainy evening's two clouds on Fuji, from generated drafts in the painter's hand (tools/fuji_clouds.py: their shapes and
   // tones brought down from tools/src/edits/fuji_clouds_*; nothing drawn here): (1) the cap cloud, 笠雲 kasagumo, seated on the
   // summit. Air lifted up the slope condenses on the windward side and evaporates on the lee, so it stands still in the wind
-  // (Weathernews, 2/11/2026); a smooth lens with well-defined outlines (WMO Cloud Atlas 2.2.2.2.8), here clinging to the summit
-  // on the right, where the wind comes from (the rain slants left), its long tail on the lee to the left. (2) Banks along the
+  // (Weathernews, 2/11/2026); smooth lenses with well-defined outlines (WMO Cloud Atlas 2.2.2.2.8), stacked in storeys
+  // (Yamakei Online), sitting on the summit like a hat: the summit goes up into its base, the crater's notch just under its
+  // rim. Its draft drew it wider than the moon's way down allows: brought down smaller, not cut. (2) Banks along the
   // flanks: stratocumulus, « rounded masses ... which may or may not be merged » (WMO 2.3.7.1), on flat bases at the
   // condensation level, 1.2-2.2 km up, in three pieces. The cap is above FJG's shadow line: in the last sun as the summit snow,
-  // rose-gold on its tail and its upper left edge, gold-peach at its top; as the line climbs (FJG's progress) its lit tones go
+  // rose-gold on its left end and its upper left edge, gold-peach at its top; as the line climbs (FJG's progress) its lit tones go
   // crimson and then into the Earth's shadow (its own two shade tones), with FJG's slow breath. The banks are in the Earth's
   // shadow already: the west sky's soft rose on them, mauve bodies, violet bases. By night: the night sky's own colour at their
   // row (the sky's ramp), a step darker in their shaded tones, their bases lit faintly by the far city in the valley's haze
   // (skGlowF, uGlw: its power), never lighter than the sky around (Kyba et al. 2011: clouds over a city are lit from below);
   // the dawn as the sky's west, the first sun's line on them as on the snow; the red night as the sky's (nrSky); a lightning
   // flash as the sky's. Natural: the power cut leaves them (only the city's glow under them goes with its power).
-  // Depth: z -1.47 (cap) and -1.474 .. -1.472 (banks): over fuji_night (-1.5), FJG's light (-1.495) and the lightning's ridge
-  // rims (-1.49), so a cloud hides what it covers of them; under the summit climber (-1.45), Ho-Oh, the tower, the cherry
-  // (and its lower canopy in the mountain's layer: skCherry), the street, the far city, the rain; the wet road's mirror renders
-  // the scene, so it shows them where it shows the mountain. Kept off the setting moon's path and the far spire.
+  // Depth: z -1.44 (cap) and -1.474 .. -1.472 (banks): over fuji_night (-1.5), FJG's light (-1.495) and the lightning's ridge
+  // rims (-1.49), so a cloud hides what it covers of them; the cap also over the summit climber (-1.45), who walks up into it;
+  // under Ho-Oh (-1.32), the tower, the cherry (and its lower canopy in the mountain's layer: skCherry), the street, the far
+  // city, the rain; the wet road's mirror renders the scene, so it shows them where it shows the mountain. Kept off the
+  // setting moon's path (the cap off its whole disc, at every hour) and the far spire.
   // Life: the cap holds still (its light lives with the hours and FJG's breath); each bank creeps on its own slow swell, out of
   // step, and the street's gusts reach it late and faintly, pushing it a pixel or three to the left. Reduced motion: still ----
-  const FJCL_D = {"sheet":[699,82],"layers":{"cap":[512,236,132,40,0],"bank1":[352,373,298,73,134],"bank2":[660,370,188,82,434],"bank3":[626,419,73,18,624]},"shade":[[0.3817,0.2799,0.3891],[0.5388,0.3344,0.4403]]};   // (tools/fuji_clouds.py writes this line)
+  const FJCL_D = {"sheet":[645,82],"layers":{"cap":[562,247,78,24,0],"bank1":[352,373,298,73,80],"bank2":[660,370,188,82,380],"bank3":[626,419,73,18,570]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]]};   // (tools/fuji_clouds.py writes this line)
   const FJCL = { t: (Date.now() / 1000) % 3600, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };
   (function () {
     const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     if (!D.layers) { FJCL.dead = true; return; }
     const U = FJCL.U = {
-      tCl: { value: crisp('assets/fuji_clouds.webp?v=1', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
+      tCl: { value: crisp('assets/fuji_clouds.webp?v=2', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
       uSheet: { value: new THREE.Vector2(D.sheet[0], D.sheet[1]) },
       uAgC: { value: new THREE.Vector4(1, 1, 0, 342) },   // FJG's: x its progress (1 the dusk .. 0 gone), y its weight, z its breath, w its shadow line's row at dusk
       uClF: { value: new THREE.Vector4(0, 0, 0, 0) },     // x the late crimson's share, y the lightning's first stage (the sky's), z its pulses
@@ -12827,7 +12829,7 @@
       const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U, { uBox: { value: new THREE.Vector4(x, y, w, h) }, uSx: { value: sx }, uDrift: { value: 0 }, uKind: { value: kind } }),
         vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
       const pad = kind ? 8 : 0;                                          // (a bank's quad reaches its drift)
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * pad, h), mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), kind ? -1.474 + 0.001 * i : -1.47);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * pad, h), mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), kind ? -1.474 + 0.001 * i : -1.44);   // (the cap in front of the climber)
       m.userData.bank = kind ? i++ : -1; m.visible = false; FJCL.m.push(m);
     }
     try {                                                                 // (a broken shader: no clouds, the mountain as before)

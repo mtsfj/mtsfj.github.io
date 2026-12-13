@@ -15,7 +15,12 @@ draft's own prompt (fuji_clouds_style.txt + fuji_clouds_<n>_prompt.txt); its inp
 fuji_clouds_<n>_in.webp and fuji_clouds_<n>_draft.webp. Physics, survey and plan: the cap from the standing wave over the
 summit (it forms windward and dissolves leeward, so it stays put: Weathernews 2/11/2026; storeys: Yamakei Online), lens-shaped
 with well-defined outlines (WMO Cloud Atlas 2.2.2.2.8); the banks stratocumulus masses on flat bases (WMO 2.3.7.1); the cap in
-the last sun above FJG's shadow line, the banks in the Earth's shadow, lit by the west sky only."""
+the last sun above FJG's shadow line, the banks in the Earth's shadow, lit by the west sky only.
+
+The cap (13/12, second pass): draft 4, drawn in a layout guide seated on the summit (fuji_clouds_4_in.webp: input 2 and the
+guide in flat grey), a stack of laminae sitting on the summit like a hat. The draft drew it about 1.3 times the guide, so
+wide that its right end would cross the moon's disc on its way down (19.5-22.25 h): it is not cut but brought down smaller,
+at 4 answer px a scene px (0.75 of the painting's scale, an exact 4 x 4 box), its base centre re-seated on the summit."""
 import base64, io, json, os, sys, urllib.request
 import numpy as np
 from PIL import Image
@@ -76,7 +81,10 @@ def ask(n):
 # ---- bringing the drafts down ----
 W0, H0 = CROP[2] - CROP[0], CROP[3] - CROP[1]
 BANKS = dict(draft=1, ref=1, rows=(352, 462), x0=354)          # the banks: draft 1 against its own input
-CAP = dict(draft=3, ref=2, rows=(0, 276), xs=(500, 690), guide=3, free_x=622)   # the cap: draft 3 (drawn in a guide) against input 2
+CAP = dict(draft=4, ref=2, guide=4, reach=40, rows=(236, 274), scale=0.75, at=(605, 272), to=(601, 269))   # the cap: draft 4
+# (drawn in a guide) against input 2: cut out within reach (scene px) of its guide and those rows, brought down at
+# scale (K / scale answer px a scene px), the draft's base centre `at` set at `to` (scene px)
+MOON_GAP = 4                                      # the cap's least distance to the moon's disc at any hour (px)
 T_DE = 16                                         # a cloud pixel: the draft departs from the painting by this much (max channel)
 MIN_PART = 100                                    # (smaller pieces dropped)
 HIDE_REACH = 10                                   # a bank carried on behind what stands in front, this far (its drift and more)
@@ -97,9 +105,10 @@ def luma(a):
     return a[..., 0] * 0.299 + a[..., 1] * 0.587 + a[..., 2] * 0.114
 
 
-def register(n, ref):
+def register(n, ref, full=False):
     """Draft n laid back on its input: the scale and shift (answer px) that best match the edges outside what it changed.
-    Returns the draft brought down to scene px (each pixel the mean of the 3 x 3 it covers) and the fit."""
+    Returns the draft brought down to scene px (each pixel the mean of the 3 x 3 it covers) and the fit (full: and the
+    registered draft at its own resolution)."""
     from numpy.fft import rfft2, irfft2
     inp = np.asarray(Image.open(os.path.join(EDITS, f'fuji_clouds_{ref}_in.webp')).convert('RGB')).astype(float)
     dim = Image.open(os.path.join(EDITS, f'fuji_clouds_{n}_draft.webp')).convert('RGB')
@@ -120,7 +129,8 @@ def register(n, ref):
     d = np.roll(np.asarray(wd).astype(float), (dy, dx), (0, 1))
     dn = np.asarray(Image.fromarray(np.clip(np.round(d), 0, 255).astype(np.uint8)).crop((0, 0, W0 * K, H0 * K)).resize((W0, H0), Image.BOX)).astype(float)
     res = np.abs(dn - painting(ref)).max(2)
-    return dn, dict(scale=s, dx=int(dx), dy=int(dy), score=round(float(sc), 3), residual=round(float(np.median(res)), 1))
+    fit = dict(scale=s, dx=int(dx), dy=int(dy), score=round(float(sc), 3), residual=round(float(np.median(res)), 1))
+    return (dn, fit, d) if full else (dn, fit)
 
 
 def scene_masks():
@@ -142,6 +152,48 @@ def scene_masks():
     moon &= ~mtn
     x0, y0, x1, y1 = CROP; sl = (slice(y0, y1), slice(x0, x1))
     return front[sl], mtn[sl], moon[sl]
+
+
+def moon_disc():
+    """Every scene pixel the moon's disc covers at some hour: street.js skyHours moves it from its place (mu 0, 19.5 h) to
+    its setting (mu 1, 22.25 h; the red night and the finale bring it back along the same line): dd = 360 mu,
+    mx = round(0.574 dd), my = round(0.819 dd), moon.webp (92 px) on a 90 x 90 plane at (532 + mx, 42 + my)."""
+    a = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'moon.webp')).convert('RGBA').resize((90, 90), Image.BILINEAR))[..., 3] > 0
+    ys, xs = np.nonzero(a); disc = np.zeros((816, 1456), bool)
+    for dd in np.linspace(0, 360, 3601):
+        mx, my = int(np.floor(0.574 * dd + 0.5)), int(np.floor(0.819 * dd + 0.5))
+        y, x = ys + 42 + my, xs + 532 + mx; k = (y < 816) & (x < 1456); disc[y[k], x[k]] = True
+    return disc
+
+
+def cap_layer(front):
+    """The cap: the draft's cloud cut out at the draft's own resolution (where it departs from the painting, within reach
+    of the guide it was drawn in), filled down each column (a lens is whole), then brought down at CAP's scale: each scene
+    pixel the mean of the f x f answer pixels it covers (f = K / scale), solid from half covered; the draft's base centre
+    `at` lands on `to`. Its mask and colours over the crop, and the fit."""
+    from scipy import ndimage as nd
+    _, fit, d = register(CAP['draft'], CAP['ref'], full=True)
+    p = np.asarray(Image.open(os.path.join(EDITS, f'fuji_clouds_{CAP["ref"]}_in.webp')).convert('RGB')).astype(float)
+    dE = nd.uniform_filter(np.abs(d - p).max(2), 3)
+    g = np.abs(painting(CAP['guide']) - painting(CAP['ref'])).max(2) > 0          # (the guide drawn into the draft's input)
+    z = np.kron(nd.binary_dilation(g, iterations=CAP['reach']), np.ones((K, K), bool))
+    z = np.pad(z, ((0, d.shape[0] - z.shape[0]), (0, d.shape[1] - z.shape[1])))
+    v = np.arange(d.shape[0])[:, None] / K + CROP[1]
+    z &= (v >= CAP['rows'][0]) & (v < CAP['rows'][1])
+    m = nd.binary_closing((dE >= T_DE) & z, np.ones((5, 5))) & z
+    m = nd.binary_fill_holes(m)
+    lab, k = nd.label(m); m = lab == 1 + int(np.argmax(nd.sum(m, lab, range(1, k + 1))))
+    for u in np.nonzero(m.any(0))[0]:
+        r = np.nonzero(m[:, u])[0]; m[r[0]:r[-1] + 1, u] = True
+    f = int(round(K / CAP['scale'])); (ax, ay), (tx, ty) = CAP['at'], CAP['to']
+    u0, v0 = K * (ax - CROP[0]) - f * (tx - CROP[0]), K * (ay - CROP[1]) - f * (ty - CROP[1])   # (the crop's pixel 0, 0: its box's corner)
+    def down(a):
+        o = np.zeros((H0 * f, W0 * f) + a.shape[2:])
+        y0, x0 = max(0, -v0), max(0, -u0); y1, x1 = min(H0 * f, a.shape[0] - v0), min(W0 * f, a.shape[1] - u0)
+        o[y0:y1, x0:x1] = a[y0 + v0:y1 + v0, x0 + u0:x1 + u0]
+        return o.reshape((H0, f, W0, f) + a.shape[2:]).mean((1, 3))
+    cov = down(m.astype(float)); col = down(d * m[..., None]) / np.maximum(cov, 1e-9)[..., None]
+    return (cov >= 0.5) & ~front, col, fit
 
 
 def extract(dn, ref, zone, front):
@@ -221,17 +273,11 @@ def build(preview=None):
     ref = painting(BANKS['ref'])
     zb = (ys >= BANKS['rows'][0]) & (ys <= BANKS['rows'][1]) & (xs >= BANKS['x0']) & ~moon
     mb = extract(dn, ref, zb, front)
-    # the cap
-    dc, fitc = register(CAP['draft'], CAP['ref']); print('cap: draft', CAP['draft'], fitc)
-    refc = painting(CAP['ref'])
-    g = np.abs(painting(CAP['guide']) - refc).max(2) > 0                        # (the guide drawn into draft 3's input)
-    g = nd.binary_dilation(g, iterations=2)
-    zc = (ys >= CAP['rows'][0]) & (ys <= CAP['rows'][1]) & (xs >= CAP['xs'][0]) & (xs <= CAP['xs'][1]) & (g | (xs < CAP['free_x'])) & ~moon
-    mc = extract(dc, refc, zc, front)
-    lab, k = nd.label(mc, np.ones((3, 3))); sz = nd.sum(mc, lab, range(1, k + 1)); mc = lab == 1 + int(np.argmax(sz))
-    for x in np.nonzero(mc.any(0))[0]:                                          # (a lens is whole down each column: where its base
-        r = np.nonzero(mc[:, x])[0]; mc[r[0]:r[-1] + 1, x] = True              # matched the rock under it, the draft's base is kept)
-    mc &= zc & ~front
+    # the cap, and the moon's disc kept clear of it at every hour
+    mc, dc, fitc = cap_layer(front); print('cap: draft', CAP['draft'], fitc)
+    gap = nd.distance_transform_edt(~moon_disc()[CROP[1]:CROP[3], CROP[0]:CROP[2]])[mc].min()
+    print(f'cap: closest to the moon disc {gap:.1f} px')
+    if gap < MOON_GAP: sys.exit(f'the cap comes within {gap:.1f} px of the moon (under {MOON_GAP}): smaller, not cut')
     # the banks' slices: each piece by where it lies (the left belt, the right belt, the low middle bank)
     lab, k = nd.label(mb, np.ones((3, 3)))
     sl = np.zeros(mb.shape, int)
