@@ -9781,10 +9781,11 @@
     }
     if (HANA.P) HANA.P.visible = false;           // (the gutter's petals: under the snow)
     if (reduced || !D.lip.length) return;
-    // a clump off a lip: 14 flakes from its 4 x 2 px, each its own start (over 0.3 s), its fall (1-1.5 m/s at about 10 m: up
-    // to its speed in 0.3 s), the gust's drift and a spread; whole scene pixels, the snow's own colour there, gone in 1.3-2.2 s
-    const N = 14, Q = [], A = [], C4 = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
-    for (let i = 0; i < N; i++) { const r = [Math.random(), Math.random(), Math.random(), Math.random()]; for (const c of C4) { Q.push(c[0], c[1]); A.push(r[0], r[1], r[2], r[3]); } }
+    // a clump off a lip: 24 flakes from its 4 x 2 px. Nearly half are the lump (2 px grains, off within 0.04 s, held together,
+    // falling to 2.6 m/s at about 10 m: 260 px/s, in 0.25 s); the rest its powder (1 px, off over 0.4 s, falling to 0.7-1.1
+    // m/s, spreading 22 px and drifting with the gust); whole scene pixels, the lip's lit snow's colour, gone in 0.9-2.2 s
+    const N = 24, Q = [], A = [], C4 = [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]];   // (each grain's two triangles, facing the camera once y is flipped)
+    for (let i = 0; i < N; i++) { const r = [Math.random(), i < 11 ? 0.45 * Math.random() : 0.45 + 0.55 * Math.random(), Math.random(), Math.random()]; for (const c of C4) { Q.push(c[0], c[1]); A.push(r[0], r[1], r[2], r[3]); } }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 18), 3));
     g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('aR', new THREE.Float32BufferAttribute(A, 4));
@@ -9793,23 +9794,35 @@
       vertexShader: `
         attribute vec2 aQ; attribute vec4 aR; uniform vec3 uPf; uniform float uPt, uPw; varying float vA;
         void main() {
-          float t0 = uPt - uPf.z - 0.3 * aR.y, t = max(t0, 0.0), life = 1.3 + 0.9 * aR.x;
-          float s = t - 0.14 * (1.0 - exp(-t / 0.14));
+          float lump = step(aR.y, 0.45);
+          float t0 = uPt - uPf.z - mix(0.08 + 0.4 * (aR.y - 0.45) / 0.55, 0.04 * aR.x, lump), t = max(t0, 0.0);
+          float life = mix(1.4 + 0.8 * aR.x, 0.9 + 0.5 * aR.x, lump), tau = mix(0.12, 0.25, lump);
+          float vy = mix(70.0 + 40.0 * aR.w, 240.0 + 40.0 * aR.w, lump), s = t - tau * (1.0 - exp(-t / tau));
+          float sp = mix(22.0 * (1.0 - exp(-t / 0.6)), 3.0 * (1.0 - exp(-t / 0.8)), lump);
           vec2 o = uPf.xy + floor(vec2(4.0 * aR.z - 2.0, 2.0 * aR.w - 1.0))
-            + vec2(uPw * (0.6 + 0.8 * aR.x) * s + (aR.z - 0.5) * 14.0 * (1.0 - exp(-t / 0.5)), (100.0 + 50.0 * aR.w) * s);
-          vec2 pix = floor(o) + aQ * vec2(aR.w > 0.75 ? 2.0 : 1.0, 1.0);
-          vA = step(0.0, t0) * (1.0 - smoothstep(0.65 * life, life, t));
+            + vec2(uPw * mix(0.8 + 0.6 * aR.x, 0.3, lump) * s + (aR.z - 0.5) * sp, vy * s);
+          vec2 pix = floor(o) + aQ * mix(vec2(1.0), vec2(2.0, 2.0 - step(0.5, aR.x)), lump);
+          vA = step(0.0, t0) * (1.0 - smoothstep(mix(0.5, 0.7, lump) * life, life, t));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pix.x, -pix.y, 0.0, 1.0);
         }`,
       fragmentShader: HEAD + `
         uniform vec3 uPf; varying float vA;
-        void main() { float a; vec3 c = slAt(floor(uPf.xy) + 0.5, a); if (vA < 0.01) discard; gl_FragColor = vec4(c, vA); }`,
+        void main() {                           // (its colour: the lip's brightest snow, its cap's lit top, not its shaded edge)
+          if (vA < 0.01) discard;
+          float a; vec3 c = vec3(0.0), q;
+          for (int k = 0; k < 35; k++) {          // (5 px across, 7 up: a thin cap's lit streak can be beside its edge)
+            q = slAt(floor(uPf.xy) + vec2(float(k - 5 * (k / 5)) - 1.5, 0.5 - float(k / 5)), a);
+            if (a > 252.5 && dot(q, vec3(0.3, 0.59, 0.11)) > dot(c, vec3(0.3, 0.59, 0.11))) c = q;
+          }
+          gl_FragColor = vec4(c, vA);
+        }`,
       transparent: true, depthWrite: false }));
     pm.position.z = 3; pm.frustumCulled = false; pm.visible = false; scene.add(pm);
     SNOWL.pf = { m: pm, U: PU, cool: 6 };
     SNOWL.puff = (i) => {                         // (a clump off lip i, now; the gust's drift at the eaves' depth, 96 px a metre)
       const L = D.lip, k = 2 * ((i == null ? Math.random() * L.length / 2 : i) | 0) % L.length;
       PU.uPf.value.set(L[k], L[k + 1], SNOWL.t); PU.uPw.value = -96 * snowWind(); pm.visible = true;
+      SNOWL.pf.cool = 25 + 20 * Math.random();    // (one at a time: the next not before this one is gone, 25-45 s on)
     };
   })();
   if (SNOW.on && SNOWL.m.length) FEAT.push((dt, t) => {   // the walkers' reflections under the snow; a clump in a strong gust
@@ -9822,7 +9835,7 @@
     const P = SNOWL.pf; if (!P) return;
     P.U.uPt.value = t; P.cool -= dt;
     if (P.m.visible && t - P.U.uPf.value.z > 3) P.m.visible = false;
-    if (P.cool <= 0 && gust.k > 0.75 && Math.random() < dt / 3) { SNOWL.puff(); P.cool = 25 + 20 * Math.random(); }   // (rare: a strong gust, a few a minute at most)
+    if (P.cool <= 0 && gust.k > 0.75 && Math.random() < dt / 3) SNOWL.puff();   // (rare: a strong gust, two a minute at most)
   });
   // ==== end of SNOWL ====
 
