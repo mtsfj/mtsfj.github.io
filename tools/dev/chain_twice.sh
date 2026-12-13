@@ -10,6 +10,7 @@ chain() {
   python3 tools/kirua_bay_window.py >/dev/null &&
   (cd tools && python3 redraw_zones.py >/dev/null) &&
   python3 tools/bake_retouches.py >/dev/null &&
+  python3 tools/left_facade.py >/dev/null &&
   python3 tools/ichiraku_figures.py >/dev/null &&
   python3 tools/ichiraku_luffy.py >/dev/null &&
   python3 tools/naruto_col.py >/dev/null &&
