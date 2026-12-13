@@ -12953,7 +12953,8 @@
   // city, the rain; the wet road's mirror renders the scene, so it shows them where it shows the mountain. Kept off the
   // setting moon's path (the cap off its whole disc, at every hour) and the far spire.
   // Life: the cap holds still (its light lives with the hours and FJG's breath). The banks drift with the wind, leftward, each at
-  // its own pace (0.45-0.6 px/s, a pixel every 2 s or so: the lower and smaller the faster), from their painted places at the
+  // its own pace (0.45-0.6 px/s: the lower and smaller the faster), in steps of one device pixel (a third of a scene pixel on a
+  // phone: small and often, so it flows; « Ca fait saccader + de petit deplacement + frequent pour la fluidite »), from their painted places at the
   // page's start: out behind the left house (opaque over their rows up to x 330) and back in behind the right-hand buildings
   // (opaque from x 941), so a bank's loop is never seen (20-34 min); on it, its own slow swell, out of step, and the street's
   // gusts reaching it late and faintly, a pixel or three to the left. Reduced motion: still, where the painter's draft put them ----
@@ -12980,14 +12981,15 @@
     }
     void main() {
       vec2 q = vec2(vW.x, -vW.y), p = floor(q) + 0.5;
-      float lx = p.x - uDrift - uBox.x, ly = p.y - uBox.y;
+      float px = floor(q.x - uDrift) + 0.5;                             // (its own pixel grid, moved with it: whole device pixels, so a step is a
+      float lx = px - uBox.x, ly = p.y - uBox.y;                         //  fraction of a scene pixel on a phone or a dense screen; each block stays crisp)
       if (lx < 0.0 || lx > uBox.z || ly < 0.0 || ly > uBox.w) discard;   // (a fragment past its quad's edge, as on a phone's scale, would read the sheet's data half)
       float u = (uSx + lx) / uSheet.x;
       vec4 c = texture2D(tCl, vec2(u, 1.0 - ly / (2.0 * uSheet.y)));
       if (c.a < 0.5 || skCherry(p, vec3(0.0))) discard;                  // (not the cloud's; the cherry's pixels in the mountain's layer)
       vec3 d = texture2D(tCl, vec2(u, 1.0 - (ly + uSheet.y) / (2.0 * uSheet.y))).rgb;
       float rank = d.r, lit = d.g, und = d.b;                            // its tone's rank (dark .. light), its share of the warm light, its underside
-      vec2 g = vec2(p.x - uDrift, p.y);                                  // (its own grain moves with it)
+      vec2 g = vec2(px, p.y);                                            // (its own grain moves with it)
       vec3 b = c.rgb;                                                    // the painter's dusk, as the draft lit it
       if (uKind < 0.5) {                                                 // the cap: FJG's light
         float E = 260.0 + (uAgC.w - 260.0) * pow(max(uAgC.x, 0.0), 0.8) - 3.0 * (rank - 0.5);   // (FJG's shadow line; its lighter laminae keep the light a row longer)
@@ -13041,7 +13043,7 @@
     const A = FJG.U.uAg.value, U = F.U; U.uAgC.value.set(A.x, A.y, reduced ? 0 : A.z, A.w);
     U.uClF.value.set(FJG.U.uAgX.value.x, LT.k1 || 0, LT.k || 0, 0);
     if (!reduced) { F.t += dt; F.c += Math.min(dt, 0.25); }   // (a hidden tab's long frame does not throw the banks across)
-    const k = Math.max(0, gust.k);
+    const k = Math.max(0, gust.k), dpx = Math.max(1, renderer.domElement.width / view.w);   // (device pixels per scene pixel)
     for (const m of F.m) {
       const i = m.userData.bank, u = m.userData; m.visible = F.ok;
       if (i < 0) continue;
@@ -13053,7 +13055,7 @@
         F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);               // (the gust reaching it late, smoothed)
         x = c + a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
       }
-      x = Math.round(x); m.material.uniforms.uDrift.value = x; m.position.x = u.px + x;   // (whole pixels: the quad goes with it)
+      x = Math.round(x * dpx) / dpx; m.material.uniforms.uDrift.value = x; m.position.x = u.px + x;   // (whole device pixels: small steps, often; the quad goes with it)
     }
   });
   // ==== end of FJCL ====
