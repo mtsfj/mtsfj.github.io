@@ -37,6 +37,7 @@ CROPS = {
     'rtop': ((1016, 0, 1236, 330), (1024, 1536)),
     'atop': ((1236, 0, 1456, 330), (1024, 1536)),
     'ramen': ((1016, 300, 1456, 593), (1536, 1024)),
+    'lean': ((1176, 210, 1456, 490), (1024, 1024)),                   # (the lean-to's sheet, redrawn: B8, the ramen's draft a quilt)
     'groundL': ((0, 470, 520, 817), (1536, 1024)),
     'groundM': ((468, 470, 988, 817), (1536, 1024)),
     'groundR': ((936, 470, 1456, 817), (1536, 1024)),
@@ -179,7 +180,8 @@ RULES = {
                                         (952, 470, 1012, 500)],                                                                      # B's lower balcony: under the slab above)
                    thin=[((748, 420, 840, 600), 4, 'all'), ((840, 420, 946, 600), 4, 'all')],     # (the back house, the Centre: 24-28 px/m, 12-19 cm)
                    sub=[(736, 845), (840, 1016)], reach=24, scales=(0.96, 0.97, 0.98, 0.99, 1.0, 1.01, 1.02, 1.03, 1.04),   # (each building
-                   minpc=8, warm=((748, 420, 842, 600), 40)),                                   # registered on its own; no dashes, no lit-pane specks)
+                   minpc=8, warm=((748, 420, 842, 600), 40), minbox=[((950, 630, 1026, 700), 12)]),   # registered on its own; no dashes, no lit-pane specks;
+                                                                                                  # on B's bicycle, none under 12 px: B11)
     'house': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (776, 596, 788, 610)],         # (the ball sign, bare by choice; the lantern)
                   thin=[((840, 500, 910, 560), 4, 'all')], cover=True,                         # (the awning: a cap on its curved top, not
                   minpc=8, warm=((748, 420, 842, 600), 40)),                                   # a slab over its face)
@@ -191,9 +193,12 @@ RULES = {
     'ramen': dict(T=30, up=12, k=5, no=[(1110, 300, 1280, 326), [(1110, 326), (1236, 326), (1236, 470), (1110, 470)],   # (its sign box, sheltered by the balcony)
                                         [(1300, 404), (1456, 375), (1456, 470), (1300, 470)], (1090, 470, 1300, 600)],    # (the GAME sign under the gutter's edge; the shop's front)
                   thin=[((1060, 435, 1120, 475), 5, 'all')]),                   # (Ichiraku's side eave: 6 cm at 90 px/m)
+    'lean': dict(T=30, up=12, k=5, no=[[(1300, 404), (1456, 375), (1456, 470), (1300, 470)],   # (the GAME sign under its edge;
+                                       (1236, 330, 1246, 372)]),                               # Ichiraku's sign box's end)
     'groundL': dict(T=30, L=82, up=4, k=6, no=[]),
     'groundM': dict(T=30, L=82, up=4, k=6, no=[]),
-    'groundR': dict(T=30, L=82, up=4, k=6, no=[(1160, 728, 1232, 740)]),        # (Ichiraku's step: under the noren, warmed by the door)
+    'groundR': dict(T=30, L=82, up=4, k=6, no=[(1160, 728, 1232, 740),          # (Ichiraku's step: under the noren, warmed by the door,
+                                                (1190, 738, 1240, 753)]),       # and swept to its end: an open shop clears its step)
 }
 # the tops stay on top (copings, caps, the lamp's housing, the lean-to's gutter): per column, the snow that reaches more than
 # `lip` px below the painter's top edge (the first pixel of the street layer under the sky) is lifted onto it, its colours kept
@@ -204,7 +209,7 @@ LIFT = {'rtop': [((1060, 38, 1140, 160), 1, 'ridge'), ((1018, 30, 1068, 72), 1, 
                                                                                         # at most RIDGE px or the given height: the
                                                                                         # pole's dome 6, ~7 cm)
         'cherry': [((843, 125, 925, 156), 1)],
-        'ramen': [((1236, 340, 1456, 412), 3)]}
+        'ramen': [((1236, 340, 1456, 412), 3)], 'lean': [((1236, 340, 1456, 412), 3)]}
 
 
 def ground_mask():
@@ -215,17 +220,24 @@ def ground_mask():
 
 
 def kerb_mask():
-    """The kerbs' faces (the band of non-ground rows between a walk and the road, per column, x 330-600 and 800-1060) and, in
+    """The kerbs' faces (the band of non-ground rows between a walk and the road, per column, x 250-600 and 800-1110) and, in
     it, where snow may lie: a lip of 3 px over the face's top (the walk's snow rounding over the arris) and the face's buried
-    foot (the road's 5 cm against it: 0.05 m x 959.5 / Z px, Z the road's depth at its row)."""
+    foot (the road's 5 cm against it: 0.05 m x 959.5 / Z px, Z the road's depth at its row), a row of stone always left
+    between them (no dotted line where the rounding takes it all on one column, not the next)."""
     g = ground_mask(); face = np.zeros((IH, IW), bool); ok = np.zeros((IH, IW), bool)
-    for x in list(range(330, 600)) + list(range(800, 1060)):
+    for x in list(range(250, 600)) + list(range(800, 1110)):
         col = g[:, x]; d = np.diff(np.r_[0, col.astype(int), 0]); st, en = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
-        for e, s2 in zip(en[:-1], st[1:]):                                  # (a gap between two runs of ground)
+        gaps = list(zip(en[:-1], st[1:]))                                   # (a gap between two runs of ground; at the frame's foot,
+        if len(en) and IH - en[-1] <= 22 and x < 330: gaps.append((en[-1], IH + 99))   # left, the face runs out of the frame)
+        for e, s2 in gaps:
+            if s2 > IH:                                                     # (its road off the frame: the lip only)
+                if e >= 646: face[e:, x] = True; ok[e:e + 3, x] = True
+                continue
             if e < 646 or s2 - e > 22 or s2 - e < 3: continue
             face[e:s2, x] = True
             b = int(round(0.05 * 959.5 * (s2 - 615) / 1352.9))
-            ok[e:min(s2, e + 3), x] = True; ok[max(e, s2 - b):s2, x] = True
+            lp = min(3, s2 - e - 1); b = min(b, max(0, s2 - e - lp - 1))
+            ok[e:e + lp, x] = True; ok[s2 - b:s2, x] = True
     return face, ok
 
 
@@ -238,6 +250,7 @@ def owner():
     put('cherry', 740, 0, 1020, 460); put('centre', 740, 460, 1020, 700)
     put('rtop', 1020, 0, 1236, 330); put('atop', 1236, 0, 1456, 300)
     put('ramen', 1020, 330, 1456, 640); put('ramen', 1236, 300, 1456, 330)
+    put('lean', 1236, 300, 1456, 430)                                   # (the lean-to's sheet from its own draft)
     city = support_mask(True)[2]
     hb = np.zeros((IH, IW), bool); hb[425:600, 744:946] = True           # (the back house and the Centre, from their own tighter
     up6 = city.copy()                                                   # draft: their buildings and 6 px of air over their tops)
@@ -259,7 +272,11 @@ def support_mask(full=False):
     nf = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'night_far.webp')).convert('RGB'))[..., 0]
     tree = np.zeros((IH, IW), bool); ta = np.zeros((IH, IW))
     fa = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'fuji_tree.webp')).convert('RGBA'))[..., 3].astype(float)
-    ta[66:66 + 640, 376:376 + 640] = fa[:min(640, IH - 66)]; tree = ta > 0
+    ta[66:66 + 640, 376:376 + 640] = fa[:min(640, IH - 66)]
+    aux = np.zeros((IH, IW), bool)                                          # (its lower crown, rows 375-480, is painted in the far
+    ax = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'fuji_aux.webp')).convert('RGB'))[..., 0] > 128   # layers, fuji_night:
+    aux[66:66 + 640, 320:320 + 696] = ax[:min(640, IH - 66)]                # fuji_aux R marks the cherry's pixels there; the tree
+    ta[aux & (ta == 0)] = 255; tree = ta > 0                                # holds snow down to its last clusters, not to row 390)
     far = (nf > 60) & (nf < 200)                                            # (night_far: 80 the sky, 160 the mountain in the street layer)
     if full: return (city & ~far) | tree, tree, city & ~far, ta
     return (city & ~far) | tree, tree
@@ -442,6 +459,7 @@ def extract(name, S=None):
         keep = np.zeros(n + 1, bool); keep[1:] = (sz >= 4) & (touch > 0)
         m = keep[lab]
     holes = nd.binary_fill_holes(m) & ~m
+    if name.startswith('ground') and 'kerb' in S: holes &= ~S['kerb'][0][y0:y0 + h, x0:x1]   # (a kerb's stone is no gash)
     hl, hn = nd.label(holes)
     if hn:                                                              # (on the ground, a bare speck under 40 px is a misregistered
         hs = nd.sum(np.ones_like(holes), hl, range(1, hn + 1)); small = np.zeros(hn + 1, bool)   # gash, not a rut or the gutter)
@@ -480,6 +498,11 @@ def extract(name, S=None):
         lab, n = nd.label(m, np.ones((3, 3)))
         if n:
             sz = nd.sum(np.ones_like(m), lab, range(1, n + 1)); ok = np.zeros(n + 1, bool); ok[1:] = sz >= R['minpc']; m = ok[lab]
+    for (a0, b0, a1, b1), mp in R.get('minbox', []):                     # (in a box, pieces under mp px dropped)
+        z = np.zeros_like(m); z[max(0, b0 - y0):max(0, b1 - y0), max(0, a0 - x0):max(0, a1 - x0)] = True
+        lab, n = nd.label(m & z, np.ones((3, 3)))
+        if n:
+            sz = nd.sum(np.ones_like(m), lab, range(1, n + 1)); bad = np.zeros(n + 1, bool); bad[1:] = sz < mp; m &= ~bad[lab]
     resid = float(np.abs(Dd - P)[~m & own].mean()) if (~m & own).any() else 0.0
     info.update(resid=round(resid, 2), px=int(m.sum()))
     M = np.zeros((IH, IW), bool); C = np.zeros((IH, IW, 3))
@@ -494,8 +517,9 @@ def extract(name, S=None):
 SOURCES = ['', 'lamp', 'oden', 'z7_vending', 'win_z4_shop', 'win_z7_shop', 'z4_emblem', 'win_z9_lantern',
            'ramen', 'win_z1_warm', 'dojo', 'z7_dagsign', 'win_z7_up', 'win_c_top', 'win_z1_top', 'win_dojo', 'win_z9_window',
            'win_b_shop', 'ramen_neon', 'game_cyan', 'game_pink']
-# above the ground, each surface's own light (scene box, source), the first that holds a pixel wins (survey, "its light")
-SRC_BOXES = [((955, 282, 1010, 302), ''), ((760, 545, 880, 553), ''), ((760, 560, 880, 570), ''), ((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
+# above the ground, each surface's own light (scene box, source), the first that holds a pixel wins (survey, "its light"; the
+# bicycle by B's shop: its tops face the sky, the window's light on its back, B11)
+SRC_BOXES = [((950, 640, 1006, 700), ''), ((955, 282, 1010, 302), ''), ((760, 545, 880, 553), ''), ((760, 560, 880, 570), ''), ((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
              ((44, 58, 96, 112), 'win_dojo'), ((294, 530, 392, 582), 'z7_vending'), ((440, 455, 575, 552), 'oden'),
              ((330, 470, 440, 552), 'oden'), ((952, 250, 1022, 322), 'win_z1_top'), ((1084, 212, 1142, 264), 'win_c_top'),
              ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1372, 420), 'game_cyan'),
@@ -510,8 +534,11 @@ HUE_BOXES = {'z7_dagsign': (140, 490, 228, 535), 'win_z7_up': (222, 200, 305, 37
              'dojo': (0, 530, 110, 700), 'win_z9_lantern': (790, 590, 815, 625),        # the dojo's shoji, the paper lantern, the Centre's glass
              'win_z4_shop': (830, 560, 900, 640), 'z4_emblem': (849, 450, 899, 499)}   # door, its white sign: read off the source itself, not
 # off its light on the pink wet asphalt)
-HUE_FIX = {'lamp': (1.18, 1.0, 0.62),    # the lamp: a warm-white LED (3000 K; its head is painted near white, its pool on the asphalt amber)
+HUE_FIX = {'lamp': (1.24, 0.97, 0.62),   # the lamp: a warm-white LED (3000 K; its head is painted near white, its pool on the asphalt amber:
+                                         # hue 24-27 in gl_lamp, so a touch less yellow than 1.18, 1, 0.62, which read olive on the violet snow)
            'oden': (1.55, 0.88, 0.40)}   # the oden: its lit front and noren, amber, with the red lantern's share (a pool hue near 30)
+HUE_GAIN = {'lamp': 1.4}  # (13/12, night) the lamp's pool on the snow as clear as the shops': its layer on the wet asphalt is faint (+47 at
+                          # most, a broad and dim map), so at dusk its warm white lost to the sky's violet (a pink pool, hue 340)
 # (B's balcony rail, the back house's rail and eave over the lantern: lit from above, not by the glass or the lantern under them)
 LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, the signs' light on its lip
 LEAN_SRC = [(1325, 'ramen_neon'), (1375, 'game_cyan'), (9999, 'game_pink')]   # (its lip: Ichiraku's neon, the cyan invader, the pink GAME)
@@ -532,10 +559,11 @@ PROX_I0 = 34.0      # (at the source's edge, on a lip: with UG, about +0.4 of wh
 PROX_TOP = 0.35
 
 
-def gl_layers(sigma=4.0):
+def gl_layers(sigma=4.0, clean=False):
     """The street's ground-light layers as street.js lists them: name -> scene RGB light, smoothed (sigma px): what falls on
     the snow, not the painted asphalt's own pattern (its paint, its paving lines took more of it: under 5 cm of even snow the
-    letters and the joints would show through)."""
+    letters and the joints would show through). clean: the sources in CLEAN also lose what the smoothing leaves of it (see
+    clean_light)."""
     from scipy import ndimage as nd
     import re
     js = open(os.path.join(ROOT, 'assets', 'street.js')).read()
@@ -546,9 +574,42 @@ def gl_layers(sigma=4.0):
         E[y:y + h, x:x + w] += a[:IH - y, :, :3] * a[:IH - y, :, 3:] / 255.0
         if n == 'ramen_wet': n = 'ramen'; E = E * 0.5                   # (its panes' light on the paving, without the wet sheen in it)
         out[n] = out.get(n, 0) + E
+    if clean:
+        for n in CLEAN:
+            if n in out: out[n] = clean_light(out[n], *CLEAN[n])
     if sigma:
         for n in out: out[n] = np.stack([nd.gaussian_filter(out[n][..., i], sigma) for i in range(3)], -1)
     return out
+
+
+# the lamp's light on the snow is a smooth round pool (5.5 m up, 3000 K): its layer on the wet asphalt (gl_lamp) also holds what
+# the asphalt does with it, the 止まれ's paint and the lane line lighter, the puddles' mirrors dark ovals, the pole's shadow box,
+# which the sigma-4 smoothing leaves as a warm letter and dark holes in its pool on the snow (13/12, night). Per source: (the closing's
+# element, the opening's), rows x columns per px below the horizon (perspective: a puddle 0.5 m deep is 19 rows at row 770, 2 at
+# 650): the paint's strokes opened away, then the holes closed, its light kept (the cleaned field scaled to the same mean)
+CLEAN = {'lamp': ((0.16, 0.36), (0.08, 0.16))}
+
+
+def clean_light(E, kc, ko, band=4):
+    """A ground light without the asphalt's pattern: its luma opened (bright strokes thinner than ko x depth go) then closed
+    (dark holes smaller than kc x depth fill), row band by row band, the element scaled to the band's distance below the
+    horizon (615); its colour the light's own, smoothed; its mean over where it falls kept."""
+    from scipy import ndimage as nd
+    L = luma(E); out = L.copy(); ys = np.nonzero(L.max(1) > 0)[0]
+    if not len(ys): return E
+    for y0 in range(max(616, int(ys.min())), int(ys.max()) + 1, band):
+        d = (y0 + band / 2) - 615
+        hc, wc = max(1, int(round(kc[0] * d))), max(1, int(round(kc[1] * d)))
+        ho, wo = max(1, int(round(ko[0] * d))), max(1, int(round(ko[1] * d)))
+        a0, a1 = max(0, y0 - hc - ho - 2), min(IH, y0 + band + hc + ho + 2)
+        sub = nd.grey_closing(nd.grey_opening(L[a0:a1], size=(ho, wo)), size=(hc, wc))
+        out[y0:y0 + band] = sub[y0 - a0:y0 - a0 + band]
+    out = nd.gaussian_filter(out, 2)
+    col = np.stack([nd.gaussian_filter(E[..., i], 8) for i in range(3)], -1)
+    hue = col / np.maximum(luma(col), 1e-6)[..., None]
+    on = L > 0.5
+    if on.any() and out[on].mean() > 0: out *= L[on].mean() / out[on].mean()
+    return hue * out[..., None]
 
 
 def kmeans(X, k, it=16):
@@ -728,6 +789,78 @@ def streaks(M, G):
     return out
 
 
+# ---- the ground's own rules over its drafts (13/12, night: what they left bare where nothing would keep it bare) ----
+GUTTER = 6                          # under a kerb's face, the bare rows the road's snow covers against it (its buried foot runs on)
+FILL = [(930, 745, 1100, 816)]      # the right lane line's gash: a draft's bare strip a few px off the paint (no rut, no gutter
+                                    # there, and paint does not melt snow: G11)
+# an object standing in front of a snowy surface, in the painting itself: its pixels (by their colours, in a box) take no snow
+# but on their top row (its own cap); the surface's snow behind it stops at its edges (the lamp's arm before B's coping, D2)
+FRONT = [((960, 150, 1012, 185), [(50, 54, 90), (60, 59, 91), (74, 73, 110), (84, 78, 111), (50, 45, 75)])]
+# a sprite drawn over the street's faces (z 1.1) that the snow passes in front of: the snow there drawn over it (alpha 253, with
+# the snow on the comps' rails): the wall camera under the arcade's gutter, behind the lip hanging over the eave (R6C, D7)
+OVER = [(1308, 384, 1323, 401)]
+ARCADE = (1356, 790)                # the arcade's pillar foot: the walk's snow runs on before its opening, its edge along the
+                                    # street (toward the vanishing point), not up the picture (G8: a vertical cut at x 1356);
+                                    # drawn over the doorway's sill (alpha 253, with the snow on the comps' rails)
+
+
+def front_mask():
+    """FRONT's objects: their pixels in the 14 h painting (each colour within 6), less each column's top row."""
+    lit = np.asarray(Image.open(os.path.join(EDITS, 'snow_in14.webp')).convert('RGB')).astype(int)
+    out = np.zeros((IH, IW), bool)
+    for (a0, b0, a1, b1), cols in FRONT:
+        P = lit[b0:b1, a0:a1]; o = np.zeros(P.shape[:2], bool)
+        for c in cols: o |= np.abs(P - np.array(c)).max(2) <= 6
+        top = o.copy(); top[1:] &= ~o[:-1]                              # (its top row: the snow on it)
+        out[b0:b1, a0:a1] = o & ~top
+    return out
+
+
+def ground_fill(M, C, G, kerb, g):
+    """The ground's snow where its drafts left it bare against the physics (M, C, G changed in place, after the tones): each
+    kerb's lip (3 px over its face's top) and buried foot (5 cm), and the bare gutter under it (the face's middle stays the
+    painter's); the FILL boxes' bare ground; the walk before the arcade's opening. Their tones are the snow's next to them,
+    its grain kept (no colour smeared along a column or a row): a foot and its gutter the road's just under them, moved up by
+    the run's height in each column, a lip the walk's just above, a gash the road's just left of it on its row, the arcade's
+    walk the walk's left of x 1356 mirrored about it (each row its own pixels, the rows in step)."""
+    from scipy import ndimage as nd
+    face, ok = kerb; U = M & G
+    lip = np.zeros((IH, IW), bool); low = np.zeros((IH, IW), bool)
+    top = face & ~np.vstack([np.zeros((1, IW), bool), face[:-1]])          # (each face's first row, in its column)
+    bot = face & ~np.vstack([face[1:], np.zeros((1, IW), bool)])           # (its last)
+    for k in range(3): lip |= np.vstack([np.zeros((k, IW), bool), top[:IH - k]])
+    lip &= ok & ~U
+    low |= ok & face & ~lip & ~U
+    for y, x in zip(*np.nonzero(bot)):                                    # (the gutter: the bare ground right under the face, a
+        yy = y + 1                                                        # run of at most GUTTER rows)
+        while yy < IH and yy <= y + GUTTER and g[yy, x] and not U[yy, x]: low[yy, x] = True; yy += 1
+    gash = np.zeros((IH, IW), bool)
+    for x0, y0, x1, y1 in FILL:
+        z = np.zeros((IH, IW), bool); z[y0:y1, x0:x1] = True; gash |= z & g & ~face & ~U & ~low
+    ys, xs = np.mgrid[0:IH, 0:IW]; ax, ay = ARCADE; s = (ay - 615) / (ax - 700)
+    arc = (xs >= ax) & (ys >= np.ceil(615 + s * (xs - 700))) & ~U
+    _, (iy, ix) = nd.distance_transform_edt(~U, return_indices=True)
+    out = C.copy(); n = {'lip': 0, 'foot_gutter': 0, 'gash': 0, 'arcade': 0}
+    def put(y, x, sy, sx, key):
+        if 0 <= sy < IH and 0 <= sx < IW and U[sy, sx]: out[y, x] = C[sy, sx]
+        else: out[y, x] = C[iy[y, x], ix[y, x]]
+        n[key] += 1
+    for sel, step, key in ((low, 1, 'foot_gutter'), (lip, -1, 'lip')):   # (per column, each run copied from beyond it)
+        for x in np.nonzero(sel.any(0))[0]:
+            col = sel[:, x]; d = np.diff(np.r_[0, col.astype(int), 0]); st, en = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+            for a, b in zip(st, en):
+                h = b - a
+                for y in range(a, b): put(y, x, y + step * h, x, key)
+    for y in np.nonzero(gash.any(1))[0]:                                 # (per row, each run copied from its left)
+        row = gash[y]; d = np.diff(np.r_[0, row.astype(int), 0]); st, en = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+        for a, b in zip(st, en):
+            for x in range(a, b): put(y, x, y, x - (b - a), 'gash')
+    for y, x in zip(*np.nonzero(arc)): put(y, x, y, 2 * ax - 1 - x, 'arcade')
+    for sel in (low, lip, gash, arc):
+        C[sel] = out[sel]; M |= sel; G |= sel
+    return n
+
+
 def build(names=None, verbose=True):
     """All the crops brought down, their tones, their light; returns the scene arrays (cover, colour, sources)."""
     from scipy import ndimage as nd
@@ -791,6 +924,9 @@ def build(names=None, verbose=True):
         M |= mm; C[mm] = cen[q[mm]]
         if gr: G |= mm; C[mm] *= GK
         else: fam[grp[0]] = (mm, cen)
+    if len(gn) == 3:
+        infos['ground_fill'] = ground_fill(M, C, G, kerb, g)
+        if verbose: print('ground fill', infos['ground_fill'])
     # the tops: one white balance (the oden's lit families to the eaves'), haze on the far faces, the knee under the sky
     for n, ref in WB.items():
         if n in fam and ref in fam:
@@ -814,7 +950,15 @@ def build(names=None, verbose=True):
     rm = M & (lo | (hi & G))
     M &= ~rm; G &= M
     st = streaks(M, G); M &= ~st; G &= M
+    fr = front_mask(); M &= ~fr; G &= M                                 # (an object in front cuts the snow behind it: FRONT)
     H = M & hi & ~G
+    for a0, b0, a1, b1 in OVER:                                         # (the snow in front of a sprite drawn over the street's faces;
+        z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True            # a 1 px gap in a row of it closed: no light of the sprite's
+        gap = z & ~M; gap[:, 1:-1] &= M[:, :-2] & M[:, 2:]; gap[:, [0, -1]] = False   # peeking through the lip)
+        yy, xx = np.nonzero(gap); M[yy, xx] = True; C[yy, xx] = C[yy, xx - 1]
+        H |= M & ~G & z
+    ys, xs = np.mgrid[0:IH, 0:IW]; ax, ay = ARCADE; s = (ay - 615) / (ax - 700)   # (the walk's snow before the arcade's opening:
+    H |= M & G & (xs >= ax) & (ys >= np.ceil(615 + s * (xs - 700)))               # its doorway's mesh, 0.82, paints its sill there)
     infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum()), 'streaks': int(st.sum())}
     if verbose: print('comps', infos['comps'])
     return M, C, G, H, infos
@@ -825,7 +969,7 @@ def light(M, C, G):
     from scipy import ndimage as nd
     base = C.copy(); s1 = np.zeros((IH, IW), int); s2 = np.zeros((IH, IW), int); I1 = np.zeros((IH, IW)); I2 = np.zeros((IH, IW))
     # the ground: the draft's snow is the sky's; each ground-light layer adds its light, times UG; the two strongest kept
-    E = gl_layers(); names = [n for n in E if n in SOURCES]
+    E = gl_layers(clean=True); names = [n for n in E if n in SOURCES]
     lum = np.stack([luma(E[n]) for n in names], 0)
     order = np.argsort(-lum, 0)
     a, b = order[0], order[1]
@@ -837,8 +981,8 @@ def light(M, C, G):
     s2[ok2] = ib[ok2]; I2[ok2] = lb[ok2]
     # the arcade's open front lights the walk before it (its magenta floor): no ground layer for it, so its own term
     ax = np.arange(IW)[None, :].repeat(IH, 0); ay = np.arange(IH)[:, None].repeat(IW, 1)
-    ar = G & (ax >= 1236) & (ax < 1356) & (ay >= 690)
-    Ia = 45.0 * np.exp(-(1356 - ax) / 24.0)
+    ar = G & (ax >= 1236) & (ay >= 690)                                 # (in front of its opening, x 1356 on, the whole of it)
+    Ia = 45.0 * np.exp(-np.maximum(1356 - ax, 0) / 24.0)
     sw = ar & (Ia > I1) & (Ia > 0.5)
     mv = sw & (s1 > 0) & (s1 <= 7)
     s2[mv] = s1[mv]; I2[mv] = I1[mv]; s2[sw & ~mv] = 0; I2[sw & ~mv] = 0
@@ -900,6 +1044,8 @@ def source_hues():
         a = lit[y0:y1, x0:x1].reshape(-1, 3); L = luma(a); c = a[L >= np.percentile(L, 90)].mean(0); out[n] = c / max(luma(c), 1e-9)
     for n, c in HUE_FIX.items():
         c = np.array(c, float); out[n] = c / max(luma(c), 1e-9)
+    for n, k in HUE_GAIN.items():
+        if n in out: out[n] = out[n] * k
     for n in SOURCES[1:]:
         out.setdefault(n, np.array([1.0, 1.0, 1.0]))
     return {n: [round(float(v), 3) for v in out[n]] for n in SOURCES[1:]}
