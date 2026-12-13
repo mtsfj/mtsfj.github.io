@@ -748,8 +748,9 @@
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && SC.open) closeScope(); });
 
   // ==== feature: snow (SNOW) — its own block ====
-  // A test (12/12), opt-in only: ?snow in the address turns the street's rain to snow; without it nothing in this block runs and
-  // the street is the same, pixel for pixel (every edit elsewhere is a small guard marked (SNOW)). Wet snow near 0 °C: its flakes
+  // On a snow day (below: one day in four from December to February) or with ?snow, the street's rain turns to snow; else
+  // nothing in this block runs and the street is the same, pixel for pixel (every edit elsewhere is a small guard marked
+  // (SNOW)). Wet snow near 0 °C: its flakes
   // (aggregates of 2-10 mm) fall at about 1 m/s (Locatelli and Hobbs 1974: V = 0.8 D^0.16 m/s, D in mm), the rain's drops at 4-9;
   // with so little inertia they go with the air, so the wind that slants the rain by U / 6.5 slants them by U / 1: a gust carries
   // them nearly level. The camera (focal 959.5 px) puts a flake at depth Z at 959.5 / Z px a metre: 96 px/s at 10 m, 240 at 4 m,
@@ -764,7 +765,23 @@
   // not splash), the water as still as in a lull, the eaves dripping melt only, the lamp's cone and the bus's beams lighting flakes
   // instead of streaks, drops on Ichiraku's glass only when a gust drives the flakes onto it, no moths. Kept as for the rain: the lull,
   // the finale's thinning, the power cut (the street's wave), the red night, reduced motion (none). The snow lying: SNOWL ----
-  const SNOW = { on: (() => { try { return /[?&]snow\b/.test(location.search); } catch (e) { return false; } })(),   // (a date rule, later: OR-ed in here)
+  // When it snows (13/12, the owner: one day in four from December to February, approved for the street): ?snow always,
+  // ?nosnow never, else a snow day. The day is Paris's (Europe/Paris: the same day for every visitor, whatever their clock;
+  // ?hour= moves the hour, never the day), a snow day when the FNV-1a hash of its 'YYYY-MM-DD' is a multiple of 4: about one
+  // day in four, the same for everyone, no two winters alike (2026-27: 21 days; 13/12/2026 is one). index.html's poster keeps
+  // the same rule (no poster on a snow day: its first frame has no snow) ----
+  function snowDay(now) {
+    let y, m, d;
+    try {
+      const P = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now || new Date())) P[x.type] = x.value;
+      y = P.year; m = P.month; d = P.day;
+    } catch (e) { const t = now || new Date(); y = String(t.getFullYear()); m = String(t.getMonth() + 1).padStart(2, '0'); d = String(t.getDate()).padStart(2, '0'); }
+    if (!(m === '12' || m === '01' || m === '02')) return false;
+    const s = y + '-' + m + '-' + d; let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h % 4 === 0;
+  }
+  const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 1, drip: 0.3, t: 0, cone: 1, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 8000, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 2200, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],        // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
