@@ -256,7 +256,7 @@ if (window.__snowy) document.documentElement.classList.add('snowy');</script>
   .slab-tip { position: absolute; z-index: 3; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; padding: 8px; background: rgba(15,12,34,.92); border: 1px solid rgba(255,138,209,.45); box-shadow: 0 0 24px rgba(255,138,209,.25); border-radius: 4px; }
   .slab-tip.on { opacity: 1; transform: none; }
   .slab-tip img { display: block; width: 300px; height: auto; max-height: calc(100svh - 40px); object-fit: contain; image-rendering: pixelated; }
-  /* the title: no veil over the street (a snow day aside: a soft dark halo, .snowy below). Narrow views (phones): a plain block, bottom left. Wide views: .anchored, placed by
+  /* the title: no veil over the street (a snow day aside: a crisp dark outline, .snowy below). Narrow views (phones): a plain block, bottom left. Wide views: .anchored, placed by
      frame() in scene px on the dark wood top left (--tx, --ty) and scaled with the street (--k = css px per scene px) */
   .hero-text { position: absolute; z-index: 1; left: 18px; bottom: 26px; max-width: calc(100vw - 36px); }
   .hero-text.anchored { left: 0; top: 0; bottom: auto; max-width: none; transform: translate(var(--tx, 44px), var(--ty, 36px)); will-change: transform; }
@@ -265,11 +265,11 @@ if (window.__snowy) document.documentElement.classList.add('snowy');</script>
   .hero p { margin: 0; font-size: 15px; line-height: 1.35; color: #e6e0f2; text-shadow: 1px 1px 0 var(--night-deep), 0 0 8px rgba(15,12,34,.95); }
   .hero-text.anchored p { font-size: calc(16px * var(--k, 1)); text-shadow: calc(1px * var(--k, 1)) calc(1px * var(--k, 1)) 0 var(--night-deep), 0 0 calc(8px * var(--k, 1)) rgba(15,12,34,.95); }
   .hero p strong { display: block; color: var(--paper); font-weight: 500; }
-  /* a snow day: the white snow under the title and the language button, so a soft dark halo behind them (no box, no edge) */
-  .snowy .hero-text::before { content: ""; position: absolute; z-index: -1; inset: -22% -12% -26% -14%; pointer-events: none;
-    background: radial-gradient(closest-side, rgba(15,12,34,.7), rgba(15,12,34,.48) 55%, rgba(15,12,34,0)); }
-  .snowy .hero p { text-shadow: 1px 1px 0 var(--night-deep), 0 0 8px rgba(15,12,34,.95), 0 0 3px rgba(15,12,34,.9); }
-  .snowy .hero-text.anchored p { text-shadow: calc(1px * var(--k, 1)) calc(1px * var(--k, 1)) 0 var(--night-deep), 0 0 calc(8px * var(--k, 1)) rgba(15,12,34,.95), 0 0 calc(3px * var(--k, 1)) rgba(15,12,34,.9); }
+  /* a snow day: the white snow under the title and the language button, so each letter gets a crisp dark outline (a pixel ring, no blur, no patch on the sky) */
+  .snowy .hero h1 { text-shadow: 2px 2px 0 var(--night-deep), 2px 0 0 var(--night-deep), -2px 0 0 var(--night-deep), 0 2px 0 var(--night-deep), 0 -2px 0 var(--night-deep), 2px 2px 0 var(--night-deep), -2px -2px 0 var(--night-deep), 2px -2px 0 var(--night-deep), -2px 2px 0 var(--night-deep), 0 0 12px rgba(255,138,209,.35); }
+  .snowy .hero-text.anchored h1 { text-shadow: calc(2px * var(--k, 1)) calc(2px * var(--k, 1)) 0 var(--night-deep), calc(2px * var(--k, 1)) 0 0 var(--night-deep), calc(-2px * var(--k, 1)) 0 0 var(--night-deep), 0 calc(2px * var(--k, 1)) 0 var(--night-deep), 0 calc(-2px * var(--k, 1)) 0 var(--night-deep), calc(2px * var(--k, 1)) calc(2px * var(--k, 1)) 0 var(--night-deep), calc(-2px * var(--k, 1)) calc(-2px * var(--k, 1)) 0 var(--night-deep), calc(2px * var(--k, 1)) calc(-2px * var(--k, 1)) 0 var(--night-deep), calc(-2px * var(--k, 1)) calc(2px * var(--k, 1)) 0 var(--night-deep), 0 0 calc(14px * var(--k, 1)) rgba(255,138,209,.35); }
+  .snowy .hero p { text-shadow: 1px 0 0 var(--night-deep), -1px 0 0 var(--night-deep), 0 1px 0 var(--night-deep), 0 -1px 0 var(--night-deep), 1px 1px 0 var(--night-deep), -1px -1px 0 var(--night-deep), 1px -1px 0 var(--night-deep), -1px 1px 0 var(--night-deep), 1px 2px 0 var(--night-deep); }
+  .snowy .hero-text.anchored p { text-shadow: calc(1px * var(--k, 1)) 0 0 var(--night-deep), calc(-1px * var(--k, 1)) 0 0 var(--night-deep), 0 calc(1px * var(--k, 1)) 0 var(--night-deep), 0 calc(-1px * var(--k, 1)) 0 var(--night-deep), calc(1px * var(--k, 1)) calc(1px * var(--k, 1)) 0 var(--night-deep), calc(-1px * var(--k, 1)) calc(-1px * var(--k, 1)) 0 var(--night-deep), calc(1px * var(--k, 1)) calc(-1px * var(--k, 1)) 0 var(--night-deep), calc(-1px * var(--k, 1)) calc(1px * var(--k, 1)) 0 var(--night-deep), calc(1px * var(--k, 1)) calc(2px * var(--k, 1)) 0 var(--night-deep); }
   .snowy .hero-nav .lang { background: rgba(15,12,34,.55); }
   .snowy .hero-nav a { text-shadow: 0 1px 8px rgba(15,12,34,.95), 0 0 3px rgba(15,12,34,.8); }
   /* narrow views: the title block is bottom left, so the counter and its list go bottom right (one source of truth: the mode set by titleMode) */
