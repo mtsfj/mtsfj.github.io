@@ -274,6 +274,8 @@ def build(preview=None):
     ref = painting(BANKS['ref'])
     zb = (ys >= BANKS['rows'][0]) & (ys <= BANKS['rows'][1]) & (xs >= BANKS['x0']) & ~moon
     mb = extract(dn, ref, zb, front)
+    lab0, _ = nd.label(mb, np.ones((3, 3)))       # (13/12 night, review D4: a piece cut by the zone's left edge read as a pale rectangle:
+    cut = np.unique(lab0[mb & (xs == BANKS['x0'])]); dropped = np.isin(lab0, cut[cut > 0])   # left out of the layers, the tones unchanged)
     # the cap, and the moon's disc kept clear of it at every hour
     mc, dc, fitc = cap_layer(front); print('cap: draft', CAP['draft'], fitc)
     gap = nd.distance_transform_edt(~moon_disc()[CROP[1]:CROP[3], CROP[0]:CROP[2]])[mc].min()
@@ -290,7 +292,7 @@ def build(preview=None):
     datb = layer_data(mb, idxb, palb, K_BANK); datc = layer_data(mc, idxc, palc, K_CAP)
     layers = [('cap', colc, datc, mc, False)] if CAP_ON else []
     for s in (1, 2, 3):
-        m = mb & (sl == s)
+        m = mb & (sl == s) & ~dropped
         if m.any(): layers.append((f'bank{s}', colb, datb, m, True))
     # the sheet: each layer's box (its pixels, plus the drift's reach for a bank), side by side; colour over data
     cells, x = [], 0
