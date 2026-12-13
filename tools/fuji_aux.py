@@ -29,6 +29,9 @@ LEFT = 320                             # (the image starts here: 56 px of the st
                                        # behind the left tree by tools/left_tree_trim.py; its box in street.js: uFjAuxR)
 
 
+MASKS = {}                             # (the last run's rock, rock-like pixels and rock pockets in the canopy: tools/cherry_crown.py)
+
+
 def main():
     fn = np.asarray(Image.open(os.path.join(ROOT, 'assets/fuji_night.webp')).convert('RGBA')).astype(float)
     ft = np.asarray(Image.open(os.path.join(ROOT, 'assets/fuji_tree.webp')).convert('RGBA')).astype(float)
@@ -102,7 +105,7 @@ def main():
     disk = ndi.generate_binary_structure(2, 1); disk = ndi.iterate_structure(disk, 3)
     closed = ndi.binary_fill_holes(ndi.binary_closing(canopy, structure=disk))
     pockets = op & ~canopy & ~like & closed & ~ndi.binary_dilation(~closed, iterations=2)
-    tree |= pockets
+    tree |= pockets; MASKS.update(pockets=pockets, like=like, rock=rock)
 
     PAD = BOX[0] - LEFT                                                  # (the street's own mountain left of the layer: its rim too)
     out = np.zeros((H, W + PAD, 4), np.uint8); out[:, :, 3] = 255
