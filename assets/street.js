@@ -13427,7 +13427,7 @@
     P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); devDraw(U, r); };
     if (WET.on) WET.hide.push(P);               // (not in the water's picture: its light is read there)
     FEAT.push((dt) => {
-      if (!FADE.done) return;
+      if (!FADE.done || FADE.t0 < 0) return;     // (from the street's fade on: never over a poster, nor in one, tools/poster.py holding the fade)
       const fall = H.F * H.vt / H.zr, drift = H.F * hanWind() / H.zr;   // px/s at the reference depth (10 m)
       H.ph[0] = (H.ph[0] + drift * dt) % ((IW + 16) * 20); H.ph[1] = (H.ph[1] + fall * dt) % ((IH + 24) * 20); H.tr += drift * dt;
       if (gust.on && gust.t0 !== H.seen && gust.phase === 'push') {   // a gust rising: its cloud comes in from the right (on a free front: four at most)
