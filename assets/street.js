@@ -1320,21 +1320,47 @@
   // left), the lights are alphas: windows and headlights twinkle a little, the burner flickers now and then and fires.
   // Its lights are its own: it is not in pwList, the fuse box's blackout leaves them lit. Under reduced motion it never
   // starts (the airliner never did either). Not in WET.hide, like the airliner: the puddles may take its lights.
+  // The envelope's bob on a canvas of more pixels than the scene's (a phone's 2.7 a scene pixel; DEVPX, 14/12): it rises and
+  // settles through the canvas's own pixels, one at a time (eased over about 0.3 s), the frame at rest drawn and the rows above
+  // its ropes' stretch (T.split: the first row the bob's frames share, read off the sheet) moved up by that whole number of
+  // pixels in its shader, the gap under them the stretch's row: the envelope moves rigidly, the ropes lengthen; at its top on a
+  // whole number of canvas pixels a scene pixel (a desktop at one) its own up frame, as ever.
   const BBUS = { tiers: [{ n: 36, src: 'assets/battlebus_36.png?v=1', W: 23, H: 39, AX: 11 }, { n: 42, src: 'assets/battlebus_42.png?v=1', W: 27, H: 45, AX: 13 }, { n: 48, src: 'assets/battlebus_48.png?v=1', W: 31, H: 51, AX: 15 }], ok: false, active: false, x: -999, t: 0, dir: 1, y: 100, v: 25, ti: 0, next: 10 + Math.random() * 90,
     ps: 5, p0: 0, pb: 0, tb: 8, sd: [0, 0, 0, 0], dip: [0, 0, 0], dipN: [9, 14, 20], cn: 5, cf: 0, fn: 10, fl: 0, sig: '' };
   (function () {
     let n = 0;
     for (const T of BBUS.tiers) {
-      T.img = new Image(); T.img.onload = () => { if (++n === BBUS.tiers.length) BBUS.ok = true; }; T.img.src = T.src;
+      T.img = new Image(); T.img.onload = () => { bbSplit(T); if (++n === BBUS.tiers.length) BBUS.ok = true; }; T.img.src = T.src;
       T.cv = document.createElement('canvas'); T.cv.width = T.W; T.cv.height = T.H; T.g = T.cv.getContext('2d'); T.g.imageSmoothingEnabled = false;
       T.lcv = document.createElement('canvas'); T.lcv.width = T.W; T.lcv.height = T.H; T.lg = T.lcv.getContext('2d'); T.lg.imageSmoothingEnabled = false;   // (its own lights: package 1)
       T.ltex = new THREE.CanvasTexture(T.lcv); T.ltex.magFilter = T.ltex.minFilter = THREE.NearestFilter; T.ltex.generateMipmaps = false;
       T.tex = new THREE.CanvasTexture(T.cv); T.tex.magFilter = T.tex.minFilter = THREE.NearestFilter; T.tex.generateMipmaps = false;
-      T.mesh = new THREE.Mesh(new THREE.PlaneGeometry(T.W, T.H), new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, depthWrite: false }));
-      T.lmesh = new THREE.Mesh(new THREE.PlaneGeometry(T.W, T.H), new THREE.MeshBasicMaterial({ map: T.ltex, transparent: true, depthWrite: false })); T.lmesh.position.z = 0.001; T.mesh.add(T.lmesh);
+      const geo = () => new THREE.PlaneGeometry(T.W, T.H + 1).translate(0, 0.5, 0);   // (a row more above its canvas, empty: room for the envelope's rise, bbBob)
+      T.mesh = new THREE.Mesh(geo(), new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, depthWrite: false }));
+      T.lmesh = new THREE.Mesh(geo(), new THREE.MeshBasicMaterial({ map: T.ltex, transparent: true, depthWrite: false })); T.lmesh.position.z = 0.001; T.mesh.add(T.lmesh);
       T.mesh.position.z = -1; T.mesh.visible = false; scene.add(T.mesh);
+      T.uBob = { value: new THREE.Vector3(0, 0, T.H) }; bbBob(T.mesh.material, T.uBob); bbBob(T.lmesh.material, T.uBob);   // (the envelope's rise: rows, split, height)
     }
   })();
+  function bbSplit(T) {                                // each pose's first row (of its dark side and rims) that its bob's frame leaves as it is
+    try {
+      const c = document.createElement('canvas'); c.width = T.img.naturalWidth; c.height = 3 * T.H; const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(T.img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, W4 = c.width * 4;
+      const same = (L, k, r) => { const a = (L * T.H + r) * W4 + k * T.W * 4, b = a + 5 * T.W * 4; for (let i = 0; i < T.W * 4; i++) if (d[a + i] !== d[b + i]) return false; return true; };
+      T.split = [0, 1, 2, 3, 4].map((k) => { let S = 0; for (let L = 0; L < 3; L++) { let B = T.H; while (B > 0 && same(L, k, B - 1)) B--; S = Math.max(S, B); } return S; });
+    } catch (e) { T.split = null; }                     // (no pixels to read: the bob by its frames, as ever)
+  }
+  function bbBob(mat, U) {                             // the envelope's rows above the split moved up by U.x scene px, the split's row stretched under them
+    mat.onBeforeCompile = (sh) => {                    // (its quad a row taller than its canvas, U.z rows: that row, -1, empty but for the rise)
+      sh.uniforms.uBob = U;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uBob;\nvoid main() {').replace('#include <map_fragment>', `
+        vec2 bU = vUv; float r = (1.0 - vUv.y) * (uBob.z + 1.0) - 1.0;
+        if (uBob.x > 0.0) r = r < uBob.y - uBob.x ? r + uBob.x : r < uBob.y ? uBob.y + 0.5 : r;
+        bU.y = 1.0 - r / uBob.z;
+        vec4 texelColor = r < 0.0 ? vec4(0.0) : mapTexelToLinear(texture2D(map, bU)); diffuseColor *= texelColor;`);
+    };
+    mat.customProgramCacheKey = () => 'bbob';
+  }
   function bbDraw(T, cell, wr, wa, ha, ca, fa) {        // one frame's layers over each other (the rims' weights wr, 1 - wr)
     const g = T.g, lg = T.lg, rk = Math.round(SKYF.rim * 16) / 16; g.clearRect(0, 0, T.W, T.H); lg.clearRect(0, 0, T.W, T.H);   // (the rims fade with the night and the dawn)
     const lay = (q, row, a) => { if (a > 0.01) { q.globalAlpha = a; q.drawImage(T.img, cell * T.W, row * T.H, T.W, T.H, 0, 0, T.W, T.H); } };
@@ -1364,7 +1390,11 @@
     if (trav >= span || (B.yv >= 0 && B.y < -T.H)) { B.active = false; T.mesh.visible = false; B.x = -999; B.next = 40 + Math.random() * 45; STAGE.done('bbus'); return; }   // (a crossing about every 2 min)
     B.x = B.dir > 0 ? -24 + trav : IW + 24 - trav;
     // the pendulum (five poses) and the envelope's bob; the rim on the side that faces the glow, crossfaded in eighths
-    const k = Math.round(2 * Math.sin(B.t / B.ps * 6.2832 + B.p0)), up = Math.sin(B.t / B.tb * 6.2832 + B.pb) > 0.4 ? 1 : 0;
+    const k = Math.round(2 * Math.sin(B.t / B.ps * 6.2832 + B.p0)), bs = Math.min(1, Math.max(0, (Math.sin(B.t / B.tb * 6.2832 + B.pb) - 0.3) / 0.2)), lift = bs * bs * (3 - 2 * bs);
+    // (its rise in the canvas's pixels, a whole number of them: DEVPX; up, its own up frame: on a desktop at one pixel a scene pixel, lift past half, as ever)
+    const ky = Math.max(1, renderer.domElement.height / view.h), nb = Math.max(1, Math.round(ky)), jb = Math.round(lift * nb), whole = Math.abs(ky - nb) < 0.01;
+    const up = !T.split ? (lift >= 0.5 ? 1 : 0) : jb === nb && whole ? 1 : 0;
+    T.uBob.value.set(T.split && !up ? jb / ky : 0, T.split ? T.split[k + 2] : 0, T.H);
     const wr = Math.min(1, Math.max(0, 0.5 + (700 - B.x) / 240)), ws = Math.round((B.dir > 0 ? wr : 1 - wr) * 8) / 8;
     const sm = (a, s) => 0.5 + 0.25 * Math.sin(t * a + s) + 0.25 * Math.sin(t * a * 1.93 + s * 2.1), q = (v) => Math.round(v * 12) / 12;
     const wa = [0, 0, 0];
