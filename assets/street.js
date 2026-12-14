@@ -769,7 +769,7 @@
   // ?nosnow never, else a snow day. The day is Paris's (Europe/Paris: the same day for every visitor, whatever their clock;
   // ?hour= moves the hour, never the day), a snow day when the FNV-1a hash of its 'YYYY-MM-DD' is a multiple of 4: about one
   // day in four, the same for everyone, no two winters alike (2026-27: 21 days; 13/12/2026 is one). index.html's poster keeps
-  // the same rule (no poster on a snow day: its first frame has no snow) ----
+  // the same rule (a snow day's posters: tools/poster.py SETS) ----
   // Kazahana, 風花 (13/12, the owner: « neige qui tombe plus légère »): what falls is the flurry of a clear sky, not a snowfall. Snow
   // falls from a cloud, and a snowfall hides the stars and the moon and cuts the view to 1 km or less (AMS Glossary: light snow,
   // 1 km and more; heavy, under 0.5 km), while his sky keeps its stars, its crescent and a sharp Fuji 100 km off: the snow lying is

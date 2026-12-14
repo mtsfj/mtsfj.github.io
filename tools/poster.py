@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """The street's poster: its first frame, as the hero shows it at once while three.js and the street load (index.html).
 
-    python3 tools/poster.py            render, encode, compare: writes assets/poster_{open,settled}.{avif,webp} (whole) and
-                                       assets/poster_{open,settled}_m.{avif,webp} (a phone's: the middle CROP columns)
+    python3 tools/poster.py            render, encode, compare: writes, for each set of SETS, assets/poster_<set>{open,settled}.{avif,webp}
+                                       (whole) and assets/poster_<set>{open,settled}_m.{avif,webp} (a phone's: the middle CROP columns)
     python3 tools/poster.py --check    render and compare with the posters there (nothing written): run it after any change to the
                                        street's look (a layer, a light, a grade); a poster that no longer matches is redone by the first form
+
+The sets (SETS): the ordinary days' (no prefix) and the snow days' (snow_: the street at ?snow, its snow lying and its flurry, the
+flakes left out as the rain is). index.html's head picks the day's set by the same rule as the street (its prefix: one line there);
+another kind of day gets its posters with one line in SETS and one there.
 
 The first frame is drawn by the street itself (Chromium headless through Playwright for Node: npm i -g playwright; the repository
 served on a free port), whole (1456 x 816, one pixel a scene pixel), at 14 h (the painted evening: everything open, no grade; the
@@ -29,6 +33,7 @@ QUALITY = 78                                       # AVIF quality (4:4:4, tuned 
 CROP = (448, 1008)                                 # a phone's poster: these scene columns (index.html: a view up to 560 px wide, centred)
 WEBP_QUALITY = 90
 HOUR = 14
+SETS = (('', 'nosnow'), ('snow_', 'snow'))         # (the posters' prefix, the street's query for that day)
 PRE = 0.5                                          # seconds of the street's own frames before its fade, at the soonest (above)
 
 CAPTURE = r"""
@@ -92,14 +97,14 @@ def serve():
     return srv, port
 
 
-def capture(port, settled, pre, tmp):
+def capture(port, settled, pre, tmp, q='nosnow'):
     js = os.path.join(tmp, 'capture.js'); open(js, 'w').write(CAPTURE)
-    out = os.path.join(tmp, f'first_{settled}_{pre}.png')
+    out = os.path.join(tmp, f'first_{q}_{settled}_{pre}.png')
     env = dict(os.environ, STREET_SRC=os.path.join(ROOT, 'assets', 'street.js'))
     if 'NODE_PATH' not in env:
         g = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
         if g: env['NODE_PATH'] = g
-    subprocess.run(['node', js, f'http://127.0.0.1:{port}/index.html?hour={HOUR}&nosnow', out, '1' if settled else '0', str(pre)], check=True, env=env)
+    subprocess.run(['node', js, f'http://127.0.0.1:{port}/index.html?hour={HOUR}&{q}', out, '1' if settled else '0', str(pre)], check=True, env=env)
     return np.asarray(Image.open(out).convert('RGB'))
 
 
@@ -122,11 +127,12 @@ def main():
     srv, port = serve()
     report = {}
     with tempfile.TemporaryDirectory() as tmp:
-        for name, settled in (('open', False), ('settled', True)):
-            ref = capture(port, settled, PRE, tmp)
-            later = capture(port, settled, PRE + 3, tmp)   # (the same frame after 3 s more of waiting for the layers: what moves by itself)
+        for (pfx, q), (name, settled) in ((s, n) for s in SETS for n in (('open', False), ('settled', True))):
+            ref = capture(port, settled, PRE, tmp, q)
+            later = capture(port, settled, PRE + 3, tmp, q)   # (the same frame after 3 s more of waiting for the layers: what moves by itself)
             for sfx, sl in (('', slice(None)), ('_m', slice(*CROP))):
-                avif_p, webp_p = (os.path.join(ROOT, 'assets', f'poster_{name}{sfx}.{x}') for x in ('avif', 'webp'))
+                name_s = pfx + name + sfx
+                avif_p, webp_p = (os.path.join(ROOT, 'assets', f'poster_{name_s}.{x}') for x in ('avif', 'webp'))
                 r0, l0 = np.ascontiguousarray(ref[:, sl]), np.ascontiguousarray(later[:, sl])
                 if not a.check:
                     avif, webp = encode(r0)
@@ -135,8 +141,8 @@ def main():
                 for x, pth in (('avif', avif_p), ('webp', webp_p)):
                     dec = np.asarray(Image.open(pth).convert('RGB'))
                     r[x] = diff(dec, r0); r[x + '_vs_3s'] = diff(dec, l0)
-                report[name + sfx] = r
-                print(name + sfx, json.dumps(r))
+                report[name_s] = r
+                print(name_s, json.dumps(r))
     srv.shutdown()
     bad = [n for n, r in report.items() if r['avif']['over32'] > 0.001 or r['avif']['mean'] > 3.5]
     if bad:
