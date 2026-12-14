@@ -6,9 +6,16 @@
     python3 tools/poster.py --check    render and compare with the posters there (nothing written): run it after any change to the
                                        street's look (a layer, a light, a grade); a poster that no longer matches is redone by the first form
 
-The sets (SETS): the ordinary days' (no prefix) and the snow days' (snow_: the street at ?snow, its snow lying and its flurry, the
-flakes left out as the rain is). index.html's head picks the day's set by the same rule as the street (its prefix: one line there);
-another kind of day gets its posters with one line in SETS and one there.
+The sets (SETS): the ordinary days' (no prefix), the snow days' (snow_: the street at ?snow, its snow lying and its flurry, the
+flakes left out as the rain is) and the hanami days' (hanami_: the street at ?hanami, its petals lying, the falling ones left out
+as the rain is: street.js starts them with the fade). index.html's head picks the day's set by the same rule as the street (its
+prefix: one line there); another kind of day gets its posters with one line in SETS and one there. Each set's query forces its
+day either way (?nosnow&nohanami for the ordinary set), so a run on a snow day or in April renders the same files.
+A set may wait for its own look (SETS' third item, a file): until that file exists the set is neither rendered nor checked, and
+the head never asks for it. The hanami set waits for assets/hanami_lying.webp (tools/hanami_lying.py, from its generated drafts):
+before it, a hanami day looks like any other at the fade's start (the falling petals start after it), so the ordinary posters
+are right. The run that renders the set turns on index.html's switch for it (FLIP: `var hanamiPosters = false;` there becomes
+true), so the head asks for those files only once they are written: no hanami day ever asks for a missing poster.
 
 The first frame is drawn by the street itself (Chromium headless through Playwright for Node: npm i -g playwright; the repository
 served on a free port), whole (1456 x 816, one pixel a scene pixel), at 14 h (the painted evening: everything open, no grade; the
@@ -33,7 +40,8 @@ QUALITY = 78                                       # AVIF quality (4:4:4, tuned 
 CROP = (448, 1008)                                 # a phone's poster: these scene columns (index.html: a view up to 560 px wide, centred)
 WEBP_QUALITY = 90
 HOUR = 14
-SETS = (('', 'nosnow'), ('snow_', 'snow'))         # (the posters' prefix, the street's query for that day)
+SETS = (('', 'nosnow&nohanami', None), ('snow_', 'snow', None), ('hanami_', 'nosnow&hanami', 'assets/hanami_lying.webp'))   # (the posters' prefix, the street's query for that day, the file the set waits for)
+FLIP = {'hanami_': 'hanamiPosters'}                # (index.html's switch for a waiting set: true once its posters are written)
 PRE = 0.5                                          # seconds of the street's own frames before its fade, at the soonest (above)
 
 CAPTURE = r"""
@@ -124,10 +132,20 @@ def main():
     ap = argparse.ArgumentParser(description="le poster de la rue (voir la docstring)")
     ap.add_argument('--check', action='store_true', help="compare seulement, n'écrit rien")
     a = ap.parse_args()
+    html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    sets = []
+    for pfx, q, need in SETS:                      # (a set waiting for its own look: skipped until that file exists)
+        if need and not os.path.exists(os.path.join(ROOT, need)):
+            print(f'{pfx or "(ordinary)"}: waits for {need}, not rendered')
+            continue
+        sw = FLIP.get(pfx)
+        if a.check and sw and f'var {sw} = true;' not in html:
+            print(f'{pfx}: index.html does not ask for it yet ({sw}): run python3 tools/poster.py'); continue
+        sets.append((pfx, q))
     srv, port = serve()
     report = {}
     with tempfile.TemporaryDirectory() as tmp:
-        for (pfx, q), (name, settled) in ((s, n) for s in SETS for n in (('open', False), ('settled', True))):
+        for (pfx, q), (name, settled) in ((s, n) for s in sets for n in (('open', False), ('settled', True))):
             ref = capture(port, settled, PRE, tmp, q)
             later = capture(port, settled, PRE + 3, tmp, q)   # (the same frame after 3 s more of waiting for the layers: what moves by itself)
             for sfx, sl in (('', slice(None)), ('_m', slice(*CROP))):
@@ -144,6 +162,12 @@ def main():
                 report[name_s] = r
                 print(name_s, json.dumps(r))
     srv.shutdown()
+    for pfx, _ in sets:                            # (a waiting set's posters written: index.html may now ask for them)
+        sw = FLIP.get(pfx)
+        if sw and not a.check and f'var {sw} = false;' in html:
+            html = html.replace(f'var {sw} = false;', f'var {sw} = true;', 1)
+            open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(html)
+            print(f'index.html: {sw} = true (its posters are written)')
     bad = [n for n, r in report.items() if r['avif']['over32'] > 0.001 or r['avif']['mean'] > 3.5]
     if bad:
         print('the poster no longer matches the street:', ', '.join(bad), '(python3 tools/poster.py)')

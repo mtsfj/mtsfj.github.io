@@ -839,6 +839,14 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h % 4 === 0;
   }
+  function hanamiDay(now) {                      // the cherries' days (HANAMI, below): 1 to 12 April, every day, by the Paris date (the same day
+    let m, d;                                    // for everyone, whatever their clock: the snow's rule, the same shape; ?hanami and ?nohanami
+    try {                                        // force it, never on a snow day; index.html's head keeps the same rule, window.__hanami)
+      const P = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', month: '2-digit', day: '2-digit' }).formatToParts(now || new Date())) P[x.type] = x.value;
+      m = P.month; d = +P.day;
+    } catch (e) { const t = now || new Date(); m = String(t.getMonth() + 1).padStart(2, '0'); d = t.getDate(); }
+    return m === '04' && d >= 1 && d <= 12;
+  }
   const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, slc: 0.12, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying (the lamp's lit flakes': their added light, whole, x0.12 there: lit by the lamp as the snow behind them is, +13 at most, no speck on its pool); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
@@ -13340,8 +13348,11 @@
   })();
   // ==== end of NRF ====
   // ==== feature: hanami days (HANAMI) — its own block ====
-  // 花見, the cherries' days (14/12, the owner: « J'aime que l'entrée d'avril »): petals in the street's air. A pilot, behind
-  // ?hanami only (?nohanami, and any snow day, never): no date rule yet, nothing lying yet (the plan: agents' day17d plan.md).
+  // 花見, the cherries' days (14/12, the owner: « J'aime que l'entrée d'avril »): petals in the street's air, 1 to 12 April
+  // by the Paris date, every day (hanamiDay, beside snowDay; ?hanami and ?nohanami force it; never on a snow day: ?snow&hanami
+  // gives the snow). The window opens on the morrow of the normal full bloom (31 March) and closes at the end of a one- to
+  // two-week bloom, two days' margin; every day, not one in four: the petals on the ground cannot come and go. What lies on
+  // the ground: HANL, below (shapes from generated drafts, tools/hanami_lying.py; nothing until they exist).
   // Tokyo's Somei-Yoshino open about 24 March and are full about 31 March (JMA, normals 1991-2020); a few days after full
   // bloom every tree lets its petals go at once, without wind (the separation layer at each petal's base: Weathernews,
   // 10/4/2024), for about a week. A petal (the flower 3-3.5 cm across: about 1.5 cm long) falls at about 0.8 m/s in still air
@@ -13365,7 +13376,7 @@
   // seeded draws, so the street's random states are those of any other day. Over the rain, under the flyer; not in the
   // water's picture (its light is read there). None under reduced motion, as the rain. The rustle's few petals at the
   // cherry and the gutter's 花筏 are left as they are (theirs, not doubled) ----
-  const HAN = { on: (() => { try { const q = location.search; return /[?&]hanami\b/.test(q) && !/[?&]nohanami\b/.test(q) && !SNOW.on; } catch (e) { return false; } })(),
+  const HAN = { on: (() => { try { const q = location.search; return !SNOW.on && (/[?&]hanami\b/.test(q) || (!/[?&]nohanami\b/.test(q) && hanamiDay())); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 0.8, z: [3, 13], k: 2, len: 0.015, nb: 220, ng: 700, nn: 8, nq: 16, zn: [1.5, 3], sw: [0.06, 0.15], lo: 0.36, hi: 0.52, sky: 0.49, clear: 2300, P: null, U: null, ph: [0, 0], tr: 0, g: [], seen: 0, a: 0, T: 0, tum: 0 };
   const hanWind = () => 0.7 + 2.3 * gust.k;     // the air across the street (m/s): the snow's breeze and gusts (0.7 calm, 3.0 in a gust)
   if (HAN.on && !reduced) (() => {
@@ -13455,7 +13466,7 @@
     P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); devDraw(U, r); };
     if (WET.on) WET.hide.push(P);               // (not in the water's picture: its light is read there)
     FEAT.push((dt) => {
-      if (!FADE.done) return;
+      if (!FADE.done || FADE.t0 < 0) return;     // (from the street's fade on: never over a poster, nor in one, tools/poster.py holding the fade)
       const fall = H.F * H.vt / H.zr, drift = H.F * hanWind() / H.zr;   // px/s at the reference depth (10 m)
       H.ph[0] = (H.ph[0] + drift * dt) % ((IW + 16) * 20); H.ph[1] = (H.ph[1] + fall * dt) % ((IH + 24) * 20); H.tr += drift * dt;
       if (gust.on && gust.t0 !== H.seen && gust.phase === 'push') {   // a gust rising: its cloud comes in from the right (on a free front: four at most)
@@ -13471,6 +13482,101 @@
     });
   })();
   // ==== end of HANAMI ====
+
+  // ==== feature: hanami petals lying (HANL) — its own block ====
+  // On the hanami days only (HAN.on): the petals the trees shed lying on the wet street, every day of the window (a fallen
+  // carpet cannot come and go). A Somei-Yoshino lets every petal go within a week of full bloom, wind or none (Weathernews,
+  // 10/4/2024); on a wet street a petal sticks flat where it lands; the traffic, the feet and the running water then push them
+  // to the kerb (two-thirds of a road's loose material lies within 0.5 m of it: Deletic and Orr 2005), and a floating petal
+  // drifts to a puddle's rim and stays there (the meniscus: Vella and Mahadevan 2005, the « Cheerios effect »), the 花筏. So:
+  // a thin scatter on the open road and walks, a dense band in the gutters, rafts at the puddles' rims, a few on the steps,
+  // the bench and the mat, a faint film on the far street under the cherry, a scatter on the lean-to's tiles; never on a
+  // wall, glass, a sign, an unseen roof, his study, Naruto's windows or the right gutter's water line (HANA's petals float
+  // there). Their shapes are a generated draft's for each part of the street, brought down to the painting
+  // (tools/hanami_lying.py; tools/src/edits/hanami_lying_*); no petal is drawn by code. Until those drafts exist HANL_D is
+  // null and nothing here runs or asks for anything. Drawn as the snow lying is (SNOWL: assets/hanami_lying.webp in its
+  // format, its top half the petals, alpha 254 on the ground, 255 above it, 253 over a comp's sill; its bottom half their
+  // light: up to two sources, how much of each), lit as the ground under them: the street's grade by the hour (its night
+  // multiply, the red night's ambient) and each light near them as that light is now (the lamp's pool, the shops', the
+  // machines', the neons'), through the petal's own pink. Three draws over the 16 px tiles that hold petals (the faces
+  // 0.016, the ground 0.0205, over the comps 1.1005); the water's sheen and mirror stop at a petal (it lies on the film);
+  // with them, the gutter's 花筏 (HANA) three times as often. Under reduced motion too (a still layer) ----
+  const HANL_D = null;   // (tools/hanami_lying.py)
+  const HANL = { m: [] };
+  if (HAN.on && HANL_D && HANL_D.src) (() => {
+    const D = HANL_D, NS = D.src.length, tex = crisp('assets/hanami_lying.webp?v=' + D.v, () => { if (reduced) frame(); });
+    const lv = D.src.map(() => new THREE.Vector3()), U = { tHL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug } };
+    const HEAD = NR_HEAD + `
+      uniform sampler2D tHL; uniform vec3 uLv[${NS}]; uniform float uUG;
+      vec3 hlAt(vec2 q, out float a) {           // the petals at scene px q, lit now; a: their code (254 the ground, 255 above, 253 over a comp)
+        vec2 u = vec2(q.x / 1456.0, 1.0 - q.y / 1632.0);
+        vec4 s = texture2D(tHL, u);
+        a = floor(s.a * 255.0 + 0.5);
+        if (a < 252.5) return vec3(0.0);
+        vec4 l = texture2D(tHL, u - vec2(0.0, 0.5));
+        float code = floor(l.r * 255.0 + 0.5), s2 = floor(code / 32.0), s1 = code - 32.0 * s2;
+        vec3 L1 = vec3(0.0), L2 = vec3(0.0);
+        if (code > 0.5) for (int i = 1; i < ${NS}; i++) { if (float(i) == s1) L1 = uLv[i]; if (float(i) == s2) L2 = uLv[i]; }
+        vec3 b = s.rgb * uNRcity; b = mix(b, nrAmb(b, q), uNR);   // (the street's own grade, as the ground under it)
+        vec3 add = uUG * (l.g * L1 + l.b * L2) * s.rgb / max(max(s.r, s.g), max(s.b, 0.05));   // (its lights, through its own pink)
+        return min(b + add, vec3(1.0));
+      }`;
+    const byName = {}; for (const c of comps) byName[c.userData.name] = c;
+    const PLACE = { oden: ['oden', 450, 1], ramen: ['ramen', 1195, 7], dojo: ['dojo', 52, 9], ramen_neon: ['ramen', 1196, 3],
+      game_cyan: ['arcade', 1400, 4], game_pink: ['arcade', 1400, 5] };   // (a light with no comp: its hours, its place in the waves: SNOWL's)
+    const col = new THREE.Color();
+    function levels() {                         // each light's colour on the petals now (SNOWL's levels: its hue, its level, the night, its red)
+      const cc = city.material.color, dl = SKYF.dayL, R = NRH.value, Rl = 0.299 * R.x + 0.587 * R.y + 0.114 * R.z;
+      for (let i = 1; i < NS; i++) {
+        const n = D.src[i], c = byName[n], h = D.hue[i]; let k = 0, nr = 0;
+        if (c) { const cm = c.material; k = c.visible ? cm.opacity : 0; nr = cm.userData.nrk ? cm.userData.nrk.value : 0; col.copy(cm.color); }
+        else { const p = PLACE[n]; if (p) { k = openK(p[0]) * (PW.on ? pwAt(p[1], p[2]) : 1); nr = REDN.wave ? twAt(p[1], p[2])[0] : REDN.k; } col.setRGB(1, 1, 1); }
+        col.multiply(cc); const ly = Math.max(0, 0.299 * col.r + 0.587 * col.g + 0.114 * col.b);
+        let r = h[0] * ly, g = h[1] * ly, b = h[2] * ly;
+        if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
+        k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
+      }
+    }
+    const mk = (runs, z, gr) => {               // one draw: the tiles that hold its petals
+      const mat = new THREE.ShaderMaterial({
+        uniforms: Object.assign({ uGr: { value: gr } }, U, NRU),
+        vertexShader: 'varying vec2 vQ;\nvoid main() { vQ = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: HEAD + `
+          uniform float uGr; varying vec2 vQ;
+          void main() {
+            float a; vec3 c = hlAt(floor(vQ) + 0.5, a);
+            if (abs(a - 255.0 + uGr) > 0.5) discard;   // (none here, or the other draw's)
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+        transparent: true, depthWrite: false });
+      const P = [], T = 16;
+      for (let k = 0; k < runs.length; k += 3) {
+        const X0 = T * runs[k + 1], X1 = Math.min(IW, T * (runs[k + 1] + runs[k + 2])), Y0 = T * runs[k], Y1 = Math.min(IH, Y0 + T);
+        P.push(X0, -Y0, 0, X0, -Y1, 0, X1, -Y1, 0, X0, -Y0, 0, X1, -Y1, 0, X1, -Y0, 0);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      const m = new THREE.Mesh(g, mat); m.position.z = z; m.frustumCulled = false; scene.add(m); HANL.m.push(m); return m;
+    };
+    const first = [D.up, D.gr, D.hi].findIndex((r) => r.length);
+    [[D.up, 0.016, 0], [D.gr, 0.0205, 1], [D.hi, 1.1005, 2]].forEach(([r, z, gr], i) => { if (r.length) { const m = mk(r, z, gr); if (i === first) m.onBeforeRender = levels; } });   // (the first drawn sets the lights' levels for all)
+    if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror on a petal (SNOWL's patch, on this layer)
+      const wm = WET.mesh.material, fs0 = wm.fragmentShader;
+      const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tHL;')
+        .replace('float on = step(0.002, w.r) * step(0.5, d);', 'float sn = step(0.5, texture2D(tHL, vec2(p.x / 1456.0, 1.0 - p.y / 1632.0)).a);\n      float on = step(0.002, w.r) * step(0.5, d) * (1.0 - sn);')
+        .replace('w.g * uDim + 0.5', 'w.g * uDim * (1.0 - sn) + 0.5');
+      if ((fs.match(/\(1\.0 - sn\)/g) || []).length === 2 && fs.includes('tMirror, tHL;')) {
+        wm.fragmentShader = fs; wm.uniforms.tHL = U.tHL; wm.needsUpdate = true;
+        const pr = new THREE.Scene(), par = WET.mesh.parent; pr.add(WET.mesh); renderer.compile(pr, camera); pr.remove(WET.mesh); if (par) par.add(WET.mesh);
+        const prog = renderer.properties.get(wm).currentProgram;
+        if (!prog || (prog.diagnostics && !prog.diagnostics.runnable)) { wm.fragmentShader = fs0; delete wm.uniforms.tHL; wm.needsUpdate = true; }
+      }
+    }
+    if (!reduced) FEAT.push((dt) => {            // the gutter's 花筏 three times as often (HANA's own clock, run twice more)
+      const flow = NIGHT.rain * (0.85 + 0.3 * gust.k);
+      for (const R of HANA.runs) R.next -= 2 * dt * flow;
+    });
+  })();
+  // ==== end of HANL ====
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
