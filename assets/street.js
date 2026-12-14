@@ -169,7 +169,7 @@
   // as before). The texture keeps its <img> (its uses in canvases, its src); its callback comes once it is on the GPU, and the fade
   // waits for it (an item of the loading manager). A browser whose ImageBitmap does not give the very same bytes as its <img> (UP.ok,
   // checked once on a tiny image) uploads the <img> ----
-  const UP = { opt: { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, big: 1 << 18, wait: 1500 };
+  const UP = { opt: { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, big: 1 << 18, wait: 1500, idle: new WeakSet() };
   UP.ok = (async () => {
     const url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR42mP4z8Dwn+E/QwMDA8N/rhMpRswAOsYF6G6tqCAAAAAASUVORK5CYII=';   // (2 x 2, four alphas)
     if (!window.createImageBitmap || !window.fetch) return false;
@@ -186,6 +186,7 @@
     return a.every((x, i) => x === b[i]) && a[8] !== a[0];
   })().catch(() => false);
   function upload(t, src, done) {                // t's image is in: to the GPU (done: once it is there)
+    if (UP.idle.has(t)) { done(); return; }      // (a hidden layer's (idle): not now; three uploads it on its first draw, if it is ever shown)
     const img = t.image, n = img ? (img.naturalWidth || img.width || 0) * (img.naturalHeight || img.height || 0) : 0;
     if (n < UP.big || !src || !t.flipY || t.premultiplyAlpha || t.version < 1) { try { renderer.initTexture(t); } catch (e) { } done(); return; }
     const v = t.version, hold = FADE.t0 < 0; if (hold) t.version = 0;   // (before the fade: held back meanwhile)
@@ -209,7 +210,7 @@
   // task of its own (UP.fetch): the first fetch() made in the setup's own task held it a sixth of a second there on a phone,
   // wherever it was, and a few milliseconds in a task of its own ----
   UP.fetch = (src) => new Promise((res) => setTimeout(res, 0)).then(() => fetch(src));
-  UP.early = /\/(layer_city_off|street_unlit|street_sun|layer_sky|night_far|lights_rest|ichiraku_lamps|fuji_aux|fuji_night|fuji_tree|fuji_front|fuji_flash_tree|fuji_flash_ridge|fuji_flash_glow|wet|om_flyer)\.webp/;
+  UP.early = /\/(layer_city_off|street_unlit|street_sun|layer_sky|night_far|ichiraku_lamps|fuji_aux|fuji_night|fuji_tree|fuji_front|fuji_flash_tree|fuji_flash_ridge|fuji_flash_glow|wet|om_flyer)\.webp/;
   function early(t, src, end, fail) {
     const plain = () => imgLoader.load(src, (img) => { t.image = img; t.format = THREE.RGBAFormat; t.needsUpdate = true; upload(t, src, end); }, undefined, fail);
     const pre = window.__early && window.__early[src]; if (pre) delete window.__early[src];   // (index.html's, asked for with the scripts)
@@ -298,6 +299,10 @@
   const FEAT = [], CLICKS = [];
   function lateStart() { if (LATE.started) return; LATE.started = true; const q = LATE.q; LATE.q = []; for (const f of q) f(); }
   setTimeout(lateStart, 20000);
+  // (a layer with nothing to show, every pixel of its image empty: hidden for good, kept in the scene for what reads its image
+  // (gldOcc, treeInit), its texture not sent to the GPU. Drawn, it changed not one byte of the street or of its water, and cost
+  // a full-screen pass each time, twice a frame (the street's and the water's))
+  function idle(p) { p.visible = false; UP.idle.add(p.material.map); return p; }
   function plane(src, x, y, w, h, z, opts) {
     const m = new THREE.MeshBasicMaterial(Object.assign({ map: crisp(src, null, () => { p.visible = false; }), transparent: true, depthWrite: false }, opts || {}));   // (a missing image: no black box)
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
@@ -309,7 +314,7 @@
   const PAD = 160;
   const sky = plane(ASSETS.sky, -PAD, -PAD, IW + 2 * PAD, IH + 2 * PAD, -3, { transparent: false });
   const city = plane(ASSETS.city, 0, 0, IW, IH, 0);
-  const rest = plane(ASSETS.rest, 0, 0, IW, IH, 1);
+  const rest = idle(plane(ASSETS.rest, 0, 0, IW, IH, 1));   // (lights_rest.webp: every pixel empty, no tool writes it: idle)
   const comps = [];
   // what each light is (else by its name: 'win…' a window, 'lamp', else a neon): zone 7's dagashi-ya open ('shop', steady,
   // its tubes wavering a moment now and then; B's shop window by the pole the same, win_b_shop, tools/bshop_window.py, on its
@@ -589,7 +594,7 @@
   // the Battle Bus and fireworks pass in front of it
   const towerMesh = plane('assets/tower.webp?v=1', 378, 104, 163, 234, -1.3);
   // the far orange skyline, blurred and dimmed so the depth reads mount > distant city
-  const skyDim = plane('assets/skyline_dim.webp?v=14', 540, 400, 260, 260, 0.05);
+  const skyDim = idle(plane('assets/skyline_dim.webp?v=14', 540, 400, 260, 260, 0.05));   // (every pixel empty as well: idle)
   // hand-picked pixels of the same layer promoted in front of the city, so the foliage covers the wires
   const fujiFront = plane('assets/fuji_front.webp?v=35', 376, 66, 640, 640, 0.5);
 
