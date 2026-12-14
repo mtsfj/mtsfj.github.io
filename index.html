@@ -385,7 +385,7 @@ if (window.__snowy) document.documentElement.classList.add('snowy');</script>
         if (v) P.view = v; v = P.view;
         if (!P.bm || P.done || !v) return;
         if (v.l < P.x0 || v.l + v.vw > P.x0 + P.xw) { cv.width = 0; return; }   // (a view out of the phone's poster: none)
-        var pr = Math.min(window.devicePixelRatio || 1, 2), W = v.cw || Math.floor(v.w * pr), H = v.ch || Math.floor(v.h * pr);
+        var pr = window.devicePixelRatio || 1, W = v.cw || Math.floor(v.w * pr), H = v.ch || Math.floor(v.h * pr);
         if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
         var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
         g.drawImage(P.bm, v.l - P.x0, v.t, v.vw, v.vh, 0, 0, W, H);
