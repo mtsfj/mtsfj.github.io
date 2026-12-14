@@ -12948,9 +12948,12 @@
   // (Yamakei Online), sitting on the summit like a hat: the summit goes up into its base, the crater's notch just under its
   // rim. Its draft drew it wider than the moon's way down allows: brought down smaller, not cut. (2) Banks along the
   // flanks: stratocumulus, « rounded masses ... which may or may not be merged » (WMO 2.3.7.1), on flat bases at the
-  // condensation level, 1.2-2.2 km up, in three pieces. The cap is above FJG's shadow line: in the last sun as the summit snow,
-  // rose-gold on its left end and its upper left edge, gold-peach at its top; as the line climbs (FJG's progress) its lit tones go
-  // crimson and then into the Earth's shadow (its own two shade tones), with FJG's slow breath. The banks are in the Earth's
+  // condensation level, 1.2-2.2 km up, in three pieces, each whole: what the street, the trees, the cherry and the tower hid
+  // of them at their painted places completed from a generated completion (fuji_clouds_5), so a bank is whole wherever its
+  // drift takes it, its ends soft and rounded, and every pixel seen at rest as it was. The cap is above FJG's shadow line: in
+  // the last sun as the summit snow, rose-gold on its left end and its upper left edge, gold-peach at its top; as the line
+  // climbs (FJG's progress) its lit tones go crimson and then into the Earth's shadow (its own two shade tones), with FJG's
+  // slow breath. The banks are in the Earth's
   // shadow already: the west sky's soft rose on them, mauve bodies, violet bases. By night: the night sky's own colour at their
   // row (the sky's ramp), a step darker in their shaded tones, their bases lit faintly by the far city in the valley's haze
   // (skGlowF, uGlw: its power), never lighter than the sky around (Kyba et al. 2011: clouds over a city are lit from below);
@@ -12960,27 +12963,32 @@
   // rims (-1.49), so a cloud hides what it covers of them; the cap also over the summit climber (-1.45), who walks up into it;
   // under Ho-Oh (-1.32), the tower, the cherry (and its lower canopy in the mountain's layer: skCherry), the street, the far
   // city, the rain; the wet road's mirror renders the scene, so it shows them where it shows the mountain. Kept off the
-  // setting moon's path (the cap off its whole disc, at every hour) and the far spire.
+  // setting moon's path (the cap off its whole disc, at every hour) and the far spire. A bank's veil: where the street's layer
+  // holds pixels of the mountain or the sky (a wedge of the slope over the oden's grove, specks over the banks' band;
+  // FJCL_D.veil, the sheet's third part, from the layer read as it is), a second draw of the bank limited to them, at z 0.0145 (over
+  // the street's shades, under the lying snow; the few fuji_front holds too at 0.5005), so a bank passes in front of the
+  // mountain's pixels and behind the grove's.
   // Life: the cap holds still (its light lives with the hours and FJG's breath). The banks drift with the wind, leftward, each at
   // its own pace (0.45-0.6 px/s: the lower and smaller the faster), in steps of one device pixel (a third of a scene pixel on a
   // phone: small and often, so it flows; « Ca fait saccader + de petit deplacement + frequent pour la fluidite »), from their painted places at the
   // page's start: out behind the left house (opaque over their rows up to x 330) and back in behind the right-hand buildings
   // (opaque from x 941), so a bank's loop is never seen (20-34 min); on it, its own slow swell, out of step, and the street's
   // gusts reaching it late and faintly, a pixel or three to the left. Reduced motion: still, where the painter's draft put them ----
-  const FJCL_D = {"sheet":[559,82],"layers":{"bank1":[358,373,292,73,0],"bank2":[660,370,188,82,294],"bank3":[626,419,73,18,484]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]]};   // (tools/fuji_clouds.py writes this line)
+  const FJCL_D = {"sheet":[568,88,254],"layers":{"bank1":[356,372,285,75,0],"bank2":[669,365,180,88,287],"bank3":[635,418,55,20,469]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]],"veil":[331,369,568,78,176]};   // (tools/fuji_clouds.py writes this line)
   const FJCL = { t: (Date.now() / 1000) % 3600, c: 0, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };   // (c: the drift's time, from the page's start)
   (function () {
     const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     if (!D.layers) { FJCL.dead = true; return; }
     const U = FJCL.U = {
-      tCl: { value: crisp('assets/fuji_clouds.webp?v=4', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
-      uSheet: { value: new THREE.Vector2(D.sheet[0], D.sheet[1]) },
+      tCl: { value: crisp('assets/fuji_clouds.webp?v=5', () => { FJCL.ok = true; if (reduced) frame(); }, () => { FJCL.dead = true; }) },
+      uSheet: { value: new THREE.Vector3(D.sheet[0], D.sheet[1], D.sheet[2]) },   // (its width, a half's rows, all its rows: colours, data, the veil)
+      uVeilBox: { value: new THREE.Vector4(D.veil[0], D.veil[1], D.veil[2], D.veil[3]) }, uVeilSy: { value: D.veil[4] },
       uAgC: { value: new THREE.Vector4(1, 1, 0, 342) },   // FJG's: x its progress (1 the dusk .. 0 gone), y its weight, z its breath, w its shadow line's row at dusk
       uClF: { value: new THREE.Vector4(0, 0, 0, 0) },     // x the late crimson's share, y the lightning's first stage (the sky's), z its pulses
       uSh0: { value: v3(D.shade[0]) }, uSh1: { value: v3(D.shade[1]) } };   // the cap's two shade tones (its Earth's shadow)
     const vs = 'varying vec2 vW;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
     const fs = NR_HEAD + `
-    uniform sampler2D tCl; uniform vec2 uSheet; uniform vec4 uBox, uAgC, uClF; uniform float uSx, uDrift, uKind; uniform vec3 uSh0, uSh1;
+    uniform sampler2D tCl; uniform vec3 uSheet; uniform vec4 uBox, uAgC, uClF, uVeilBox; uniform float uSx, uDrift, uKind, uVeil, uVeilSy; uniform vec3 uSh0, uSh1;
     varying vec2 vW;
     float clSkyL(float y) {                                              // the dusk sky's lightness at a row (the knots of skRamp)
       float L = mix(0.2544, 0.3979, clamp(y / 180.0, 0.0, 1.0));
@@ -12990,13 +12998,19 @@
     }
     void main() {
       vec2 q = vec2(vW.x, -vW.y), p = floor(q) + 0.5;
+      if (uVeil > 0.5) {                                                 // a veil's draw: only over the street's pixels that are the mountain's
+        vec2 v = p - uVeilBox.xy;                                        // or the sky's (the wedge of slope over the grove, the specks), its class
+        if (v.x < 0.0 || v.y < 0.0 || v.x > uVeilBox.z || v.y > uVeilBox.w) discard;   // (R: those fuji_front holds too, drawn over it)
+        vec4 k = texture2D(tCl, vec2(v.x / uSheet.x, 1.0 - (uVeilSy + v.y) / uSheet.z));
+        if (k.a < 0.5 || abs(k.r - (uVeil - 1.0)) > 0.5) discard;
+      }
       float px = floor(q.x - uDrift) + 0.5;                             // (its own pixel grid, moved with it: whole device pixels, so a step is a
       float lx = px - uBox.x, ly = p.y - uBox.y;                         //  fraction of a scene pixel on a phone or a dense screen; each block stays crisp)
       if (lx < 0.0 || lx > uBox.z || ly < 0.0 || ly > uBox.w) discard;   // (a fragment past its quad's edge, as on a phone's scale, would read the sheet's data half)
       float u = (uSx + lx) / uSheet.x;
-      vec4 c = texture2D(tCl, vec2(u, 1.0 - ly / (2.0 * uSheet.y)));
+      vec4 c = texture2D(tCl, vec2(u, 1.0 - ly / uSheet.z));
       if (c.a < 0.5 || skCherry(p, vec3(0.0))) discard;                  // (not the cloud's; the cherry's pixels in the mountain's layer)
-      vec3 d = texture2D(tCl, vec2(u, 1.0 - (ly + uSheet.y) / (2.0 * uSheet.y))).rgb;
+      vec3 d = texture2D(tCl, vec2(u, 1.0 - (ly + uSheet.y) / uSheet.z)).rgb;
       float rank = d.r, lit = d.g, und = d.b;                            // its tone's rank (dark .. light), its share of the warm light, its underside
       vec2 g = vec2(px, p.y);                                            // (its own grain moves with it)
       vec3 b = c.rgb;                                                    // the painter's dusk, as the draft lit it
@@ -13035,11 +13049,16 @@
     for (const name of ['cap', 'bank1', 'bank2', 'bank3']) {
       const L = D.layers[name]; if (!L) continue;
       const [x, y, w, h, sx] = L, kind = name === 'cap' ? 0 : 1;
-      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U, { uBox: { value: new THREE.Vector4(x, y, w, h) }, uSx: { value: sx }, uDrift: { value: 0 }, uKind: { value: kind } }),
-        vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });
       const pad = kind ? 8 : 0;                                          // (a bank's quad reaches its drift)
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * pad, h), mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), kind ? -1.474 + 0.001 * i : -1.44);   // (the cap in front of the climber)
-      m.userData.bank = kind ? i++ : -1; m.userData.x0 = x; m.userData.w = w; m.userData.px = m.position.x; m.visible = false; FJCL.m.push(m);
+      const geo = new THREE.PlaneGeometry(w + 2 * pad, h);
+      for (const veil of kind ? [0, 1, 2] : [0]) {                       // a bank: its own draw, then its veil's two (over the street's shades,
+        const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, NRU, U, { uBox: { value: new THREE.Vector4(x, y, w, h) }, uSx: { value: sx }, uDrift: { value: 0 }, uKind: { value: kind }, uVeil: { value: veil } }),
+          vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false });   //  under the lying snow; over fuji_front's specks)
+        const z = !kind ? -1.44 : veil === 0 ? -1.474 + 0.001 * i : veil === 1 ? 0.0145 + 0.0001 * i : 0.5005 + 0.0001 * i;   // (the cap in front of the climber)
+        const m = new THREE.Mesh(geo, mat); m.position.set(x - pad + (w + 2 * pad) / 2, -(y + h / 2), z);
+        m.userData.bank = kind ? i : -1; m.userData.x0 = x; m.userData.w = w; m.userData.px = m.position.x; m.visible = false; FJCL.m.push(m);
+      }
+      if (kind) i++;
     }
     try {                                                                 // (a broken shader: no clouds, the mountain as before)
       const probe = new THREE.Scene(); FJCL.m.forEach((m) => probe.add(m)); renderer.compile(probe, camera);
@@ -13052,10 +13071,10 @@
     const A = FJG.U.uAg.value, U = F.U; U.uAgC.value.set(A.x, A.y, reduced ? 0 : A.z, A.w);
     U.uClF.value.set(FJG.U.uAgX.value.x, LT.k1 || 0, LT.k || 0, 0);
     if (!reduced) { F.t += dt; F.c += Math.min(dt, 0.25); }   // (a hidden tab's long frame does not throw the banks across)
-    const k = Math.max(0, gust.k), dpx = Math.max(1, renderer.domElement.width / view.w);   // (device pixels per scene pixel)
+    const k = Math.max(0, gust.k), dpx = Math.max(1, renderer.domElement.width / view.w), X = [];   // (device pixels per scene pixel)
     for (const m of F.m) {
       const i = m.userData.bank, u = m.userData; m.visible = F.ok;
-      if (i < 0) continue;
+      if (i < 0 || X[i] !== undefined) continue;                         // (a bank's place once a frame, for its three draws)
       let x = 0;
       if (!reduced) {
         const v = [0.45, 0.5, 0.6][i], xl = 319 - u.w, sp = 953 - xl;   // (its pace; its loop: from right end at x 319, hidden, to left end at 953, hidden)
@@ -13064,8 +13083,9 @@
         F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);               // (the gust reaching it late, smoothed)
         x = c + a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
       }
-      x = Math.round(x * dpx) / dpx; m.material.uniforms.uDrift.value = x; m.position.x = u.px + x;   // (whole device pixels: small steps, often; the quad goes with it)
+      X[i] = Math.round(x * dpx) / dpx;                                  // (whole device pixels: small steps, often)
     }
+    for (const m of F.m) { const i = m.userData.bank; if (i >= 0) { m.material.uniforms.uDrift.value = X[i]; m.position.x = m.userData.px + X[i]; } }   // (the quads go with it)
   });
   // ==== end of FJCL ====
   // ==== feature: the dojo's noren in the wind (NSW) — its own block ====
