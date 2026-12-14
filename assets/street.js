@@ -401,6 +401,9 @@
     u.on = Math.random() < (hall ? 0.8 : 0.92) || !!(POSTER && POSTER.on); c.material.opacity = u.on ? 1 : 0;
     u.next = (u.on ? u.onT[0] : u.offT[0]) * Math.random();
   }
+  // (under a poster, which shows the homes' windows lit: a lit one's first spell lasts 10 s at least, from the fade's start (its
+  // clock held until then, in frame()), so none goes out while the street fades in over the poster, however long it took to load)
+  if (POSTER && POSTER.on) for (const c of comps) { const u = c.userData; if (u.kind === 'home' && u.on) u.next = Math.max(10, u.next); }
   // ---- the middle storey's window of the narrow building right of the cherry, behind its small balcony (win_b_mid, a 'tv' on
   // its hours, NSCHED: from about 20 h to past midnight, each night its own; tools/bmid_tv.py): one picture of its room as the
   // street sees it from below (its ceiling, the far wall's top, a curtain drawn back), lit by a television out of sight; its
@@ -769,7 +772,7 @@
   // ?nosnow never, else a snow day. The day is Paris's (Europe/Paris: the same day for every visitor, whatever their clock;
   // ?hour= moves the hour, never the day), a snow day when the FNV-1a hash of its 'YYYY-MM-DD' is a multiple of 4: about one
   // day in four, the same for everyone, no two winters alike (2026-27: 21 days; 13/12/2026 is one). index.html's poster keeps
-  // the same rule (no poster on a snow day: its first frame has no snow) ----
+  // the same rule (a snow day's posters: tools/poster.py SETS) ----
   // Kazahana, 風花 (13/12, the owner: « neige qui tombe plus légère »): what falls is the flurry of a clear sky, not a snowfall. Snow
   // falls from a cloud, and a snowfall hides the stars and the moon and cuts the view to 1 km or less (AMS Glossary: light snow,
   // 1 km and more; heavy, under 0.5 km), while his sky keeps its stars, its crescent and a sharp Fuji 100 km off: the snow lying is
@@ -10828,7 +10831,7 @@
         if (u.burst > 0) { u.burst -= dt; vendOff.material.opacity = stutOn(t, u.seed, 0.09, 0.55) ? 0.85 : 0; } else vendOff.material.opacity = 0;
         vendOff.visible = vendOff.material.opacity > 0;
       } else if (u.kind === 'home') {  // a home's window: on a long while, then off a while, a calm room light
-        u.next -= dt;
+        if (FADE.t0 >= 0 || !(POSTER && POSTER.on)) u.next -= dt;   // (under a poster, its first spell from the fade's start)
         if (u.next < 0) { u.on = !u.on && nightLit(u); u.next = u.on ? (u.onT[0] + Math.random() * u.onT[1]) * (1 + 0.8 * NIGHT.busy) : (u.offT[0] + Math.random() * u.offT[1]) * (1 - 0.6 * NIGHT.busy); }
         else if (u.on && !nightLit(u) && u.next > 3) u.next = nightDelay();     // bedtime: out soon, each at its own moment
         c.material.opacity += ((u.on ? 1 : 0) - c.material.opacity) * Math.min(1, dt * 3);
@@ -12882,8 +12885,9 @@
   // (1 h-8 h 30), the dusk's again after the morning. Its light under the night's multiply as the mountain's (uNRfujiC); the
   // red night grades it as the mountain (nrFar); the lightning's rims add over it as over the mountain. Sunlight: the power
   // cut leaves it. Its life: the climb and fade with the hours, and a very slow breath (the sun behind thin far haze: a tone
-  // boundary creeps a pixel or two over a minute or more). Reduced motion: held at its hour, no breath ----
-  const FJG = { t: (Date.now() / 1000) % 3600, m: null, U: null, ok: false, edge: 342, red: 1 };
+  // boundary creeps a pixel or two over a minute or more), counted from the fade's end, from where it starts: through the
+  // fade it breathes as the poster does (tools/poster.py). Reduced motion: held at its hour, no breath ----
+  const FJG = { t: 0, m: null, U: null, ok: false, edge: 342, red: 1 };
   (function () {
     const c3 = (a) => a.map((c) => new THREE.Vector3(c[0] / 255, c[1] / 255, c[2] / 255));
     const U = FJG.U = {
@@ -12934,8 +12938,8 @@
   FEAT.push((dt) => {
     const F = SKYF, W = (1 - F.nt) * (1 - F.dw), U = FJG.U, k = skSm(0, 0.3, 1 - F.nt) * (1 - F.dw);   // (its weight: the night's, and in the morning
     // the dawn's cross-fade back to the dusk, as the painted mountain's)
-    if (!reduced) FJG.t += dt;
-    const br = reduced ? 0 : 0.028 * (0.6 * Math.sin(FJG.t * 0.065) + 0.4 * Math.sin(FJG.t * 0.023 + 1.3));   // (its breath: periods of 97 and 273 s)
+    if (!reduced && FADE.done) FJG.t += dt;
+    const bf = (T) => 0.6 * Math.sin(T * 0.065) + 0.4 * Math.sin(T * 0.023 + 1.3), br = reduced ? 0 : 0.028 * (bf(FJG.t) - bf(0));   // (its breath: periods of 97 and 273 s)
     U.uAg.value.set(W, k, br, FJG.edge); U.uAgX.value.set(0.85 * Math.pow(1 - W, 1.3), FJG.red, 0, 0);
     FJG.m.visible = FJG.ok && !FJG.dead && k > 0.002 && (FJG.red > 0.5 || NRED.k.value < 0.999);
   });
@@ -12971,11 +12975,14 @@
   // Life: the cap holds still (its light lives with the hours and FJG's breath). The banks drift with the wind, leftward, each at
   // its own pace (0.45-0.6 px/s: the lower and smaller the faster), in steps of one device pixel (a third of a scene pixel on a
   // phone: small and often, so it flows; « Ca fait saccader + de petit deplacement + frequent pour la fluidite »), from their painted places at the
-  // page's start: out behind the left house (opaque over their rows up to x 330) and back in behind the right-hand buildings
+  // fade's end: out behind the left house (opaque over their rows up to x 330) and back in behind the right-hand buildings
   // (opaque from x 941), so a bank's loop is never seen (20-34 min); on it, its own slow swell, out of step, and the street's
-  // gusts reaching it late and faintly, a pixel or three to the left. Reduced motion: still, where the painter's draft put them ----
+  // gusts reaching it late and faintly, a pixel or three to the left. Their clocks (the drift's, the swell's, the gusts' reach)
+  // start once the street has faded in, the swell counted from where it starts: through the fade the banks stay where they were
+  // painted, as the poster shows them (tools/poster.py), so the two pictures it blends are the same there, whatever the hour and
+  // however long the street took to load. Reduced motion: still, where the painter's draft put them ----
   const FJCL_D = {"sheet":[568,88,254],"layers":{"bank1":[356,372,285,75,0],"bank2":[669,365,180,88,287],"bank3":[635,418,55,20,469]},"shade":[[0.468,0.328,0.4558],[0.5798,0.3704,0.4765]],"veil":[331,369,568,78,176]};   // (tools/fuji_clouds.py writes this line)
-  const FJCL = { t: (Date.now() / 1000) % 3600, c: 0, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };   // (c: the drift's time, from the page's start)
+  const FJCL = { t: 0, c: 0, ok: false, dead: false, m: [], U: null, g: [0, 0, 0], ph: [0.3, 2.1, 4.4] };   // (t: the swell's time, c: the drift's, from the fade's end)
   (function () {
     const D = FJCL_D, v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     if (!D.layers) { FJCL.dead = true; return; }
@@ -13070,7 +13077,8 @@
     const F = FJCL; if (F.dead) return;
     const A = FJG.U.uAg.value, U = F.U; U.uAgC.value.set(A.x, A.y, reduced ? 0 : A.z, A.w);
     U.uClF.value.set(FJG.U.uAgX.value.x, LT.k1 || 0, LT.k || 0, 0);
-    if (!reduced) { F.t += dt; F.c += Math.min(dt, 0.25); }   // (a hidden tab's long frame does not throw the banks across)
+    const go = !reduced && FADE.done;                                  // (held until the street has faded in: as the poster shows them)
+    if (go) { F.t += dt; F.c += Math.min(dt, 0.25); }   // (a hidden tab's long frame does not throw the banks across)
     const k = Math.max(0, gust.k), dpx = Math.max(1, renderer.domElement.width / view.w), X = [];   // (device pixels per scene pixel)
     for (const m of F.m) {
       const i = m.userData.bank, u = m.userData; m.visible = F.ok;
@@ -13080,8 +13088,9 @@
         const v = [0.45, 0.5, 0.6][i], xl = 319 - u.w, sp = 953 - xl;   // (its pace; its loop: from right end at x 319, hidden, to left end at 953, hidden)
         const c = xl + (((u.x0 - xl - v * F.c) % sp) + sp) % sp - u.x0;  // (its way along the loop from its painted place)
         const a = [3.0, 3.5, 2.0][i], p1 = [263, 331, 197][i], p2 = [419, 557, 347][i], ph = F.ph[i];   // (its own slow swell: periods of minutes)
-        F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);               // (the gust reaching it late, smoothed)
-        x = c + a * (0.6 * Math.sin(6.283 * F.t / p1 + ph) + 0.4 * Math.sin(6.283 * F.t / p2 + 1.7 * ph)) - [2.2, 2.8, 3.2][i] * F.g[i];
+        const sw = (T) => 0.6 * Math.sin(6.283 * T / p1 + ph) + 0.4 * Math.sin(6.283 * T / p2 + 1.7 * ph);   // (from where it starts: 0 at the fade)
+        if (go) F.g[i] += (Math.min(1.5, k) - F.g[i]) * Math.min(1, dt / [3.6, 3.0, 2.4][i]);       // (the gust reaching it late, smoothed)
+        x = c + a * (sw(F.t) - sw(0)) - [2.2, 2.8, 3.2][i] * F.g[i];
       }
       X[i] = Math.round(x * dpx) / dpx;                                  // (whole device pixels: small steps, often)
     }
