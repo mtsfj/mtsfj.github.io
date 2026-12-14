@@ -8559,7 +8559,7 @@
       const op = Math.min(1, l.age / 0.1, (l.life - l.age) / 0.7, Math.max(0, (468 - l.y) / 38));
       if (op <= 0 || l.x < 640) { l.live = false; l.on = false; l.m.visible = false; continue; }
       l.m.material.map = B.shapes[sh]; l.m.material.opacity = op; l.m.visible = true;
-      l.m.position.set(Math.round(l.x + fx) + 2, -(Math.round(l.y + fy) + 2), 0.52);
+      l.m.position.set(devX(l.x + fx) + 2, -(devY(l.y + fy) + 2), 0.52);   // (on the canvas's pixel grid, DEVPX: it drifts down by one device pixel, often)
     }
   }
   function treeStop() {                        // nothing of it stays on screen
