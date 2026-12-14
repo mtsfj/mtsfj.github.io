@@ -834,19 +834,20 @@
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
                                                                                             // (kazahana: a sixth of the snowfall's 8,000 + 2,200; 2,500 + 650 and 5,000 + 1,300 read as a flurry still dense)
-    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
+    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
   const snowWind = () => 0.3 + 2.3 * gust.k;    // the air across the street (m/s), from the wind that slants the rain: 0.3 calm, 2.6 in a gust, 3.3 in a squall
   const flurryWind = () => snowWind() + SNOW.br;   // (the flakes' air: the breeze that carries the flurry on, the gusts as they were; the clumps' powder keeps snowWind)
   SNOW.vs = `
     attribute vec2 aQ; attribute vec4 aD, aE;     // the quad's corner; a flake: x, y, its fall and its drift (x 1/20) | its eddy (rad/s, phase, its swing in px), kind + coverage
     uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl;
-    varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP;
+    varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP, vWh, vN;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }
     #else
     uniform highp sampler2D tLight;
     vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z))).rgb; }
     #endif
+    ` + DEVG + `
     void main() {
       float kd = floor(aE.w + 0.001), a = min(1.0, fract(aE.w + 0.001) / 0.99);
       vec2 wh = vec2(kd == 1.0 || kd > 2.5 ? 2.0 : 1.0, kd > 1.5 ? 2.0 : 1.0);   // 0: 1 px; 1: 2 x 1; 2: 1 x 2; 3, 4: 2 x 2
@@ -861,12 +862,16 @@
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);
       vS = s; vD = vec3(0.9, 0.91, 1.0) * tint * mix(uLv.x, uLv.y, k);   // its light, and a step lighter: white, never past 0.94 (the fragment's: less over the snow lying)
-      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vL = aQ * wh; vP = pix + aQ * wh;
-      gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(pix.x + aQ.x * wh.x, -(pix.y + aQ.y * wh.y), 0.0, 1.0));
+      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vP = pix + aQ * wh;
+      // (DEVPX) on the canvas's own pixels: its top left on their grid, its size a fixed whole number of them (a phone: 3 x 3, 5 x 3,
+      // 5 x 5), so it drifts by one device pixel, often, and keeps its shape; its light and the snow under it read at its scene pixel
+      vec2 n = max(vec2(1.0), floor(wh * uDev.x / (uCam.y - uCam.x) + 0.5));
+      vec4 q = projectionMatrix * viewMatrix * (modelMatrix * vec4(hd.x, -hd.y, 0.0, 1.0));
+      gl_Position = devClip(floor(devWin(q)) + aQ * n, q); vL = aQ * n; vWh = wh; vN = n;
     }`;
-  SNOW.fs = `uniform sampler2D tSL; uniform float uSL; varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP;
+  SNOW.fs = `uniform sampler2D tSL; uniform float uSL; varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP, vWh, vN;
     void main() {
-      vec2 q = floor(vL), p = floor(vP) + 0.5; float a = vA;
+      vec2 q = floor((floor(vL) + 0.5) * vWh / vN), p = floor(vP) + 0.5; float a = vA;   // (q: its own pixel, of its 1 or 2 a side)
       if (vKd > 2.5) a *= (q.x == q.y) == (vKd < 3.5) ? 1.0 : 0.55;   // 2 x 2: one diagonal dimmer (round, not a square)
       else if (vKd > 0.5) a *= q.x + q.y < 0.5 ? 1.0 : 0.6;            // 2 x 1, 1 x 2: its second pixel dimmer
       float sn = step(252.5, 255.0 * texture2D(tSL, vec2(p.x / 1456.0, 1.0 - p.y / 1632.0)).a);   // the snow lying under this pixel (its cover: 253-255)
@@ -893,6 +898,7 @@
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     C.m.position.z = C.z; C.m.frustumCulled = false; C.m.visible = !reduced;
+    C.m.onBeforeRender = (r) => devDraw(SNOW.U, r);   // (DEVPX: the target's pixels)
   }
   function stepSnow(dt) {                       // (stepRain's, with ?snow) the lull, the light's frame, the wind's phases, the wander's clock
     const U = RAIN.U, fall = SNOW.F * SNOW.vt / SNOW.zr, drift = SNOW.F * flurryWind() / SNOW.zr;   // px/s at the reference depth
@@ -13336,7 +13342,7 @@
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('aD', new THREE.BufferAttribute(D, 4)); g.setAttribute('aE', new THREE.BufferAttribute(E, 4)); g.setAttribute('aG', new THREE.BufferAttribute(G, 4));
-    const U = H.U = Object.assign({ tPet: { value: pTex }, uPh: { value: new THREE.Vector2() }, uT: { value: 0 }, uTum: { value: 0 }, uFl: { value: 1 }, uPx: { value: 1 }, uA: { value: 0 },
+    const U = H.U = Object.assign({ tPet: { value: pTex }, uPh: { value: new THREE.Vector2() }, uT: { value: 0 }, uTum: { value: 0 }, uFl: { value: 1 }, uPx: { value: 1 }, uA: { value: 0 }, uDev: { value: new THREE.Vector2(1, 1) },
       uLv: { value: new THREE.Vector2(H.lo, H.hi) }, uGs: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1e5, 0, 0)) },
       tCity: { value: city.material.map }, uIS: { value: new THREE.Vector2(IW, IH) }, uSky: { value: H.sky } },
       { tLight: RAIN.U.tLight, uLive: RAIN.U.uLive, uCam: RAIN.U.uCam, uWrap: RAIN.U.uWrap, uK: RAIN.U.uK });
@@ -13346,7 +13352,8 @@
       vertexShader: `
         attribute vec4 aD, aE, aG;                   // x, y, its fall, its drift (x 1/20) | its eddy (rad/s, phase, swing px), its stamp | its tumble (frames/s, first frame + 0.5 mirrored), the gust it needs, its lag
         uniform vec2 uPh, uWrap, uK, uLv, uIS; uniform vec4 uCam, uGs[4]; uniform float uLive, uT, uTum, uFl, uPx, uA, uSky;
-        varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL;
+        varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL, vZ;
+        ` + DEVG + `
         #ifdef NOTEX
         vec3 lt(vec2 p) { return vec3(0.34); }
         float far(vec2 p) { return 0.0; }
@@ -13376,11 +13383,15 @@
           vF = far(c); vL = mix(0.7, clamp((max(k1.r, max(k1.g, k1.b)) + max(k2.r, max(k2.g, k2.b))) / (2.0 * uSky), 0.15, 1.0), uLive);
           float fr = mod(floor(uTum * aG.x + aG.y), 4.0);
           vS = vec2(aE.w - (sc > 1.5 ? 10.0 : 0.0), fr + (fract(aG.y) > 0.25 ? 4.0 : 0.0)); vA = uA;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = 5.0 * sc * uPx;
+          // (DEVPX) on the canvas's own pixels: its centre on their grid, its stamp a fixed whole number of them (its 5 cells in a fixed
+          // pattern of 2 and 3 on a phone), so it drifts by one device pixel, often, and keeps its shape; its light read at its scene pixel
+          float S = max(1.0, floor(5.0 * sc * uPx + 0.5));
+          vec4 q = projectionMatrix * modelViewMatrix * vec4(xr + sw.x, -(mod(aD.y + uPh.y * aD.z / 20.0 + sw.y, uWrap.y) - 12.0), 0.0, 1.0);
+          gl_Position = devClip(floor(devWin(q)) + (mod(S, 2.0) > 0.5 ? 0.5 : 0.0), q); gl_PointSize = S; vZ = S;
         }`,
-      fragmentShader: `uniform sampler2D tPet; varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL;
+      fragmentShader: `uniform sampler2D tPet; varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL, vZ;
         void main() {
-          vec2 o = floor(gl_PointCoord * 5.0);       // (this fragment's px in the 5 x 5 stamp, from its top left)
+          vec2 o = floor((floor(gl_PointCoord * vZ) + 0.5) * 5.0 / vZ);   // (this fragment's px in the 5 x 5 stamp, from its top left)
           float fr = mod(vS.y, 4.0); if (vS.y > 3.5) o.x = 4.0 - o.x;   // (mirrored)
           float tone = floor(texture2D(tPet, vec2((fr * 5.0 + o.x + 0.5) / 20.0, ((vS.x - 1.0) * 5.0 + o.y + 0.5) / 20.0)).r * 255.0 / 80.0 + 0.5);
           if (tone < 0.5 || vA <= 0.0) discard;
@@ -13390,7 +13401,7 @@
           gl_FragColor = vec4(min(vec3(0.94), mix(vS3 + vD * p, mix(vS3, q * vL, w), vF)) * vA, vA);
         }` });
     const P = H.P = new THREE.Points(g, mat); P.position.z = 3.004; P.frustumCulled = false; P.visible = false; scene.add(P);
-    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); };
+    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); devDraw(U, r); };
     if (WET.on) WET.hide.push(P);               // (not in the water's picture: its light is read there)
     FEAT.push((dt) => {
       if (!FADE.done) return;
