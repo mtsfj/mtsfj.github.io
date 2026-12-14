@@ -10727,14 +10727,28 @@
   // ---- the pace: the street is drawn about 60 times a second at most (its clocks run on dt; a 120 Hz screen draws every other
   // refresh, a 90 Hz one each), and a device that cannot hold 45 for a few seconds lightens it once and for good: the water's
   // own view of the street is taken every other frame (its ripples still move each frame), and on a dense screen the canvas
-  // keeps fewer pixels, each of the painting's pixels still a whole number of them (2 at least: as crisp as before) ----
-  const PACE = { last: 0, n: 0, sum: 0, slow: false, odd: false, t0: performance.now() };
+  // keeps fewer pixels, each of the painting's pixels still a whole number of them (2 at least: as crisp as before).
+  // It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening over, the late sprites
+  // asked for: PACE.from, set at street:live), in windows of 90 frames taken in calm (a scroll, a resize, a touch, the tab
+  // hidden or shown, a gap of 250 ms throws the window in progress away, and the next waits a second), and it lightens only
+  // after three slow windows in a row (its first window used to take the loading's burst, a few drags tripped it) ----
+  const PACE = { last: 0, n: 0, sum: 0, slow: false, odd: false, from: Infinity, calm: 0, bad: 0 };
+  function paceStir() { PACE.n = PACE.sum = 0; PACE.calm = performance.now() + 1000; }
+  for (const [o, ev] of [[window, 'scroll'], [window, 'resize'], [document, 'visibilitychange'], [window, 'touchstart'], [window, 'touchmove'], [window, 'pointerdown']]) o.addEventListener(ev, paceStir, { passive: true });
+  function paceSample(now, d) {
+    if (d >= 250) { paceStir(); return; }
+    if (now < PACE.from || now < PACE.calm || !LATE.started) { PACE.n = PACE.sum = 0; return; }
+    PACE.sum += d; if (++PACE.n < 90) return;
+    const slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0;
+    PACE.bad = slow ? PACE.bad + 1 : 0;
+    if (PACE.bad >= 3) { PACE.slow = true; paceRes(); }
+  }
   function tick(now) {
     raf = null;
     const d = now - PACE.last;
     if (d < 9.5) { if (visible && !reduced) raf = requestAnimationFrame(tick); return; }
     PACE.last = now;
-    if (!PACE.slow && d < 250 && now - PACE.t0 > 8000) { PACE.sum += d; if (++PACE.n >= 90) { PACE.slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0; if (PACE.slow) paceRes(); } }
+    if (!PACE.slow) paceSample(now, d);
     frame();
   }
   function paceRes() {                           // (the canvas at a whole number of its pixels a scene pixel, 2 at least, where that is fewer: DEVPX, resize() keeps it)
@@ -11026,7 +11040,7 @@
       if (POSTER) posterSync();                   // (the poster under it, on the camera's view)
       const u = FADE.t0 < 0 ? 0 : reduced ? 1 : Math.min(1, (performance.now() - FADE.t0) / 900), k = u * u * (3 - 2 * u);
       fadeQuad.material.opacity = 1 - k; rain.renderOrder = rain2.renderOrder = 999;
-      if (u >= 1) { FADE.done = true; posterEnd(); performance.mark('street:live'); setTimeout(laterIdle, 3000); scene.remove(fadeQuad); fadeQuad.geometry.dispose(); fadeQuad.material.dispose(); rain.renderOrder = rain2.renderOrder = 0; }
+      if (u >= 1) { FADE.done = true; posterEnd(); performance.mark('street:live'); PACE.from = performance.now() + 25000; setTimeout(laterIdle, 3000); scene.remove(fadeQuad); fadeQuad.geometry.dispose(); fadeQuad.material.dispose(); rain.renderOrder = rain2.renderOrder = 0; }
     }
     for (const f of FEAT) f(dt, t);               // (the features' steps)
     if (WET.on) wetPass(t);
