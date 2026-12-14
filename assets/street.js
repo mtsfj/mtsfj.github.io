@@ -5621,7 +5621,13 @@
     new ResizeObserver((e) => {
       const b = e[0].devicePixelContentBoxSize && e[0].devicePixelContentBoxSize[0]; if (!b) return;
       if (b.inlineSize === DEVPX.w && b.blockSize === DEVPX.h) return;
-      DEVPX.w = b.inlineSize; DEVPX.h = b.blockSize; if (DEVPX.ready) { resize(); if (reduced && !FIRST.on) frame(); }
+      DEVPX.w = b.inlineSize; DEVPX.h = b.blockSize;
+      if (DEVPX.ready) {
+        resize();
+        // (it comes after the frame's own tick: a new buffer, cleared, would be shown as it is, one blurry frame. Drawn again now,
+        // the loop's next tick taken back first: frame() asks for its own, one loop as before)
+        if (!FIRST.on && (reduced || visible)) { if (raf) { cancelAnimationFrame(raf); raf = null; } frame(); }
+      }
     }).observe(canvas, { box: 'device-pixel-content-box' });
   } catch (e) { }
 
