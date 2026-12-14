@@ -12496,7 +12496,7 @@
   // The shop window's one pane (tools/ichiraku_interior.py; IRF.G, its columns under the noren's hem) lives with the street's
   // light, over the room and its people and over the shut shop's dark glass alike (under the noren and the lanterns, which hang
   // in front of it): as the TranZit passes, its lamps' reflections cross the pane (GLZ, the street's glass all alike: their mirror
-  // images on its plane, a soft halo and a faint smear up and down the glass); in the rain a few drops run down the outside of the glass, stop and go, each
+  // images on its plane, a soft halo and a faint smear up and down the glass: drawn by GLZ's own pane over it); in the rain a few drops run down the outside of the glass, stop and go, each
   // leaving a wet track that dries in a second or two, lit by the shop's warm light (the street's cooler one when it is shut), more
   // of them in a gust that drives the rain onto it, none starting in a lull. Its own light ('self': red in the red night), the
   // zone's power on the shop's share; 20 pictures a second while anything is on it and it is on screen; none under reduced motion.
@@ -12511,10 +12511,6 @@
     IRG.mesh = new THREE.Mesh(new THREE.PlaneGeometry(IRG.w, IRG.h), new THREE.MeshBasicMaterial({ map: IRG.tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     IRG.mesh.position.set(IRG.x + IRG.w / 2, -(IRG.y + IRG.h / 2), 0.495); IRG.mesh.visible = false; scene.add(IRG.mesh); gradeSprite(IRG.mesh.material, 'self');
   })();
-  function irgSweep() {                               // the bus's lamps in the pane (GLZ: their mirror images on its plane): [[column, row, strength, red]]
-    const G = glzAt(GLZ_X.ichiraku, glzLamps());
-    return G.filter(([x, y]) => x > IRG.x - 10 && x < IRG.x + IRG.w + 10 && y > IRG.y - 10 && y < IRG.y + IRG.h + 10);
-  }
   function stepIrg(dt) {
     const B = IRG; if (!B.mesh || reduced) return;
     const pz = irPow(), lit = (0.35 + 0.65 * SHOP.k) * (0.3 + 0.7 * pz);
@@ -12535,7 +12531,7 @@
       }
     }
     B.run = B.run.filter((R) => !R.done || R.trail.some((p) => R.t - p[1] < 1.8));
-    const sw = irgSweep(), any = B.run.length > 0 || sw.length > 0;
+    const any = B.run.length > 0;                     // (the bus's glints on it: GLZ's Ichiraku pane)
     const seen = !(camera.right < B.x || camera.left > B.x + B.w || -camera.top > B.y + B.h || -camera.bottom < B.y);
     B.mesh.visible = any && seen;
     if (!B.mesh.visible) { B.on = false; return; }
@@ -12546,7 +12542,6 @@
       for (const [y, t0] of R.trail) { const a = 0.18 * lit * Math.max(0, 1 - (R.t - t0) / 1.8); if (a > 0.01) { g.fillStyle = 'rgba(' + warm + ',' + a.toFixed(3) + ')'; g.fillRect(R.x - B.x, y - B.y, 1, 1); } }
       if (!R.done) { g.fillStyle = 'rgba(' + warm + ',' + (0.75 * lit).toFixed(3) + ')'; g.fillRect(R.x - B.x, R.y - B.y, 1, 1); }
     }
-    for (const [cx, cy, k, red] of sw) glzDraw(g, cx - B.x, cy - B.y, k, red);   // the bus's glints (GLZ)
     g.restore(); B.tex.needsUpdate = true;
   }
   FEAT.push(stepIrg);
@@ -12567,17 +12562,22 @@
   // front faces (warm white), the tail light on the other (red, a little fainter), cos^0.7 of the angle between the lamp's axis and the way
   // to the pane. One look for all: a soft halo, a faint smear up and down the glass, a small core (Ichiraku's, IRG, unchanged).
   // The bus's own lights: on in the power cut; their own light ('self': red in the red night); drawn only while the bus is out,
-  // a pane only while a glint is on it and it is on screen, 20 pictures a second. (The wet road and sidewalks already mirror the
-  // bus and its lamps: the water's pass, stepBusLights' streaks.) No cars drive this street ----
+  // a pane only while a glint is on it and it is on screen, every frame: each pane's shader draws its glints (glzFs), each of a
+  // glint's pixels a whole n x n of the canvas's, its corner on the camera's pixel grid, so it runs over the glass by one device
+  // pixel, often, rigid (14/12, DEVPX; it was a canvas of scene pixels redrawn 20 times a second: 2-4 device pixels at a time on a
+  // phone); Ichiraku's pane too (IRG keeps its drops). (The wet road and sidewalks already mirror the bus and its lamps: the
+  // water's pass, stepBusLights' streaks.) No cars drive this street ----
   const GLZ_F = 959.5, GLZ_Z = GLZ_F * 1.41 / (busGround(0) - 615);
   const GLZ_X = { ichiraku: 5.2 };                    // (Ichiraku's pane: tools/ichiraku_interior.py's front, in this camera)
-  const GLZ = { acc: 0, panes: [                      // the street's glass: its plane, where its picture comes from (a comp's own pixels, a mask)
+  const GLZ = { panes: [                             // the street's glass: its plane, where its picture comes from (a comp's own pixels, a mask)
     { n: 'center', X: 5.0, comp: 'win_z4_shop', z: 1.13, k: 1.5 }, { n: 'bshop', X: 5.0, comp: 'win_b_shop', z: 1.13, k: 1.2 },
     { n: 'oden', X: -6.39, box: ODEN.window, src: 'assets/oden_window.webp?v=2', z: 0.0405, k: 1.5 },
-    { n: 'dagashi', X: -5.95, comp: 'win_z7_shop', z: 1.13, k: 1.3 }, { n: 'vending', X: -4.0, comp: 'z7_vending', z: 1.13, k: 1.1 }] };   // (k: over a lit room the glint needs more to show)
+    { n: 'dagashi', X: -5.95, comp: 'win_z7_shop', z: 1.13, k: 1.3 }, { n: 'vending', X: -4.0, comp: 'z7_vending', z: 1.13, k: 1.1 },
+    { n: 'ichiraku', X: GLZ_X.ichiraku, irg: true, z: 0.495, k: 1, pad: [10, 10, 10, 10] }] };   // (k: over a lit room the glint needs more to show; pad: how far
+                                                      // off its glass a glint's centre may be and still reach it, left, top, right, bottom: its halo, its smear)
   function glzLamps() {                               // the bus's two lamps now: their X (m), row, the way they point (+1 right), level, red
     const S = busS; if (!S.active) return [];
-    const L = S.dir < 0, x0 = Math.round(S.x), y0 = busGround(x0) - BUS.ground, bob = S.bob > 0 ? 1 : 0, sx = (c) => (L ? BUS.W - 1 - c : c);
+    const L = S.dir < 0, x0 = busX(S), y0 = busGround(x0) - BUS.ground, bob = S.bobY, sx = (c) => (L ? BUS.W - 1 - c : c);   // (where the bus is drawn: its dip too)
     const hx = x0 + sx(BUS.head[0]) + (L ? 0 : 1), tx = x0 + sx(BUS.tail[0]);
     return [{ X: (hx - 700) * GLZ_Z / GLZ_F, row: y0 + BUS.head[1] + bob, dir: L ? -1 : 1, k: S.hk, red: false },
       { X: (tx - 700) * GLZ_Z / GLZ_F, row: y0 + BUS.tail[1] + bob, dir: L ? 1 : -1, k: S.hk, red: true }];
@@ -12592,15 +12592,41 @@
     }
     return out;
   }
-  function glzDraw(g, x, y, k, red) {                 // a glint: a halo, a smear up and down the glass, its core
-    const c = red ? '255,90,70' : '255,236,206', cc = red ? '255,150,130' : '255,246,230', gr = g.createRadialGradient(x, y, 0, x, y, 9);
-    gr.addColorStop(0, 'rgba(' + c + ',' + (0.5 * k).toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(' + c + ',' + (0.2 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
-    g.fillStyle = gr; g.fillRect(x - 9, y - 9, 18, 18);
-    for (let d = -22; d <= 30; d++) { const a = 0.3 * k * Math.pow(1 - Math.abs(d) / (d < 0 ? 23 : 31), 1.5); g.fillStyle = 'rgba(' + c + ',' + a.toFixed(3) + ')'; g.fillRect(Math.round(x), Math.round(y) + d, 1, 1); }
-    g.fillStyle = 'rgba(' + cc + ',' + Math.min(1, 1.6 * k).toFixed(3) + ')'; g.fillRect(Math.round(x), Math.round(y), 2, 2);
-  }
-  function glzInit(P) {                               // a pane's canvas and mesh, its glass's mask (once its picture is in)
+  // a pane's glints (glzDraw's, before 14/12): each a soft halo (9 px: 0.5, 0.2 at a third of the way, 0 at its rim), a faint smear up
+  // and down the glass (22 px up, 30 down, its own column), a small core (2 x 2, paler), one over the other, then the glass's mask;
+  // its pixels n x n of the canvas's (uN.y), its corner (uG.xy) on the camera's grid: every one of its pixels the same whole number
+  // of device pixels wherever it is (uN: how many glints, n, the canvas pixels a scene pixel across and down) ----
+  const GLZ_VS = `varying vec2 vS, vU;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vS = vec2(w.x, -w.y); vU = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  const GLZ_FS = NR_HEAD + `
+    uniform sampler2D tMask; uniform vec4 uG[2], uN; varying vec2 vS, vU;
+    vec4 over(vec4 d, vec3 c, float a) { float o = a + d.a * (1.0 - a); return o > 0.0 ? vec4((c * a + d.rgb * d.a * (1.0 - a)) / o, o) : d; }
+    void main() {
+      vec4 o = vec4(0.0);
+      for (int i = 0; i < 2; i++) {
+        if (float(i) + 0.5 > uN.x) break;
+        vec4 g = uG[i]; vec2 q = floor((vS - g.xy) * uN.zw / uN.y);      // (this fragment's pixel of the glint, from its corner)
+        vec3 c = g.w > 0.5 ? vec3(1.0, 0.353, 0.275) : vec3(1.0, 0.925, 0.808), cc = g.w > 0.5 ? vec3(1.0, 0.588, 0.51) : vec3(1.0, 0.965, 0.902);
+        float r = length(q + 0.5) / 9.0;
+        o = over(o, c, g.z * (r < 0.35 ? mix(0.5, 0.2, r / 0.35) : r < 1.0 ? 0.2 * (1.0 - r) / 0.65 : 0.0));
+        if (q.x == 0.0 && q.y >= -22.0 && q.y <= 30.0) o = over(o, c, 0.3 * g.z * pow(1.0 - abs(q.y) / (q.y < 0.0 ? 23.0 : 31.0), 1.5));
+        if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0) o = over(o, cc, min(1.0, 1.6 * g.z));
+      }
+      o.a *= step(0.5, texture2D(tMask, vU).a);
+      if (o.a <= 0.0) discard;
+      gl_FragColor = vec4(nrSprite(o.rgb, vS, uNRkind), o.a);
+    }`;
+  function glzInit(P) {                               // a pane's mesh and its glass's mask (once its picture is in)
     let im, x, y, w, h;
+    if (P.irg) {                                      // (Ichiraku's: IRG's columns under the noren's hem)
+      if (!IRG.rows || !Object.keys(IRG.rows).length) { P.dead = true; return; }
+      ({ x, y, w, h } = IRG);
+      try {
+        const m = document.createElement('canvas'); m.width = w; m.height = h; const mg = m.getContext('2d'); mg.fillStyle = '#fff';
+        for (const c in IRG.rows) { const [y0, y1] = IRG.rows[c]; mg.fillRect(c - x, y0 - y, 1, y1 - y0 + 1); }
+        return glzMesh(P, m, x, y, w, h);
+      } catch (e) { P.dead = true; return; }
+    }
     if (P.comp) { const c = comps.find((q) => q.userData.name === P.comp), A = ASSETS.comps[P.comp]; if (!c || !A) { P.dead = true; return; } im = c.material.map && c.material.map.image; ({ x, y, w, h } = A); }
     else { if (!P.img) { P.img = new Image(); P.img.onerror = () => { P.dead = true; }; P.img.src = P.src; } im = P.img; [x, y, w, h] = P.box; }
     if (!im || !im.complete || !im.naturalWidth) return;
@@ -12608,28 +12634,32 @@
       const m = document.createElement('canvas'); m.width = w; m.height = h; const mg = m.getContext('2d', { willReadFrequently: true });
       mg.drawImage(im, 0, 0, w, h); const d = mg.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 8 ? 255 : 0;
       mg.putImageData(d, 0, 0);
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      mesh.position.set(x + w / 2, -(y + h / 2), P.z); mesh.visible = false; scene.add(mesh); gradeSprite(mesh.material, 'self');
-      Object.assign(P, { x, y, w, h, mask: m, cv, g: cv.getContext('2d'), t, mesh, ok: true });
+      glzMesh(P, m, x, y, w, h);
     } catch (e) { P.dead = true; }
+  }
+  function glzMesh(P, m, x, y, w, h) {                // its shader over the glass (its own light, 'self', as gradeSprite grades the rest)
+    const t = new THREE.CanvasTexture(m); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    const U = Object.assign({ tMask: { value: t }, uG: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uN: { value: new THREE.Vector4() } }, NRU, { uNRkind: { value: NRSK.self } });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: U, vertexShader: GLZ_VS, fragmentShader: GLZ_FS,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    mesh.position.set(x + w / 2, -(y + h / 2), P.z); mesh.visible = false; scene.add(mesh);
+    Object.assign(P, { x, y, w, h, mask: m, t, U, mesh, ok: true });
   }
   function stepGlz(dt) {
     if (reduced) return;
     const lamps = glzLamps(), go = lamps.length > 0;
     if (!go && !GLZ.was) return; GLZ.was = go;          // (no bus: nothing to do, once its glints are put away)
-    if (go && (GLZ.acc += dt) < 1 / 20) return; GLZ.acc = 0;
+    const cv = renderer.domElement, kx = Math.max(1, cv.width / view.w), ky = Math.max(1, cv.height / view.h), n = Math.max(1, Math.round(kx));
     for (const P of GLZ.panes) {
       if (P.dead) continue;
       if (!P.ok) { if (go) glzInit(P); if (!P.ok) continue; }
-      const G = go ? glzAt(P.X, lamps).filter(([x, y]) => x > P.x - 10 && x < P.x + P.w + 10 && y > P.y - 32 && y < P.y + P.h + 24) : [];
+      const [pl, pt, pr, pb] = P.pad || [10, 32, 10, 24];
+      const G = go ? glzAt(P.X, lamps).filter(([x, y]) => x > P.x - pl && x < P.x + P.w + pr && y > P.y - pt && y < P.y + P.h + pb) : [];
       const seen = !(camera.right < P.x || camera.left > P.x + P.w || -camera.top > P.y + P.h || -camera.bottom < P.y);
       if (!G.length || !seen) { P.mesh.visible = false; continue; }
-      const g = P.g; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, P.w, P.h);
-      for (const [x, y, k, red] of G) glzDraw(g, x - P.x, y - P.y, k * (P.k || 1), red);
-      g.globalCompositeOperation = 'destination-in'; g.drawImage(P.mask, 0, 0); g.globalCompositeOperation = 'source-over';
-      P.t.needsUpdate = true; P.mesh.visible = true;
+      const u = P.U.uG.value;                        // (each glint's corner on the camera's pixel grid: DEVPX)
+      for (let i = 0; i < 2; i++) { const q = G[i]; if (q) u[i].set(view.l0 + Math.round((q[0] - view.l0) * kx) / kx, view.t0 + Math.round((q[1] - view.t0) * ky) / ky, q[2] * (P.k || 1), q[3] ? 1 : 0); }
+      P.U.uN.value.set(Math.min(2, G.length), n, kx, ky); P.mesh.visible = true;
     }
   }
   FEAT.push(stepGlz);
