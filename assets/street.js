@@ -242,17 +242,19 @@
   // ---- late sprites (direction-08): what cannot appear in the first 15 s after the first rendered frame is fetched after it,
   // so the first paint waits for none of it: the TranZit and its riders, Naruto's sheet, the showcase card, Ho-Oh,
   // Gengar. crispLate() gives a texture whose image comes with lateStart() (1.2 s after the eager batch has loaded; fallbacks at
-  // 9 s and 20 s); each group's readiness gates its event, so nothing is drawn before its sheet is in (no black quad) ----
-  const LATE = { q: [], started: false, pending: 0, need: {}, ready: {} };
+  // 9 s and 20 s); each group's readiness gates its event, so nothing is drawn before its sheet is in (no black quad). A group
+  // held (crispLate's held) is not fetched with the others: its event asks for it (lateGo) when it is about to come ----
+  const LATE = { q: [], started: false, pending: 0, need: {}, ready: {}, held: {} };
   const imgLoader = new THREE.ImageLoader();
-  function crispLate(src, group, cb, onErr) {
+  function crispLate(src, group, cb, onErr, held) {
     const t = new THREE.Texture(); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     LATE.need[group] = (LATE.need[group] || 0) + 1; LATE.ready[group] = false;
-    LATE.q.push(() => { LATE.pending++; imgLoader.load(src, (img) => { t.image = img; t.needsUpdate = true; LATE.pending--; upload(t, src, () => { if (--LATE.need[group] === 0) LATE.ready[group] = true; if (cb) cb(); }); },
+    (held ? (LATE.held[group] = LATE.held[group] || []) : LATE.q).push(() => { LATE.pending++; imgLoader.load(src, (img) => { t.image = img; t.needsUpdate = true; LATE.pending--; upload(t, src, () => { if (--LATE.need[group] === 0) LATE.ready[group] = true; if (cb) cb(); }); },
       undefined, () => { LATE.pending--; if (onErr) onErr(); }); });   // (a failed image: its group never ready, its event never starts)
     return t;
   }
   function lateImg(img, src) { LATE.q.push(() => { img.src = src; }); }
+  function lateGo(group) { const q = LATE.held[group]; if (!q) return; delete LATE.held[group]; if (LATE.started) for (const f of q) f(); else LATE.q.push(...q); }
   // ---- a silhouette on the scene's grid (a figure pixel is a scene pixel, at whole positions, never smoothed): a sheet's cell
   // taken to k scene px a sheet px by majority (each scene pixel opaque when most of its footprint is, ZRM's rule for the
   // horde), its floor point (ax, ay) on a scene pixel's corner; k rounded to a whole height of ref sheet px, so a figure coming
@@ -11182,7 +11184,7 @@
   (function () {
     const cam0 = new THREE.Vector4(0, IW, 0, IH), poles = [];
     for (let i = 0; i < 13; i++) { const r = COCC.pole.runs[i] || [-9, -9, -9, -9]; poles.push(new THREE.Vector4(r[0], r[1], r[2], r[3])); }
-    const tA = crispLate('assets/r6_drone.webp?v=2', 'r6'), tN = crispLate('assets/r6_drone_n.webp?v=2', 'r6');
+    const tA = crispLate('assets/r6_drone.webp?v=2', 'r6d', null, null, true), tN = crispLate('assets/r6_drone_n.webp?v=2', 'r6d', null, null, true);   // (held: lateGo, stepDrone)
     const U = { tA: { value: tA }, tN: { value: tN }, uQ: { value: new THREE.Vector3() }, uW: { value: 10 }, uLed: { value: 0 }, uFlip: { value: 1 }, uGain: { value: 1.8 }, uLamp: { value: 0 }, uH: { value: 0 }, uIR: { value: 0 }, uSh: { value: new THREE.Vector3(0.58, 0, 0.42) }, uPole: { value: poles },
       tLit: { get value() { try { return WET.on && WET.rt ? WET.rt.texture : null; } catch (e) { return null; } } },
       uCam: { get value() { try { return WET.mesh.material.uniforms.uCam.value; } catch (e) { return cam0; } } },
@@ -11264,6 +11266,10 @@
     if (!D.on) {
       if (reduced || !LATE.ready.r6) return;
       D.next = STAGE.due('drone', D.next); D.next -= dt;
+      // (its two sheets, 1024 x 3852 each, 30 MB on the GPU: fetched 10 s before it comes out, not with the late batch a few
+      // minutes before; not in yet when it is due (a slow line, or the street director's pull): it waits for them)
+      if (D.next < 10) lateGo('r6d');
+      if (D.next < 0 && !LATE.ready.r6d) { D.next = 0; return; }
       if (D.next < 0) { const ri = drnPick(); if (!STAGE.ask('drone', 40, { area: DRN_AREA[ri] })) { D.next = 4 + Math.random() * 5; return; } D.next = 50 + Math.random() * 50; drnStart(ri); }
       return;
     }
