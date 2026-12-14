@@ -13444,6 +13444,101 @@
   })();
   // ==== end of HANAMI ====
 
+  // ==== feature: hanami petals lying (HANL) — its own block ====
+  // On the hanami days only (HAN.on): the petals the trees shed lying on the wet street, every day of the window (a fallen
+  // carpet cannot come and go). A Somei-Yoshino lets every petal go within a week of full bloom, wind or none (Weathernews,
+  // 10/4/2024); on a wet street a petal sticks flat where it lands; the traffic, the feet and the running water then push them
+  // to the kerb (two-thirds of a road's loose material lies within 0.5 m of it: Deletic and Orr 2005), and a floating petal
+  // drifts to a puddle's rim and stays there (the meniscus: Vella and Mahadevan 2005, the « Cheerios effect »), the 花筏. So:
+  // a thin scatter on the open road and walks, a dense band in the gutters, rafts at the puddles' rims, a few on the steps,
+  // the bench and the mat, a faint film on the far street under the cherry, a scatter on the lean-to's tiles; never on a
+  // wall, glass, a sign, an unseen roof, his study, Naruto's windows or the right gutter's water line (HANA's petals float
+  // there). Their shapes are a generated draft's for each part of the street, brought down to the painting
+  // (tools/hanami_lying.py; tools/src/edits/hanami_lying_*); no petal is drawn by code. Until those drafts exist HANL_D is
+  // null and nothing here runs or asks for anything. Drawn as the snow lying is (SNOWL: assets/hanami_lying.webp in its
+  // format, its top half the petals, alpha 254 on the ground, 255 above it, 253 over a comp's sill; its bottom half their
+  // light: up to two sources, how much of each), lit as the ground under them: the street's grade by the hour (its night
+  // multiply, the red night's ambient) and each light near them as that light is now (the lamp's pool, the shops', the
+  // machines', the neons'), through the petal's own pink. Three draws over the 16 px tiles that hold petals (the faces
+  // 0.016, the ground 0.0205, over the comps 1.1005); the water's sheen and mirror stop at a petal (it lies on the film);
+  // with them, the gutter's 花筏 (HANA) three times as often. Under reduced motion too (a still layer) ----
+  const HANL_D = null;   // (tools/hanami_lying.py)
+  const HANL = { m: [] };
+  if (HAN.on && HANL_D && HANL_D.src) (() => {
+    const D = HANL_D, NS = D.src.length, tex = crisp('assets/hanami_lying.webp?v=' + D.v, () => { if (reduced) frame(); });
+    const lv = D.src.map(() => new THREE.Vector3()), U = { tHL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug } };
+    const HEAD = NR_HEAD + `
+      uniform sampler2D tHL; uniform vec3 uLv[${NS}]; uniform float uUG;
+      vec3 hlAt(vec2 q, out float a) {           // the petals at scene px q, lit now; a: their code (254 the ground, 255 above, 253 over a comp)
+        vec2 u = vec2(q.x / 1456.0, 1.0 - q.y / 1632.0);
+        vec4 s = texture2D(tHL, u);
+        a = floor(s.a * 255.0 + 0.5);
+        if (a < 252.5) return vec3(0.0);
+        vec4 l = texture2D(tHL, u - vec2(0.0, 0.5));
+        float code = floor(l.r * 255.0 + 0.5), s2 = floor(code / 32.0), s1 = code - 32.0 * s2;
+        vec3 L1 = vec3(0.0), L2 = vec3(0.0);
+        if (code > 0.5) for (int i = 1; i < ${NS}; i++) { if (float(i) == s1) L1 = uLv[i]; if (float(i) == s2) L2 = uLv[i]; }
+        vec3 b = s.rgb * uNRcity; b = mix(b, nrAmb(b, q), uNR);   // (the street's own grade, as the ground under it)
+        vec3 add = uUG * (l.g * L1 + l.b * L2) * s.rgb / max(max(s.r, s.g), max(s.b, 0.05));   // (its lights, through its own pink)
+        return min(b + add, vec3(1.0));
+      }`;
+    const byName = {}; for (const c of comps) byName[c.userData.name] = c;
+    const PLACE = { oden: ['oden', 450, 1], ramen: ['ramen', 1195, 7], dojo: ['dojo', 52, 9], ramen_neon: ['ramen', 1196, 3],
+      game_cyan: ['arcade', 1400, 4], game_pink: ['arcade', 1400, 5] };   // (a light with no comp: its hours, its place in the waves: SNOWL's)
+    const col = new THREE.Color();
+    function levels() {                         // each light's colour on the petals now (SNOWL's levels: its hue, its level, the night, its red)
+      const cc = city.material.color, dl = SKYF.dayL, R = NRH.value, Rl = 0.299 * R.x + 0.587 * R.y + 0.114 * R.z;
+      for (let i = 1; i < NS; i++) {
+        const n = D.src[i], c = byName[n], h = D.hue[i]; let k = 0, nr = 0;
+        if (c) { const cm = c.material; k = c.visible ? cm.opacity : 0; nr = cm.userData.nrk ? cm.userData.nrk.value : 0; col.copy(cm.color); }
+        else { const p = PLACE[n]; if (p) { k = openK(p[0]) * (PW.on ? pwAt(p[1], p[2]) : 1); nr = REDN.wave ? twAt(p[1], p[2])[0] : REDN.k; } col.setRGB(1, 1, 1); }
+        col.multiply(cc); const ly = Math.max(0, 0.299 * col.r + 0.587 * col.g + 0.114 * col.b);
+        let r = h[0] * ly, g = h[1] * ly, b = h[2] * ly;
+        if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
+        k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
+      }
+    }
+    const mk = (runs, z, gr) => {               // one draw: the tiles that hold its petals
+      const mat = new THREE.ShaderMaterial({
+        uniforms: Object.assign({ uGr: { value: gr } }, U, NRU),
+        vertexShader: 'varying vec2 vQ;\nvoid main() { vQ = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: HEAD + `
+          uniform float uGr; varying vec2 vQ;
+          void main() {
+            float a; vec3 c = hlAt(floor(vQ) + 0.5, a);
+            if (abs(a - 255.0 + uGr) > 0.5) discard;   // (none here, or the other draw's)
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+        transparent: true, depthWrite: false });
+      const P = [], T = 16;
+      for (let k = 0; k < runs.length; k += 3) {
+        const X0 = T * runs[k + 1], X1 = Math.min(IW, T * (runs[k + 1] + runs[k + 2])), Y0 = T * runs[k], Y1 = Math.min(IH, Y0 + T);
+        P.push(X0, -Y0, 0, X0, -Y1, 0, X1, -Y1, 0, X0, -Y0, 0, X1, -Y1, 0, X1, -Y0, 0);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      const m = new THREE.Mesh(g, mat); m.position.z = z; m.frustumCulled = false; scene.add(m); HANL.m.push(m); return m;
+    };
+    const first = [D.up, D.gr, D.hi].findIndex((r) => r.length);
+    [[D.up, 0.016, 0], [D.gr, 0.0205, 1], [D.hi, 1.1005, 2]].forEach(([r, z, gr], i) => { if (r.length) { const m = mk(r, z, gr); if (i === first) m.onBeforeRender = levels; } });   // (the first drawn sets the lights' levels for all)
+    if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror on a petal (SNOWL's patch, on this layer)
+      const wm = WET.mesh.material, fs0 = wm.fragmentShader;
+      const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tHL;')
+        .replace('float on = step(0.002, w.r) * step(0.5, d);', 'float sn = step(0.5, texture2D(tHL, vec2(p.x / 1456.0, 1.0 - p.y / 1632.0)).a);\n      float on = step(0.002, w.r) * step(0.5, d) * (1.0 - sn);')
+        .replace('w.g * uDim + 0.5', 'w.g * uDim * (1.0 - sn) + 0.5');
+      if ((fs.match(/\(1\.0 - sn\)/g) || []).length === 2 && fs.includes('tMirror, tHL;')) {
+        wm.fragmentShader = fs; wm.uniforms.tHL = U.tHL; wm.needsUpdate = true;
+        const pr = new THREE.Scene(), par = WET.mesh.parent; pr.add(WET.mesh); renderer.compile(pr, camera); pr.remove(WET.mesh); if (par) par.add(WET.mesh);
+        const prog = renderer.properties.get(wm).currentProgram;
+        if (!prog || (prog.diagnostics && !prog.diagnostics.runnable)) { wm.fragmentShader = fs0; delete wm.uniforms.tHL; wm.needsUpdate = true; }
+      }
+    }
+    if (!reduced) FEAT.push((dt) => {            // the gutter's 花筏 three times as often (HANA's own clock, run twice more)
+      const flow = NIGHT.rain * (0.85 + 0.3 * gust.k);
+      for (const R of HANA.runs) R.next -= 2 * dt * flow;
+    });
+  })();
+  // ==== end of HANL ====
+
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
   new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
