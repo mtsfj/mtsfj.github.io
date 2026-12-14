@@ -1,0 +1,10 @@
+Edit this image. It is a crop of a pixel-art painting of a quiet Japanese side street at dusk, enlarged five times (each pixel of the painting is a 5 x 5 block here). It has been snowing heavily for several hours (wet snow near 0 °C): the near house on the right, the railing and the nearest roofs just behind the railing already carry their snow. Above those nearest roofs, a town of low traditional Japanese houses and small apartment blocks climbs the far hillside, row behind row, up to the feet of a few tall towers, seen through the evening haze.
+
+Return the SAME picture: the same framing and pixel grid, every building, roof edge, window, tower, cloud, the railing and everything else exactly where and as it is, the same painter's style and palette. Change only one thing: fresh snow now lies on the roofs of that town climbing the hillside, between the snowy nearest roofs and the feet of the towers.
+
+How the snow must look:
+- On every roof plane of those houses that faces the sky, and on the flat roofs of the blocks: covered, the roofs' own shapes, ridges and eaves still readable under it; the same snow as on the nearest roofs, continuing it up the slope, so that the snowy nearest roofs no longer stop under a snowless town.
+- No snow on walls, windows, the towers or in the air.
+- Seen through several hundred metres of evening air, the farther the hazier: a soft pale lavender-pink white on the planes that face the sky, a cool grey-violet in shade, never pure white, paler and with less contrast higher up the hillside; the lit windows exactly as they are, warm.
+- Painted in the same crisp pixel-art manner as the rest: flat tones, crisp edges on the 5 x 5 grid, no outline, no glow, no blur, no gradient.
+- Do NOT draw falling snowflakes. Do NOT add, remove or move anything else. Do not change the near house, the nearest roofs, the street, the towers or the sky.

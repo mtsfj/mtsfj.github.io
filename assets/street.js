@@ -13149,17 +13149,22 @@
   // more form than its skyline (aerial perspective). Now low roofs step down the far hillside into the valley, from a
   // generated draft of the street at 14 h in the painter's hand (tools/src/edits/nrf_*), brought down to the scene's pixels on
   // the painter's own light (his haze and its colour kept, the draft's structure only, a palette of flat tones), fading into
-  // the town as painted from row 546; a lane climbs between them with two street lamps. Its sheet (assets/nrf_roofs.webp, or
-  // nrf_snow.webp on a snow day: the same town under snow, from its own draft, with its own window maps): the band lit, its
-  // windows dark, over the band with the power out. Graded as the street's
+  // the town above from row 546; a lane climbs between them with two street lamps. The town above them, up to the towers'
+  // feet (tools/far_town.py), was the painter's soft field of dots, the near roofs' crisp hand right under it: redrawn whole
+  // from a generated draft of the same 14 h street (tools/src/edits/fartown_*), brought down the same way, so the two are one
+  // hand: houses and small blocks stepping up the hill, a lit and a shaded tone per roof plane, the haze laid as flat tone
+  // steps thickening upward (the draft's contrast kept less and less with height, never blurred), fading in under the
+  // painted towers, whose outline and red lights stay as painted. Its sheet (assets/nrf_roofs.webp, or nrf_snow.webp on a
+  // snow day: the same town under snow, from their own drafts, with their own window maps): the town and the band lit,
+  // their windows dark, over the same with the power out. Graded as the street's
   // layer grades its far city (the hours, the red night: NR_FRAG with night_far's plane) and as the fuses' unlit quad grades
   // it (the power cut: pwShade's zones and wave), so it sits over that quad (z 0.0101) and under all the rest: the far
   // city's windows (FAR, 0.58), the last train, the railing's dark picture, the far cars, the skyline's haze. Its living
-  // windows: the far city's own (FAR's ids, their hours, floors and houses), re-placed by the tool on the new walls (the
-  // window maps nrf_far_*, a copy of far_* with the band's moved: swapped in once all are loaded, never half); the lamps are
+  // windows: the far city's own (FAR's ids, their hours, floors and houses), re-placed by the tools on the new walls (the
+  // window maps nrf_far_*, a copy of far_* with the band's and the town's moved: swapped in once all are loaded, never half); the lamps are
   // far lights of the lower lanterns' kind (their hours, their breath, out with the power). The far cars take the lane.
   // Nothing moves of its own: the windows live as the rest of the city's do ----
-  const NRF = { box: [606, 544, 160, 96], road: [[722, 636], [719, 624], [716, 613], [715, 603], [716, 593], [719, 584], [723, 576]], m: null, n: 0 };
+  const NRF = { box: [606, 447, 160, 193], road: [[722, 636], [719, 624], [716, 613], [715, 603], [716, 593], [719, 584], [723, 576]], m: null, n: 0 };
   (function () {
     const B = NRF.box, PU = pwShade.material.uniforms, maps = {};
     const ready = () => {
@@ -13172,8 +13177,8 @@
     };                                          // the fade has already begun: no extra frame, the street's random states as before)
     const tex = (src) => { const t = crisp(src, ready); return t; };
     const sfx = SNOW.on ? '_snow' : '';           // (a snow day: the same town under snow, its own draft and its windows' maps)
-    for (const k of ['ids', 'on', 'off', 'aux']) maps[k] = tex(`assets/nrf_far_${k}${sfx}.webp?v=1`);
-    const sheet = tex(SNOW.on ? 'assets/nrf_snow.webp?v=1' : 'assets/nrf_roofs.webp?v=1');
+    for (const k of ['ids', 'on', 'off', 'aux']) maps[k] = tex(`assets/nrf_far_${k}${sfx}.webp?v=2`);
+    const sheet = tex(SNOW.on ? 'assets/nrf_snow.webp?v=2' : 'assets/nrf_roofs.webp?v=2');
     const mat = new THREE.ShaderMaterial({
       uniforms: Object.assign({ tR: { value: sheet }, uCC: PU.uCC, uZone: PU.uZone, uPow: PU.uPow, uFront: PU.uFront, uAmb: PU.uAmb, uPw: { value: 0 } }, NRU),
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
