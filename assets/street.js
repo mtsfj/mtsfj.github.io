@@ -13354,7 +13354,7 @@
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('aD', new THREE.BufferAttribute(D, 4)); g.setAttribute('aE', new THREE.BufferAttribute(E, 4)); g.setAttribute('aG', new THREE.BufferAttribute(G, 4));
-    const U = H.U = Object.assign({ tPet: { value: pTex }, uPh: { value: new THREE.Vector2() }, uT: { value: 0 }, uTum: { value: 0 }, uFl: { value: 1 }, uPx: { value: 1 }, uA: { value: 0 },
+    const U = H.U = Object.assign({ tPet: { value: pTex }, uPh: { value: new THREE.Vector2() }, uT: { value: 0 }, uTum: { value: 0 }, uFl: { value: 1 }, uPx: { value: 1 }, uA: { value: 0 }, uDev: { value: new THREE.Vector2(1, 1) },
       uLv: { value: new THREE.Vector2(H.lo, H.hi) }, uGs: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1e5, 0, 0)) },
       tCity: { value: city.material.map }, uIS: { value: new THREE.Vector2(IW, IH) }, uSky: { value: H.sky } },
       { tLight: RAIN.U.tLight, uLive: RAIN.U.uLive, uCam: RAIN.U.uCam, uWrap: RAIN.U.uWrap, uK: RAIN.U.uK });
@@ -13364,7 +13364,8 @@
       vertexShader: `
         attribute vec4 aD, aE, aG;                   // x, y, its fall, its drift (x 1/20) | its eddy (rad/s, phase, swing px), its stamp | its tumble (frames/s, first frame + 0.5 mirrored), the gust it needs, its lag
         uniform vec2 uPh, uWrap, uK, uLv, uIS; uniform vec4 uCam, uGs[4]; uniform float uLive, uT, uTum, uFl, uPx, uA, uSky;
-        varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL;
+        varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL, vZ;
+        ` + DEVG + `
         #ifdef NOTEX
         vec3 lt(vec2 p) { return vec3(0.34); }
         float far(vec2 p) { return 0.0; }
@@ -13394,11 +13395,15 @@
           vF = far(c); vL = mix(0.7, clamp((max(k1.r, max(k1.g, k1.b)) + max(k2.r, max(k2.g, k2.b))) / (2.0 * uSky), 0.15, 1.0), uLive);
           float fr = mod(floor(uTum * aG.x + aG.y), 4.0);
           vS = vec2(aE.w - (sc > 1.5 ? 10.0 : 0.0), fr + (fract(aG.y) > 0.25 ? 4.0 : 0.0)); vA = uA;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = 5.0 * sc * uPx;
+          // (DEVPX) on the canvas's own pixels: its centre on their grid, its stamp a fixed whole number of them (its 5 cells in a fixed
+          // pattern of 2 and 3 on a phone), so it drifts by one device pixel, often, and keeps its shape; its light read at its scene pixel
+          float S = max(1.0, floor(5.0 * sc * uPx + 0.5));
+          vec4 q = projectionMatrix * modelViewMatrix * vec4(xr + sw.x, -(mod(aD.y + uPh.y * aD.z / 20.0 + sw.y, uWrap.y) - 12.0), 0.0, 1.0);
+          gl_Position = devClip(floor(devWin(q)) + (mod(S, 2.0) > 0.5 ? 0.5 : 0.0), q); gl_PointSize = S; vZ = S;
         }`,
-      fragmentShader: `uniform sampler2D tPet; varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL;
+      fragmentShader: `uniform sampler2D tPet; varying vec3 vS3, vD; varying vec2 vS; varying float vA, vF, vL, vZ;
         void main() {
-          vec2 o = floor(gl_PointCoord * 5.0);       // (this fragment's px in the 5 x 5 stamp, from its top left)
+          vec2 o = floor((floor(gl_PointCoord * vZ) + 0.5) * 5.0 / vZ);   // (this fragment's px in the 5 x 5 stamp, from its top left)
           float fr = mod(vS.y, 4.0); if (vS.y > 3.5) o.x = 4.0 - o.x;   // (mirrored)
           float tone = floor(texture2D(tPet, vec2((fr * 5.0 + o.x + 0.5) / 20.0, ((vS.x - 1.0) * 5.0 + o.y + 0.5) / 20.0)).r * 255.0 / 80.0 + 0.5);
           if (tone < 0.5 || vA <= 0.0) discard;
@@ -13408,7 +13413,7 @@
           gl_FragColor = vec4(min(vec3(0.94), mix(vS3 + vD * p, mix(vS3, q * vL, w), vF)) * vA, vA);
         }` });
     const P = H.P = new THREE.Points(g, mat); P.position.z = 3.004; P.frustumCulled = false; P.visible = false; scene.add(P);
-    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); };
+    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); U.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); devDraw(U, r); };
     if (WET.on) WET.hide.push(P);               // (not in the water's picture: its light is read there)
     FEAT.push((dt) => {
       if (!FADE.done) return;
