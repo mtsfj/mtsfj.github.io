@@ -27,7 +27,33 @@
   window.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ['+', '=', '-', '_', '0'].includes(ev.key)) ev.preventDefault(); });
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });   // (transparent while the street loads: below)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(window.devicePixelRatio || 1);   // (resize() sets its buffer: DEVPX)
+  // ---- the canvas on the screen's own pixels (13/12, the owner: a slow motion steps by one DEVICE pixel, often, never by jumps):
+  // one canvas pixel a device pixel at any pixel ratio. A phone's 2.625 had a canvas at ratio 2 that the browser stretched x1.31
+  // (a scene pixel 2 to 4 device pixels wide, the columns that got 2 changing as the view drifted: the decor crawled); now the
+  // painting's pixels are 2 or 3 device pixels wide, fixed, and the camera steps by whole canvas pixels (frame()), so the street
+  // moves rigidly by one device pixel. The browser's own count where it gives one that agrees (device-pixel-content-box; an
+  // emulated phone's says CSS px), else the canvas's box times the ratio, rounded as the browser lays it. PACE may lighten it
+  // (paceRes: fewer pixels, each of the painting's still a whole number of them) ----
+  const DEVPX = { w: 0, h: 0, slow: false, ready: false };
+  function devBuffer(w, h, s) {                  // (from resize(): w, h the hero's CSS px, s its CSS px a scene px)
+    const pr = window.devicePixelRatio || 1, c = renderer.domElement;
+    let W, H, P = 1;
+    const k = Math.floor(s * pr + 1e-6);
+    if (DEVPX.slow && k >= 2 && k / s < pr - 0.01) { P = k / s; W = Math.floor(w * P); H = Math.floor(h * P); }   // (the pace's: k canvas px a scene px)
+    else {
+      const r = canvas.getBoundingClientRect(), fw = r.width * pr, fh = r.height * pr;
+      const ok = DEVPX.w > 0 && Math.abs(DEVPX.w - fw) < 2 && Math.abs(DEVPX.h - fh) < 2;
+      W = Math.max(1, ok ? DEVPX.w : Math.round(fw)); H = Math.max(1, ok ? DEVPX.h : Math.round(fh));
+    }
+    if (c.width === Math.floor(P === 1 ? W : w * P) && c.height === Math.floor(P === 1 ? H : h * P) && renderer.getPixelRatio() === P) return;
+    if (P === 1) renderer.setDrawingBufferSize(W, H, 1); else renderer.setDrawingBufferSize(w, h, P);
+  }
+  const gridSnap = (v, a, k, lo, hi) => {        // v on the canvas's pixel grid through a (k canvas px a scene px), kept in [lo, hi]
+    if (!(k > 0)) return v;
+    const n = Math.max(Math.ceil((lo - a) * k - 1e-6), Math.min(Math.floor((hi - a) * k + 1e-6), Math.round((v - a) * k)));
+    return a + n / k;
+  };
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0f0c22);
   const camera = new THREE.OrthographicCamera(0, IW, 0, -IH, -10, 10);
@@ -5525,10 +5551,11 @@
     hero.classList.toggle('whole', whole);
     if (whole) hero.style.height = Math.round(hero.clientWidth * IH / IW) + 'px'; else hero.style.removeProperty('height');
     const w = hero.clientWidth, h = hero.clientHeight;
-    renderer.setSize(w, h, false);
     const s = Math.max(w / IW, h / IH);
+    devBuffer(w, h, s);                            // (the canvas on the device's pixels: DEVPX)
     view.w = w / s; view.h = h / s;
     view.cx = IW * 0.5; view.cy = Math.min(IH - view.h / 2, view.h / 2 + 64);   // crop the sky before the road: the top quarter of the moon goes, more street shows
+    view.l0 = view.cx - view.w / 2; view.t0 = view.cy - view.h / 2;   // (the view at rest: the camera's pixel grid goes through it, so the street at rest is as before)
     hero.style.backgroundSize = IW * s + 'px ' + IH * s + 'px';                    // the placeholder exactly where the scene will be
     hero.style.backgroundPosition = -(view.cx - view.w / 2) * s + 'px ' + -(view.cy - view.h / 2) * s + 'px';
     titleMode();
@@ -5551,6 +5578,14 @@
     if (x !== TITLE.lx || y !== TITLE.ly) { TITLE.lx = x; TITLE.ly = y; TITLE.el.style.setProperty('--tx', x + 'px'); TITLE.el.style.setProperty('--ty', y + 'px'); }
   }
   window.addEventListener('resize', resize); resize();
+  DEVPX.ready = true;
+  try {                                          // (the browser's count of the canvas's device pixels: on a change of ratio too, no 'resize' then)
+    new ResizeObserver((e) => {
+      const b = e[0].devicePixelContentBoxSize && e[0].devicePixelContentBoxSize[0]; if (!b) return;
+      if (b.inlineSize === DEVPX.w && b.blockSize === DEVPX.h) return;
+      DEVPX.w = b.inlineSize; DEVPX.h = b.blockSize; if (DEVPX.ready) { resize(); if (reduced && !FIRST.on) frame(); }
+    }).observe(canvas, { box: 'device-pixel-content-box' });
+  } catch (e) { }
 
   // ---- the street pans under a finger (a phone shows a 377 px slice of it). A clearly horizontal drag on the hero moves
   // the camera (vertical drags scroll the page: touch-action pan-y), with a little inertia; untouched, the view drifts
@@ -10656,12 +10691,9 @@
     if (!PACE.slow && d < 250 && now - PACE.t0 > 8000) { PACE.sum += d; if (++PACE.n >= 90) { PACE.slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0; if (PACE.slow) paceRes(); } }
     frame();
   }
-  function paceRes() {
-    const s = Math.max(hero.clientWidth / IW, hero.clientHeight / IH), pr = Math.min(window.devicePixelRatio || 1, 2), k = Math.floor(s * pr + 1e-6);
-    if (k >= 2 && k / s < pr - 0.01) renderer.setPixelRatio(k / s); else renderer.setPixelRatio(pr);
-    resize();
+  function paceRes() {                           // (the canvas at a whole number of its pixels a scene pixel, 2 at least, where that is fewer: DEVPX, resize() keeps it)
+    DEVPX.slow = true; resize();
   }
-  window.addEventListener('resize', () => { if (PACE.slow) paceRes(); });
   // ---- the opening: the first twelve seconds, scripted (the beat sheet agreed with the owner; c3/opening_storyboard.png) ----
   // From the first painted frame (OPEN.t0) a table of beats, OPENING = [[seconds, fn], ...], lights what is already animated, one
   // thing after another, and lays the gestures that exist (the gust, Killua's kick, the cat, the study, the oden door, a far floor,
@@ -10776,7 +10808,8 @@
     stepPan(dt); stepPanY(dt);                    // the street's pan (phones), its vertical drift (wide ratios)
     stepNight(dt);                                // the night's hour, its grades (CLOCK)
     const cx = Math.max(view.w / 2, Math.min(IW - view.w / 2, view.cx + PAN.x + px * 6)), cy = Math.max(view.h / 2, Math.min(IH - view.h / 2, view.cy + PAN.y + py * 4 + scrollK * 40));   // (bounded after the parallax and the scroll's push: never past the painting's edge, where only the sky's colour is)
-    camera.left = cx - view.w / 2; camera.right = cx + view.w / 2; camera.top = -(cy - view.h / 2); camera.bottom = -(cy + view.h / 2);
+    const cv = renderer.domElement, cl = gridSnap(cx - view.w / 2, view.l0, cv.width / view.w, 0, IW - view.w), ct = gridSnap(cy - view.h / 2, view.t0, cv.height / view.h, 0, IH - view.h);   // (by whole canvas pixels: DEVPX)
+    camera.left = cl; camera.right = cl + view.w; camera.top = -ct; camera.bottom = -(ct + view.h);
     camera.updateProjectionMatrix();
     placeTitle();                                 // the title on the wall follows the camera
     // sky moves slower than the street, so it drifts relative to the buildings
