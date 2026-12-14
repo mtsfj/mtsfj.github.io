@@ -2263,7 +2263,7 @@
   const busBeam = busPart('', BUS.beam[0], BUS.beam[1], 0.654, { map: beamTex, color: 0xffeccc, blending: THREE.AdditiveBlending, opacity: 0.16 });
   const busPool = busPart('', BUS.pool[0], BUS.pool[1], 0.6455, { map: fogTex, color: 0xffe6c0, blending: THREE.AdditiveBlending, opacity: 0.12 });
   const busShop = comps.find((c) => c.userData.shop);   // the Pokémon Center's shop, under the red awning
-  const busS = { active: false, next: 20 + Math.random() * 120, dir: 1, x: 0, v: 0, ang: 0, stop: -1, wait: 0, bob: 0, bobN: 1, k: 1, ev: 0, burst: 0, dip: 0, dipK: 1, drop: 0, hk: 1, hf: 0, crew: false, crewWait: 0, hold: false, call: null, stP: 1, stT: 0, box: 0, tele: -1 };
+  const busS = { active: false, next: 20 + Math.random() * 120, dir: 1, x: 0, v: 0, ang: 0, stop: -1, wait: 0, bob: 0, bobN: 1, bobD: 0.2, bobJ: 0, bobY: 0, k: 1, ev: 0, burst: 0, dip: 0, dipK: 1, drop: 0, hk: 1, hf: 0, crew: false, crewWait: 0, hold: false, call: null, stP: 1, stT: 0, box: 0, tele: -1 };
   function busOff(keep) { busS.active = false; for (const m of BUS.list) m.visible = false; busZOff(keep); crewOff(); STAGE.done('tranzit', keep); }   // (keep: the shot lying on the road, the plank; the street free again, their place kept while they lie there: busZTick)
   // its place (STAGE): the junction (the bus, its riders over the roof, its beam and pool, the plank on the road); with the crew, the
   // right half of the street to our side (the horde, its shadows and reflections); the finale's last stand, the street from side to side
@@ -2288,6 +2288,16 @@
   }
   const busX = (S) => (S.v > 0 ? devX(S.x) : Math.round(S.x));   // its left column: rolling, on the canvas's pixel grid (DEVPX: its braking and its
                                                                   // pulling away by one device pixel, often); standing, its whole scene pixel as ever
+  // its dip on its springs (S.bob counting down from S.bobD) this frame, S.bobY: a scene pixel's worth, eased down and back up through
+  // the canvas's own pixels, one a frame at most and a whole number of them, so the body sinks and rises rigidly (13/12, the owner: a
+  // suspension eases, it does not jump; a phone's 2.7 a scene pixel: 1, 2, 3 and back); one canvas pixel a scene pixel (a desktop at
+  // one): the whole pixel for the whole dip, as ever (DEVPX) ----
+  function busSag(S) {
+    const k = Math.max(1, renderer.domElement.height / view.h), n = Math.max(1, Math.round(k));
+    const want = !(S.bob > 0) ? 0 : n === 1 ? 1 : Math.round(n * Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - S.bob / S.bobD))));
+    S.bobJ = n === 1 ? want : Math.max(0, Math.min(n, S.bobJ + Math.sign(want - S.bobJ)));
+    S.bobY = S.bobJ / k;
+  }
   function stepBus(dt) {
     const S = busS;
     busZTick(dt); crewTick(dt); CREW.vis += dt;
@@ -2303,7 +2313,7 @@
       const area = BUS_AREA[C_ ? (C_.crew ? (C_.left ? 2 : 1) : 0) : due ? 1 : 0];   // (its place: the cat, at its door at the end of the street, goes in)
       if (!STAGE.ask('tranzit', 120, { prio: S.stP, bump: true, area })) { S.next = C_ ? 0.5 : 3 + Math.random() * 4; return; }   // (called: asked again soon, once what is in its way has given way)
       S.stT = t;
-      S.dir = C_ ? C_.dir : due ? 1 : Math.random() < 0.5 ? 1 : -1; S.v = BUS.V; S.ang = 0; S.wait = 0; S.bob = 0;
+      S.dir = C_ ? C_.dir : due ? 1 : Math.random() < 0.5 ? 1 : -1; S.v = BUS.V; S.ang = 0; S.wait = 0; S.bob = 0; S.bobJ = 0;
       S.x = S.dir > 0 ? BUS.gap[0] - BUS.W - BUS.beam[0] : BUS.gap[1] + BUS.beam[0];   // its beam comes first round the corner
       if (C_) { S.stop = C_.stopAt; S.crew = C_.crew; S.crewWait = 0; S.hold = C_.hold; S.call = null; S.tz = false; }
       else {
@@ -2319,22 +2329,23 @@
     if (reduced) S.wait = Math.max(S.wait, 1);       // (reduced motion: parked until rmBus sends it off)
     if (S.wait > 0) busStage();                      // (the crew or a round at its stop: the street kept)
     // the ride: cruise, brake to its stop, wait (its tubes crackle harder, the headlights stutter), pull away
-    if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.stop = -1; S.bob = 0.3; S.bobN = 1; } S.v = 0; }
+    if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.stop = -1; S.bob = S.bobD = 0.3; S.bobN = 1; } S.v = 0; }
     else {
       const toStop = S.stop >= 0 ? (S.stop - S.x) * S.dir : Infinity;
       if (toStop < S.v * S.v / (2 * BUS.ACC) + 0.5) {
         if (S.crew && !S.hold && S.tele < 0) S.tele = 0;   // (braking for the crew: LAST STAND, two flashes)
         S.v = Math.max(0, S.v - BUS.ACC * dt);
-        if (S.v === 0 || toStop <= 0.5) { S.v = 0; S.x = S.stop; S.wait = 3 + Math.random() * 2.5; S.bob = 0.35; S.bobN = 1; S.hf = 0.5; if (S.tz) { S.tz = false; tzRound(); } }
+        if (S.v === 0 || toStop <= 0.5) { S.v = 0; S.x = S.stop; S.wait = 3 + Math.random() * 2.5; S.bob = S.bobD = 0.35; S.bobN = 1; S.hf = 0.5; if (S.tz) { S.tz = false; tzRound(); } }
       } else S.v = Math.min(BUS.V, S.v + BUS.ACC * dt);
       S.x += S.dir * S.v * dt;
     }
     // on its springs: a 1-px dip over the road's bumps, at the stop and when it pulls away
     S.bobN -= dt * (S.v / BUS.V);
-    if (S.bobN < 0 && S.bob <= 0) { S.bob = 0.12 + Math.random() * 0.08; S.bobN = 0.7 + Math.random() * 1.6; }
+    if (S.bobN < 0 && S.bob <= 0) { S.bob = S.bobD = 0.12 + Math.random() * 0.08; S.bobN = 0.7 + Math.random() * 1.6; }
     if (S.bob > 0) S.bob -= dt;
+    busSag(S);                                       // (the dip this frame: S.bobY)
     if (reduced) { S.k = 0.94; S.hk = 1; } else busCrackle(dt);   // (reduced motion: its tubes steady)
-    const x0 = busX(S), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0;
+    const x0 = busX(S), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bobY, L = S.dir < 0;
     const sx = (c) => (L ? BUS.W - 1 - c : c);                 // a sprite column, as drawn this way
     const yAt = (c, r) => y0 + r;                              // the scene y of the sprite's (column, row)
     const put = (m, w, h, xl, yt) => { m.position.x = xl + w / 2; m.position.y = -(yt + h / 2); };
@@ -2518,7 +2529,7 @@
   function zDraw(z, X, Y, L, mv, f, zz) {          // its cell (mv, f), its anchor at (X, Y), mirrored heading left
     const F = BZ.Z[z.n][mv][f], c = z.base.userData.cell.value;
     c.set(F[0] / BZ.W, 1 - (F[1] + F[3]) / BZ.H, F[2] / BZ.W, F[3] / BZ.H); z.glow.userData.cell.value.copy(c);
-    const bx = z.att && ZS.ctx ? ZS.ctx.x0 : 0; X = bx + Math.round(X - bx); Y = Math.round(Y);   // (on the bus: whole pixels of the bus's, which rolls on the canvas's grid)
+    const bx = z.att && ZS.ctx ? ZS.ctx.x0 : 0, by = z.att && ZS.ctx ? ZS.ctx.y0 + ZS.ctx.bob : 0; X = bx + Math.round(X - bx); Y = by + Math.round(Y - by);   // (on the bus: whole pixels of the bus's, which rolls and dips on the canvas's grid)
     const left = L ? X - (F[2] - F[4]) : X - F[4], top = Y - F[5];
     z.base.scale.set(L ? -F[2] : F[2], F[3], 1); z.glow.scale.copy(z.base.scale); z.base.userData.flip.value = L ? 1 : 0;
     z.base.position.set(left + F[2] / 2, -(top + F[3] / 2), zz); z.glow.position.set(left + F[2] / 2, -(top + F[3] / 2), zz + 0.00005);
@@ -2682,8 +2693,8 @@
     p.m.visible = p.st !== 'none' && (busS.active || p.st === 'flying' || p.st === 'lying');
     if (!p.m.visible) return;
     p.m.material.map.offset.x = p.st === 'lying' ? 16 / 17 : (((Math.round(p.a / (Math.PI / 16)) % 16) + 16) % 16) / 17;
-    const bx = (p.st === 'nailed' || p.st === 'held') && ZS.ctx ? ZS.ctx.x0 : 0;   // (on the bus or in a rider's hands: the bus's whole pixels)
-    p.m.position.set(bx + Math.floor(p.x - bx) + 0.5, -(Math.floor(p.y) + 0.5), p.st === 'nailed' || p.st === 'held' ? 0.6524 : 0.6528);
+    const on = (p.st === 'nailed' || p.st === 'held') && ZS.ctx, bx = on ? ZS.ctx.x0 : 0, by = on ? ZS.ctx.y0 + ZS.ctx.bob : 0;   // (on the bus or in a rider's hands: the bus's whole pixels)
+    p.m.position.set(bx + Math.floor(p.x - bx) + 0.5, -(by + Math.floor(p.y - by) + 0.5), p.st === 'nailed' || p.st === 'held' ? 0.6524 : 0.6528);
   }
   function busZTick(dt) {                          // bus or no bus: the planks' flight, the pack after it, the shot's fall, the drink
     for (const p of ZS.pls) {
@@ -10610,7 +10621,7 @@
     if (!S.active || reduced) { m.visible = false; return; }
     BLT.t += dt;
     const P = m.geometry.attributes.position.array, Cc = m.geometry.attributes.color.array;
-    const x0 = busX(S), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0, dir = L ? -1 : 1;
+    const x0 = busX(S), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bobY, L = S.dir < 0, dir = L ? -1 : 1;
     const sx = (c) => (L ? BUS.W - 1 - c : c);
     const hx = x0 + sx(BUS.head[0]) + (L ? 0 : 1), hy = y0 + BUS.head[1] + bob, tx = x0 + sx(BUS.tail[0]), ty = y0 + BUS.tail[1] + bob;
     const hk = S.hk, vy = SNOW.on ? SNOW.bus * SNOW.vt : 520 + 260 * gust.k, vx = SNOW.on ? SNOW.bus * flurryWind() : 40 + 260 * gust.k, BW = BUS.beam[0];   // (SNOW: flakes at its depth, on the flurry's air)
