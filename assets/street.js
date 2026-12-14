@@ -832,6 +832,14 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h % 4 === 0;
   }
+  function hanamiDay(now) {                      // the cherries' days (HANAMI, below): 1 to 12 April, every day, by the Paris date (the same day
+    let m, d;                                    // for everyone, whatever their clock: the snow's rule, the same shape; ?hanami and ?nohanami
+    try {                                        // force it, never on a snow day; index.html's head keeps the same rule, window.__hanami)
+      const P = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', month: '2-digit', day: '2-digit' }).formatToParts(now || new Date())) P[x.type] = x.value;
+      m = P.month; d = +P.day;
+    } catch (e) { const t = now || new Date(); m = String(t.getMonth() + 1).padStart(2, '0'); d = t.getDate(); }
+    return m === '04' && d >= 1 && d <= 12;
+  }
   const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, slc: 0.12, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying (the lamp's lit flakes': their added light, whole, x0.12 there: lit by the lamp as the snow behind them is, +13 at most, no speck on its pool); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
@@ -13301,8 +13309,11 @@
   })();
   // ==== end of NRF ====
   // ==== feature: hanami days (HANAMI) — its own block ====
-  // 花見, the cherries' days (14/12, the owner: « J'aime que l'entrée d'avril »): petals in the street's air. A pilot, behind
-  // ?hanami only (?nohanami, and any snow day, never): no date rule yet, nothing lying yet (the plan: agents' day17d plan.md).
+  // 花見, the cherries' days (14/12, the owner: « J'aime que l'entrée d'avril »): petals in the street's air, 1 to 12 April
+  // by the Paris date, every day (hanamiDay, beside snowDay; ?hanami and ?nohanami force it; never on a snow day: ?snow&hanami
+  // gives the snow). The window opens on the morrow of the normal full bloom (31 March) and closes at the end of a one- to
+  // two-week bloom, two days' margin; every day, not one in four: the petals on the ground cannot come and go. What lies on
+  // the ground: HANL, below (shapes from generated drafts, tools/hanami_lying.py; nothing until they exist).
   // Tokyo's Somei-Yoshino open about 24 March and are full about 31 March (JMA, normals 1991-2020); a few days after full
   // bloom every tree lets its petals go at once, without wind (the separation layer at each petal's base: Weathernews,
   // 10/4/2024), for about a week. A petal (the flower 3-3.5 cm across: about 1.5 cm long) falls at about 0.8 m/s in still air
@@ -13326,7 +13337,7 @@
   // seeded draws, so the street's random states are those of any other day. Over the rain, under the flyer; not in the
   // water's picture (its light is read there). None under reduced motion, as the rain. The rustle's few petals at the
   // cherry and the gutter's 花筏 are left as they are (theirs, not doubled) ----
-  const HAN = { on: (() => { try { const q = location.search; return /[?&]hanami\b/.test(q) && !/[?&]nohanami\b/.test(q) && !SNOW.on; } catch (e) { return false; } })(),
+  const HAN = { on: (() => { try { const q = location.search; return !SNOW.on && (/[?&]hanami\b/.test(q) || (!/[?&]nohanami\b/.test(q) && hanamiDay())); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 0.8, z: [3, 13], k: 2, len: 0.015, nb: 220, ng: 700, nn: 8, nq: 16, zn: [1.5, 3], sw: [0.06, 0.15], lo: 0.36, hi: 0.52, sky: 0.49, clear: 2300, P: null, U: null, ph: [0, 0], tr: 0, g: [], seen: 0, a: 0, T: 0, tum: 0 };
   const hanWind = () => 0.7 + 2.3 * gust.k;     // the air across the street (m/s): the snow's breeze and gusts (0.7 calm, 3.0 in a gust)
   if (HAN.on && !reduced) (() => {

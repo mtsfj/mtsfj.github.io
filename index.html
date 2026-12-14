@@ -16,7 +16,13 @@ window.__snowy = (function () { try {
   var s = P.year + '-' + P.month + '-' + P.day, h = 0x811c9dc5;
   for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h % 4 === 0; } catch (e) { return false; } })();
-if (window.__snowy) document.documentElement.classList.add('snowy');</script>
+if (window.__snowy) document.documentElement.classList.add('snowy');
+/* the cherries' days (street.js hanamiDay, the same rule: 1 to 12 April by the Paris date; ?hanami and ?nohanami force it;
+   never on a snow day): their own posters once they exist (poster_hanami_*, below) */
+window.__hanami = (function () { try {
+  var q = location.search; if (window.__snowy) return false; if (/[?&]hanami\b/.test(q)) return true; if (/[?&]nohanami\b/.test(q)) return false;
+  var P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { P[x.type] = x.value; });
+  return P.month === '04' && +P.day >= 1 && +P.day <= 12; } catch (e) { return false; } })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mathis Fajeau · PhD student, Inria Bordeaux (Flowers)</title>
 <meta name="description" content="Mathis Fajeau, PhD student in the Flowers team at Inria Bordeaux: automatic discovery of LLM failure modes, through autotelic exploration.">
@@ -638,7 +644,7 @@ if (window.__snowy) document.documentElement.classList.add('snowy');</script>
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=162', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=189'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=191'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
