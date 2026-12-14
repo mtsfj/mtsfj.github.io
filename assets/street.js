@@ -4187,7 +4187,7 @@
   // ---- arcade entrance on the right (replaces the roller shutter, x 1356-1456, y 430-816) ----
   const ARC = { x: 1356, y: 430, w: 100, h: 386 }, AK = 3, ACW = ARC.w * AK, ACH = ARC.h * AK;
   const ac = document.createElement('canvas'); ac.width = ACW; ac.height = ACH; const ag = ac.getContext('2d');
-  const atex = new THREE.CanvasTexture(ac); atex.magFilter = atex.minFilter = THREE.LinearFilter; atex.generateMipmaps = false;
+  const atex = new THREE.CanvasTexture(ac); atex.magFilter = atex.minFilter = THREE.NearestFilter; atex.generateMipmaps = false;   // (nearest, as every layer: at a fractional ratio a device px takes one texel, never a blend of the room's outlines and screens)
   const arcMesh = new THREE.Mesh(new THREE.PlaneGeometry(ARC.w, ARC.h), new THREE.MeshBasicMaterial({ map: atex, transparent: true, depthWrite: false }));
   arcMesh.position.set(ARC.x + ARC.w / 2, -(ARC.y + ARC.h / 2), 0.82); scene.add(arcMesh);
   // light spill (lumieres-03): the room's light where it can fall from the doorway: a band on the wet sidewalk in front of it (the door's
@@ -4258,9 +4258,10 @@
     // the pink sign now and then stutters, with its light on the pavement (arcS.flick)
     if (arcS.flick < 1) { ag.fillStyle = 'rgba(6,4,16,' + 0.5 * (1 - arcS.flick) * pw + ')'; arcQuad(ARC_PINS.sign); }
     drawBoot(); drawFuseScreen(pwr);            // the cabinets' screens booting (the reward), the box's display (its power only)
-    // rain streaks catching the light of the doorway
-    ag.strokeStyle = 'rgba(200,190,230,' + 0.1 * pw + ')'; ag.lineWidth = 1;
-    for (let k = 0; k < 18; k++) { const rx = ((k * 37 + Math.floor(arcS.t * 40) * 3) % ARC.w) * AK, ry = (30 + (k * 53) % 300) * AK; ag.beginPath(); ag.moveTo(rx, ry); ag.lineTo(rx - 2, ry + 14 * AK); ag.stroke(); }
+    // rain streaks catching the light of the doorway: each one scene px wide on the room's grid, where the thin stroke they were
+    // ran (sampled nearest, a third of a px would break up between device px), as much light as it had
+    ag.fillStyle = 'rgba(200,190,230,' + 0.04 * pw + ')';
+    for (let k = 0; k < 18; k++) { const m = (k * 37 + Math.floor(arcS.t * 40) * 3) % ARC.w, ry = 30 + (k * 53) % 300; ag.fillRect((m - 1) * AK, ry * AK, AK, 14 * AK); }
     ag.restore();
     // the threshold and the wet pavement before the door, painted at scene pixels (build_arcade_sill.py): the stone sill seen
     // from above, its riser in its own shade, the sidewalk's wet tiles; then the room's light on them, as much as the room has
