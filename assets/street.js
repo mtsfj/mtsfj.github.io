@@ -4855,10 +4855,18 @@
     nrSetHue(nightSys() ? CLOCK.red : REDN.T0); REDN.k = 0; REDN.to = 1; REDN.wave = true; REDN.wu = 0;
     finStart(false);                             // (the rest of it: the TranZit, the last stand, the moon, the dawn)
   }
-  // the plate: EASTER EGG COMPLETE, slid up at the bottom of the street for 4 s
-  const eePlate = document.createElement('div'); eePlate.className = 'ee-plate'; eePlate.setAttribute('role', 'status');
+  // the plate: EASTER EGG COMPLETE, slid up at the bottom of the street for 4 s. Between its showings it waits hidden (parked just
+  // under the street, its amber glow tinted the street's last rows on a phone, then a hard step to the page): shown as it slides in,
+  // hidden again once its animation is over; with no animation (reduced motion: the page's CSS takes them all, the plate then
+  // stood in the street for good), hidden after its 4.8 s ----
+  const eePlate = document.createElement('div'); eePlate.className = 'ee-plate'; eePlate.setAttribute('role', 'status'); eePlate.style.visibility = 'hidden';
   eePlate.innerHTML = '<i>11</i><span><b>EASTER EGG COMPLETE</b><small>16 · 03 · 2003</small></span>'; hero.appendChild(eePlate);
-  function showPlate() { eePlate.classList.remove('on'); void eePlate.offsetWidth; eePlate.classList.add('on'); }
+  const plateOff = () => { clearTimeout(plateOff.t); eePlate.style.visibility = 'hidden'; };
+  eePlate.addEventListener('animationend', (e) => { if (e.target === eePlate) plateOff(); });
+  function showPlate() {
+    clearTimeout(plateOff.t); eePlate.classList.remove('on'); eePlate.style.visibility = ''; void eePlate.offsetWidth; eePlate.classList.add('on');
+    if (getComputedStyle(eePlate).animationName === 'none') plateOff.t = setTimeout(plateOff, 4800);
+  }
   // ---- the eleventh's finale, its end (beats 52-78 s of its sheet; the crew and the horde join it with their module):
   // the red lights die one by one, for good (the fuses' blackout, held: the street with its power out, graded as the
   // street is); then the moon goes as Moon's did, at its own place and size: it whitens (0.4 s) and breaks into a
