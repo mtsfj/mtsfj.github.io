@@ -11122,7 +11122,7 @@
   }
   const DRN_VS = 'uniform vec4 uCell; varying vec2 vUv, vW;\n'
     + 'void main() { vUv = uCell.xy + uv * uCell.zw; vec4 w = modelMatrix * vec4(position, 1.0); vW = vec2(w.x, -w.y); gl_Position = projectionMatrix * viewMatrix * w; }';
-  const DRN_FS = `uniform sampler2D tA, tN, tLit, tWet; uniform vec4 uCam; uniform vec3 uQ; uniform float uLit, uMode, uW, uLed, uFlip, uGain, uLamp, uH, uIR; uniform vec3 uSh; uniform vec4 uPole[13];
+  const DRN_FS = `uniform sampler2D tA, tN, tLit, tWet; uniform vec4 uCam; uniform vec3 uQ; uniform vec2 uO; uniform float uLit, uMode, uW, uLed, uFlip, uGain, uLamp, uH, uIR; uniform vec3 uSh; uniform vec4 uPole[13];
     varying vec2 vUv, vW;
     /*NRH*/
     vec3 lt(vec2 p) { vec2 uv = vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z)); return pow(texture2D(tLit, clamp(uv, 0.001, 0.999)).rgb, vec3(2.2)); }
@@ -11133,8 +11133,10 @@
       if (p.x < 504.0 && p.y < 615.0 + 0.2575 * (700.0 - p.x) && 5268.0 / (700.0 - p.x) < Z && !(p.x >= 352.0 && p.x < 398.0 && p.y >= 565.0 && p.y < 707.0)) discard;
       if (uMode > 1.5) {                         // its contact shadow: two steps, whole pixels
         // (a soft body shadow, its half width and its shift toward the tail uSh.xy; under each wheel a dark contact, uSh.z apart)
-        vec2 d = (p - uQ.xy - vec2(uSh.y * uW, 0.5)) / vec2(uSh.x * uW, 0.1 * uW + 0.7); float r = dot(d, d);
-        vec2 e1 = (p - uQ.xy - vec2(uSh.z * uW, 0.5)) / vec2(0.14 * uW + 0.6, 1.1), e2 = (p - uQ.xy - vec2(-uSh.z * uW, 0.5)) / vec2(0.14 * uW + 0.6, 1.1);
+        // (its pixels on a grid through its place uO, whole scene px from it: the shape rides with it, by one device pixel)
+        vec2 s = floor(vW - uO) + 0.5;
+        vec2 d = (s - vec2(uSh.y * uW, 0.5)) / vec2(uSh.x * uW, 0.1 * uW + 0.7); float r = dot(d, d);
+        vec2 e1 = (s - vec2(uSh.z * uW, 0.5)) / vec2(0.14 * uW + 0.6, 1.1), e2 = (s - vec2(-uSh.z * uW, 0.5)) / vec2(0.14 * uW + 0.6, 1.1);
         float k = min(dot(e1, e1), dot(e2, e2));
         if (r > 1.0 && k > 1.0) discard;
         gl_FragColor = vec4(0.0, 0.0, 0.0, k <= 1.0 ? 0.46 : r < 0.45 ? 0.2 : 0.11); return;
@@ -11197,7 +11199,7 @@
       uLit: { get value() { try { return WET.on && WET.loaded >= 2 ? 1 : 0; } catch (e) { return 0; } } },
       tWet: { get value() { try { return WET.mesh.material.uniforms.tWet.value; } catch (e) { return null; } } } };
     const mk = (mode, z) => {
-      const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uCell: { value: new THREE.Vector4() }, uMode: { value: mode } }, U), vertexShader: DRN_VS, fragmentShader: DRN_FS,
+      const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uCell: { value: new THREE.Vector4() }, uMode: { value: mode }, uO: { value: new THREE.Vector2() } }, U), vertexShader: DRN_VS, fragmentShader: DRN_FS,
         transparent: true, depthWrite: false, side: THREE.DoubleSide });   // (a mirrored side: its quad flipped)
       m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, NRU); sh.fragmentShader = sh.fragmentShader.replace('/*NRH*/', NR_HEAD); };
       m.customProgramCacheKey = () => 'r6-drone';
@@ -11218,13 +11220,13 @@
     M.U.uSh.value.set(0.58 * Math.abs(cp) + 0.42 * Math.abs(sp), 0.14 * sp, 0.42 * Math.abs(cp));   // (its shadow: its width front on, wheel and tail side on, shifted to the tail; the wheels' contacts)
     const f = ((Math.floor(D.roll / (Math.PI / 4)) % 8) + 8) % 8;
     const x0 = bx + f * cw, y0 = by + row * ch;
-    const left = Math.round(D.gx) - (flip > 0 ? ax : cw - ax), top = Math.round(D.gy) - ay, gyr = Math.round(D.gy);
+    const gx = devX(D.gx), gyr = devY(D.gy), left = gx - (flip > 0 ? ax : cw - ax), top = gyr - ay;   // (by one device pixel: whole scene px on a desktop at 1)
     M.U.uQ.value.set(D.gx, D.gy, D.Z); M.U.uW.value = w; M.U.uLed.value = D.led; M.U.uFlip.value = flip; M.U.uH.value = D.h + 0.06;
     M.U.uLamp.value = r6Lamp() * SKYF.dayL;      // (the street lamp's light now)
     for (const o of [M.body, M.refl]) if (o) o.material.uniforms.uCell.value.set(x0 / AW, 1 - (y0 + ch) / AH, cw / AW, ch / AH);
     M.body.scale.set(cw * flip, ch, 1); M.body.position.set(left + cw / 2, -(top + ch / 2), 1.2 + (50 - D.Z) * 0.004);
     if (M.refl) { M.refl.scale.set(cw * flip, -ch, 1); M.refl.position.set(left + cw / 2, -(2 * gyr - (top + ch / 2)), 1.156); }
-    M.shad.scale.set(w * 1.7, w * 0.5 + 4, 1); M.shad.position.set(Math.round(D.gx), -(gyr + 1), 1.152);
+    M.shad.scale.set(w * 1.7, w * 0.5 + 4, 1); M.shad.position.set(gx, -(gyr + 1), 1.152); M.shad.material.uniforms.uO.value.set(gx, gyr);
     for (const o of [M.body, M.refl, M.shad]) if (o) o.visible = true;
   }
   function drnOff() { DRN.on = false; for (const o of [DRN.m.body, DRN.m.refl, DRN.m.shad]) if (o) o.visible = false; STAGE.done('drone'); if (R6M.cam === 6) r6Lost(); }
