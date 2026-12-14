@@ -27,7 +27,45 @@
   window.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ['+', '=', '-', '_', '0'].includes(ev.key)) ev.preventDefault(); });
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });   // (transparent while the street loads: below)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(window.devicePixelRatio || 1);   // (resize() sets its buffer: DEVPX)
+  // ---- the canvas on the screen's own pixels (13/12, the owner: a slow motion steps by one DEVICE pixel, often, never by jumps):
+  // one canvas pixel a device pixel at any pixel ratio. A phone's 2.625 had a canvas at ratio 2 that the browser stretched x1.31
+  // (a scene pixel 2 to 4 device pixels wide, the columns that got 2 changing as the view drifted: the decor crawled); now the
+  // painting's pixels are 2 or 3 device pixels wide, fixed, and the camera steps by whole canvas pixels (frame()), so the street
+  // moves rigidly by one device pixel. The browser's own count where it gives one that agrees (device-pixel-content-box; an
+  // emulated phone's says CSS px), else the canvas's box times the ratio, rounded as the browser lays it. PACE may lighten it
+  // (paceRes: fewer pixels, each of the painting's still a whole number of them) ----
+  const DEVPX = { w: 0, h: 0, slow: false, ready: false };
+  function devBuffer(w, h, s) {                  // (from resize(): w, h the hero's CSS px, s its CSS px a scene px)
+    const pr = window.devicePixelRatio || 1, c = renderer.domElement;
+    let W, H, P = 1;
+    const k = Math.floor(s * pr + 1e-6);
+    if (DEVPX.slow && k >= 2 && k / s < pr - 0.01) { P = k / s; W = Math.floor(w * P); H = Math.floor(h * P); }   // (the pace's: k canvas px a scene px)
+    else {
+      const r = canvas.getBoundingClientRect(), fw = r.width * pr, fh = r.height * pr;
+      const ok = DEVPX.w > 0 && Math.abs(DEVPX.w - fw) < 2 && Math.abs(DEVPX.h - fh) < 2;
+      W = Math.max(1, ok ? DEVPX.w : Math.round(fw)); H = Math.max(1, ok ? DEVPX.h : Math.round(fh));
+    }
+    if (c.width === Math.floor(P === 1 ? W : w * P) && c.height === Math.floor(P === 1 ? H : h * P) && renderer.getPixelRatio() === P) return;
+    if (P === 1) renderer.setDrawingBufferSize(W, H, 1); else renderer.setDrawingBufferSize(w, h, P);
+  }
+  const gridSnap = (v, a, k, lo, hi) => {        // v on the canvas's pixel grid through a (k canvas px a scene px), kept in [lo, hi]
+    if (!(k > 0)) return v;
+    const n = Math.max(Math.ceil((lo - a) * k - 1e-6), Math.min(Math.floor((hi - a) * k + 1e-6), Math.round((v - a) * k)));
+    return a + n / k;
+  };
+  // a moving sprite's place on the same grid (13/12: by one device pixel, often), k canvas px a scene px (at least 1: a canvas
+  // with fewer pixels than the scene keeps whole scene pixels); the camera's grid goes through view.l0, these through 0: what
+  // moves moves rigidly against the street, by whole canvas pixels ----
+  const devX = (x) => { const k = Math.max(1, renderer.domElement.width / view.w); return Math.round(x * k) / k; };
+  const devY = (y) => { const k = Math.max(1, renderer.domElement.height / view.h); return Math.round(y * k) / k; };
+  // the same in a vertex shader (DEVG): a clip-space place to the target's pixels from its top left (devWin) and back (devClip);
+  // uDev, the target's size in px, set by devDraw just before the draw (the canvas, or a pass's own target) ----
+  const DEVG = `uniform vec2 uDev;
+    vec2 devWin(vec4 c) { return vec2(c.x / c.w + 1.0, 1.0 - c.y / c.w) * 0.5 * uDev; }
+    vec4 devClip(vec2 w, vec4 c) { return vec4((w.x / uDev.x * 2.0 - 1.0) * c.w, (1.0 - w.y / uDev.y * 2.0) * c.w, c.z, c.w); }
+`;
+  const devDraw = (U, r) => { const t = r.getRenderTarget(); U.uDev.value.set(t ? t.width : r.domElement.width, t ? t.height : r.domElement.height); };
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0f0c22);
   const camera = new THREE.OrthographicCamera(0, IW, 0, -IH, -10, 10);
@@ -799,19 +837,20 @@
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
                                                                                             // (kazahana: a sixth of the snowfall's 8,000 + 2,200; 2,500 + 650 and 5,000 + 1,300 read as a flurry still dense)
-    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
+    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
   const snowWind = () => 0.3 + 2.3 * gust.k;    // the air across the street (m/s), from the wind that slants the rain: 0.3 calm, 2.6 in a gust, 3.3 in a squall
   const flurryWind = () => snowWind() + SNOW.br;   // (the flakes' air: the breeze that carries the flurry on, the gusts as they were; the clumps' powder keeps snowWind)
   SNOW.vs = `
     attribute vec2 aQ; attribute vec4 aD, aE;     // the quad's corner; a flake: x, y, its fall and its drift (x 1/20) | its eddy (rad/s, phase, its swing in px), kind + coverage
     uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl;
-    varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP;
+    varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP, vWh, vN;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }
     #else
     uniform highp sampler2D tLight;
     vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z))).rgb; }
     #endif
+    ` + DEVG + `
     void main() {
       float kd = floor(aE.w + 0.001), a = min(1.0, fract(aE.w + 0.001) / 0.99);
       vec2 wh = vec2(kd == 1.0 || kd > 2.5 ? 2.0 : 1.0, kd > 1.5 ? 2.0 : 1.0);   // 0: 1 px; 1: 2 x 1; 2: 1 x 2; 3, 4: 2 x 2
@@ -826,12 +865,16 @@
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);
       vS = s; vD = vec3(0.9, 0.91, 1.0) * tint * mix(uLv.x, uLv.y, k);   // its light, and a step lighter: white, never past 0.94 (the fragment's: less over the snow lying)
-      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vL = aQ * wh; vP = pix + aQ * wh;
-      gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(pix.x + aQ.x * wh.x, -(pix.y + aQ.y * wh.y), 0.0, 1.0));
+      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vP = pix + aQ * wh;
+      // (DEVPX) on the canvas's own pixels: its top left on their grid, its size a fixed whole number of them (a phone: 3 x 3, 5 x 3,
+      // 5 x 5), so it drifts by one device pixel, often, and keeps its shape; its light and the snow under it read at its scene pixel
+      vec2 n = max(vec2(1.0), floor(wh * uDev.x / (uCam.y - uCam.x) + 0.5));
+      vec4 q = projectionMatrix * viewMatrix * (modelMatrix * vec4(hd.x, -hd.y, 0.0, 1.0));
+      gl_Position = devClip(floor(devWin(q)) + aQ * n, q); vL = aQ * n; vWh = wh; vN = n;
     }`;
-  SNOW.fs = `uniform sampler2D tSL; uniform float uSL; varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP;
+  SNOW.fs = `uniform sampler2D tSL; uniform float uSL; varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP, vWh, vN;
     void main() {
-      vec2 q = floor(vL), p = floor(vP) + 0.5; float a = vA;
+      vec2 q = floor((floor(vL) + 0.5) * vWh / vN), p = floor(vP) + 0.5; float a = vA;   // (q: its own pixel, of its 1 or 2 a side)
       if (vKd > 2.5) a *= (q.x == q.y) == (vKd < 3.5) ? 1.0 : 0.55;   // 2 x 2: one diagonal dimmer (round, not a square)
       else if (vKd > 0.5) a *= q.x + q.y < 0.5 ? 1.0 : 0.6;            // 2 x 1, 1 x 2: its second pixel dimmer
       float sn = step(252.5, 255.0 * texture2D(tSL, vec2(p.x / 1456.0, 1.0 - p.y / 1632.0)).a);   // the snow lying under this pixel (its cover: 253-255)
@@ -858,6 +901,7 @@
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     C.m.position.z = C.z; C.m.frustumCulled = false; C.m.visible = !reduced;
+    C.m.onBeforeRender = (r) => devDraw(SNOW.U, r);   // (DEVPX: the target's pixels)
   }
   function stepSnow(dt) {                       // (stepRain's, with ?snow) the lull, the light's frame, the wind's phases, the wander's clock
     const U = RAIN.U, fall = SNOW.F * SNOW.vt / SNOW.zr, drift = SNOW.F * flurryWind() / SNOW.zr;   // px/s at the reference depth
@@ -1338,8 +1382,9 @@
     const sig = [k, up, ws, wa.join(), ha, ca, fa, Math.round(SKYF.rim * 16)].join('|');
     B.cell = up * 5 + k + 2;                                           // (the pose's cell: the drop's click and its door read it)
     if (sig !== B.sig) { B.sig = sig; bbDraw(T, B.cell, ws, wa, ha, ca, fa); }
-    // whole pixels: its axis column at ix, its centre row at iy (it climbs a little over the crossing, as the airliner did)
-    const ix = Math.round(B.x), iy = Math.round(B.y - Math.min(1, trav / span) * 10);
+    // its axis column at ix, its centre row at iy (it climbs a little over the crossing, as the airliner did), on the canvas's pixel
+    // grid: by one device pixel, often (DEVPX; a scene pixel on a desktop at one pixel a scene pixel, as ever)
+    const ix = devX(B.x), iy = devY(B.y - Math.min(1, trav / span) * 10);
     T.mesh.position.set(ix - T.AX + T.W / 2, -(iy - (T.H >> 1) + T.H / 2), -1);
     STAGE.place('bbus', [[ix - T.AX - 1, iy - (T.H >> 1) - 1, ix - T.AX + T.W + 1, iy - (T.H >> 1) + T.H + 1]], [B.dir < 0 ? B.v + 1 : 1, B.dir > 0 ? B.v + 1 : 1, B.yv >= 0 ? 41 : 1, 1]);   // (its place: where it is, how fast it goes and where)
     T.mesh.scale.x = B.dir;
@@ -2241,6 +2286,8 @@
     if (S.hf > 0) { S.hf -= dt; S.hk = stutOn(t, 9.2, 0.06, 0.5) ? 0.25 : 1; } else S.hk = 0.92 + 0.08 * k;   // the headlights: a little of it
     if (S.tele >= 0 && S.tele < 0.5) S.hk = (S.tele % 0.25) < 0.12 ? 1.8 : 0.15;   // (two flashes, braking for the crew)
   }
+  const busX = (S) => (S.v > 0 ? devX(S.x) : Math.round(S.x));   // its left column: rolling, on the canvas's pixel grid (DEVPX: its braking and its
+                                                                  // pulling away by one device pixel, often); standing, its whole scene pixel as ever
   function stepBus(dt) {
     const S = busS;
     busZTick(dt); crewTick(dt); CREW.vis += dt;
@@ -2287,7 +2334,7 @@
     if (S.bobN < 0 && S.bob <= 0) { S.bob = 0.12 + Math.random() * 0.08; S.bobN = 0.7 + Math.random() * 1.6; }
     if (S.bob > 0) S.bob -= dt;
     if (reduced) { S.k = 0.94; S.hk = 1; } else busCrackle(dt);   // (reduced motion: its tubes steady)
-    const x0 = Math.round(S.x), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0;
+    const x0 = busX(S), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0;
     const sx = (c) => (L ? BUS.W - 1 - c : c);                 // a sprite column, as drawn this way
     const yAt = (c, r) => y0 + r;                              // the scene y of the sprite's (column, row)
     const put = (m, w, h, xl, yt) => { m.position.x = xl + w / 2; m.position.y = -(yt + h / 2); };
@@ -2471,7 +2518,7 @@
   function zDraw(z, X, Y, L, mv, f, zz) {          // its cell (mv, f), its anchor at (X, Y), mirrored heading left
     const F = BZ.Z[z.n][mv][f], c = z.base.userData.cell.value;
     c.set(F[0] / BZ.W, 1 - (F[1] + F[3]) / BZ.H, F[2] / BZ.W, F[3] / BZ.H); z.glow.userData.cell.value.copy(c);
-    X = Math.round(X); Y = Math.round(Y);
+    const bx = z.att && ZS.ctx ? ZS.ctx.x0 : 0; X = bx + Math.round(X - bx); Y = Math.round(Y);   // (on the bus: whole pixels of the bus's, which rolls on the canvas's grid)
     const left = L ? X - (F[2] - F[4]) : X - F[4], top = Y - F[5];
     z.base.scale.set(L ? -F[2] : F[2], F[3], 1); z.glow.scale.copy(z.base.scale); z.base.userData.flip.value = L ? 1 : 0;
     z.base.position.set(left + F[2] / 2, -(top + F[3] / 2), zz); z.glow.position.set(left + F[2] / 2, -(top + F[3] / 2), zz + 0.00005);
@@ -2635,7 +2682,8 @@
     p.m.visible = p.st !== 'none' && (busS.active || p.st === 'flying' || p.st === 'lying');
     if (!p.m.visible) return;
     p.m.material.map.offset.x = p.st === 'lying' ? 16 / 17 : (((Math.round(p.a / (Math.PI / 16)) % 16) + 16) % 16) / 17;
-    p.m.position.set(Math.floor(p.x) + 0.5, -(Math.floor(p.y) + 0.5), p.st === 'nailed' || p.st === 'held' ? 0.6524 : 0.6528);
+    const bx = (p.st === 'nailed' || p.st === 'held') && ZS.ctx ? ZS.ctx.x0 : 0;   // (on the bus or in a rider's hands: the bus's whole pixels)
+    p.m.position.set(bx + Math.floor(p.x - bx) + 0.5, -(Math.floor(p.y) + 0.5), p.st === 'nailed' || p.st === 'held' ? 0.6524 : 0.6528);
   }
   function busZTick(dt) {                          // bus or no bus: the planks' flight, the pack after it, the shot's fall, the drink
     for (const p of ZS.pls) {
@@ -5528,10 +5576,11 @@
     hero.classList.toggle('whole', whole);
     if (whole) hero.style.height = Math.round(hero.clientWidth * IH / IW) + 'px'; else hero.style.removeProperty('height');
     const w = hero.clientWidth, h = hero.clientHeight;
-    renderer.setSize(w, h, false);
     const s = Math.max(w / IW, h / IH);
+    devBuffer(w, h, s);                            // (the canvas on the device's pixels: DEVPX)
     view.w = w / s; view.h = h / s;
     view.cx = IW * 0.5; view.cy = Math.min(IH - view.h / 2, view.h / 2 + 64);   // crop the sky before the road: the top quarter of the moon goes, more street shows
+    view.l0 = view.cx - view.w / 2; view.t0 = view.cy - view.h / 2;   // (the view at rest: the camera's pixel grid goes through it, so the street at rest is as before)
     hero.style.backgroundSize = IW * s + 'px ' + IH * s + 'px';                    // the placeholder exactly where the scene will be
     hero.style.backgroundPosition = -(view.cx - view.w / 2) * s + 'px ' + -(view.cy - view.h / 2) * s + 'px';
     titleMode();
@@ -5554,6 +5603,14 @@
     if (x !== TITLE.lx || y !== TITLE.ly) { TITLE.lx = x; TITLE.ly = y; TITLE.el.style.setProperty('--tx', x + 'px'); TITLE.el.style.setProperty('--ty', y + 'px'); }
   }
   window.addEventListener('resize', resize); resize();
+  DEVPX.ready = true;
+  try {                                          // (the browser's count of the canvas's device pixels: on a change of ratio too, no 'resize' then)
+    new ResizeObserver((e) => {
+      const b = e[0].devicePixelContentBoxSize && e[0].devicePixelContentBoxSize[0]; if (!b) return;
+      if (b.inlineSize === DEVPX.w && b.blockSize === DEVPX.h) return;
+      DEVPX.w = b.inlineSize; DEVPX.h = b.blockSize; if (DEVPX.ready) { resize(); if (reduced && !FIRST.on) frame(); }
+    }).observe(canvas, { box: 'device-pixel-content-box' });
+  } catch (e) { }
 
   // ---- the street pans under a finger (a phone shows a 377 px slice of it). A clearly horizontal drag on the hero moves
   // the camera (vertical drags scroll the page: touch-action pan-y), with a little inertia; untouched, the view drifts
@@ -9071,30 +9128,32 @@
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const A = new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', A);
     const cam0 = new THREE.Vector4(0, IW, 0, IH);
-    const U = { uPx: { value: 1 },
+    const U = { uPx: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) },
       tLit: { get value() { try { return WET.on && WET.rt ? WET.rt.texture : null; } catch (e) { return null; } } },
       uCam: { get value() { try { return WET.mesh.material.uniforms.uCam.value; } catch (e) { return cam0; } } },
       uLit: { get value() { try { return WET.on && WET.loaded >= 2 ? 1 : 0; } catch (e) { return 0; } } } };
     const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
       vertexShader: `attribute vec3 aP;                 // scene x, row (px), size (0: none, 1: one px, 2: two px across)
-        uniform float uPx, uLit; uniform vec4 uCam; uniform sampler2D tLit; varying vec3 vCol; varying float vS;
+        uniform float uPx, uLit; uniform vec4 uCam; uniform sampler2D tLit; varying vec3 vCol; varying float vS, vN;
         vec3 hLit(vec2 p) { vec2 uv = vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z)); return texture2D(tLit, clamp(uv, 0.001, 0.999)).rgb; }
+        ` + DEVG + `
         void main() {
-          vec2 c = floor(aP.xy) + 0.5; vS = aP.z; vCol = vec3(0.0);
+          vec2 c = floor(aP.xy) + 0.5; vS = aP.z; vCol = vec3(0.0); vN = 1.0;
           if (aP.z < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = 3.0 * uPx;
+          float n = max(1.0, floor(uPx + 0.5));      // (DEVPX: its scene pixel a fixed whole number of device pixels, its top left on their grid:
+          vec4 q = projectionMatrix * modelViewMatrix * vec4(aP.x, -aP.y, 0.0, 1.0);   //  it floats down by one device pixel, often)
+          gl_Position = devClip(floor(devWin(q)) + 0.5 * n * aP.z, q); gl_PointSize = n * aP.z; vN = n;
           // the street's light where it floats (the gutter's wet concrete, albedo ~0.19) falling on a petal (~0.75): its own pink
           vec3 L = uLit > 0.5 ? max(hLit(c), 0.85 * max(hLit(c + vec2(2.0, 0.0)), hLit(c - vec2(2.0, 0.0)))) : vec3(0.15, 0.13, 0.2);
           vCol = pow(min(vec3(1.0), vec3(0.78, 0.46, 0.56) * pow(L, vec3(2.2)) / 0.19), vec3(1.0 / 2.2));
         }`,
-      fragmentShader: `varying vec3 vCol; varying float vS;
+      fragmentShader: `varying vec3 vCol; varying float vS, vN;
         void main() {
-          vec2 o = floor(gl_PointCoord * 3.0) - 1.0;       // (this fragment's scene px from the stamp's centre)
-          if (o.y != 0.0 || !(o.x == 0.0 || (vS > 1.5 && o.x == 1.0))) discard;
+          if (floor(gl_PointCoord.y * vS * vN) >= vN) discard;   // (its point: the petal's square, n or 2n across; its top n rows)
           gl_FragColor = vec4(vCol, 1.0);
         }` });
     const P = new THREE.Points(g, mat); P.position.z = 1.151; P.frustumCulled = false; scene.add(P);
-    P.onBeforeRender = (r, sc, cam) => { const t = r.getRenderTarget(); U.uPx.value = (t ? t.width : r.domElement.width) / (cam.right - cam.left); };
+    P.onBeforeRender = (r, sc, cam) => { const t = r.getRenderTarget(); U.uPx.value = (t ? t.width : r.domElement.width) / (cam.right - cam.left); devDraw(U, r); };
     HANA.P = P; HANA.A = A;
     if (WET.on) WET.hide.push(P);                     // (not mirrored)
     for (let i = 0; i < HANA.n; i++) HANA.p.push({ on: false });
@@ -10551,12 +10610,12 @@
     if (!S.active || reduced) { m.visible = false; return; }
     BLT.t += dt;
     const P = m.geometry.attributes.position.array, Cc = m.geometry.attributes.color.array;
-    const x0 = Math.round(S.x), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0, dir = L ? -1 : 1;
+    const x0 = busX(S), y0 = Math.round(busGround(x0) - BUS.ground), bob = S.bob > 0 ? 1 : 0, L = S.dir < 0, dir = L ? -1 : 1;
     const sx = (c) => (L ? BUS.W - 1 - c : c);
     const hx = x0 + sx(BUS.head[0]) + (L ? 0 : 1), hy = y0 + BUS.head[1] + bob, tx = x0 + sx(BUS.tail[0]), ty = y0 + BUS.tail[1] + bob;
     const hk = S.hk, vy = SNOW.on ? SNOW.bus * SNOW.vt : 520 + 260 * gust.k, vx = SNOW.on ? SNOW.bus * flurryWind() : 40 + 260 * gust.k, BW = BUS.beam[0];   // (SNOW: flakes at its depth, on the flurry's air)
     let n = 0;
-    const put = (x, y, r, g, b) => { if (n >= BLT.n) return; P[n * 3] = Math.floor(x) + 0.5; P[n * 3 + 1] = -(Math.floor(y) + 0.5); P[n * 3 + 2] = 0; Cc[n * 3] = r; Cc[n * 3 + 1] = g; Cc[n * 3 + 2] = b; n++; };
+    const put = (x, y, r, g, b) => { if (n >= BLT.n) return; P[n * 3] = x0 + Math.floor(x - x0) + 0.5; P[n * 3 + 1] = -(Math.floor(y) + 0.5); P[n * 3 + 2] = 0; Cc[n * 3] = r; Cc[n * 3 + 1] = g; Cc[n * 3 + 2] = b; n++; };
     for (const D of BLT.drops) {                 // the drops in the beam
       D.y += vy * dt / 40; if (D.y > 1) { D.y -= 1; D.u = Math.random(); D.r = Math.random(); D.L = 2 + Math.floor(Math.random() * 4); }
       const dx = 3 + D.u * BW, half = 2 + 0.16 * dx, yy = hy - half - 6 + D.y * (2 * half + 12), xx = hx + dir * dx - (vx / vy) * (yy - hy);
@@ -10659,12 +10718,9 @@
     if (!PACE.slow && d < 250 && now - PACE.t0 > 8000) { PACE.sum += d; if (++PACE.n >= 90) { PACE.slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0; if (PACE.slow) paceRes(); } }
     frame();
   }
-  function paceRes() {
-    const s = Math.max(hero.clientWidth / IW, hero.clientHeight / IH), pr = Math.min(window.devicePixelRatio || 1, 2), k = Math.floor(s * pr + 1e-6);
-    if (k >= 2 && k / s < pr - 0.01) renderer.setPixelRatio(k / s); else renderer.setPixelRatio(pr);
-    resize();
+  function paceRes() {                           // (the canvas at a whole number of its pixels a scene pixel, 2 at least, where that is fewer: DEVPX, resize() keeps it)
+    DEVPX.slow = true; resize();
   }
-  window.addEventListener('resize', () => { if (PACE.slow) paceRes(); });
   // ---- the opening: the first twelve seconds, scripted (the beat sheet agreed with the owner; c3/opening_storyboard.png) ----
   // From the first painted frame (OPEN.t0) a table of beats, OPENING = [[seconds, fn], ...], lights what is already animated, one
   // thing after another, and lays the gestures that exist (the gust, Killua's kick, the cat, the study, the oden door, a far floor,
@@ -10779,7 +10835,8 @@
     stepPan(dt); stepPanY(dt);                    // the street's pan (phones), its vertical drift (wide ratios)
     stepNight(dt);                                // the night's hour, its grades (CLOCK)
     const cx = Math.max(view.w / 2, Math.min(IW - view.w / 2, view.cx + PAN.x + px * 6)), cy = Math.max(view.h / 2, Math.min(IH - view.h / 2, view.cy + PAN.y + py * 4 + scrollK * 40));   // (bounded after the parallax and the scroll's push: never past the painting's edge, where only the sky's colour is)
-    camera.left = cx - view.w / 2; camera.right = cx + view.w / 2; camera.top = -(cy - view.h / 2); camera.bottom = -(cy + view.h / 2);
+    const cv = renderer.domElement, cl = gridSnap(cx - view.w / 2, view.l0, cv.width / view.w, 0, IW - view.w), ct = gridSnap(cy - view.h / 2, view.t0, cv.height / view.h, 0, IH - view.h);   // (by whole canvas pixels: DEVPX)
+    camera.left = cl; camera.right = cl + view.w; camera.top = -ct; camera.bottom = -(ct + view.h);
     camera.updateProjectionMatrix();
     placeTitle();                                 // the title on the wall follows the camera
     // sky moves slower than the street, so it drifts relative to the buildings
@@ -12382,13 +12439,16 @@
   }
   function stepAcu(dt) {
     const A = ACU; if (reduced || A.state < 0) return;
-    if (!A.state) { acuInit(); if (A.state !== 1) return; A.run = acuHours() && Math.random() < 0.85; A.next = 30 + Math.random() * 240; A.s = A.run ? 1 : 0; A.wet = A.run ? 1 : 0; }
+    if (!A.state) { acuInit(); if (A.state !== 1) return; A.run = acuHours() && Math.random() < 0.85; A.next = 30 + Math.random() * 240; A.s = A.run ? 1 : 0; A.wet = A.run ? 1 : 0; A.ph = Math.PI / 72; }   // (a quarter picture in: its frames never sit on a picture's edge)
     const hrs = acuHours();
     if ((A.next -= dt) < 0) { A.run = hrs && !A.run; A.next = A.run ? 240 + Math.random() * 300 : 60 + Math.random() * 120; }   // its cycles
     if (A.run && !hrs) { A.run = false; A.next = 60 + Math.random() * 60; }                                                     // (its hours over)
     const pw = PW.on ? roofPow(A.cx, A.cy) : 1, want = A.run && pw > 0.5 ? 1 : 0;
-    A.s += (want - A.s) * Math.min(1, dt / (want > A.s ? 1.3 : 3.2)); if (A.s < 0.004) A.s = 0;
-    A.ph += dt * A.s * 2 * Math.PI * 1.15;          // (1.15 turns a second at speed: the guard's rings make it read)
+    A.s += (want - A.s) * Math.min(1, dt / (want > A.s ? 1.3 : 3.2)); if (A.s < 0.004) A.s = 0; else if (want && A.s > 0.995) A.s = 1;
+    // at speed 0.833 turns a second: 30 of its pictures a second, each held two frames at 60 Hz (1.15 gave 41.4, held one or two
+    // frames unevenly: a stutter); counted in pictures, a frame near 1/60 s as one, so its holds stay even
+    const q = Math.abs(dt * 60 - 1) < 0.25 ? 1 / 60 : dt;
+    A.ph += q * A.s * 2 * Math.PI * (5 / 6);
     A.wet = Math.max(0, Math.min(1, A.wet + (A.run ? dt / 300 : -dt / 900)));
     const seen = !(camera.right < A.x || camera.left > A.x + A.w || -camera.top > A.y + A.h || -camera.bottom < A.y);
     const op = A.s < 0.004 ? 0 : Math.min(1, A.s / 0.35);
