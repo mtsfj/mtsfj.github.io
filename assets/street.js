@@ -401,6 +401,9 @@
     u.on = Math.random() < (hall ? 0.8 : 0.92) || !!(POSTER && POSTER.on); c.material.opacity = u.on ? 1 : 0;
     u.next = (u.on ? u.onT[0] : u.offT[0]) * Math.random();
   }
+  // (under a poster, which shows the homes' windows lit: a lit one's first spell lasts 10 s at least, from the fade's start (its
+  // clock held until then, in frame()), so none goes out while the street fades in over the poster, however long it took to load)
+  if (POSTER && POSTER.on) for (const c of comps) { const u = c.userData; if (u.kind === 'home' && u.on) u.next = Math.max(10, u.next); }
   // ---- the middle storey's window of the narrow building right of the cherry, behind its small balcony (win_b_mid, a 'tv' on
   // its hours, NSCHED: from about 20 h to past midnight, each night its own; tools/bmid_tv.py): one picture of its room as the
   // street sees it from below (its ceiling, the far wall's top, a curtain drawn back), lit by a television out of sight; its
@@ -10828,7 +10831,7 @@
         if (u.burst > 0) { u.burst -= dt; vendOff.material.opacity = stutOn(t, u.seed, 0.09, 0.55) ? 0.85 : 0; } else vendOff.material.opacity = 0;
         vendOff.visible = vendOff.material.opacity > 0;
       } else if (u.kind === 'home') {  // a home's window: on a long while, then off a while, a calm room light
-        u.next -= dt;
+        if (FADE.t0 >= 0 || !(POSTER && POSTER.on)) u.next -= dt;   // (under a poster, its first spell from the fade's start)
         if (u.next < 0) { u.on = !u.on && nightLit(u); u.next = u.on ? (u.onT[0] + Math.random() * u.onT[1]) * (1 + 0.8 * NIGHT.busy) : (u.offT[0] + Math.random() * u.offT[1]) * (1 - 0.6 * NIGHT.busy); }
         else if (u.on && !nightLit(u) && u.next > 3) u.next = nightDelay();     // bedtime: out soon, each at its own moment
         c.material.opacity += ((u.on ? 1 : 0) - c.material.opacity) * Math.min(1, dt * 3);

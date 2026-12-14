@@ -71,7 +71,7 @@ const [url, out, settled, pre] = process.argv.slice(2);
   const png = await p.evaluate(async (pre) => {
     const S = window.__S, R = S.renderer;
     window.requestAnimationFrame = () => 1; await new Promise((r) => setTimeout(r, 300));
-    const f0 = S.FADE.t0; S.FADE.t0 = -1; S.OPEN.t0 = -1;   // (as before the fade, while `pre` seconds of frames go by: the opening waits)
+    const f0 = S.FADE.t0; S.FADE.t0 = -1; S.OPEN.t0 = -1;   // (as before the fade, while `pre` seconds of frames go by: the opening waits, the homes' windows keep their first spell)
     const real = R.render; R.render = function () {};
     for (let done = 0; done < pre - 1e-9; done += 1 / 60) { window.__dt = Math.min(1 / 60, pre - done); S.frame(); }
     R.render = real; S.FADE.t0 = f0; S.OPEN.t0 = S.t; window.__dt = 0;
