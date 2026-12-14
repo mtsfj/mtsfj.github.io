@@ -53,7 +53,7 @@ const [url, out, settled, pre] = process.argv.slice(2);
     const rep = (a, c) => { if (s.indexOf(a) < 0) throw new Error('street.js changed: ' + a.slice(0, 50)); s = s.replace(a, c); };
     rep('const dt = Math.min(clock.getDelta(), 0.05); t += dt;', 'const dt = window.__dt; t += dt;');
     rep('THREE.DefaultLoadingManager.onLoad = () => {', 'THREE.DefaultLoadingManager.onLoad = () => { window.__loaded = true;');   // (everything in: on a slow machine the fade may have started before)
-    rep('\n  frame();\n  if (reduced) setTimeout(frame, 800);', '\n  window.__S = { frame, renderer, rain, rain2, FADE, LATE, OPEN, PACE, get t() { return t; } };\n  frame();\n  if (reduced) setTimeout(frame, 800);');
+    rep('\n  frame();\n  if (reduced) setTimeout(frame, 800);', '\n  window.__S = { frame, renderer, rain, rain2, FADE, LATE, OPEN, PACE, FJCL, FJG, get t() { return t; } };\n  frame();\n  if (reduced) setTimeout(frame, 800);');
     await route.fulfill({ response: r, body: s, headers: { ...r.headers(), 'content-length': undefined } });
   });
   const p = await ctx.newPage(); const errs = [];
@@ -66,10 +66,11 @@ const [url, out, settled, pre] = process.argv.slice(2);
   const png = await p.evaluate(async (pre) => {
     const S = window.__S, R = S.renderer;
     window.requestAnimationFrame = () => 1; await new Promise((r) => setTimeout(r, 300));
-    S.OPEN.t0 = -1;                                 // (the opening waits, as before the fade, while `pre` seconds of frames go by)
+    const f0 = S.FADE.t0; S.FADE.t0 = -1; S.OPEN.t0 = -1;   // (as before the fade, while `pre` seconds of frames go by: the opening waits)
     const real = R.render; R.render = function () {};
     for (let done = 0; done < pre - 1e-9; done += 1 / 60) { window.__dt = Math.min(1 / 60, pre - done); S.frame(); }
-    R.render = real; S.OPEN.t0 = S.t; window.__dt = 0;
+    R.render = real; S.FADE.t0 = f0; S.OPEN.t0 = S.t; window.__dt = 0;
+    Object.assign(S.FJCL, { t: 0, c: 0, g: [0, 0, 0] }); S.FJG.t = 0;   // (the clocks that start once the street has faded in: at their start)
     S.rain.visible = false; S.rain2.visible = false;
     S.frame();
     return R.domElement.toDataURL('image/png');
