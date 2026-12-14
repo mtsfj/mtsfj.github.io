@@ -11806,13 +11806,16 @@
     const N = 220, g = new THREE.BufferGeometry(), A = new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage),
       C = new THREE.BufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('aP', A); g.setAttribute('aC', C);
-    const PU = Object.assign(e3U(), NRU, { uPx: { value: 1 }, tPet: { value: pTex } });
+    const PU = Object.assign(e3U(), NRU, { uPx: { value: 1 }, tPet: { value: pTex }, uDev: { value: new THREE.Vector2(1, 1) } });
     const pm = new THREE.ShaderMaterial({ uniforms: PU, transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 aP; attribute vec4 aC; uniform float uPx; varying vec4 vC; varying vec2 vS; varying vec2 vP;
-        void main() {                                                    // aP: scene x, row, size (0 none, 1..4), frame (0..3, +4 mirrored)
+        ` + DEVG + `
+        void main() {                                                    // aP: scene x, row (+ 0.5: its pixel, floored), size (0 none, 1..4), frame (0..3, +4 mirrored)
           vec2 c = floor(aP.xy) + 0.5; vC = aC; vS = aP.zw; vP = c;
           if (aP.z < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = 5.0 * uPx;
+          float n = max(1.0, floor(uPx + 0.5));                         // (DEVPX: its stamp's pixels a whole n of the canvas's, its own pixel's corner
+          vec4 q = projectionMatrix * modelViewMatrix * vec4(aP.x, -aP.y, 0.0, 1.0);   //  on their grid: it drifts by one device pixel, often, rigid)
+          gl_Position = devClip(floor(devWin(q)) + 0.5 * n, q); gl_PointSize = 5.0 * n;
         }`,
       fragmentShader: NR_HEAD + E3L + `
         uniform sampler2D tPet; varying vec4 vC; varying vec2 vS; varying vec2 vP;
@@ -11826,7 +11829,7 @@
           gl_FragColor = vec4(e3Out(c, p), vC.a);
         }` });
     const P = new THREE.Points(g, pm); P.position.z = 0.625; P.frustumCulled = false; scene.add(P);
-    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); PU.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); };
+    P.onBeforeRender = (r, sc, cam) => { const tg = r.getRenderTarget(); PU.uPx.value = (tg ? tg.width : r.domElement.width) / (cam.right - cam.left); devDraw(PU, r); };
     if (WET.on) WET.hide.push(P);                                       // (not in the water's picture: the walker's light is read there)
     E33.P = { P, A, C, U: PU, live: 0, p: Array.from({ length: N }, () => ({ on: false })) };
   }
@@ -11928,7 +11931,7 @@
       if (!p.on) { a[i * 4 + 2] = 0; continue; }
       live++;
       const fx = Math.sin(p.age * p.w + p.ph) * 1.6, sz = Math.min(4, p.sz + Math.floor(p.gr * 2 * p.age / p.life));
-      a[i * 4] = Math.round(p.x + fx); a[i * 4 + 1] = Math.round(p.y); a[i * 4 + 2] = sz; a[i * 4 + 3] = (Math.floor(p.age * p.sp + p.ph) & 3) + p.mir;
+      a[i * 4] = p.x + fx + 0.5; a[i * 4 + 1] = p.y + 0.5; a[i * 4 + 2] = sz; a[i * 4 + 3] = (Math.floor(p.age * p.sp + p.ph) & 3) + p.mir;   // (unrounded: the shader floors it onto the canvas's grid)
       c[i * 4] = p.c[0]; c[i * 4 + 1] = p.c[1]; c[i * 4 + 2] = p.c[2]; c[i * 4 + 3] = Math.min(1, p.age / 0.15, (p.life - p.age) / 0.9);
     }
     Q.A.needsUpdate = true; Q.C.needsUpdate = true; Q.P.visible = live > 0; Q.live = live;
