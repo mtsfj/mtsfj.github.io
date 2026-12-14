@@ -385,7 +385,7 @@ if (window.__snowy) document.documentElement.classList.add('snowy');</script>
         if (v) P.view = v; v = P.view;
         if (!P.bm || P.done || !v) return;
         if (v.l < P.x0 || v.l + v.vw > P.x0 + P.xw) { cv.width = 0; return; }   // (a view out of the phone's poster: none)
-        var pr = Math.min(window.devicePixelRatio || 1, 2), W = v.cw || Math.floor(v.w * pr), H = v.ch || Math.floor(v.h * pr);
+        var pr = window.devicePixelRatio || 1, W = v.cw || Math.round(v.w * pr), H = v.ch || Math.round(v.h * pr);   // (the street canvas's own size: DEVPX)
         if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
         var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
         g.drawImage(P.bm, v.l - P.x0, v.t, v.vw, v.vh, 0, 0, W, H);
@@ -638,7 +638,7 @@ if (window.__snowy) document.documentElement.classList.add('snowy');</script>
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=162', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=186'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=187'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
