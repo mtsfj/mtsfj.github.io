@@ -8,10 +8,14 @@
 
 The first frame is drawn by the street itself (Chromium headless through Playwright for Node: npm i -g playwright; the repository
 served on a free port), whole (1456 x 816, one pixel a scene pixel), at 14 h (the painted evening: everything open, no grade; the
-hours index.html shows a poster at), its clock held, the moment its fade starts: on the tab's first visit as the opening sets the
-street (open), after it as the evening is under way (settled); the rain's two curtains left out (they fall over the poster, as over
-the placeholder before), the homes' windows lit (street.js lights them under a poster); Math.random seeded, so it is the same each
-time. Encoded AVIF (4:4:4, QUALITY: about 200 KB, what a phone on 4G gets in well under a second; WebP for the browsers without it).
+hours index.html shows a poster at), the moment its fade starts: on the tab's first visit as the opening sets the street (open),
+after it as the evening is under way (settled). The street draws its frames from its first one on, under the poster, while its
+layers load; the fade starts PRE seconds later at the soonest (a fast machine with the layers in its cache), and by then what it
+sets going at its start has settled: what the opening puts out goes out (Ichiraku's lanterns, 0.28 s), what draws itself on a
+clock of its own has drawn (the balcony's room, a twentieth of a second), what eases to the hour's state has got there (a
+screen out of its hours). So the street is stepped PRE seconds (1/60 s a frame, the opening held as before the fade), then its
+clock held for the capture; the rain's two curtains left out (they fall over the poster, as over the placeholder before), the
+homes' windows lit (street.js lights them under a poster); Math.random seeded, so it is the same each time. Encoded AVIF (4:4:4, QUALITY: about 200 KB, what a phone on 4G gets in well under a second; WebP for the browsers without it).
 Printed: how far each poster is from its frame (per pixel, the largest channel), and how far the street's own first frame moves
 from one load to the next (the water, the steam, the rain under the lamp, the lights' breathing: the poster can be no closer).
 Needs Pillow built with AVIF (pip install pillow) and numpy.
@@ -25,9 +29,10 @@ QUALITY = 78                                       # AVIF quality (4:4:4, tuned 
 CROP = (448, 1008)                                 # a phone's poster: these scene columns (index.html: a view up to 560 px wide, centred)
 WEBP_QUALITY = 90
 HOUR = 14
+PRE = 0.5                                          # seconds of the street's own frames before its fade, at the soonest (above)
 
 CAPTURE = r"""
-// (written by tools/poster.py) the street's first frame, held: node capture.js <url> <out.png> <settled 0|1> <pre seconds>
+// (written by tools/poster.py) the street at its fade's start, held: node capture.js <url> <out.png> <settled 0|1> <pre seconds>
 const pw = require('playwright'), fs = require('fs');
 const [url, out, settled, pre] = process.argv.slice(2);
 (async () => {
@@ -61,7 +66,7 @@ const [url, out, settled, pre] = process.argv.slice(2);
   const png = await p.evaluate(async (pre) => {
     const S = window.__S, R = S.renderer;
     window.requestAnimationFrame = () => 1; await new Promise((r) => setTimeout(r, 300));
-    S.OPEN.t0 = -1;                                 // (the opening waits, as before the fade, while `pre` seconds go by)
+    S.OPEN.t0 = -1;                                 // (the opening waits, as before the fade, while `pre` seconds of frames go by)
     const real = R.render; R.render = function () {};
     for (let done = 0; done < pre - 1e-9; done += 1 / 60) { window.__dt = Math.min(1 / 60, pre - done); S.frame(); }
     R.render = real; S.OPEN.t0 = S.t; window.__dt = 0;
@@ -117,8 +122,8 @@ def main():
     report = {}
     with tempfile.TemporaryDirectory() as tmp:
         for name, settled in (('open', False), ('settled', True)):
-            ref = capture(port, settled, 0, tmp)
-            later = capture(port, settled, 3, tmp)      # (the same frame after 3 s of waiting for the layers: what moves by itself)
+            ref = capture(port, settled, PRE, tmp)
+            later = capture(port, settled, PRE + 3, tmp)   # (the same frame after 3 s more of waiting for the layers: what moves by itself)
             for sfx, sl in (('', slice(None)), ('_m', slice(*CROP))):
                 avif_p, webp_p = (os.path.join(ROOT, 'assets', f'poster_{name}{sfx}.{x}') for x in ('avif', 'webp'))
                 r0, l0 = np.ascontiguousarray(ref[:, sl]), np.ascontiguousarray(later[:, sl])
