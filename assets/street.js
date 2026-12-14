@@ -12436,13 +12436,16 @@
   }
   function stepAcu(dt) {
     const A = ACU; if (reduced || A.state < 0) return;
-    if (!A.state) { acuInit(); if (A.state !== 1) return; A.run = acuHours() && Math.random() < 0.85; A.next = 30 + Math.random() * 240; A.s = A.run ? 1 : 0; A.wet = A.run ? 1 : 0; }
+    if (!A.state) { acuInit(); if (A.state !== 1) return; A.run = acuHours() && Math.random() < 0.85; A.next = 30 + Math.random() * 240; A.s = A.run ? 1 : 0; A.wet = A.run ? 1 : 0; A.ph = Math.PI / 72; }   // (a quarter picture in: its frames never sit on a picture's edge)
     const hrs = acuHours();
     if ((A.next -= dt) < 0) { A.run = hrs && !A.run; A.next = A.run ? 240 + Math.random() * 300 : 60 + Math.random() * 120; }   // its cycles
     if (A.run && !hrs) { A.run = false; A.next = 60 + Math.random() * 60; }                                                     // (its hours over)
     const pw = PW.on ? roofPow(A.cx, A.cy) : 1, want = A.run && pw > 0.5 ? 1 : 0;
-    A.s += (want - A.s) * Math.min(1, dt / (want > A.s ? 1.3 : 3.2)); if (A.s < 0.004) A.s = 0;
-    A.ph += dt * A.s * 2 * Math.PI * 1.15;          // (1.15 turns a second at speed: the guard's rings make it read)
+    A.s += (want - A.s) * Math.min(1, dt / (want > A.s ? 1.3 : 3.2)); if (A.s < 0.004) A.s = 0; else if (want && A.s > 0.995) A.s = 1;
+    // at speed 0.833 turns a second: 30 of its pictures a second, each held two frames at 60 Hz (1.15 gave 41.4, held one or two
+    // frames unevenly: a stutter); counted in pictures, a frame near 1/60 s as one, so its holds stay even
+    const q = Math.abs(dt * 60 - 1) < 0.25 ? 1 / 60 : dt;
+    A.ph += q * A.s * 2 * Math.PI * (5 / 6);
     A.wet = Math.max(0, Math.min(1, A.wet + (A.run ? dt / 300 : -dt / 900)));
     const seen = !(camera.right < A.x || camera.left > A.x + A.w || -camera.top > A.y + A.h || -camera.bottom < A.y);
     const op = A.s < 0.004 ? 0 : Math.min(1, A.s / 0.35);
