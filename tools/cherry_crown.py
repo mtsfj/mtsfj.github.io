@@ -37,8 +37,12 @@ Bringing them down:
    fuji_aux, the lightning's rims (fuji_flash_tree), the lamp's lit air (AIR.sky) and the snow's support do not move; on the
    soft edge (partial alpha) a pixel the draft leaves as sky takes the sky's colour, the others the clump's.
 6. Written: fuji_tree (the upper crown), fuji_night (the lower crown's RGB only), fuji_front (its copies in the crown take
-   the new colours, their alpha kept); the crown's pixels wholly hidden 3 px under the street take their nearest visible
-   neighbour's colour (the rustle moves pixels by up to 2-3 px). Every other byte as before.
+   the new colours, their alpha kept), except where the street's layer in front of them is B or the right pole's lamp
+   (FRONT_B, FRONT_LAMP): the cherry grows behind the Pokemon Centre, tens of metres back, and is never in front of the
+   block whose top was raised on 14/11 (tools/building_tops.py) nor of the lamp's head and arm; fuji_front is cleared
+   there (alpha 0), its copies had left pink specks on B's dark top and over the lamp's arm. The crown's pixels wholly
+   hidden 3 px under the street take their nearest visible neighbour's colour (the rustle moves pixels by up to 2-3 px).
+   Every other byte as before.
 7. What reads the crown's colours keeps its verdicts: street.js gldCherry() (the gliders go behind fuji_night's pixels that
    are above the flank, bright or pink) and tools/fuji_aux.py (run on the new layers in a scratch folder, it must give the
    committed fuji_aux.webp over the far layers' box, its R, G and B). A redrawn pixel that changes either takes the nearest
@@ -67,6 +71,9 @@ LIMB_FAMILIES = 6
 VEIL = 0.6
 GAP_DE = 6.0                         # a draft's pixel within this Delta E of the sky behind it: the sky shows there
 GLD_BOX = (760, 330, 1016, 706)      # street.js gldCherry(): fuji_night's pixels there that pass its test hide the gliders
+FRONT_B = 940                        # right of this column the street's layer, where opaque, is B (its raised top, its edge)
+FRONT_LAMP = (843, 128, 1022, 192)   # the right pole's lamp, its head and arm to the pole (x0, y0, x1, y1): its metal there
+FRONT_OPAQUE = 200                   # (the street's layer that opaque covers the crown: fuji_front cleared over it)
 
 
 def load(p):
@@ -116,7 +123,12 @@ def maps():
     a = tree[..., 3]
     inner = ndi.binary_erosion(ndi.binary_fill_holes(R), iterations=3)               # (3 px off the outline)
     lights = M & inner & (np.linalg.norm(lab(rawf) - lab(sky), axis=-1) < GAP_DE) & (a != 153)   # his specks of sky in the crown
-    return dict(tree=tree, night=night, front=front, sky=sky, bg=bg, raw=raw, rawf=rawf, R=R, street=street, F=F, M=M, hidden=hidden, lights=lights,
+    # B and the lamp in front of the crown (step 6): the street's layer opaque there, right of FRONT_B (B), or the lamp's
+    # metal (bluer than red) in its box; fuji_front is cleared over them
+    lx0, ly0, lx1, ly1 = FRONT_LAMP; cr, cb = city[..., 0], city[..., 2]
+    lamp = (xx >= lx0) & (xx < lx1) & (yy >= ly0) & (yy < ly1) & (cb > cr)
+    infront = (city[..., 3] >= FRONT_OPAQUE) & ((xx > FRONT_B) | lamp)
+    return dict(tree=tree, night=night, front=front, sky=sky, bg=bg, raw=raw, rawf=rawf, R=R, street=street, F=F, M=M, hidden=hidden, lights=lights, infront=infront,
                 up=M & (a > 0), lo=M & (a == 0), veil=M & (a == 153), soft=M & (a > 0) & (a < 255) & (a != 153),
                 opaque=M & (a == 255))
 
@@ -337,6 +349,7 @@ def write(S, col, done, newgap, softsky, out, pin=None):
     tree[softsky, :3] = sky[softsky]
     night[lo, :3] = col[lo]
     fm = S['F'] & done & ~pin; front[fm, :3] = col[fm]
+    front[S['infront'] & (front[..., 3] > 0)] = 0                                        # (never over B or the lamp)
     # the crown hidden 3 px under the street (the rustle can pull it out by a pixel or two): its nearest redrawn pixel's colour
     hid = S['hidden'] & ~S['F'] & ndi.binary_dilation(done, iterations=3) & ~done & ~pin
     _, (iy, ix) = ndi.distance_transform_edt(~body, return_indices=True)
