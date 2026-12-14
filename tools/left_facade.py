@@ -40,7 +40,8 @@ Drawing it:
 3. One hand: FAMILIES tone families over the wall (k-means in Lab), each pixel its family's colour.
 4. The window's outer frame stays his (his lit edge, one colour, HILITE; his pink casing; his reveal's shade): from the
    hole the glass is in out to his lit edge on the head, TRIM px on the jambs, only the sill's 1 px lit edge under it;
-   where his old tree hid a jamb, his jamb's nearest pixel up or down its column (trim_mask, compose).
+   where his old tree hid a jamb, his jamb's nearest pixel up or down its column (trim_mask, compose). On the right
+   jamb (JAMB), down its straight run, his reveal one tone and his casing one tone, each his own (its median there).
 5. Written on the wall's pixels only, never under the tree in front (tools/src/left_tree_mask.png when it exists, 255:
    the tree; else the old tree's silhouette, tools/src/edits/facade_tree_mask.png): layer_city_off the new wall;
    street_unlit the new wall times the painter's own power-cut change there (per pixel, his sill's lit edge and the
@@ -82,6 +83,8 @@ HILITE = (178, 82, 99)                           # the painter's lit edge on the
 TRIM = (3.5, 9.5, 8.5)                           # the window's frame's width from its hole, left, top, right (px; his lit
                                                  # edge, his casing, his reveal's shade, as measured)
 S_SILL = 0.618                                   # the window sill's ray
+JAMB = (306, 311, 312)                           # the window's right jamb (columns): its reveal from, his lit edge, his
+                                                 # casing (the reveal and the casing each one tone: compose)
 TREE = os.path.join(ROOT, 'tools', 'src', 'left_tree_mask.png')
 TREE_OWN = os.path.join(EDITS, 'facade_tree_mask.png')
 LOG = os.environ.get('FACADE_LOG')               # (a file the calls are logged to, if set)
@@ -374,6 +377,16 @@ def compose(dst=None):
             if len(have): fy[y, x] = have[np.argmin(np.abs(have - y))]
     rgb = rgb.copy(); rgb[frame] = P[..., :3][fy, fx][frame]
     unl[frame] = U[..., :3][fy, fx][frame]; sun[frame] = S[fy, fx][frame]
+    # the right jamb (the owner's review: a soft mottled strip): where its reveal, his lit edge and his casing run straight
+    # down, the reveal one tone and the casing one tone (each his own, its median there), his lit edge between them; in
+    # the power cut his change there (the rows' mean, smoothed down the jamb: the window's spill near the sill goes out)
+    a_, l_, c_ = (x - x0 for x in JAMB)
+    rows = frame[:, a_:c_ + 2].all(1) & (rgb[:, l_] == HILITE).all(-1)
+    for cols in (slice(a_, l_), slice(c_, c_ + 1)):
+        t_ = np.round(np.median(rgb[rows, cols].reshape(-1, 3), 0))
+        r_ = ((unl[:, cols] + 0.5) / (rgb[:, cols] + 0.5)).mean(1) * rows[:, None]
+        r_ = ndi.gaussian_filter1d(r_, 3.0, axis=0) / np.maximum(ndi.gaussian_filter1d(rows * 1.0, 3.0)[:, None], 1e-6)
+        rgb[rows, cols] = t_; unl[rows, cols] = np.clip(t_[None, None] * r_[rows][:, None], 0, 255)
     paths = {'city': 'layer_city_off.webp', 'unlit': 'street_unlit.webp', 'sun': 'street_sun.webp', 'nf': 'night_far.webp'}
     for key, p in paths.items():
         mode = 'RGBA' if key in ('city', 'unlit') else 'RGB'

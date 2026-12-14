@@ -1,7 +1,7 @@
 /* mtsfj.github.io · the street (the home's hero): its scene, its systems and its events, in three.js. Loaded by index.html
    after three.min.js, at the end of the body (the page above it already parsed). */
 (async function () {                             // (async: its setup in parts, SETUP below)
-  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=159", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=1", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
+  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=162", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=1", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
   const IW = 1456, IH = 816;
   const canvas = document.getElementById('street');
   const hero = document.querySelector('.hero');
@@ -11,7 +11,7 @@
   // for them, its painting stands still in the hero; the page's text is the same for everyone. A whole three.js street in a
   // crawler's software GL costs far more than its render budget (Google's tools gave up on the home, not on the blog) ----
   if (/Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google|Google-Read-Aloud|bingbot|BingPreview|DuckDuckBot|YandexBot|Applebot|Baiduspider|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot/i.test(navigator.userAgent)) {
-    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=159') 50% 70% / cover no-repeat"; return;
+    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=162') 50% 70% / cover no-repeat"; return;
   }
   // ---- no zoom on the home (the owner's wish: the street is pixel art drawn for whole device pixels, and a pinch or a ctrl +
   // wheel would blur it): the viewport says so (index.html: maximum-scale=1, user-scalable=no); iOS Safari ignores that, so its
@@ -550,7 +550,7 @@
   // the far orange skyline, blurred and dimmed so the depth reads mount > distant city
   const skyDim = plane('assets/skyline_dim.webp?v=14', 540, 400, 260, 260, 0.05);
   // hand-picked pixels of the same layer promoted in front of the city, so the foliage covers the wires
-  const fujiFront = plane('assets/fuji_front.webp?v=34', 376, 66, 640, 640, 0.5);
+  const fujiFront = plane('assets/fuji_front.webp?v=35', 376, 66, 640, 640, 0.5);
 
 
 
@@ -4583,7 +4583,7 @@
   const NRH = farMat.uniforms.uNRh;            // the red's hue (max channel 1), shared with the far city's shader
   const NRC = { tex: { value: city.material.map }, col: { value: city.material.color }, mode: { value: 3 } };   // the street unlit, its night multiply
   function pwUnlit(then) {                     // the street with its power out (street_unlit.webp, build_zzzsec_unlit.py): loaded once
-    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=142', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
+    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=145', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
     if (then) { if (PW.ready) then(); else (PW.onUnlit = PW.onUnlit || []).push(then); }
   }
   function nrSetHue(rgb) { const m = Math.max(rgb[0], rgb[1], rgb[2], 1e-3); NRH.value.set(rgb[0] / m, rgb[1] / m, rgb[2] / m); }
@@ -13142,17 +13142,22 @@
   // more form than its skyline (aerial perspective). Now low roofs step down the far hillside into the valley, from a
   // generated draft of the street at 14 h in the painter's hand (tools/src/edits/nrf_*), brought down to the scene's pixels on
   // the painter's own light (his haze and its colour kept, the draft's structure only, a palette of flat tones), fading into
-  // the town as painted from row 546; a lane climbs between them with two street lamps. Its sheet (assets/nrf_roofs.webp, or
-  // nrf_snow.webp on a snow day: the same town under snow, from its own draft, with its own window maps): the band lit, its
-  // windows dark, over the band with the power out. Graded as the street's
+  // the town above from row 546; a lane climbs between them with two street lamps. The town above them, up to the towers'
+  // feet (tools/far_town.py), was the painter's soft field of dots, the near roofs' crisp hand right under it: redrawn whole
+  // from a generated draft of the same 14 h street (tools/src/edits/fartown_*), brought down the same way, so the two are one
+  // hand: houses and small blocks stepping up the hill, a lit and a shaded tone per roof plane, the haze laid as flat tone
+  // steps thickening upward (the draft's contrast kept less and less with height, never blurred), fading in under the
+  // painted towers, whose outline and red lights stay as painted. Its sheet (assets/nrf_roofs.webp, or nrf_snow.webp on a
+  // snow day: the same town under snow, from their own drafts, with their own window maps): the town and the band lit,
+  // their windows dark, over the same with the power out. Graded as the street's
   // layer grades its far city (the hours, the red night: NR_FRAG with night_far's plane) and as the fuses' unlit quad grades
   // it (the power cut: pwShade's zones and wave), so it sits over that quad (z 0.0101) and under all the rest: the far
   // city's windows (FAR, 0.58), the last train, the railing's dark picture, the far cars, the skyline's haze. Its living
-  // windows: the far city's own (FAR's ids, their hours, floors and houses), re-placed by the tool on the new walls (the
-  // window maps nrf_far_*, a copy of far_* with the band's moved: swapped in once all are loaded, never half); the lamps are
+  // windows: the far city's own (FAR's ids, their hours, floors and houses), re-placed by the tools on the new walls (the
+  // window maps nrf_far_*, a copy of far_* with the band's and the town's moved: swapped in once all are loaded, never half); the lamps are
   // far lights of the lower lanterns' kind (their hours, their breath, out with the power). The far cars take the lane.
   // Nothing moves of its own: the windows live as the rest of the city's do ----
-  const NRF = { box: [606, 544, 160, 96], road: [[722, 636], [719, 624], [716, 613], [715, 603], [716, 593], [719, 584], [723, 576]], m: null, n: 0 };
+  const NRF = { box: [606, 447, 160, 193], road: [[722, 636], [719, 624], [716, 613], [715, 603], [716, 593], [719, 584], [723, 576]], m: null, n: 0 };
   (function () {
     const B = NRF.box, PU = pwShade.material.uniforms, maps = {};
     const ready = () => {
@@ -13165,8 +13170,8 @@
     };                                          // the fade has already begun: no extra frame, the street's random states as before)
     const tex = (src) => { const t = crisp(src, ready); return t; };
     const sfx = SNOW.on ? '_snow' : '';           // (a snow day: the same town under snow, its own draft and its windows' maps)
-    for (const k of ['ids', 'on', 'off', 'aux']) maps[k] = tex(`assets/nrf_far_${k}${sfx}.webp?v=1`);
-    const sheet = tex(SNOW.on ? 'assets/nrf_snow.webp?v=1' : 'assets/nrf_roofs.webp?v=1');
+    for (const k of ['ids', 'on', 'off', 'aux']) maps[k] = tex(`assets/nrf_far_${k}${sfx}.webp?v=2`);
+    const sheet = tex(SNOW.on ? 'assets/nrf_snow.webp?v=2' : 'assets/nrf_roofs.webp?v=2');
     const mat = new THREE.ShaderMaterial({
       uniforms: Object.assign({ tR: { value: sheet }, uCC: PU.uCC, uZone: PU.uZone, uPow: PU.uPow, uFront: PU.uFront, uAmb: PU.uAmb, uPw: { value: 0 } }, NRU),
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',

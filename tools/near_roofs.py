@@ -19,7 +19,9 @@ Writes (no image call; the same bytes on every run):
                           the far city's window maps (far_ids / far_on / far_off / far_aux, 161 x 191 at (610, 447)) with
                           the box's windows moved onto the new roofs; street.js NRF swaps them in
 
-  python3 tools/near_roofs.py                 build the assets from the saved draft(s)
+  python3 tools/near_roofs.py                 build the assets from the saved draft(s); with the far town's draft
+                                              (tools/src/edits/fartown_b_draft.webp) tools/far_town.py builds them: the
+                                              overlay then holds the town above the band too (box 606-766 x 447-640)
   python3 tools/near_roofs.py --preview DIR   also write before/after crops (x1, x4) into DIR
   python3 tools/near_roofs.py --input PNG     write tools/src/edits/nrf_in.webp from a 14 h render (the street.js still)
   python3 tools/near_roofs.py --ask [snow]    one draft (about 0.2 $; the balance checked first, no call under 2 $)
@@ -236,9 +238,10 @@ def assign(wins, idv, w, m, cut=0.85, lit_share=0.8):
     return [p[0] for p in free]
 
 
-def build(variant='', write=True):
+def build(variant='', write=True, base=None):
     """One day's sheet and window maps: '' the street as it is, 'snow' a snow day (its own draft: the same town under snow,
-    its windows where that draft has them, the same freed ids)."""
+    its windows where that draft has them, the same freed ids). base: the far town under the band (tools/far_town.py:
+    lit, power out, scene size), the band fading in over it instead of over the old painting."""
     from scipy import ndimage as nd
     tag = '_' + variant if variant else ''
     new, w, dr, m, city, unl, dark = compose(variant)
@@ -255,8 +258,9 @@ def build(variant='', write=True):
     k = np.median(uu, 0) / np.maximum(np.median(cu, 0), 1)                   # (the far city with its power out: its glows gone)
     unl_new = np.round(lit_new * k)
     for L in lamps: unl_new[L['px']] = np.round(L['wall'] * k * DARK)           # (a lamp out: its glass in its wall's dark)
-    lit = dark + w[..., None] * (lit_new - dark)
-    unl3 = unl[..., :3] + w[..., None] * (unl_new - unl[..., :3])
+    under, under_unl = base if base is not None else (dark, unl[..., :3])
+    lit = under + w[..., None] * (lit_new - under)
+    unl3 = under_unl + w[..., None] * (unl_new - under_unl)
     x0, y0, x1, y1 = BOX
     a = (w[y0:y1, x0:x1] > 0) * 255.0
     sheet = np.concatenate([np.dstack([lit[y0:y1, x0:x1], a]), np.dstack([unl3[y0:y1, x0:x1], a])], 0)
@@ -324,6 +328,8 @@ def preview(d, variant=''):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if not a and os.path.exists(os.path.join(EDITS, 'fartown_b_draft.webp')):   # (the far town above: its tool writes
+        import far_town; far_town.main(); sys.exit()                             # the whole overlay, this band in it)
     if a and a[0] == '--input': make_input(a[1]); sys.exit()
     if a and a[0] == '--ask': ask(a[1] if len(a) > 1 else ''); sys.exit()
     if a and a[0] == '--preview': preview(a[1], a[2] if len(a) > 2 else ''); sys.exit()
