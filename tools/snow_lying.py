@@ -167,7 +167,8 @@ NEVER = {'study': (500, 488, 609, 567), 'naruto_terrace': (1118, 24, 1254, 162),
          'naruto_end': (1299, 127, 1361, 190), 'naruto_end2': (1388, 116, 1424, 142),   # (his two end windows, their panes and sills:
          'naruto_tall': (1078, 285, 1114, 429), 'screen': (231, 407, 338, 549)}       # the AC unit's top under them is free)
 # per crop: T the lightening (luma levels) that marks the snow; no: boxes the survey says NO to (sheltered, lit, vertical);
-# up: how far snow may rise over the sky above its support (px); k: tone families
+# up: how far snow may rise over the sky above its support (px); k: tone families; cut: the draft's pieces that lie on nothing
+# (on a figure, a bicycle, a bare wall), taken off whole after the tones (the crop's families as they were: build)
 RULES = {
     'eaves': dict(T=30, up=11, k=6, no=[(0, 470, 140, 590), (140, 490, 232, 590), (300, 575, 392, 590),
                                         (184, 49, 197, 56)]),                       # (a speck off the gutter's end: it floats)
@@ -178,17 +179,24 @@ RULES = {
     'cherry': dict(T=26, up=8, k=6, no=[(843, 153, 921, 190), (1010, 72, 1020, 108)], thin=[((740, 40, 1020, 470), 2, 'tree')]),   # (its clusters: 21 px/m)
     'centre': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (800, 600, 930, 700), (776, 596, 788, 610), (995, 550, 1003, 650),   # (a lit pane, moved; B's window frame;
                                         (952, 470, 1012, 500)],                                                                      # B's lower balcony: under the slab above)
+                   cut=[(740, 636, 761, 646), (761, 619, 773, 624), (774, 611, 791, 614),      # (the road's end: a frame round the walk's edge, the
+                        (954, 635, 1002, 690)],                                                # walk's own snow the ground's; a saucer on the dark
+                                                                                               # wall; a strip on the door; B's bicycle, all of it: a
+                                                                                               # slab beside its basket, wings on its fenders)
                    thin=[((748, 420, 840, 600), 4, 'all'), ((840, 420, 946, 600), 4, 'all')],     # (the back house, the Centre: 24-28 px/m, 12-19 cm)
                    sub=[(736, 845), (840, 1016)], reach=24, scales=(0.96, 0.97, 0.98, 0.99, 1.0, 1.01, 1.02, 1.03, 1.04),   # (each building
                    minpc=8, warm=((748, 420, 842, 600), 40), minbox=[((950, 630, 1026, 700), 12)]),   # registered on its own; no dashes, no lit-pane specks;
                                                                                                   # on B's bicycle, none under 12 px: B11)
     'house': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (776, 596, 788, 610)],         # (the ball sign, bare by choice; the lantern)
+                  cut=[(900, 440, 911, 457), (919, 453, 925, 457), (774, 572, 787, 578)],      # (a bar down Red's left shin, a lump between his
+                                                                                               # feet; a lump on the back house's wall, no ledge)
                   thin=[((840, 500, 910, 560), 4, 'all')], cover=True,                         # (the awning: a cap on its curved top, not
                   minpc=8, warm=((748, 420, 842, 600), 40)),                                   # a slab over its face)
     'bpar': dict(T=26, up=8, k=4, no=[(1018, 72, 1022, 108)], cover=True),                 # (B's parapet: the pole's own face bare)
     'rtop': dict(T=30, up=10, k=6, no=[(1020, 72, 1024, 108)],                  # (down the pole's side, under its cap)
                  thin=[((1070, 210, 1120, 258), 4, 'all'), ((1050, 236, 1130, 300), 3, 'all')]),   # (C's sill and floor band: 3-5 cm at 85 px/m)
     'atop': dict(T=30, up=12, k=6, no=[(1356, 298, 1408, 316)],                 # (the stand's crossbar, sheltered by the unit)
+                 cut=[(1297, 184, 1299, 188)],                                  # (a speck beside Naruto's end window, on no sill)
                  thin=[((1306, 276, 1330, 294), 2, 'all')]),                    # (the vent hood: a 2 px cap on its top)
     'ramen': dict(T=30, up=12, k=5, no=[(1110, 300, 1280, 326), [(1110, 326), (1236, 326), (1236, 470), (1110, 470)],   # (its sign box, sheltered by the balcony)
                                         [(1300, 404), (1456, 375), (1456, 470), (1300, 470)], (1090, 470, 1300, 600)],    # (the GAME sign under the gutter's edge; the shop's front)
@@ -986,6 +994,11 @@ def build(names=None, verbose=True):
     M &= ~bd; G &= M                                                    # warm: none on any of its pixels; the drafts, drawn on the old
                                                                         # lower board, took its bulbs for snow. After the tones: the
                                                                         # lean-to's families as they were)
+    cut = np.zeros((IH, IW), bool)                                      # (RULES' cut: a draft's pieces on nothing, whole, above the
+    for n in names:                                                     # ground (its snow there the ground crops'); after the tones,
+        for a0, b0, a1, b1 in RULES[n].get('cut', []):                  # the streaks and the comps: nothing else changes)
+            z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True; cut |= z & raw[n][0] & M & ~G
+    infos['cut'] = int(cut.sum()); M &= ~cut
     H = M & hi & ~G
     for a0, b0, a1, b1 in OVER:                                         # (the snow in front of a sprite drawn over the street's faces;
         z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True            # a 1 px gap in a row of it closed: no light of the sprite's
@@ -995,7 +1008,7 @@ def build(names=None, verbose=True):
     ys, xs = np.mgrid[0:IH, 0:IW]; ax, ay = ARCADE; s = (ay - 615) / (ax - 700)   # (the walk's snow before the arcade's opening:
     H |= M & G & (xs >= ax) & (ys >= np.ceil(615 + s * (xs - 700)))               # its doorway's mesh, 0.82, paints its sill there)
     infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum()), 'streaks': int(st.sum())}
-    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'])
+    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'], 'cut', infos['cut'])
     return M, C, G, H, infos
 
 
