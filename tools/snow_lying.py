@@ -523,7 +523,7 @@ SOURCES = ['', 'lamp', 'oden', 'z7_vending', 'win_z4_shop', 'win_z7_shop', 'z4_e
 SRC_BOXES = [((950, 640, 1006, 700), ''), ((955, 282, 1010, 302), ''), ((760, 545, 880, 553), ''), ((760, 560, 880, 570), ''), ((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
              ((44, 58, 96, 112), 'win_dojo'), ((294, 530, 392, 582), 'z7_vending'), ((440, 455, 575, 552), 'oden'),
              ((330, 470, 440, 552), 'oden'), ((952, 250, 1022, 322), 'win_z1_top'), ((1084, 212, 1142, 264), 'win_c_top'),
-             ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1456, 420), 'game_sign'),
+             ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1456, 420), ''),
              ((766, 550, 842, 580), 'win_z9_lantern'), ((800, 520, 870, 545), 'win_z9_window'),
              ((832, 585, 940, 612), 'win_z4_shop'), ((950, 636, 1026, 700), 'win_b_shop')]
 # where each source's colour is read in the 14 h painting (its brightest tenth)
@@ -541,13 +541,15 @@ HUE_FIX = {'lamp': (1.24, 0.97, 0.62),   # the lamp: a warm-white LED (3000 K; i
 HUE_GAIN = {'lamp': 1.4}  # (13/12, night) the lamp's pool on the snow as clear as the shops': its layer on the wet asphalt is faint (+47 at
                           # most, a broad and dim map), so at dusk its warm white lost to the sky's violet (a pink pool, hue 340)
 # (B's balcony rail, the back house's rail and eave over the lantern: lit from above, not by the glass or the lantern under them)
-LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, the signs' light on its lip
-LEAN_SRC = [(1325, 'ramen_neon'), (9999, 'game_sign')]   # (its lip: Ichiraku's neon, then the game centre's light box under it)
-# the game centre's sign (street.js ASGN: a backlit light box on the arcade's fascia, 6 cm proud, under the lean-to's gutter): its
-# light is read off its own assets, not the 14 h painting (drawn before it): what lights the snow, its face's brighter half
-# (assets/arcade_sign.webp, its first row: the face lit) at its box; its colour, the colour its glow (arcade_sign_glow.webp, what
-# it throws on the wall and the eave round it) has above its top edge, where the lean-to's lip is (a warm white: its bulbs, the
-# yellow GAME, a touch of the claw's pink panel). Its magenta floor stays game_pink's (the walk before the arcade only)
+LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, Ichiraku's neon on its lip
+LEAN_SRC = [(1325, 'ramen_neon')]   # (its lip: Ichiraku's neon to x 1325; over the game centre's sign, no light: below)
+# the game centre's sign (street.js ASGN: a backlit light box on the arcade's fascia, 6 cm proud, under the lean-to's gutter): no
+# reflection of it on the snow (the owner, 15/12: « Non les reflets sont moches », of its warm white on the lip): the lip over it is
+# the lean-to's plain unlit edge (SRC_BOXES ''). The source stays defined, lighting nothing (its index, its hue and its hours in
+# street.js unchanged): to give it a surface again, a LEAN_SRC entry (9999, SIGN). Its light then read off its own assets, not
+# the 14 h painting (drawn before it): what lights, its face's brighter half (assets/arcade_sign.webp, its first row: the face
+# lit) at its box; its colour, its glow's (arcade_sign_glow.webp) above its top edge (a warm white). Its magenta floor is
+# game_pink's (the walk before the arcade only)
 SIGN = 'game_sign'
 RR_MIN = 0.5        # a surface's own light: at most half its snow's brightness in the 14 h drafts (the sky lights the rest)
 UG = 3.3            # snow under a light: the light the street's ground-light layer adds to the wet asphalt, times this (display space;
