@@ -4592,7 +4592,7 @@
     add(() => nwRoom.mesh, 1329); add(() => nwBath.mesh, 1406);   // (Naruto's two windows on his end wall: NWIN)
     add(() => RLT.mesh, 1207);                                   // (the lights on his roof terrace: RLT)
     add(() => vendOff, 314); add(() => winMesh, 554); add(() => odenDn, 486, 1); add(() => odenUp, 486, 1); add(() => OWIN.mesh, 482);
-    add(() => ODOOR.mesh, 442); add(() => ODOOR.win, 474); add(() => lanMesh, 413);
+    add(() => ODOOR.mesh, 442); add(() => ODOOR.win, 474); add(() => OMV.mesh, 442); add(() => lanMesh, 413);
     add(() => ASGN.tubes, 1400); add(() => ASGN.bulbs, 1400); add(() => ASGN.glowM, 1400);   // (the game centre's sign: the arcade's power)
     try { for (const o of OBST) for (const m of o.m) add(() => m, -1); } catch (e) {}
     add(() => farQuad, -1, 'vis');
@@ -5005,7 +5005,7 @@
     hrShade.visible = shut && !!PW.ready;
   }
   // the oden shuts its signs first (its light box and its lantern: the first half of its 6 minutes), then its window and its door
-  const HRL = () => [[lanMesh, 0, 1], [OWIN.mesh, 0, 0], [ODOOR.mesh, 0, 0], [ODOOR.win, 0, 0], [odenDn, 1, 1], [odenUp, 1, 1]];   // [mesh, a dark layer?, a sign?]
+  const HRL = () => [[lanMesh, 0, 1], [OWIN.mesh, 0, 0], [ODOOR.mesh, 0, 0], [ODOOR.win, 0, 0], [OMV.mesh, 0, 0], [odenDn, 1, 1], [odenUp, 1, 1]];   // [mesh, a dark layer?, a sign?]
   LGT.pre.push(() => {
     const L = HRL(), k = HRS.k.oden, ks = HRS.ks; HRS.keep.length = 0;
     for (const [o, off, sg] of L) { HRS.keep.push(o.material.opacity, o.visible); const kk = sg ? ks : k; if (kk >= 0.999) continue;
@@ -7825,7 +7825,7 @@
   // stops an arm's length behind it, his hand on its pull, slides it open to the left behind the other one (its lattice passing
   // before him, his arm showing as its wooden lower half goes), steps into the doorway ('look'), looks at the rain there
   // (standing, then leaning on the frame, three quarters, his face up, then standing), steps back, slides it shut and goes
-  // back. Drawn a scene pixel at a time (crisp), on the glass only (its lattice and the window's mullion before him), the
+  // back. Crisp, on his own quad (OMV) by device pixels, on the glass only (its lattice and the window's mullion before him), the
   // leaf's wooden half before his legs; the street's night multiply on him as on the room. Reduced motion: he never comes
   const OMF = {"A":{"stand":[0,0,16,60,6,59],"w1":[17,0,33,59,14,58],"w2":[51,0,20,59,11,58],"w3":[72,0,27,59,11,58],"w4":[100,0,33,59,15,58],"w5":[134,0,18,59,9,58],"w6":[153,0,35,59,15,58],"laugh":[189,0,33,22,16,60],"offer":[223,0,30,22,14,60],"happy":[0,61,32,21,15,59],"idle":[33,61,33,21,16,59],"ladle":[67,61,33,21,17,59],"lift":[101,61,33,21,16,59],"pick":[135,61,33,21,17,59],"serve":[169,61,33,21,17,59],"wipe":[203,61,35,21,18,59],"wipe2":[0,83,31,21,14,59],"nod":[32,83,33,20,16,58],"z":47.1,"floor":659.59,"from":411.97,"at":473.42,"v":29.72},"D":{"stand2":[66,83,39,75,14,74],"grab":[106,83,34,74,8,73],"stand":[141,83,20,74,8,73],"stand_m":[162,83,20,74,11,73],"w1":[183,83,40,73,17,72],"w1_m":[0,159,40,73,22,72],"w2":[41,159,25,73,14,72],"w2_m":[67,159,25,73,10,72],"w3":[93,159,34,73,14,72],"w3_m":[128,159,34,73,19,72],"w4":[163,159,41,73,19,72],"w4_m":[205,159,41,73,21,72],"w5":[0,233,23,73,12,72],"w5_m":[24,233,23,73,10,72],"w6":[48,233,43,73,19,72],"w6_m":[92,233,43,73,23,72],"z":38.2,"floor":669.97,"from":391.12,"at":431.46,"look":445.29,"v":36.65},"step":0.17,"walk":["w1","w2","w3","w4","w5","w6"]};
   const ODI = new Image(), OMI = new Image(); ODI.src = 'assets/oden_door.webp?v=4'; OMI.src = 'assets/oden_master.webp?v=5';
@@ -7839,6 +7839,28 @@
     };
     const all = mk(ODM.box, false), door = mk([420, 576, 44, ODM.box[1] + ODM.box[3] - 576], true), win = mk(ODEN.window, true);
     return { box: ODM.box, c: all.c, g: all.g, parts: [door, win], mesh: door.mesh, win: win.mesh };
+  })();
+  // him, on his own quad (15/12, the owner: a slow motion steps by one DEVICE pixel, often): drawn into the canvas a scene pixel
+  // at a time, 20 times a second, he moved 3 to 8 device pixels every third frame on a phone. His frame of the sheet is a quad of
+  // its own over the canvas, its corner on the canvas's pixel grid (devX) every frame, whole and rigid; the canvas keeps the rest
+  // (the room in the opening, the leaf, the glass). OMV.c, a scene pixel a texel over ODM.box: where the canvas would show him
+  // (the glass of the parts shown, less the leaf before him), so the lattice, the mullion and the leaf hide him at their own pixels
+  const OMV = (function () {
+    const [bx, by, bw, bh] = ODM.box, c = document.createElement('canvas'); c.width = bw; c.height = bh;
+    const vt = new THREE.CanvasTexture(c); vt.magFilter = vt.minFilter = THREE.NearestFilter; vt.generateMipmaps = false;
+    const tex = new THREE.Texture(OMI); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), U = { tVis: { value: vt }, uVis: { value: new THREE.Vector4(bx, by, bw, bh) } };
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vOw;\nvoid main() {\n  vOw = (modelMatrix * vec4(position, 1.0)).xy;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D tVis; uniform vec4 uVis; varying vec2 vOw;\nvoid main() {')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 oq = floor(vec2(vOw.x, -vOw.y) - uVis.xy);   // (the scene pixel under this one, in the box)
+        diffuseColor.a *= any(lessThan(oq, vec2(0.0))) || oq.x >= uVis.z || oq.y >= uVis.w ? 0.0 : texture2D(tVis, vec2((oq.x + 0.5) / uVis.z, 1.0 - (oq.y + 0.5) / uVis.w)).a;`);
+    };
+    mat.customProgramCacheKey = () => 'oden-man';
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.position.z = 0.0396; mesh.visible = false; scene.add(mesh);   // (over the canvas's two, under the steam)
+    return { c, g: c.getContext('2d'), vt, tex, mesh, up: false, drawn: false };
   })();
   const OIN = { acc: 0, who: null, next: 15 + Math.random() * 40, n: 0 };
   const OD_WORK = [[['idle', 0.6], ['pick', 0.7], ['lift', 0.8], ['serve', 0.7], ['offer', 1.0]], [['idle', 0.4], ['ladle', 1.2], ['pick', 0.6], ['lift', 0.7], ['happy', 0.6]],
@@ -7856,7 +7878,7 @@
     steps.push(['stand', 0.15, 'stand', true], ['out', walk, null, true]);
     return { flow, steps, i: 0, t: 0, x: P.from, f: 'w1', flip: false, slide: 0, walk: 0 };
   }
-  function odOff() { OIN.who = null; for (const p of ODOOR.parts) p.mesh.visible = false; STAGE.done('oden'); }
+  function odOff() { OIN.who = null; for (const p of ODOOR.parts) p.mesh.visible = false; OMV.mesh.visible = OMV.drawn = false; STAGE.done('oden'); }
   function stepOdenDoor(dt, t) {
     let W = OIN.who;
     if (!W) {
@@ -7885,20 +7907,31 @@
     else if (what === 'stand') W.slide = 0;      // (the door shut behind him)
     if (!(W.f in P)) W.f = 'stand';
     if (W.flip && (W.f + '_m') in P) { W.f += '_m'; W.flip = false; }   // (mirrored by the tool, its light where it was)
+    {                                            // him, every frame: his frame's corner on the canvas's pixel grid (his column a scene
+      const M = OMV, T = M.tex, IW0 = OMI.naturalWidth, IH0 = OMI.naturalHeight, [sx, sy, w, h, ax, ay] = P[W.f];   // pixel's floor on a desktop at one, as ever)
+      if (!M.up) { T.needsUpdate = true; M.up = true; }   // (his sheet is in: he never comes before)
+      const lx = devX(W.x - 0.5) - (W.flip ? w - 1 - ax : ax), ty = Math.round(P.floor) - 1 - ay;
+      M.mesh.scale.set(w, h, 1); M.mesh.position.set(lx + w / 2, -(ty + h / 2), 0.0396);
+      T.repeat.set((W.flip ? -w : w) / IW0, h / IH0); T.offset.set((W.flip ? sx + w : sx) / IW0, 1 - (sy + h) / IH0);   // (mirrored: read right to left)
+      M.mesh.material.color.copy(ODOOR.mesh.material.color); M.mesh.visible = M.drawn;   // (the night multiply the canvas has now)
+    }
     OIN.acc += dt; if (OIN.acc < 1 / 20 || !odenSeen(ODOOR.box)) return; OIN.acc = 0;
-    // the canvas: the room in the opening (once the leaf has moved), him, the leaf at its step; then the glass he can be seen on
-    const g = ODOOR.g, [bx, by, bw, bh] = ODOOR.box, sl = W.flow === 'D' ? W.slide : 0, open = sl > 0.001;
+    // the canvas: the room in the opening (once the leaf has moved), the leaf at its step; then the glass he can be seen on. OMV:
+    // the parts' glass, the leaf taken out
+    const g = ODOOR.g, v = OMV.g, [bx, by, bw, bh] = ODOOR.box, sl = W.flow === 'D' ? W.slide : 0, open = sl > 0.001;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, bw, bh);
-    if (open) { const [sx, sy, w, h, x, y] = ODM.room; g.drawImage(ODI, sx, sy, w, h, x - bx, y - by, w, h); }
-    const [sx, sy, w, h, ax, ay] = P[W.f], px = Math.floor(W.x) - (W.flip ? w - 1 - ax : ax), py = Math.round(P.floor) - 1 - ay;
-    if (W.flip) { g.save(); g.translate(px - bx + w, py - by); g.scale(-1, 1); g.drawImage(OMI, sx, sy, w, h, 0, 0, w, h); g.restore(); }
-    else g.drawImage(OMI, sx, sy, w, h, px - bx, py - by, w, h);
+    v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = 'source-over'; v.imageSmoothingEnabled = false; v.clearRect(0, 0, bw, bh); v.fillStyle = '#fff';
+    for (const p of ODOOR.parts) if (p.mesh.visible) v.fillRect(p.box[0] - bx, p.box[1] - by, p.box[2], p.box[3]);
     if (open) {
+      { const [sx, sy, w, h, x, y] = ODM.room; g.drawImage(ODI, sx, sy, w, h, x - bx, y - by, w, h); }
       const L = ODM.pan, k = Math.round(sl * (L.cells.length - 1)), [cx, cy] = L.cells[k], [lx, ly, lw, lh] = L.box;
       g.drawImage(ODI, cx, cy, lw, lh, lx - bx, ly - by, lw, lh);
+      v.globalCompositeOperation = 'destination-out'; v.drawImage(ODI, cx, cy, lw, lh, lx - bx, ly - by, lw, lh);
     }
     const m = open ? ODM.open : ODM.shut;
     g.globalCompositeOperation = 'destination-in'; g.drawImage(ODI, m[0], m[1], bw, bh, 0, 0, bw, bh); g.globalCompositeOperation = 'source-over';
+    v.globalCompositeOperation = 'destination-in'; v.drawImage(ODI, m[0], m[1], bw, bh, 0, 0, bw, bh); v.globalCompositeOperation = 'source-over';
+    OMV.vt.needsUpdate = true; if (!OMV.drawn) { OMV.drawn = true; OMV.mesh.visible = true; }
     for (const p of ODOOR.parts) {                // (shown by its two canvases, the street's night multiply on him as on the room around him)
       if (!p.mesh.visible) continue;
       p.g.clearRect(0, 0, p.box[2], p.box[3]); p.g.drawImage(ODOOR.c, p.box[0] - bx, p.box[1] - by, p.box[2], p.box[3], 0, 0, p.box[2], p.box[3]);
