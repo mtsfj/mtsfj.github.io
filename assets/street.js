@@ -169,7 +169,7 @@
   // as before). The texture keeps its <img> (its uses in canvases, its src); its callback comes once it is on the GPU, and the fade
   // waits for it (an item of the loading manager). A browser whose ImageBitmap does not give the very same bytes as its <img> (UP.ok,
   // checked once on a tiny image) uploads the <img> ----
-  const UP = { opt: { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, big: 1 << 18, wait: 1500 };
+  const UP = { opt: { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, big: 1 << 18, wait: 1500, idle: new WeakSet() };
   UP.ok = (async () => {
     const url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR42mP4z8Dwn+E/QwMDA8N/rhMpRswAOsYF6G6tqCAAAAAASUVORK5CYII=';   // (2 x 2, four alphas)
     if (!window.createImageBitmap || !window.fetch) return false;
@@ -186,6 +186,7 @@
     return a.every((x, i) => x === b[i]) && a[8] !== a[0];
   })().catch(() => false);
   function upload(t, src, done) {                // t's image is in: to the GPU (done: once it is there)
+    if (UP.idle.has(t)) { done(); return; }      // (a hidden layer's (idle): not now; three uploads it on its first draw, if it is ever shown)
     const img = t.image, n = img ? (img.naturalWidth || img.width || 0) * (img.naturalHeight || img.height || 0) : 0;
     if (n < UP.big || !src || !t.flipY || t.premultiplyAlpha || t.version < 1) { try { renderer.initTexture(t); } catch (e) { } done(); return; }
     const v = t.version, hold = FADE.t0 < 0; if (hold) t.version = 0;   // (before the fade: held back meanwhile)
@@ -209,7 +210,7 @@
   // task of its own (UP.fetch): the first fetch() made in the setup's own task held it a sixth of a second there on a phone,
   // wherever it was, and a few milliseconds in a task of its own ----
   UP.fetch = (src) => new Promise((res) => setTimeout(res, 0)).then(() => fetch(src));
-  UP.early = /\/(layer_city_off|street_unlit|street_sun|layer_sky|night_far|lights_rest|ichiraku_lamps|fuji_aux|fuji_night|fuji_tree|fuji_front|fuji_flash_tree|fuji_flash_ridge|fuji_flash_glow|wet|om_flyer)\.webp/;
+  UP.early = /\/(layer_city_off|street_unlit|street_sun|layer_sky|night_far|ichiraku_lamps|fuji_aux|fuji_night|fuji_tree|fuji_front|fuji_flash_tree|fuji_flash_ridge|fuji_flash_glow|wet|om_flyer)\.webp/;
   function early(t, src, end, fail) {
     const plain = () => imgLoader.load(src, (img) => { t.image = img; t.format = THREE.RGBAFormat; t.needsUpdate = true; upload(t, src, end); }, undefined, fail);
     const pre = window.__early && window.__early[src]; if (pre) delete window.__early[src];   // (index.html's, asked for with the scripts)
@@ -241,17 +242,19 @@
   // ---- late sprites (direction-08): what cannot appear in the first 15 s after the first rendered frame is fetched after it,
   // so the first paint waits for none of it: the TranZit and its riders, Naruto's sheet, the showcase card, Ho-Oh,
   // Gengar. crispLate() gives a texture whose image comes with lateStart() (1.2 s after the eager batch has loaded; fallbacks at
-  // 9 s and 20 s); each group's readiness gates its event, so nothing is drawn before its sheet is in (no black quad) ----
-  const LATE = { q: [], started: false, pending: 0, need: {}, ready: {} };
+  // 9 s and 20 s); each group's readiness gates its event, so nothing is drawn before its sheet is in (no black quad). A group
+  // held (crispLate's held) is not fetched with the others: its event asks for it (lateGo) when it is about to come ----
+  const LATE = { q: [], started: false, pending: 0, need: {}, ready: {}, held: {} };
   const imgLoader = new THREE.ImageLoader();
-  function crispLate(src, group, cb, onErr) {
+  function crispLate(src, group, cb, onErr, held) {
     const t = new THREE.Texture(); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     LATE.need[group] = (LATE.need[group] || 0) + 1; LATE.ready[group] = false;
-    LATE.q.push(() => { LATE.pending++; imgLoader.load(src, (img) => { t.image = img; t.needsUpdate = true; LATE.pending--; upload(t, src, () => { if (--LATE.need[group] === 0) LATE.ready[group] = true; if (cb) cb(); }); },
+    (held ? (LATE.held[group] = LATE.held[group] || []) : LATE.q).push(() => { LATE.pending++; imgLoader.load(src, (img) => { t.image = img; t.needsUpdate = true; LATE.pending--; upload(t, src, () => { if (--LATE.need[group] === 0) LATE.ready[group] = true; if (cb) cb(); }); },
       undefined, () => { LATE.pending--; if (onErr) onErr(); }); });   // (a failed image: its group never ready, its event never starts)
     return t;
   }
   function lateImg(img, src) { LATE.q.push(() => { img.src = src; }); }
+  function lateGo(group) { const q = LATE.held[group]; if (!q) return; delete LATE.held[group]; if (LATE.started) for (const f of q) f(); else LATE.q.push(...q); }
   // ---- a silhouette on the scene's grid (a figure pixel is a scene pixel, at whole positions, never smoothed): a sheet's cell
   // taken to k scene px a sheet px by majority (each scene pixel opaque when most of its footprint is, ZRM's rule for the
   // horde), its floor point (ax, ay) on a scene pixel's corner; k rounded to a whole height of ref sheet px, so a figure coming
@@ -298,6 +301,10 @@
   const FEAT = [], CLICKS = [];
   function lateStart() { if (LATE.started) return; LATE.started = true; const q = LATE.q; LATE.q = []; for (const f of q) f(); }
   setTimeout(lateStart, 20000);
+  // (a layer with nothing to show, every pixel of its image empty: hidden for good, kept in the scene for what reads its image
+  // (gldOcc, treeInit), its texture not sent to the GPU. Drawn, it changed not one byte of the street or of its water, and cost
+  // a full-screen pass each time, twice a frame (the street's and the water's))
+  function idle(p) { p.visible = false; UP.idle.add(p.material.map); return p; }
   function plane(src, x, y, w, h, z, opts) {
     const m = new THREE.MeshBasicMaterial(Object.assign({ map: crisp(src, null, () => { p.visible = false; }), transparent: true, depthWrite: false }, opts || {}));   // (a missing image: no black box)
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
@@ -309,7 +316,7 @@
   const PAD = 160;
   const sky = plane(ASSETS.sky, -PAD, -PAD, IW + 2 * PAD, IH + 2 * PAD, -3, { transparent: false });
   const city = plane(ASSETS.city, 0, 0, IW, IH, 0);
-  const rest = plane(ASSETS.rest, 0, 0, IW, IH, 1);
+  const rest = idle(plane(ASSETS.rest, 0, 0, IW, IH, 1));   // (lights_rest.webp: every pixel empty, no tool writes it: idle)
   const comps = [];
   // what each light is (else by its name: 'win…' a window, 'lamp', else a neon): zone 7's dagashi-ya open ('shop', steady,
   // its tubes wavering a moment now and then; B's shop window by the pole the same, win_b_shop, tools/bshop_window.py, on its
@@ -589,7 +596,7 @@
   // the Battle Bus and fireworks pass in front of it
   const towerMesh = plane('assets/tower.webp?v=1', 378, 104, 163, 234, -1.3);
   // the far orange skyline, blurred and dimmed so the depth reads mount > distant city
-  const skyDim = plane('assets/skyline_dim.webp?v=14', 540, 400, 260, 260, 0.05);
+  const skyDim = idle(plane('assets/skyline_dim.webp?v=14', 540, 400, 260, 260, 0.05));   // (every pixel empty as well: idle)
   // hand-picked pixels of the same layer promoted in front of the city, so the foliage covers the wires
   const fujiFront = plane('assets/fuji_front.webp?v=35', 376, 66, 640, 640, 0.5);
 
@@ -4850,10 +4857,18 @@
     nrSetHue(nightSys() ? CLOCK.red : REDN.T0); REDN.k = 0; REDN.to = 1; REDN.wave = true; REDN.wu = 0;
     finStart(false);                             // (the rest of it: the TranZit, the last stand, the moon, the dawn)
   }
-  // the plate: EASTER EGG COMPLETE, slid up at the bottom of the street for 4 s
-  const eePlate = document.createElement('div'); eePlate.className = 'ee-plate'; eePlate.setAttribute('role', 'status');
+  // the plate: EASTER EGG COMPLETE, slid up at the bottom of the street for 4 s. Between its showings it waits hidden (parked just
+  // under the street, its amber glow tinted the street's last rows on a phone, then a hard step to the page): shown as it slides in,
+  // hidden again once its animation is over; with no animation (reduced motion: the page's CSS takes them all, the plate then
+  // stood in the street for good), hidden after its 4.8 s ----
+  const eePlate = document.createElement('div'); eePlate.className = 'ee-plate'; eePlate.setAttribute('role', 'status'); eePlate.style.visibility = 'hidden';
   eePlate.innerHTML = '<i>11</i><span><b>EASTER EGG COMPLETE</b><small>16 · 03 · 2003</small></span>'; hero.appendChild(eePlate);
-  function showPlate() { eePlate.classList.remove('on'); void eePlate.offsetWidth; eePlate.classList.add('on'); }
+  const plateOff = () => { clearTimeout(plateOff.t); eePlate.style.visibility = 'hidden'; };
+  eePlate.addEventListener('animationend', (e) => { if (e.target === eePlate) plateOff(); });
+  function showPlate() {
+    clearTimeout(plateOff.t); eePlate.classList.remove('on'); eePlate.style.visibility = ''; void eePlate.offsetWidth; eePlate.classList.add('on');
+    if (getComputedStyle(eePlate).animationName === 'none') plateOff.t = setTimeout(plateOff, 4800);
+  }
   // ---- the eleventh's finale, its end (beats 52-78 s of its sheet; the crew and the horde join it with their module):
   // the red lights die one by one, for good (the fuses' blackout, held: the street with its power out, graded as the
   // street is); then the moon goes as Moon's did, at its own place and size: it whitens (0.4 s) and breaks into a
@@ -5608,7 +5623,13 @@
     new ResizeObserver((e) => {
       const b = e[0].devicePixelContentBoxSize && e[0].devicePixelContentBoxSize[0]; if (!b) return;
       if (b.inlineSize === DEVPX.w && b.blockSize === DEVPX.h) return;
-      DEVPX.w = b.inlineSize; DEVPX.h = b.blockSize; if (DEVPX.ready) { resize(); if (reduced && !FIRST.on) frame(); }
+      DEVPX.w = b.inlineSize; DEVPX.h = b.blockSize;
+      if (DEVPX.ready) {
+        resize();
+        // (it comes after the frame's own tick: a new buffer, cleared, would be shown as it is, one blurry frame. Drawn again now,
+        // the loop's next tick taken back first: frame() asks for its own, one loop as before)
+        if (!FIRST.on && (reduced || visible)) { if (raf) { cancelAnimationFrame(raf); raf = null; } frame(); }
+      }
     }).observe(canvas, { box: 'device-pixel-content-box' });
   } catch (e) { }
 
@@ -10708,14 +10729,28 @@
   // ---- the pace: the street is drawn about 60 times a second at most (its clocks run on dt; a 120 Hz screen draws every other
   // refresh, a 90 Hz one each), and a device that cannot hold 45 for a few seconds lightens it once and for good: the water's
   // own view of the street is taken every other frame (its ripples still move each frame), and on a dense screen the canvas
-  // keeps fewer pixels, each of the painting's pixels still a whole number of them (2 at least: as crisp as before) ----
-  const PACE = { last: 0, n: 0, sum: 0, slow: false, odd: false, t0: performance.now() };
+  // keeps fewer pixels, each of the painting's pixels still a whole number of them (2 at least: as crisp as before).
+  // It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening over, the late sprites
+  // asked for: PACE.from, set at street:live), in windows of 90 frames taken in calm (a scroll, a resize, a touch, the tab
+  // hidden or shown, a gap of 250 ms throws the window in progress away, and the next waits a second), and it lightens only
+  // after three slow windows in a row (its first window used to take the loading's burst, a few drags tripped it) ----
+  const PACE = { last: 0, n: 0, sum: 0, slow: false, odd: false, from: Infinity, calm: 0, bad: 0 };
+  function paceStir() { PACE.n = PACE.sum = 0; PACE.calm = performance.now() + 1000; }
+  for (const [o, ev] of [[window, 'scroll'], [window, 'resize'], [document, 'visibilitychange'], [window, 'touchstart'], [window, 'touchmove'], [window, 'pointerdown']]) o.addEventListener(ev, paceStir, { passive: true });
+  function paceSample(now, d) {
+    if (d >= 250) { paceStir(); return; }
+    if (now < PACE.from || now < PACE.calm || !LATE.started) { PACE.n = PACE.sum = 0; return; }
+    PACE.sum += d; if (++PACE.n < 90) return;
+    const slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0;
+    PACE.bad = slow ? PACE.bad + 1 : 0;
+    if (PACE.bad >= 3) { PACE.slow = true; paceRes(); }
+  }
   function tick(now) {
     raf = null;
     const d = now - PACE.last;
     if (d < 9.5) { if (visible && !reduced) raf = requestAnimationFrame(tick); return; }
     PACE.last = now;
-    if (!PACE.slow && d < 250 && now - PACE.t0 > 8000) { PACE.sum += d; if (++PACE.n >= 90) { PACE.slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0; if (PACE.slow) paceRes(); } }
+    if (!PACE.slow) paceSample(now, d);
     frame();
   }
   function paceRes() {                           // (the canvas at a whole number of its pixels a scene pixel, 2 at least, where that is fewer: DEVPX, resize() keeps it)
@@ -11007,7 +11042,7 @@
       if (POSTER) posterSync();                   // (the poster under it, on the camera's view)
       const u = FADE.t0 < 0 ? 0 : reduced ? 1 : Math.min(1, (performance.now() - FADE.t0) / 900), k = u * u * (3 - 2 * u);
       fadeQuad.material.opacity = 1 - k; rain.renderOrder = rain2.renderOrder = 999;
-      if (u >= 1) { FADE.done = true; posterEnd(); performance.mark('street:live'); setTimeout(laterIdle, 3000); scene.remove(fadeQuad); fadeQuad.geometry.dispose(); fadeQuad.material.dispose(); rain.renderOrder = rain2.renderOrder = 0; }
+      if (u >= 1) { FADE.done = true; posterEnd(); performance.mark('street:live'); PACE.from = performance.now() + 25000; setTimeout(laterIdle, 3000); scene.remove(fadeQuad); fadeQuad.geometry.dispose(); fadeQuad.material.dispose(); rain.renderOrder = rain2.renderOrder = 0; }
     }
     for (const f of FEAT) f(dt, t);               // (the features' steps)
     if (WET.on) wetPass(t);
@@ -11149,7 +11184,7 @@
   (function () {
     const cam0 = new THREE.Vector4(0, IW, 0, IH), poles = [];
     for (let i = 0; i < 13; i++) { const r = COCC.pole.runs[i] || [-9, -9, -9, -9]; poles.push(new THREE.Vector4(r[0], r[1], r[2], r[3])); }
-    const tA = crispLate('assets/r6_drone.webp?v=2', 'r6'), tN = crispLate('assets/r6_drone_n.webp?v=2', 'r6');
+    const tA = crispLate('assets/r6_drone.webp?v=2', 'r6d', null, null, true), tN = crispLate('assets/r6_drone_n.webp?v=2', 'r6d', null, null, true);   // (held: lateGo, stepDrone)
     const U = { tA: { value: tA }, tN: { value: tN }, uQ: { value: new THREE.Vector3() }, uW: { value: 10 }, uLed: { value: 0 }, uFlip: { value: 1 }, uGain: { value: 1.8 }, uLamp: { value: 0 }, uH: { value: 0 }, uIR: { value: 0 }, uSh: { value: new THREE.Vector3(0.58, 0, 0.42) }, uPole: { value: poles },
       tLit: { get value() { try { return WET.on && WET.rt ? WET.rt.texture : null; } catch (e) { return null; } } },
       uCam: { get value() { try { return WET.mesh.material.uniforms.uCam.value; } catch (e) { return cam0; } } },
@@ -11231,6 +11266,10 @@
     if (!D.on) {
       if (reduced || !LATE.ready.r6) return;
       D.next = STAGE.due('drone', D.next); D.next -= dt;
+      // (its two sheets, 1024 x 3852 each, 30 MB on the GPU: fetched 10 s before it comes out, not with the late batch a few
+      // minutes before; not in yet when it is due (a slow line, or the street director's pull): it waits for them)
+      if (D.next < 10) lateGo('r6d');
+      if (D.next < 0 && !LATE.ready.r6d) { D.next = 0; return; }
       if (D.next < 0) { const ri = drnPick(); if (!STAGE.ask('drone', 40, { area: DRN_AREA[ri] })) { D.next = 4 + Math.random() * 5; return; } D.next = 50 + Math.random() * 50; drnStart(ri); }
       return;
     }
