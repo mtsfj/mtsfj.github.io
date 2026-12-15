@@ -5677,9 +5677,9 @@
 
   // ---- the street pans under a finger (a phone shows a 377 px slice of it). A clearly horizontal drag on the hero moves
   // the camera (vertical drags scroll the page: touch-action pan-y), with a little inertia; untouched, the view drifts
-  // slowly from end to end and back (90 s, left first), 3 s after the start and 8 s after the last touch, from where it
-  // is. Clamped to the scene; nothing where the whole street shows; under reduced motion the drag alone ----
-  const PAN = { x: 0, v: 0, drag: null, wait: 3, auto: false, ph: 0, block: false };
+  // slowly from end to end and back (left first, by whole device pixels: DRIFT), 3 s after the start and 8 s after the last
+  // touch, from where it is. Clamped to the scene; nothing where the whole street shows; under reduced motion the drag alone ----
+  const PAN = { x: 0, v: 0, drag: null, wait: 3, auto: false, block: false };
   const panRoom = () => Math.max(0, (IW - view.w) / 2);
   function panClamp() { PAN.x = Math.max(view.w / 2 - view.cx, Math.min(IW - view.w / 2 - view.cx, PAN.x)); }
   hero.addEventListener('pointerdown', (ev) => {
@@ -5703,32 +5703,67 @@
   });
   hero.addEventListener('pointerup', (ev) => { const D = PAN.drag; if (!D || ev.pointerId !== D.id) return; PAN.drag = null; if (D.on) { PAN.block = true; PAN.v = reduced ? 0 : Math.max(-900, Math.min(900, D.v)); } });
   hero.addEventListener('pointercancel', () => { PAN.drag = null; });
+  // ---- the drift on whole device pixels (15/12; the owner on motion: « petit déplacement + fréquent pour la fluidité »). The
+  // hands-off drift moves the camera by ONE of the canvas's pixels (a device pixel) at a time, never two, at an even cadence:
+  // a step every g drawn frames, g whole. Its speed is the old sine's (90 s end to end and back on its own; the same slowing
+  // into each end and out of it), capped at a step a frame (DRIFT.top) and rounded to a whole gap: a run of steps every frame,
+  // then gaps of 2, 3, 4... frames into each end, the turn, and the same back out; from rest (its start, after a touch or a
+  // hold) it is up to speed in 3 s. It counts drawn frames, not time: a frame the phone drops holds the view one refresh (the
+  // screen held it anyway) and is never caught up by a 2-px step; a frame() drawn between two refreshes (a resize, a late
+  // layer) is not one of its frames. The refresh, the median of the last 31 frame intervals, sets its speed in device px a
+  // second, fixed at each start and turn: one step a frame is 60 px a second at 60 Hz, 90 at 90 Hz. A drag and a flick's
+  // inertia follow the finger as before. PAN.x has one, PAN.y (wide ratios) the other ----
+  const DRIFT = { top: 1, q: new Float64Array(31), s: new Float64Array(31), n: 0, i: 0, R: 60, x: { on: false }, y: { on: false } };
+  function driftRate(dt) {                       // (every frame: the last 31 intervals, their median)
+    const D = DRIFT; D.q[D.i] = dt; D.i = (D.i + 1) % 31; if (D.n < 31) D.n++;
+    const s = D.n < 31 ? D.s.subarray(0, D.n) : D.s; s.set(D.n < 31 ? D.q.subarray(0, D.n) : D.q); s.sort(); D.R = 1 / Math.max(1 / 240, s[s.length >> 1]);
+  }
+  function driftGap(D, d) {                      // the frames from the last step to the next, d px left to the end ahead: when the sine
+    const A = D.A, s = D.s;                      // crosses the next half pixel (into the end ahead, out of the end behind or out of rest)
+    const T = (x) => Math.acos(1 - Math.min(x, A) / A) / D.w;                // (the sine's frames from its end to x px off it)
+    const G = (x) => Math.sqrt(2 * x / D.acc);                               // (the frames from rest to x px off it)
+    const gIn = T(d + 0.5) - T(d - 0.5);
+    const gOut = D.go ? (s ? G(s + 0.5) - G(s - 0.5) : G(0.5)) : (s ? T(s + 0.5) - T(s - 0.5) : 2 * T(0.5));   // (s 0: the rest at the end, or the first step)
+    return Math.max(D.top, Math.min(Math.round(2 * D.R), Math.round(Math.max(gIn, gOut, 1 / (A * D.w)))));   // (2 s at the most)
+  }
+  function driftAxis(D, v, k, lo, hi, dir0, dt) {   // one axis: its offset v (scene px) to the next, on the grid of k canvas px a scene px, between lo and hi
+    const n0 = Math.ceil(lo * k - 1e-6), n1 = Math.floor(hi * k + 1e-6), n = Math.round(v * k);
+    const set = (go) => { D.R = DRIFT.R; D.top = DRIFT.top; D.A = (hi - lo) / 2 * k; D.w = 2 * Math.PI / 90 / D.R; D.acc = Math.max(D.A * D.w * D.w, 1 / D.top / (3 * D.R)); D.go = go; D.s = 0; };   // (in px and frames: the sine's amplitude and pulse; from rest, up to a step a frame in 3 s)
+    if (!D.on || D.held) { if (!D.on) D.dir = dir0; D.on = true; D.held = false; D.f = 0; D.c = 0; set(true); }   // (from rest; after a hold the same way)
+    D.f += dt * DRIFT.R; if (D.f < 0.3) return n / k;                       // (a frame() drawn between two refreshes)
+    D.f = Math.max(-0.2, Math.min(0, D.f - 1));                             // (a dropped frame held, not caught up; a late one, an early one)
+    let d = D.dir > 0 ? n1 - n : n - n0;
+    if (d <= 0) { D.dir = -D.dir; set(false); d = D.dir > 0 ? n1 - n : n - n0; }   // an end: the turn
+    if (++D.c < driftGap(D, d)) return n / k;
+    D.c = 0; D.s++; return (n + D.dir) / k;
+  }
   function stepPan(dt) {
+    driftRate(dt);
     panClamp(); const m = panRoom(); if (m < 20 || (PAN.drag && PAN.drag.on)) return;
     if (Math.abs(PAN.v) > 3) {                   // the inertia of a flick (x0.92 a frame at 60 fps)
       const x0 = PAN.x + PAN.v * dt; PAN.x = x0; panClamp(); PAN.v = PAN.x === x0 ? PAN.v * Math.pow(0.0067, dt) : 0; PAN.wait = 8; return;
     }
     PAN.v = 0; if (reduced) return;
-    if (PAN.wait > 0 || FADE.t0 < 0) { if (FADE.t0 >= 0) PAN.wait -= dt; return; }   // (its wait counted from the fade: the street fades in where the poster is)
+    if (PAN.wait > 0 || FADE.t0 < 0) { if (FADE.t0 >= 0) PAN.wait -= dt; DRIFT.x.held = true; return; }   // (its wait counted from the fade: the street fades in where the poster is)
     const A = 0.98 * m;
-    if (!PAN.auto) { const u = Math.max(-1, Math.min(1, PAN.x / A)); PAN.auto = true; PAN.ph = PAN.x > 1 || Math.abs(PAN.x) <= 1 ? Math.PI - Math.asin(u) : Math.asin(u); }
-    PAN.ph += dt * 2 * Math.PI / 90; PAN.x += (A * Math.sin(PAN.ph) - PAN.x) * Math.min(1, dt * 2);
+    if (!PAN.auto) { PAN.auto = true; DRIFT.x.on = false; }                 // (after a touch: toward the farther end, left from the middle)
+    PAN.x = driftAxis(DRIFT.x, PAN.x, renderer.domElement.width / view.w, -A, A, PAN.x < -1 ? 1 : -1, dt);
   }
   // ---- the vertical drift (direction-04): on wide ratios (21:9) the view is shorter than the scene and its fixed window cut the
   // road (the reflections, the stop mark). When more than 80 px of the scene's height is out of view, the camera's centre
-  // drifts between the sky and the road with the pan's own law: 90 s, from where it is, 3 s after the start and 8 s after a
-  // gesture (the pan's wait), nothing under reduced motion. PAN.y is an offset on view.cy, kept 20 px off
-  // the scene's edges, so the moon and the Battle Bus lane stay reachable and the road comes back ----
-  PAN.y = 0; PAN.phy = 0; PAN.autoY = false;
+  // drifts between the sky and the road with the pan's own law (DRIFT: by whole device pixels), from where it is, toward the
+  // road first, 3 s after the start and 8 s after a gesture (the pan's wait), nothing under reduced motion. PAN.y is an offset
+  // on view.cy, kept 20 px off the scene's edges, so the moon and the Battle Bus lane stay reachable and the road comes back ----
+  PAN.y = 0; PAN.autoY = false;
   const panRoomY = () => Math.max(0, (IH - view.h) / 2 - 20);
   function stepPanY(dt) {
     const m = panRoomY();
     if (m < 20 || reduced) { PAN.y = 0; PAN.autoY = false; return; }
-    if (panRoom() < 20) { if (PAN.wait > 0 || FADE.t0 < 0) { if (FADE.t0 >= 0) PAN.wait -= dt; return; } }   // (the horizontal pan counts the wait down when it has room of its own; from the fade)
-    else if (PAN.wait > 0 || FADE.t0 < 0 || (PAN.drag && PAN.drag.on) || Math.abs(PAN.v) > 3) return;
+    if (panRoom() < 20) { if (PAN.wait > 0 || FADE.t0 < 0) { if (FADE.t0 >= 0) PAN.wait -= dt; DRIFT.y.held = true; return; } }   // (the horizontal pan counts the wait down when it has room of its own; from the fade)
+    else if (PAN.wait > 0 || FADE.t0 < 0 || (PAN.drag && PAN.drag.on) || Math.abs(PAN.v) > 3) { DRIFT.y.held = true; return; }
     const mid = IH / 2 - view.cy;                                            // the drift's centre: the scene's middle
-    if (!PAN.autoY) { const u = Math.max(-1, Math.min(1, (PAN.y - mid) / m)); PAN.autoY = true; PAN.phy = Math.asin(u); }
-    PAN.phy += dt * 2 * Math.PI / 90; PAN.y += (mid + m * Math.sin(PAN.phy) - PAN.y) * Math.min(1, dt * 2);
+    if (!PAN.autoY) { PAN.autoY = true; DRIFT.y.on = false; }
+    PAN.y = driftAxis(DRIFT.y, PAN.y, renderer.domElement.height / view.h, mid - m, mid + m, PAN.y < mid + m - 1e-3 ? 1 : -1, dt);
   }
 
   // ---- easter egg: the graded card in the Pokémon Center's showcase, shown up close on hover (tap on touch) ----
