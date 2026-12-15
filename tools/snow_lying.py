@@ -193,7 +193,8 @@ RULES = {
     'ramen': dict(T=30, up=12, k=5, no=[(1110, 300, 1280, 326), [(1110, 326), (1236, 326), (1236, 470), (1110, 470)],   # (its sign box, sheltered by the balcony)
                                         [(1300, 404), (1456, 375), (1456, 470), (1300, 470)], (1090, 470, 1300, 600)],    # (the GAME sign under the gutter's edge; the shop's front)
                   thin=[((1060, 435, 1120, 475), 5, 'all')]),                   # (Ichiraku's side eave: 6 cm at 90 px/m)
-    'lean': dict(T=30, up=12, k=5, no=[[(1300, 404), (1456, 375), (1456, 470), (1300, 470)],   # (the GAME sign under its edge;
+    'lean': dict(T=30, up=12, k=5, no=[[(1300, 404), (1456, 375), (1456, 470), (1300, 470)],   # (the GAME sign under its edge (the old
+                                                                                               # board's; the taller one's pixels: build);
                                        (1236, 330, 1246, 372)]),                               # Ichiraku's sign box's end)
     'groundL': dict(T=30, L=82, up=4, k=6, no=[]),
     'groundM': dict(T=30, L=82, up=4, k=6, no=[]),
@@ -516,20 +517,20 @@ def extract(name, S=None):
 # pixel's second source (3 bits)
 SOURCES = ['', 'lamp', 'oden', 'z7_vending', 'win_z4_shop', 'win_z7_shop', 'z4_emblem', 'win_z9_lantern',
            'ramen', 'win_z1_warm', 'dojo', 'z7_dagsign', 'win_z7_up', 'win_c_top', 'win_z1_top', 'win_dojo', 'win_z9_window',
-           'win_b_shop', 'ramen_neon', 'game_cyan', 'game_pink']
+           'win_b_shop', 'ramen_neon', 'game_sign', 'game_pink']
 # above the ground, each surface's own light (scene box, source), the first that holds a pixel wins (survey, "its light"; the
 # bicycle by B's shop: its tops face the sky, the window's light on its back, B11)
 SRC_BOXES = [((950, 640, 1006, 700), ''), ((955, 282, 1010, 302), ''), ((760, 545, 880, 553), ''), ((760, 560, 880, 570), ''), ((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
              ((44, 58, 96, 112), 'win_dojo'), ((294, 530, 392, 582), 'z7_vending'), ((440, 455, 575, 552), 'oden'),
              ((330, 470, 440, 552), 'oden'), ((952, 250, 1022, 322), 'win_z1_top'), ((1084, 212, 1142, 264), 'win_c_top'),
-             ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1372, 420), 'game_cyan'),
-             ((1372, 262, 1456, 420), 'game_pink'), ((766, 550, 842, 580), 'win_z9_lantern'), ((800, 520, 870, 545), 'win_z9_window'),
+             ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1456, 420), ''),
+             ((766, 550, 842, 580), 'win_z9_lantern'), ((800, 520, 870, 545), 'win_z9_window'),
              ((832, 585, 940, 612), 'win_z4_shop'), ((950, 636, 1026, 700), 'win_b_shop')]
 # where each source's colour is read in the 14 h painting (its brightest tenth)
 HUE_BOXES = {'z7_dagsign': (140, 490, 228, 535), 'win_z7_up': (222, 200, 305, 370), 'win_c_top': (1080, 130, 1108, 250),
              'win_z1_top': (966, 230, 1004, 360), 'win_dojo': (53, 67, 83, 98), 'win_z9_window': (806, 499, 859, 530),
-             'win_b_shop': (952, 552, 1002, 660), 'ramen_neon': (1125, 330, 1275, 420), 'game_cyan': (1325, 395, 1375, 445),
-             'game_pink': (1360, 700, 1456, 760),          # (the arcade's magenta, read off the floor it lights)
+             'win_b_shop': (952, 552, 1002, 660), 'ramen_neon': (1125, 330, 1275, 420),
+             'game_pink': (1360, 700, 1456, 760),          # (the arcade's magenta, read off the floor it lights: the walk's only)
              'z7_vending': (288, 575, 345, 640), 'win_z7_shop': (150, 570, 225, 690),   # (13/12: the machines' cold white, the shop's amber,
              'dojo': (0, 530, 110, 700), 'win_z9_lantern': (790, 590, 815, 625),        # the dojo's shoji, the paper lantern, the Centre's glass
              'win_z4_shop': (830, 560, 900, 640), 'z4_emblem': (849, 450, 899, 499)}   # door, its white sign: read off the source itself, not
@@ -540,8 +541,16 @@ HUE_FIX = {'lamp': (1.24, 0.97, 0.62),   # the lamp: a warm-white LED (3000 K; i
 HUE_GAIN = {'lamp': 1.4}  # (13/12, night) the lamp's pool on the snow as clear as the shops': its layer on the wet asphalt is faint (+47 at
                           # most, a broad and dim map), so at dusk its warm white lost to the sky's violet (a pink pool, hue 340)
 # (B's balcony rail, the back house's rail and eave over the lantern: lit from above, not by the glass or the lantern under them)
-LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, the signs' light on its lip
-LEAN_SRC = [(1325, 'ramen_neon'), (1375, 'game_cyan'), (9999, 'game_pink')]   # (its lip: Ichiraku's neon, the cyan invader, the pink GAME)
+LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, Ichiraku's neon on its lip
+LEAN_SRC = [(1325, 'ramen_neon')]   # (its lip: Ichiraku's neon to x 1325; over the game centre's sign, no light: below)
+# the game centre's sign (street.js ASGN: a backlit light box on the arcade's fascia, 6 cm proud, under the lean-to's gutter): no
+# reflection of it on the snow (the owner, 15/12: « Non les reflets sont moches », of its warm white on the lip): the lip over it is
+# the lean-to's plain unlit edge (SRC_BOXES ''). The source stays defined, lighting nothing (its index, its hue and its hours in
+# street.js unchanged): to give it a surface again, a LEAN_SRC entry (9999, SIGN). Its light then read off its own assets, not
+# the 14 h painting (drawn before it): what lights, its face's brighter half (assets/arcade_sign.webp, its first row: the face
+# lit) at its box; its colour, its glow's (arcade_sign_glow.webp) above its top edge (a warm white). Its magenta floor is
+# game_pink's (the walk before the arcade only)
+SIGN = 'game_sign'
 RR_MIN = 0.5        # a surface's own light: at most half its snow's brightness in the 14 h drafts (the sky lights the rest)
 UG = 3.3            # snow under a light: the light the street's ground-light layer adds to the wet asphalt, times this (display space;
                     # fresh snow's albedo ~0.9 against wet asphalt's ~0.1: NASA Earthdata)
@@ -552,11 +561,33 @@ GLD = 1.0           # the drafts' own: their ground snow lifts by that layer's l
 LIT_BOXES = {'oden': [(475, 485, 505, 533), (400, 541, 420, 568), (420, 535, 460, 560)], 'dojo': [(40, 470, 100, 520)],
              'win_z9_lantern': [(790, 590, 815, 625)], 'z4_emblem': [(849, 450, 899, 499)], 'win_z4_shop': [(830, 560, 900, 640)],
              'win_z1_warm': [(1081, 288, 1111, 426)], 'ramen': [(1150, 470, 1240, 560)]}
-PROX_R = {'oden': 36, 'ramen_neon': 54, 'z7_dagsign': 57, 'z7_vending': 57, 'game_cyan': 66, 'game_pink': 66, 'dojo': 58,
+PROX_R = {'oden': 36, 'ramen_neon': 54, 'z7_dagsign': 57, 'z7_vending': 57, 'game_sign': 66, 'dojo': 58,
           'win_dojo': 60, 'win_z7_up': 51, 'win_c_top': 51, 'win_z1_top': 54, 'win_z9_window': 15, 'win_z9_lantern': 15,
           'win_z4_shop': 17, 'z4_emblem': 17, 'win_b_shop': 57, 'win_z1_warm': 54, 'ramen': 54}
 PROX_I0 = 34.0      # (at the source's edge, on a lip: with UG, about +0.4 of white in the source's colour at 14 h)
 PROX_TOP = 0.35
+
+
+def sign_light():
+    """The game centre's sign as a source on the snow: (its lit pixels, scene mask; its colour, luma 1; its board's opaque
+    pixels, scene mask), from ASGN's boxes in street.js and the sign's own atlas and glow."""
+    import re
+    js = open(os.path.join(ROOT, 'assets', 'street.js')).read()
+    m = re.search(r'const ASGN = \{ box: \[(\d+), (\d+), (\d+), (\d+)\], rows: (\d+), glow: \[(\d+), (\d+), (\d+), (\d+)\]', js)
+    x, y, w, h, rows, gx, gy, gw, gh = map(int, m.groups())
+    a = load(os.path.join(ROOT, 'assets', 'arcade_sign.webp'))
+    board = np.zeros((IH, IW), bool)
+    for r in range(rows): board[y:y + h, x:x + w] |= a[r * h:(r + 1) * h, :, 3] > 0     # (the frame and its bulbs, every row)
+    f = a[:h, :, :3] * a[:h, :, 3:] / 255.0; L = luma(f); on = a[:h, :, 3] > 0
+    lit = np.zeros((IH, IW), bool); lit[y:y + h, x:x + w] = on & (L >= np.percentile(L[on], 50))
+    g = load(os.path.join(ROOT, 'assets', 'arcade_sign_glow.webp')); E = np.zeros((IH, IW, 3))
+    E[gy:gy + gh, gx:gx + gw] = g[..., :3] * g[..., 3:] / 255.0
+    top = np.full(IW, IH); cols = np.nonzero(board.any(0))[0]
+    top[cols] = board[:, cols].argmax(0)
+    yy = np.arange(IH)[:, None]
+    above = (yy < top[None, :]) & (yy >= 340) & board.any(0)[None, :]                # (over the board, up to the lip's band)
+    c = E[above]; wl = luma(c); c = (c * wl[:, None]).sum(0) / max(wl.sum(), 1e-9)
+    return lit, c / max(luma(c), 1e-9), board
 
 
 def gl_layers(sigma=4.0, clean=False):
@@ -951,6 +982,10 @@ def build(names=None, verbose=True):
     M &= ~rm; G &= M
     st = streaks(M, G); M &= ~st; G &= M
     fr = front_mask(); M &= ~fr; G &= M                                 # (an object in front cuts the snow behind it: FRONT)
+    bd = sign_light()[2]; infos['sign_cut'] = int((M & bd).sum())       # (the game centre's light box, sheltered under the gutter and
+    M &= ~bd; G &= M                                                    # warm: none on any of its pixels; the drafts, drawn on the old
+                                                                        # lower board, took its bulbs for snow. After the tones: the
+                                                                        # lean-to's families as they were)
     H = M & hi & ~G
     for a0, b0, a1, b1 in OVER:                                         # (the snow in front of a sprite drawn over the street's faces;
         z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True            # a 1 px gap in a row of it closed: no light of the sprite's
@@ -960,7 +995,7 @@ def build(names=None, verbose=True):
     ys, xs = np.mgrid[0:IH, 0:IW]; ax, ay = ARCADE; s = (ay - 615) / (ax - 700)   # (the walk's snow before the arcade's opening:
     H |= M & G & (xs >= ax) & (ys >= np.ceil(615 + s * (xs - 700)))               # its doorway's mesh, 0.82, paints its sill there)
     infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum()), 'streaks': int(st.sum())}
-    if verbose: print('comps', infos['comps'])
+    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'])
     return M, C, G, H, infos
 
 
@@ -1009,6 +1044,7 @@ def light(M, C, G):
     cand = np.zeros((len(names), len(ys)))
     for k, n in enumerate(names):
         lm = np.zeros((IH, IW), bool)
+        if n == SIGN: lm = sign_light()[0]
         if n in HUE_BOXES:
             a0, b0, a1, b1 = HUE_BOXES[n]; L = luma(lit[b0:b1, a0:a1]); lm[b0:b1, a0:a1] = L >= np.percentile(L, 70)
         for a0, b0, a1, b1 in LIT_BOXES.get(n, []):
@@ -1042,6 +1078,7 @@ def source_hues():
     lit = np.asarray(Image.open(os.path.join(EDITS, 'snow_in14.webp')).convert('RGB')).astype(float)
     for n, (x0, y0, x1, y1) in HUE_BOXES.items():
         a = lit[y0:y1, x0:x1].reshape(-1, 3); L = luma(a); c = a[L >= np.percentile(L, 90)].mean(0); out[n] = c / max(luma(c), 1e-9)
+    out[SIGN] = sign_light()[1]
     for n, c in HUE_FIX.items():
         c = np.array(c, float); out[n] = c / max(luma(c), 1e-9)
     for n, k in HUE_GAIN.items():
