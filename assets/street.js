@@ -617,9 +617,9 @@
   // ---- the daylight in the air (SKYF.day, skyHours): 1 by day (the morning's light from 7 h, then the painted evening's
   // hours to 20 h, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h: from 21 h it
   // deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
-  // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone).
-  // The night exactly as before ----
-  const VEIL = { cone: 1 };
+  // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone), the
+  // road's two mists lift (mist). The night exactly as before ----
+  const VEIL = { cone: 1, mist: 1 };
   const skSm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   // ---- the stars: sixteen exactly, the first of three secrets hiding a date (16 the stars, 03 Mars, 2003 the fuses).
   // Placed by hand, the same on every load, all in the band of upper sky every screen keeps (x 552-902: an upright phone
@@ -11054,7 +11054,7 @@
     for (const o of OBST) { const k = reduced ? 0.8 : obstK(((t + o.ph) % 2) / 2); for (const m of o.m) { m.material.opacity = 0.95 * k; m.visible = k > 0.005; } }   // (2 s: on for about 1)
     stepGust(dt);                                 // the wind: its gusts, their shapes and kinds (gust.k; the opening's plateau)
     // fog: each sheet drifts on its own slow phase; the wind of a gust thins them all
-    for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1); }
+    for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1 - VEIL.mist * SKYF.day); }   // (by day the road's mists lift: VEIL)
     // OM flyer drop: pendulum fall through the frame, ~2.6 s
     if (!flyS.active) { flyS.next = STAGE.due('flyer', flyS.next); flyS.next -= dt; if (flyS.next < 0 && !flyAsk()) flyS.next = 3 + Math.random() * 4;   // (the director: not now, asked again in a few seconds)
       if (flyS.next < 0) { flyS.active = true; flyS.t = 0; flyS.x = flyS.wx; flyS.dx = 0; flyS.ph = Math.random() * 6; flyer.position.set(flyS.x + Math.sin(flyS.ph) * 70, 340, 4); flyer.rotation.z = 0.13 * Math.sin(flyS.ph); flyer.visible = true; } }   // (its first frame where it starts, not where the last one went)
