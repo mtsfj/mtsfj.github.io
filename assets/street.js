@@ -1465,10 +1465,26 @@
       const cv = document.createElement('canvas'); cv.width = cv.height = GLC; const g = cv.getContext('2d');
       const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(GLC, GLC), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-      mesh.position.z = -0.99; mesh.visible = false; scene.add(mesh);
+      mesh.position.z = -0.99; mesh.visible = false; scene.add(mesh); gldMask(mesh.material);
       GLD.figs.push({ on: false, cv, g, tex, mesh, img: g.createImageData(GLC, GLC), sig: null });
     }
   })();
+  // they fall and glide on the canvas's pixel grid (15/12, the owner: by one DEVICE pixel, often, rigid), so the cherry's lower half,
+  // in the mountain's layer behind them, hides them in their shader, at its own scene pixels: an occlusion moves with what hides it
+  // (GLD.chU: the cherry's mask from gldCherry, its box; z 0 until it is read)
+  function gldMask(mat) {
+    if (!GLD.chU) { const T = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); T.needsUpdate = true; GLD.chU = { tCh: { value: T }, uChB: { value: new THREE.Vector4(0, 0, 0, 0) } }; }
+    const U = GLD.chU;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vGw;\nvoid main() {\n  vGw = (modelMatrix * vec4(position, 1.0)).xy;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D tCh; uniform vec4 uChB; varying vec2 vGw;\nvoid main() {')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 gq = floor(vec2(vGw.x, -vGw.y)) - uChB.xy;   // (the scene pixel under this one, in the cherry's box)
+        if (uChB.z > 0.0 && gq.x >= 0.0 && gq.y >= 0.0 && gq.x < uChB.z && gq.y < uChB.w && texture2D(tCh, (gq + 0.5) / uChB.zw).a > 0.5) diffuseColor.a = 0.0;`);
+    };
+    mat.customProgramCacheKey = () => 'gld';
+  }
   const gldSm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const gldMix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   function gldIK(sx, sy, tx, ty, l1, l2, bend) {     // the middle joint of a two-bone chain from (sx, sy) toward (tx, ty), folded to `bend`'s side; the end is clamped to the reach
@@ -1532,13 +1548,9 @@
       }
     }
     put(PH(head), S[2]);                                                              // (the head last: nothing over it)
-    let up = F.img; const CM = gldCherry(), X0 = Math.floor(F.x) - GLX, Y0 = Math.floor(F.y) - GLY;   // behind the cherry's lower half as behind the rest of it: its pixels are
-    if (CM && X0 + GLC > CM.x0 && X0 < CM.x1 && Y0 + GLC > CM.y0 && Y0 < CM.y1) {                       // in the mountain's layer since the split (z -1.5): those under them are not drawn
-      up = F.imgM || (F.imgM = F.g.createImageData(GLC, GLC)); up.data.set(px);                          // (on its canvas only: the figure stays whole for the street's test)
-      for (let i = 0; i < GLC * GLC; i++) { const X = X0 + i % GLC - CM.x0, Y = Y0 + (i / GLC | 0) - CM.y0; if (X >= 0 && Y >= 0 && X < CM.w && Y < CM.h && CM.m[Y * CM.w + X]) up.data[i * 4 + 3] = 0; }
-    }
-    const pu = up.data; let h = 0; for (let i = 0; i < pu.length; i += 4) h = (h * 31 + pu[i] * 7 + pu[i + 1] * 3 + pu[i + 2] + pu[i + 3] * 5) | 0;
-    if (h !== F.sig) { F.sig = h; F.g.putImageData(up, 0, 0); F.tex.needsUpdate = true; }   // (uploaded only when its pixels changed)
+    gldCherry();                                                                      // (behind the cherry's lower half as behind the rest of it: its pixels are in the mountain's layer since the split (z -1.5): gldMask's shader)
+    const pu = F.img.data; let h = 0; for (let i = 0; i < pu.length; i += 4) h = (h * 31 + pu[i] * 7 + pu[i + 1] * 3 + pu[i + 2] + pu[i + 3] * 5) | 0;
+    if (h !== F.sig) { F.sig = h; F.g.putImageData(F.img, 0, 0); F.tex.needsUpdate = true; }   // (uploaded only when its pixels changed)
   }
   function stepGlide(dt) {
     const G = GLD, B = BBUS; G.t += dt;
@@ -1568,7 +1580,7 @@
       const X0 = Math.floor(F.x) - GLX, Y0 = Math.floor(F.y) - GLY; let vis = false;                               // is a pixel of it in the frame and not under the street? (the tree, Fuji and the tower are not the street: it passes behind the tree, before the others)
       for (let i = 0; i < GLC * GLC && !vis; i++) { if (!F.img.data[i * 4 + 3]) continue; const X = X0 + i % GLC, Y = Y0 + (i / GLC | 0); vis = X >= 0 && Y >= 0 && X < IW && Y < IH && !G.st[Y * IW + X]; }
       F.hid = vis ? 0 : F.hid + dt; if (F.hid > 0.4) { F.on = false; F.mesh.visible = false; continue; }   // wholly behind the street (a moment behind a pole is not): done
-      F.mesh.position.set(Math.floor(F.x) - GLX + GLC / 2, -(Math.floor(F.y) - GLY + GLC / 2), -0.99); F.mesh.visible = true; live++;
+      F.mesh.position.set(devX(F.x - 0.5) - GLX + GLC / 2, -(devY(F.y - 0.5) - GLY + GLC / 2), -0.99); F.mesh.visible = true; live++;   // (by one device pixel: a scene pixel's floor on a desktop at one, as ever)
       x0 = Math.min(x0, X0); y0 = Math.min(y0, Y0); x1 = Math.max(x1, X0 + GLC); y1 = Math.max(y1, Y0 + GLC);
     }
     G.run = live > 0;
@@ -1588,6 +1600,9 @@
         m[j * w + i] = xc > 760 && (yc < f - 0.5 || 0.299 * r + 0.587 * gg + 0.114 * b > 0.42 || (yc > f + 2.5 && r > b + 0.047 && r > gg + 0.086)) ? 1 : 0;
       }
       GLD.ch = { m, x0, y0, x1, y1, w, h };
+      const d4 = new Uint8Array(w * h * 4); for (let i = 0; i < m.length; i++) d4[i * 4 + 3] = m[i] ? 255 : 0;   // (gldMask's: row 0 its top)
+      const T = new THREE.DataTexture(d4, w, h, THREE.RGBAFormat); T.magFilter = T.minFilter = THREE.NearestFilter; T.flipY = false; T.generateMipmaps = false; T.needsUpdate = true;
+      GLD.chU.tCh.value = T; GLD.chU.uChB.value.set(x0, y0, w, h);
     } catch (e) { GLD.ch = null; }
     return GLD.ch;
   }
