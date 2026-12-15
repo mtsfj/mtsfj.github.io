@@ -613,7 +613,13 @@
   // dusk .. 1 a real night), dw: the dawn's (the blue hour's), dp: the dawn's progress (0 before the sun, 1 the sun on
   // Fuji, 2 the morning), star / mars: their light at the blue hour, rim: the sunset rims' weight, mx / my / up: the
   // moon's place and light by the hour, dawnT: the finale's dawn's clock (-1: none this session)
-  const SKYF = { nt: 0, dw: 0, dp: 0, star: 1, mars: 1, rim: 1, mx: 0, my: 0, up: 1, dawnT: -1, dayL: 1, air: 1 };   // (dayL: the lights' pools on the ground against the daylight; air: the skyline's haze by day)
+  const SKYF = { nt: 0, dw: 0, dp: 0, star: 1, mars: 1, rim: 1, mx: 0, my: 0, up: 1, dawnT: -1, dayL: 1, air: 1, day: 0 };   // (dayL: the lights' pools on the ground against the daylight; air: the skyline's haze by day; day: VEIL)
+  // ---- the daylight in the air (SKYF.day, skyHours): 1 by day (the morning's light from 7 h, then the painted evening's
+  // hours to 20 h, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h: from 21 h it
+  // deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
+  // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone).
+  // The night exactly as before ----
+  const VEIL = { cone: 1 };
   const skSm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   // ---- the stars: sixteen exactly, the first of three secrets hiding a date (16 the stars, 03 Mars, 2003 the fuses).
   // Placed by hand, the same on every load, all in the band of upper sky every screen keeps (x 552-902: an upright phone
@@ -1157,8 +1163,8 @@
   const lcCone = new THREE.Mesh(new THREE.PlaneGeometry(2 * AIR.hw, LC.foot - LC.top), new THREE.MeshBasicMaterial({ map: lcAir(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   lcCone.position.set(LC.x, -(LC.top + LC.foot) / 2, 1.13); scene.add(lcCone);   // over the lit windows behind it
   function stepLampCone(dt) {
-    const k = lampComp ? lampComp.material.opacity : 1;
-    lcCone.material.opacity = k; lcPool.material.opacity = 0.07 * k;
+    const lv = lampComp ? lampComp.material.opacity : 1, k = lv * (1 - VEIL.cone * SKYF.day);   // (by day its light is not seen in the air, nor on the rain: VEIL)
+    lcCone.material.opacity = k; lcPool.material.opacity = 0.07 * lv;
     if (!lcRain.visible) return;
     lcRain.material.opacity = k;
     if (SNOW.on) return stepSnowCone(dt, k);      // (SNOW: lit flakes, not streaks)
@@ -9310,6 +9316,7 @@
     else if (h < 7.5) { mu = 1; up = 0; }
     else { mu = 0; up = skSm(7.5, 8.5, h); }
     const red = nightSys() ? CLOCK.rouge : REDN.k, back = FINS.t >= 0 || SKYD.fin ? 1 : skSm(0, 0.6, red);
+    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(20, 21, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening; none in the red night)
     mu *= 1 - back; up += (1 - up) * back;
     const dd = 360 * mu, w = skSm(0.45, 1, mu);
     F.mx = Math.round(0.574 * dd); F.my = Math.round(0.819 * dd); F.up = up;
