@@ -1336,10 +1336,11 @@
   // Its lights are its own: it is not in pwList, the fuse box's blackout leaves them lit. Under reduced motion it never
   // starts (the airliner never did either). Not in WET.hide, like the airliner: the puddles may take its lights.
   // The envelope's bob on a canvas of more pixels than the scene's (a phone's 2.7 a scene pixel; DEVPX, 14/12): it rises and
-  // settles through the canvas's own pixels, one at a time (eased over about 0.3 s), the frame at rest drawn and the rows above
-  // its ropes' stretch (T.split: the first row the bob's frames share, read off the sheet) moved up by that whole number of
-  // pixels in its shader, the gap under them the stretch's row: the envelope moves rigidly, the ropes lengthen; at its top on a
-  // whole number of canvas pixels a scene pixel (a desktop at one) its own up frame, as ever.
+  // settles through the canvas's own pixels, one at a time (eased over about 0.3 s). Off its rest, its own up frame is drawn (the
+  // envelope a scene pixel higher, the ropes redrawn longer: 15/12, at any ratio) and the rows above its ropes' foot (T.split:
+  // the first row the two frames share, read off the sheet) moved by what is left to that whole number of pixels in its shader
+  // (down while it rises; past a scene pixel, as a phone's top three pixels are, up, the foot's row under them): the envelope
+  // moves rigidly, the ropes lengthen as drawn; on a desktop at one, its up frame as ever.
   const BBUS = { tiers: [{ n: 36, src: 'assets/battlebus_36.png?v=1', W: 23, H: 39, AX: 11 }, { n: 42, src: 'assets/battlebus_42.png?v=1', W: 27, H: 45, AX: 13 }, { n: 48, src: 'assets/battlebus_48.png?v=1', W: 31, H: 51, AX: 15 }], ok: false, active: false, x: -999, t: 0, dir: 1, y: 100, v: 25, ti: 0, next: 10 + Math.random() * 90,
     ps: 5, p0: 0, pb: 0, tb: 8, sd: [0, 0, 0, 0], dip: [0, 0, 0], dipN: [9, 14, 20], cn: 5, cf: 0, fn: 10, fl: 0, sig: '' };
   (function () {
@@ -1365,12 +1366,12 @@
       T.split = [0, 1, 2, 3, 4].map((k) => { let S = 0; for (let L = 0; L < 3; L++) { let B = T.H; while (B > 0 && same(L, k, B - 1)) B--; S = Math.max(S, B); } return S; });
     } catch (e) { T.split = null; }                     // (no pixels to read: the bob by its frames, as ever)
   }
-  function bbBob(mat, U) {                             // the envelope's rows above the split moved up by U.x scene px, the split's row stretched under them
+  function bbBob(mat, U) {                             // the envelope's rows above the split moved up by U.x scene px (down if < 0), the split's row stretched under them
     mat.onBeforeCompile = (sh) => {                    // (its quad a row taller than its canvas, U.z rows: that row, -1, empty but for the rise)
       sh.uniforms.uBob = U;
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uBob;\nvoid main() {').replace('#include <map_fragment>', `
         vec2 bU = vUv; float r = (1.0 - vUv.y) * (uBob.z + 1.0) - 1.0;
-        if (uBob.x > 0.0) r = r < uBob.y - uBob.x ? r + uBob.x : r < uBob.y ? uBob.y + 0.5 : r;
+        if (r < uBob.y) r = r + uBob.x < uBob.y ? r + uBob.x : uBob.y + 0.5;
         bU.y = 1.0 - r / uBob.z;
         vec4 texelColor = r < 0.0 ? vec4(0.0) : mapTexelToLinear(texture2D(map, bU)); diffuseColor *= texelColor;`);
     };
@@ -1406,10 +1407,11 @@
     B.x = B.dir > 0 ? -24 + trav : IW + 24 - trav;
     // the pendulum (five poses) and the envelope's bob; the rim on the side that faces the glow, crossfaded in eighths
     const k = Math.round(2 * Math.sin(B.t / B.ps * 6.2832 + B.p0)), bs = Math.min(1, Math.max(0, (Math.sin(B.t / B.tb * 6.2832 + B.pb) - 0.3) / 0.2)), lift = bs * bs * (3 - 2 * bs);
-    // (its rise in the canvas's pixels, a whole number of them: DEVPX; up, its own up frame: on a desktop at one pixel a scene pixel, lift past half, as ever)
-    const ky = Math.max(1, renderer.domElement.height / view.h), nb = Math.max(1, Math.round(ky)), jb = Math.round(lift * nb), whole = Math.abs(ky - nb) < 0.01;
-    const up = !T.split ? (lift >= 0.5 ? 1 : 0) : jb === nb && whole ? 1 : 0;
-    T.uBob.value.set(T.split && !up ? jb / ky : 0, T.split ? T.split[k + 2] : 0, T.H);
+    // (its rise in the canvas's pixels, a whole number of them: DEVPX; off its rest, its own up frame moved by what is left to them: on a desktop
+    // at one pixel a scene pixel, lift past half, the up frame as ever)
+    const ky = Math.max(1, renderer.domElement.height / view.h), nb = Math.max(1, Math.round(ky)), jb = Math.round(lift * nb);
+    const up = !T.split ? (lift >= 0.5 ? 1 : 0) : jb > 0 ? 1 : 0;
+    T.uBob.value.set(T.split && up ? jb / ky - 1 : 0, T.split ? T.split[k + 2] : 0, T.H);
     const wr = Math.min(1, Math.max(0, 0.5 + (700 - B.x) / 240)), ws = Math.round((B.dir > 0 ? wr : 1 - wr) * 8) / 8;
     const sm = (a, s) => 0.5 + 0.25 * Math.sin(t * a + s) + 0.25 * Math.sin(t * a * 1.93 + s * 2.1), q = (v) => Math.round(v * 12) / 12;
     const wa = [0, 0, 0];
@@ -1465,10 +1467,26 @@
       const cv = document.createElement('canvas'); cv.width = cv.height = GLC; const g = cv.getContext('2d');
       const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(GLC, GLC), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-      mesh.position.z = -0.99; mesh.visible = false; scene.add(mesh);
+      mesh.position.z = -0.99; mesh.visible = false; scene.add(mesh); gldMask(mesh.material);
       GLD.figs.push({ on: false, cv, g, tex, mesh, img: g.createImageData(GLC, GLC), sig: null });
     }
   })();
+  // they fall and glide on the canvas's pixel grid (15/12, the owner: by one DEVICE pixel, often, rigid), so the cherry's lower half,
+  // in the mountain's layer behind them, hides them in their shader, at its own scene pixels: an occlusion moves with what hides it
+  // (GLD.chU: the cherry's mask from gldCherry, its box; z 0 until it is read)
+  function gldMask(mat) {
+    if (!GLD.chU) { const T = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); T.needsUpdate = true; GLD.chU = { tCh: { value: T }, uChB: { value: new THREE.Vector4(0, 0, 0, 0) } }; }
+    const U = GLD.chU;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vGw;\nvoid main() {\n  vGw = (modelMatrix * vec4(position, 1.0)).xy;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D tCh; uniform vec4 uChB; varying vec2 vGw;\nvoid main() {')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 gq = floor(vec2(vGw.x, -vGw.y)) - uChB.xy;   // (the scene pixel under this one, in the cherry's box)
+        if (uChB.z > 0.0 && gq.x >= 0.0 && gq.y >= 0.0 && gq.x < uChB.z && gq.y < uChB.w && texture2D(tCh, (gq + 0.5) / uChB.zw).a > 0.5) diffuseColor.a = 0.0;`);
+    };
+    mat.customProgramCacheKey = () => 'gld';
+  }
   const gldSm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const gldMix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   function gldIK(sx, sy, tx, ty, l1, l2, bend) {     // the middle joint of a two-bone chain from (sx, sy) toward (tx, ty), folded to `bend`'s side; the end is clamped to the reach
@@ -1532,13 +1550,9 @@
       }
     }
     put(PH(head), S[2]);                                                              // (the head last: nothing over it)
-    let up = F.img; const CM = gldCherry(), X0 = Math.floor(F.x) - GLX, Y0 = Math.floor(F.y) - GLY;   // behind the cherry's lower half as behind the rest of it: its pixels are
-    if (CM && X0 + GLC > CM.x0 && X0 < CM.x1 && Y0 + GLC > CM.y0 && Y0 < CM.y1) {                       // in the mountain's layer since the split (z -1.5): those under them are not drawn
-      up = F.imgM || (F.imgM = F.g.createImageData(GLC, GLC)); up.data.set(px);                          // (on its canvas only: the figure stays whole for the street's test)
-      for (let i = 0; i < GLC * GLC; i++) { const X = X0 + i % GLC - CM.x0, Y = Y0 + (i / GLC | 0) - CM.y0; if (X >= 0 && Y >= 0 && X < CM.w && Y < CM.h && CM.m[Y * CM.w + X]) up.data[i * 4 + 3] = 0; }
-    }
-    const pu = up.data; let h = 0; for (let i = 0; i < pu.length; i += 4) h = (h * 31 + pu[i] * 7 + pu[i + 1] * 3 + pu[i + 2] + pu[i + 3] * 5) | 0;
-    if (h !== F.sig) { F.sig = h; F.g.putImageData(up, 0, 0); F.tex.needsUpdate = true; }   // (uploaded only when its pixels changed)
+    gldCherry();                                                                      // (behind the cherry's lower half as behind the rest of it: its pixels are in the mountain's layer since the split (z -1.5): gldMask's shader)
+    const pu = F.img.data; let h = 0; for (let i = 0; i < pu.length; i += 4) h = (h * 31 + pu[i] * 7 + pu[i + 1] * 3 + pu[i + 2] + pu[i + 3] * 5) | 0;
+    if (h !== F.sig) { F.sig = h; F.g.putImageData(F.img, 0, 0); F.tex.needsUpdate = true; }   // (uploaded only when its pixels changed)
   }
   function stepGlide(dt) {
     const G = GLD, B = BBUS; G.t += dt;
@@ -1568,7 +1582,7 @@
       const X0 = Math.floor(F.x) - GLX, Y0 = Math.floor(F.y) - GLY; let vis = false;                               // is a pixel of it in the frame and not under the street? (the tree, Fuji and the tower are not the street: it passes behind the tree, before the others)
       for (let i = 0; i < GLC * GLC && !vis; i++) { if (!F.img.data[i * 4 + 3]) continue; const X = X0 + i % GLC, Y = Y0 + (i / GLC | 0); vis = X >= 0 && Y >= 0 && X < IW && Y < IH && !G.st[Y * IW + X]; }
       F.hid = vis ? 0 : F.hid + dt; if (F.hid > 0.4) { F.on = false; F.mesh.visible = false; continue; }   // wholly behind the street (a moment behind a pole is not): done
-      F.mesh.position.set(Math.floor(F.x) - GLX + GLC / 2, -(Math.floor(F.y) - GLY + GLC / 2), -0.99); F.mesh.visible = true; live++;
+      F.mesh.position.set(devX(F.x - 0.5) - GLX + GLC / 2, -(devY(F.y - 0.5) - GLY + GLC / 2), -0.99); F.mesh.visible = true; live++;   // (by one device pixel: a scene pixel's floor on a desktop at one, as ever)
       x0 = Math.min(x0, X0); y0 = Math.min(y0, Y0); x1 = Math.max(x1, X0 + GLC); y1 = Math.max(y1, Y0 + GLC);
     }
     G.run = live > 0;
@@ -1588,6 +1602,9 @@
         m[j * w + i] = xc > 760 && (yc < f - 0.5 || 0.299 * r + 0.587 * gg + 0.114 * b > 0.42 || (yc > f + 2.5 && r > b + 0.047 && r > gg + 0.086)) ? 1 : 0;
       }
       GLD.ch = { m, x0, y0, x1, y1, w, h };
+      const d4 = new Uint8Array(w * h * 4); for (let i = 0; i < m.length; i++) d4[i * 4 + 3] = m[i] ? 255 : 0;   // (gldMask's: row 0 its top)
+      const T = new THREE.DataTexture(d4, w, h, THREE.RGBAFormat); T.magFilter = T.minFilter = THREE.NearestFilter; T.flipY = false; T.generateMipmaps = false; T.needsUpdate = true;
+      GLD.chU.tCh.value = T; GLD.chU.uChB.value.set(x0, y0, w, h);
     } catch (e) { GLD.ch = null; }
     return GLD.ch;
   }
@@ -4622,7 +4639,7 @@
     add(() => nwRoom.mesh, 1329); add(() => nwBath.mesh, 1406);   // (Naruto's two windows on his end wall: NWIN)
     add(() => RLT.mesh, 1207);                                   // (the lights on his roof terrace: RLT)
     add(() => vendOff, 314); add(() => winMesh, 554); add(() => odenDn, 486, 1); add(() => odenUp, 486, 1); add(() => OWIN.mesh, 482);
-    add(() => ODOOR.mesh, 442); add(() => ODOOR.win, 474); add(() => lanMesh, 413);
+    add(() => ODOOR.mesh, 442); add(() => ODOOR.win, 474); add(() => OMV.mesh, 442); add(() => lanMesh, 413);
     add(() => ASGN.tubes, 1400); add(() => ASGN.bulbs, 1400); add(() => ASGN.glowM, 1400);   // (the game centre's sign: the arcade's power)
     try { for (const o of OBST) for (const m of o.m) add(() => m, -1); } catch (e) {}
     add(() => farQuad, -1, 'vis');
@@ -5035,7 +5052,7 @@
     hrShade.visible = shut && !!PW.ready;
   }
   // the oden shuts its signs first (its light box and its lantern: the first half of its 6 minutes), then its window and its door
-  const HRL = () => [[lanMesh, 0, 1], [OWIN.mesh, 0, 0], [ODOOR.mesh, 0, 0], [ODOOR.win, 0, 0], [odenDn, 1, 1], [odenUp, 1, 1]];   // [mesh, a dark layer?, a sign?]
+  const HRL = () => [[lanMesh, 0, 1], [OWIN.mesh, 0, 0], [ODOOR.mesh, 0, 0], [ODOOR.win, 0, 0], [OMV.mesh, 0, 0], [odenDn, 1, 1], [odenUp, 1, 1]];   // [mesh, a dark layer?, a sign?]
   LGT.pre.push(() => {
     const L = HRL(), k = HRS.k.oden, ks = HRS.ks; HRS.keep.length = 0;
     for (const [o, off, sg] of L) { HRS.keep.push(o.material.opacity, o.visible); const kk = sg ? ks : k; if (kk >= 0.999) continue;
@@ -7890,7 +7907,7 @@
   // stops an arm's length behind it, his hand on its pull, slides it open to the left behind the other one (its lattice passing
   // before him, his arm showing as its wooden lower half goes), steps into the doorway ('look'), looks at the rain there
   // (standing, then leaning on the frame, three quarters, his face up, then standing), steps back, slides it shut and goes
-  // back. Drawn a scene pixel at a time (crisp), on the glass only (its lattice and the window's mullion before him), the
+  // back. Crisp, on his own quad (OMV) by device pixels, on the glass only (its lattice and the window's mullion before him), the
   // leaf's wooden half before his legs; the street's night multiply on him as on the room. Reduced motion: he never comes
   const OMF = {"A":{"stand":[0,0,16,60,6,59],"w1":[17,0,33,59,14,58],"w2":[51,0,20,59,11,58],"w3":[72,0,27,59,11,58],"w4":[100,0,33,59,15,58],"w5":[134,0,18,59,9,58],"w6":[153,0,35,59,15,58],"laugh":[189,0,33,22,16,60],"offer":[223,0,30,22,14,60],"happy":[0,61,32,21,15,59],"idle":[33,61,33,21,16,59],"ladle":[67,61,33,21,17,59],"lift":[101,61,33,21,16,59],"pick":[135,61,33,21,17,59],"serve":[169,61,33,21,17,59],"wipe":[203,61,35,21,18,59],"wipe2":[0,83,31,21,14,59],"nod":[32,83,33,20,16,58],"z":47.1,"floor":659.59,"from":411.97,"at":473.42,"v":29.72},"D":{"stand2":[66,83,39,75,14,74],"grab":[106,83,34,74,8,73],"stand":[141,83,20,74,8,73],"stand_m":[162,83,20,74,11,73],"w1":[183,83,40,73,17,72],"w1_m":[0,159,40,73,22,72],"w2":[41,159,25,73,14,72],"w2_m":[67,159,25,73,10,72],"w3":[93,159,34,73,14,72],"w3_m":[128,159,34,73,19,72],"w4":[163,159,41,73,19,72],"w4_m":[205,159,41,73,21,72],"w5":[0,233,23,73,12,72],"w5_m":[24,233,23,73,10,72],"w6":[48,233,43,73,19,72],"w6_m":[92,233,43,73,23,72],"z":38.2,"floor":669.97,"from":391.12,"at":431.46,"look":445.29,"v":36.65},"step":0.17,"walk":["w1","w2","w3","w4","w5","w6"]};
   const ODI = new Image(), OMI = new Image(); ODI.src = 'assets/oden_door.webp?v=4'; OMI.src = 'assets/oden_master.webp?v=5';
@@ -7904,6 +7921,28 @@
     };
     const all = mk(ODM.box, false), door = mk([420, 576, 44, ODM.box[1] + ODM.box[3] - 576], true), win = mk(ODEN.window, true);
     return { box: ODM.box, c: all.c, g: all.g, parts: [door, win], mesh: door.mesh, win: win.mesh };
+  })();
+  // him, on his own quad (15/12, the owner: a slow motion steps by one DEVICE pixel, often): drawn into the canvas a scene pixel
+  // at a time, 20 times a second, he moved 3 to 8 device pixels every third frame on a phone. His frame of the sheet is a quad of
+  // its own over the canvas, its corner on the canvas's pixel grid (devX) every frame, whole and rigid; the canvas keeps the rest
+  // (the room in the opening, the leaf, the glass). OMV.c, a scene pixel a texel over ODM.box: where the canvas would show him
+  // (the glass of the parts shown, less the leaf before him), so the lattice, the mullion and the leaf hide him at their own pixels
+  const OMV = (function () {
+    const [bx, by, bw, bh] = ODM.box, c = document.createElement('canvas'); c.width = bw; c.height = bh;
+    const vt = new THREE.CanvasTexture(c); vt.magFilter = vt.minFilter = THREE.NearestFilter; vt.generateMipmaps = false;
+    const tex = new THREE.Texture(OMI); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), U = { tVis: { value: vt }, uVis: { value: new THREE.Vector4(bx, by, bw, bh) } };
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vOw;\nvoid main() {\n  vOw = (modelMatrix * vec4(position, 1.0)).xy;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D tVis; uniform vec4 uVis; varying vec2 vOw;\nvoid main() {')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 oq = floor(vec2(vOw.x, -vOw.y) - uVis.xy);   // (the scene pixel under this one, in the box)
+        diffuseColor.a *= any(lessThan(oq, vec2(0.0))) || oq.x >= uVis.z || oq.y >= uVis.w ? 0.0 : texture2D(tVis, vec2((oq.x + 0.5) / uVis.z, 1.0 - (oq.y + 0.5) / uVis.w)).a;`);
+    };
+    mat.customProgramCacheKey = () => 'oden-man';
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.position.z = 0.0396; mesh.visible = false; scene.add(mesh);   // (over the canvas's two, under the steam)
+    return { c, g: c.getContext('2d'), vt, tex, mesh, up: false, drawn: false };
   })();
   const OIN = { acc: 0, who: null, next: 15 + Math.random() * 40, n: 0 };
   const OD_WORK = [[['idle', 0.6], ['pick', 0.7], ['lift', 0.8], ['serve', 0.7], ['offer', 1.0]], [['idle', 0.4], ['ladle', 1.2], ['pick', 0.6], ['lift', 0.7], ['happy', 0.6]],
@@ -7921,7 +7960,7 @@
     steps.push(['stand', 0.15, 'stand', true], ['out', walk, null, true]);
     return { flow, steps, i: 0, t: 0, x: P.from, f: 'w1', flip: false, slide: 0, walk: 0 };
   }
-  function odOff() { OIN.who = null; for (const p of ODOOR.parts) p.mesh.visible = false; STAGE.done('oden'); }
+  function odOff() { OIN.who = null; for (const p of ODOOR.parts) p.mesh.visible = false; OMV.mesh.visible = OMV.drawn = false; STAGE.done('oden'); }
   function stepOdenDoor(dt, t) {
     let W = OIN.who;
     if (!W) {
@@ -7950,20 +7989,31 @@
     else if (what === 'stand') W.slide = 0;      // (the door shut behind him)
     if (!(W.f in P)) W.f = 'stand';
     if (W.flip && (W.f + '_m') in P) { W.f += '_m'; W.flip = false; }   // (mirrored by the tool, its light where it was)
+    {                                            // him, every frame: his frame's corner on the canvas's pixel grid (his column a scene
+      const M = OMV, T = M.tex, IW0 = OMI.naturalWidth, IH0 = OMI.naturalHeight, [sx, sy, w, h, ax, ay] = P[W.f];   // pixel's floor on a desktop at one, as ever)
+      if (!M.up) { T.needsUpdate = true; M.up = true; }   // (his sheet is in: he never comes before)
+      const lx = devX(W.x - 0.5) - (W.flip ? w - 1 - ax : ax), ty = Math.round(P.floor) - 1 - ay;
+      M.mesh.scale.set(w, h, 1); M.mesh.position.set(lx + w / 2, -(ty + h / 2), 0.0396);
+      T.repeat.set((W.flip ? -w : w) / IW0, h / IH0); T.offset.set((W.flip ? sx + w : sx) / IW0, 1 - (sy + h) / IH0);   // (mirrored: read right to left)
+      M.mesh.material.color.copy(ODOOR.mesh.material.color); M.mesh.visible = M.drawn;   // (the night multiply the canvas has now)
+    }
     OIN.acc += dt; if (OIN.acc < 1 / 20 || !odenSeen(ODOOR.box)) return; OIN.acc = 0;
-    // the canvas: the room in the opening (once the leaf has moved), him, the leaf at its step; then the glass he can be seen on
-    const g = ODOOR.g, [bx, by, bw, bh] = ODOOR.box, sl = W.flow === 'D' ? W.slide : 0, open = sl > 0.001;
+    // the canvas: the room in the opening (once the leaf has moved), the leaf at its step; then the glass he can be seen on. OMV:
+    // the parts' glass, the leaf taken out
+    const g = ODOOR.g, v = OMV.g, [bx, by, bw, bh] = ODOOR.box, sl = W.flow === 'D' ? W.slide : 0, open = sl > 0.001;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, bw, bh);
-    if (open) { const [sx, sy, w, h, x, y] = ODM.room; g.drawImage(ODI, sx, sy, w, h, x - bx, y - by, w, h); }
-    const [sx, sy, w, h, ax, ay] = P[W.f], px = Math.floor(W.x) - (W.flip ? w - 1 - ax : ax), py = Math.round(P.floor) - 1 - ay;
-    if (W.flip) { g.save(); g.translate(px - bx + w, py - by); g.scale(-1, 1); g.drawImage(OMI, sx, sy, w, h, 0, 0, w, h); g.restore(); }
-    else g.drawImage(OMI, sx, sy, w, h, px - bx, py - by, w, h);
+    v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = 'source-over'; v.imageSmoothingEnabled = false; v.clearRect(0, 0, bw, bh); v.fillStyle = '#fff';
+    for (const p of ODOOR.parts) if (p.mesh.visible) v.fillRect(p.box[0] - bx, p.box[1] - by, p.box[2], p.box[3]);
     if (open) {
+      { const [sx, sy, w, h, x, y] = ODM.room; g.drawImage(ODI, sx, sy, w, h, x - bx, y - by, w, h); }
       const L = ODM.pan, k = Math.round(sl * (L.cells.length - 1)), [cx, cy] = L.cells[k], [lx, ly, lw, lh] = L.box;
       g.drawImage(ODI, cx, cy, lw, lh, lx - bx, ly - by, lw, lh);
+      v.globalCompositeOperation = 'destination-out'; v.drawImage(ODI, cx, cy, lw, lh, lx - bx, ly - by, lw, lh);
     }
     const m = open ? ODM.open : ODM.shut;
     g.globalCompositeOperation = 'destination-in'; g.drawImage(ODI, m[0], m[1], bw, bh, 0, 0, bw, bh); g.globalCompositeOperation = 'source-over';
+    v.globalCompositeOperation = 'destination-in'; v.drawImage(ODI, m[0], m[1], bw, bh, 0, 0, bw, bh); v.globalCompositeOperation = 'source-over';
+    OMV.vt.needsUpdate = true; if (!OMV.drawn) { OMV.drawn = true; OMV.mesh.visible = true; }
     for (const p of ODOOR.parts) {                // (shown by its two canvases, the street's night multiply on him as on the room around him)
       if (!p.mesh.visible) continue;
       p.g.clearRect(0, 0, p.box[2], p.box[3]); p.g.drawImage(ODOOR.c, p.box[0] - bx, p.box[1] - by, p.box[2], p.box[3], 0, 0, p.box[2], p.box[3]);
@@ -12664,7 +12714,8 @@
   // images on its plane, a soft halo and a faint smear up and down the glass: drawn by GLZ's own pane over it); in the rain a few drops run down the outside of the glass, stop and go, each
   // leaving a wet track that dries in a second or two, lit by the shop's warm light (the street's cooler one when it is shut), more
   // of them in a gust that drives the rain onto it, none starting in a lull. Its own light ('self': red in the red night), the
-  // zone's power on the shop's share; 20 pictures a second while anything is on it and it is on screen; none under reduced motion.
+  // zone's power on the shop's share; the tracks 20 pictures a second while anything is on it and it is on screen, the running drops
+  // on the canvas's pixel grid every frame; none under reduced motion.
   // (The bowls' and the stock pot's steam is the room's own, RAM.wisps, with the shop's kitchen.) ----
   const IRG = { x: 1160, y: 540, w: 64, h: 152, acc: 0, run: [], sp: 0, cv: null, g: null, tex: null, mesh: null, clip: null, on: false, rows: null };
   (function () {
@@ -12675,6 +12726,15 @@
     IRG.tex = new THREE.CanvasTexture(cv); IRG.tex.magFilter = IRG.tex.minFilter = THREE.NearestFilter; IRG.tex.generateMipmaps = false;
     IRG.mesh = new THREE.Mesh(new THREE.PlaneGeometry(IRG.w, IRG.h), new THREE.MeshBasicMaterial({ map: IRG.tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     IRG.mesh.position.set(IRG.x + IRG.w / 2, -(IRG.y + IRG.h / 2), 0.495); IRG.mesh.visible = false; scene.add(IRG.mesh); gradeSprite(IRG.mesh.material, 'self');
+    // the drops themselves on the canvas's pixel grid (15/12, the owner: by one DEVICE pixel, often, rigid): each running drop a
+    // quad of its own, a scene pixel, its top at devY every frame, and over it the bit of its track the canvas (20 a second, a
+    // scene pixel a texel) has not taken yet, so the track meets it; what dries stays on the canvas, where it was left
+    const mat = () => { const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); gradeSprite(m, 'self'); return m; };
+    IRG.hm = mat(); IRG.fm = mat(); IRG.q = [];
+    for (let i = 0; i < 5; i++) {
+      const q = [IRG.hm, IRG.fm].map((m) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); o.visible = false; scene.add(o); return o; });
+      IRG.q.push({ head: q[0], wet: q[1] });
+    }
   })();
   function stepIrg(dt) {
     const B = IRG; if (!B.mesh || reduced) return;
@@ -12684,14 +12744,15 @@
     if (B.run.length < 5 && Math.random() < dt * 0.35 * rain) {
       const xs = Object.keys(B.rows), x = +xs[(Math.random() * xs.length) | 0], [y0, y1] = B.rows[x];
       const y = y0 + 2 + Math.floor(Math.random() * Math.min(50, y1 - y0 - 8));
-      B.run.push({ x, y, fy: y, y1, hold: 0.3 + Math.random() * 1.2, v: 0, trail: [], done: false, t: 0 });
+      B.run.push({ x, y, fy: y, y1, hold: 0.3 + Math.random() * 1.2, v: 0, trail: [], done: false, t: 0, cy: y, hy: devY(y - 0.5) });
     }
     for (const R of B.run) {                          // stop and go: it gathers, slides a few pixels, stops again; its track dries
       R.t += dt;
       if (!R.done) {
         if (R.hold > 0) R.hold -= dt;
         else { R.fy += (R.v = 22 + 30 * Math.random()) * dt; if (Math.random() < dt * 2.2) R.hold = 0.25 + Math.random() * 0.9; }
-        while (R.y < Math.floor(R.fy) && R.y < R.y1) { R.trail.push([R.y, R.t]); R.y++; }
+        R.hy = devY(R.fy - 0.5);                      // (its top on the canvas's pixel grid: a scene pixel's floor on a desktop at one, as ever)
+        while (R.y < Math.floor(R.hy) && R.y < R.y1) { R.trail.push([R.y, R.t]); R.y++; }
         if (R.y >= R.y1) R.done = true;
       }
     }
@@ -12699,15 +12760,26 @@
     const any = B.run.length > 0;                     // (the bus's glints on it: GLZ's Ichiraku pane)
     const seen = !(camera.right < B.x || camera.left > B.x + B.w || -camera.top > B.y + B.h || -camera.bottom < B.y);
     B.mesh.visible = any && seen;
-    if (!B.mesh.visible) { B.on = false; return; }
-    B.acc += dt; if (B.on && B.acc < 1 / 20) return; B.acc = 0; B.on = true;
-    const g = B.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.w, B.h); g.save(); g.clip(B.clip);
+    B.acc += dt; const draw = B.mesh.visible && (!B.on || B.acc >= 1 / 20);
+    if (!B.mesh.visible) B.on = false;
     const warm = SHOP.k > 0.5 ? '255,226,190' : '190,204,236';
-    for (const R of B.run) {
-      for (const [y, t0] of R.trail) { const a = 0.18 * lit * Math.max(0, 1 - (R.t - t0) / 1.8); if (a > 0.01) { g.fillStyle = 'rgba(' + warm + ',' + a.toFixed(3) + ')'; g.fillRect(R.x - B.x, y - B.y, 1, 1); } }
-      if (!R.done) { g.fillStyle = 'rgba(' + warm + ',' + (0.75 * lit).toFixed(3) + ')'; g.fillRect(R.x - B.x, R.y - B.y, 1, 1); }
+    if (draw) {
+      B.acc = 0; B.on = true;
+      const g = B.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.w, B.h); g.save(); g.clip(B.clip);
+      for (const R of B.run) {
+        for (const [y, t0] of R.trail) { const a = 0.18 * lit * Math.max(0, 1 - (R.t - t0) / 1.8); if (a > 0.01) { g.fillStyle = 'rgba(' + warm + ',' + a.toFixed(3) + ')'; g.fillRect(R.x - B.x, y - B.y, 1, 1); } }
+        R.cy = R.y;                                   // (its track down to there is on the canvas now)
+      }
+      g.restore(); B.tex.needsUpdate = true;
     }
-    g.restore(); B.tex.needsUpdate = true;
+    const c = warm.split(',').map((v) => v / 255);  // the drops, every frame: the head, and its track's fresh end the canvas has not yet
+    B.hm.color.setRGB(c[0], c[1], c[2]); B.fm.color.setRGB(c[0], c[1], c[2]); B.hm.opacity = 0.75 * lit; B.fm.opacity = 0.18 * lit;
+    for (let i = 0; i < B.q.length; i++) {
+      const R = B.mesh.visible ? B.run[i] : null, Q = B.q[i], y1 = R ? (R.done ? R.y : R.hy) : 0, wh = R ? y1 - R.cy : 0;
+      Q.head.visible = !!R && !R.done; Q.wet.visible = !!R && wh > 1e-3;
+      if (Q.head.visible) Q.head.position.set(R.x + 0.5, -(R.hy + 0.5), 0.4951);
+      if (Q.wet.visible) { Q.wet.scale.set(1, wh, 1); Q.wet.position.set(R.x + 0.5, -(R.cy + wh / 2), 0.4951); }
+    }
   }
   FEAT.push(stepIrg);
   // ==== end of IRG ====
