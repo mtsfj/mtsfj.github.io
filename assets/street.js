@@ -984,8 +984,10 @@
   // rain, v2. The old rain was 650 specks of 2 x 2 px that jumped 9 px a frame: the eye never made a streak of them ("neige ou
   // poussiere"). Now two curtains of whole-pixel streaks, 1 scene px wide, slanted by the wind as before (gust.k): the far one
   // 3-6 px long, slow, dim; the near one 6-10 px, faster, a little brighter; 520 drops in all. A drop is a column of 1 px quads
-  // that the vertex shader lays on the scene's pixel grid (nearest by construction, no antialiasing), its last 2-3 pixels
-  // fading in steps. Its path is worked out on the GPU from two wind phases (each drop has its own speed within +-10 %), so
+  // that the vertex shader lays on whole pixels (nearest by construction, no antialiasing), its last 2-3 pixels fading in
+  // steps; on the canvas's own pixels (DEVPX, 15/12: a phone's scene px are 2 or 3 of them, so a streak on the scene's grid
+  // changed width and rows as it fell): one shape of whole device px for every drop, falling by device pixels.
+  // Its path is worked out on the GPU from two wind phases (each drop has its own speed within +-10 %), so
   // nothing is uploaded per frame: ONE instanced draw per curtain. Lit by the scene: every pixel of a streak reads the live
   // street under it (WET.rt, the wet pass's render of it: each window, neon and lamp as it is right now) and takes its
   // brightness and hue from it: nearly invisible on a dark wall, picking up the light by a neon, a lit window, the lamp.
@@ -1014,10 +1016,11 @@
     c: [{ n: 300, len: [3, 6], taper: 2, v: 0.62, lo: 0.12, hi: 0.3, L: 9, z: 3 },          // far: thin, short, slow, dim
         { n: 220, len: [6, 10], taper: 3, v: 1.3, lo: 0.2, hi: 0.5, L: 14, z: 3.002 }],   // near: longer, faster, a bit brighter
     U: { tLight: { value: null }, uLive: { value: 0 }, uCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uPow: { value: new THREE.Vector2(-1e4, 1) },
-      uWrap: { value: new THREE.Vector2(IW + 16, IH + 24) }, uSlope: { value: 0.08 }, uStretch: { value: 1 }, uGain: { value: 1 }, uK: { value: new THREE.Vector2(0.08, 0.85) } } };
+      uWrap: { value: new THREE.Vector2(IW + 16, IH + 24) }, uSlope: { value: 0.08 }, uStretch: { value: 1 }, uGain: { value: 1 }, uK: { value: new THREE.Vector2(0.08, 0.85) },
+      uGrid: { value: new THREE.Vector4(0, 0, 1, 1) } } };   // (the target's pixel grid, set just before each curtain draws: rainGrid)
   RAIN.vs = `
     attribute vec2 aQ; attribute float aJ; attribute vec4 aD;      // a pixel's corner and its place in the streak; a drop: x, y, speed (x 1/20), length
-    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uSlope, uStretch, uLive, uGain;
+    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv, uGrid; uniform float uSlope, uStretch, uLive, uGain;
     varying vec3 vC;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }                         // (no texture reads in the vertex stage on this device: a mid light everywhere)
@@ -1030,8 +1033,9 @@
       vC = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0);      // (a pixel past the streak's end: nowhere)
       if (aJ >= len) return;
       float f = aD.z / 20.0;
-      vec2 hd = floor(vec2(mod(aD.x - uPh.x * f, uWrap.x) - 8.0, mod(aD.y + uPh.y * f, uWrap.y) - 12.0));   // its head's pixel (y down), whole
-      vec2 pix = hd + vec2(floor(aJ * uSlope + 0.5), -aJ);          // the tail climbs back along the wind
+      vec2 hp = vec2(mod(aD.x - uPh.x * f, uWrap.x) - 8.0, mod(aD.y + uPh.y * f, uWrap.y) - 12.0), hd = floor(hp);   // its head (y down), and its pixel, whole
+      float sx = floor(aJ * uSlope + 0.5);
+      vec2 pix = hd + vec2(sx, -aJ);                                // the tail climbs back along the wind
       vec2 pc = pix + 0.5;
       // the light here: the street under the pixel plus the excess of its surround (a ring of 8 taps, 12 px out), so a drop beside a lit
       // window or a sign catches its light although the wall behind it is dark; flat sky and walls give back their own level
@@ -1042,9 +1046,20 @@
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);                // a neon's colour only where there is its light
       float tp = min(1.0, (len - aJ) / (uLv.z + 1.0));              // the tail's steps (taper 2: 1/3, 2/3, then whole)
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);     // the street's power here (the fuses' wave; 1 outside it)
-      vC = vec3(0.85, 0.82, 1.0) * tint * (mix(uLv.x, uLv.y, k) * tp * mix(0.04, 1.0, pw) * uGain);
-      gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(pix.x + aQ.x, -(pix.y + aQ.y), 0.0, 1.0));
+      // (DEVPX) on the target's own pixels (uGrid: the camera's left and top, its pixels a scene px across and down): the head's
+      // top left on their grid, the streak a fixed shape of whole ones, the same wherever it falls (each of its scene px wk across,
+      // its rows and its slant's steps rounded from the head), so it falls by device pixels and keeps its shape; its light read at
+      // its scene pixel, as much of it as before (x kx / wk). At one pixel a scene px (a computer) the same pixels as before
+      vec2 kg = uGrid.zw, h0 = floor((hp - uGrid.xy) * kg);
+      float wk = max(1.0, floor(kg.x + 0.5));
+      vec2 c = h0 + vec2(floor(sx * kg.x + 0.5) + aQ.x * wk, floor((aQ.y - aJ) * kg.y + 0.5));
+      vC = vec3(0.85, 0.82, 1.0) * tint * (mix(uLv.x, uLv.y, k) * tp * mix(0.04, 1.0, pw) * uGain * kg.x / wk);
+      vec2 w = uGrid.xy + c / kg;
+      gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(w.x, -w.y, 0.0, 1.0));
     }`;
+  function rainGrid(r, sc, cam) {                // the grid a curtain is drawn on: the camera's left and top, the target's px a scene px
+    const t = r.getRenderTarget(); RAIN.U.uGrid.value.set(cam.left, -cam.top, (t ? t.width : r.domElement.width) / (cam.right - cam.left), (t ? t.height : r.domElement.height) / (cam.top - cam.bottom));
+  }
   for (const C of RAIN.c) {
     if (SNOW.on) { snowCurtain(C, RAIN.c.indexOf(C)); continue; }   // (SNOW: the curtain becomes flakes)
     const g = new THREE.InstancedBufferGeometry(), pos = [], qs = [], js = [], ix = [];
@@ -1070,6 +1085,7 @@
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
     C.m.position.z = C.z;   // même correction de tri que les étoiles : le z porté par l'objet
     C.m.frustumCulled = false; C.m.visible = !reduced;
+    C.m.onBeforeRender = rainGrid;   // (DEVPX: the target's pixels, from the camera it is drawn with)
   }
   const rain = RAIN.c[0].m, rain2 = RAIN.c[1].m;   // (the far curtain keeps the old name: what refers to `rain` goes on working)
   scene.add(rain2);
@@ -5510,13 +5526,14 @@
   // 1.1 s, its size at that depth; fuller in a puddle). They go with the rain (gusts, NIGHT.rain), the light around them
   // (the water's pass: dim in the dark, the power cut, the red night: red at their own luminance) and their eave's power
   // (a stand-in each in pwList). GPU-driven: a particle's life is computed in the vertex shader from its birth time, in
-  // whole scene pixels (point sprites stamped per scene px); two draws (the near eaves over the water's sheet, zone 9's
+  // whole scene pixels (point sprites stamped per scene px; a drop that runs, hangs or falls on the canvas's own pixels, DEVPX:
+  // a fixed square of them a scene px, so on a phone it falls by device pixels and keeps its size); two draws (the near eaves over the water's sheet, zone 9's
   // behind the bus). None under reduced motion; the water does not mirror them ----
   const DRIPS = [{"n":"awning","i":0,"z":1.155,"px":860,"py":550,"k":0.85,"vis":1.6,"rr":0.8,"c":[1.0,0.86,0.78],"bi":[1.4,4.5],"st":[[845,553,659.66,347.8,0.333,0.0,14.0,-2,5],[872,542,667.98,412.5,0.395,0.0,16.0,-2,5]],"bu":[[847,552,660.28,352.6,0.338,0.0,0,-2,5],[850,551,661.2,359.8,0.345,0.0,0,-2,5],[852,551,661.82,364.6,0.349,0.0,0,-2,5],[855,549,662.74,371.8,0.356,0.0,0,-2,5],[858,548,663.66,379.0,0.363,0.0,0,-2,5],[861,547,664.59,386.2,0.37,0.0,0,-2,5],[864,545,665.51,393.4,0.377,0.0,0,-2,5],[867,544,666.44,400.6,0.384,0.0,0,-2,5]]},{"n":"oden","i":1,"z":1.155,"px":470,"py":550,"k":0.9,"vis":2.0,"rr":0.9,"c":[1.0,0.82,0.62],"bi":[1.8,5.0],"st":[[508,556,667.59,409.5,0.392,0.0,20.0,16,7]],"bu":[[468,538,678.54,494.8,0.474,0.0,0,8,4],[474,541,676.9,482.0,0.462,0.0,0,8,4],[479,543,675.53,471.3,0.452,0.0,0,8,4],[485,546,673.89,458.5,0.439,0.0,0,8,4],[490,548,672.52,447.8,0.429,0.0,0,8,4],[495,550,671.15,437.2,0.419,0.0,0,8,4],[499,552,670.05,428.7,0.411,0.0,0,8,4]]},{"n":"zone9","i":2,"z":0.61,"px":815,"py":563,"k":0.55,"vis":0.8,"rr":0.35,"c":[0.78,0.76,0.95],"bi":[3,9],"st":[[797,563,642,206.9,0.3,0.0,5.91,0,11],[806,563,642,206.9,0.3,0.0,9.99,0,11],[816,563,642,206.9,0.3,0.0,5.97,0,11],[825,563,642,206.9,0.3,0.0,8.35,0,11],[835,563,642,206.9,0.3,0.0,5.46,0,11],[853,563,642,206.9,0.3,0.0,8.79,0,11],[863,563,642,206.9,0.3,0.0,5.76,0,11]],"bu":[]},{"n":"kiosk","i":3,"z":1.155,"px":345,"py":562,"k":1.0,"vis":2.0,"rr":0.45,"c":[0.72,0.86,1.0],"bi":[1.5,4.5],"st":[[302,556,727.3,751.1,0.72,1.0,18.0,7,3],[313,558,724.18,730.2,0.7,1.0,6.36,6,3],[327,560,720.23,703.8,0.674,1.0,8.63,6,3],[341,562,716.27,677.3,0.649,1.0,9.73,6,3],[353,563,712.88,654.6,0.627,1.0,6.95,6,2],[364,565,709.77,633.9,0.607,1.0,8.17,6,2],[376,567,706.38,611.2,0.586,1.0,6.0,5,2],[381,568,704.92,601.4,0.576,1.0,15.0,5,2]],"bu":[[307,557,725.88,741.5,0.711,0.0,0.0,6,3],[320,559,722.2,717.0,0.687,0.0,0.0,6,3],[334,561,718.25,690.5,0.662,0.0,0.0,6,3],[347,563,714.58,666.0,0.638,0.0,0.0,6,2],[358,564,711.47,645.2,0.618,0.0,0.0,6,2],[370,566,708.08,622.5,0.597,0.0,0.0,5,2]]},{"n":"kirua","i":4,"z":1.155,"px":372,"py":263,"k":0.8,"vis":1.0,"rr":0.0,"c":[0.84,0.76,0.9],"bi":[3,8],"st":[],"bu":[[372,263,519.0,764.0,0.735,0.0,0,0,2],[369,262,515.0,764.0,0.735,0.0,0,0,2]]},{"n":"shoe","i":5,"z":1.155,"px":325,"py":458,"k":0.9,"vis":1.0,"rr":0.0,"c":[0.72,0.8,0.98],"bi":[0.8,2.4],"st":[],"bu":[]},{"n":"slab","i":6,"z":1.155,"px":1228,"py":200,"k":0.75,"vis":1.0,"rr":0.0,"c":[0.95,0.84,0.7],"bi":[2,6],"st":[],"bu":[[1160,160,267.0,394.7,0.12,0.0,0,0,6],[1166,154,263.0,408.2,0.12,0.0,0,0,6],[1173,147,258.0,424.1,0.12,0.0,0,0,6],[1180,140,252.0,439.9,0.12,0.0,0,0,6],[1187,133,247.0,455.7,0.12,0.0,0,0,6],[1194,126,242.0,471.5,0.12,0.0,0,0,6],[1201,119,237.0,487.4,0.12,0.0,0,0,6],[1208,112,231.0,503.2,0.12,0.0,0,0,6],[1215,105,226.0,519.0,0.12,0.0,0,0,6],[1222,98,221.0,534.8,0.12,0.0,0,0,6],[1229,91,215.0,550.7,0.12,0.0,0,0,6]]}];   // per eave: n, i, z its layer, px py (the blackout's), k its brightness at its depth, vis the visible part of a fall, rr a trickle's rings /s, c its light (no water's pass), bi bursts' interval (s), st trickles and bu burst points: [x, lip row, landing row, g px/s2, ring scale (its depth's: the wind's drift too), puddle, rate /s, slide dx, dy]; no rings where rr is 0 (no water under it)
   const DRIP2 = { t: 0, wind: 40, pools: [] };
   (function () {
     const VS = `attribute vec4 aA, aB, aC, aD;   // the lip (x, row: px centres), the landing row, g | birth, slide, hang (s), drift (px/s) | slide (px), brightness, eave | kind (0 a drop, 1 a ring), crown (1 left, 2 right, 3 both), the visible part of the fall, ring scale
-      uniform float uDripT, uDripPx, uDripWet; uniform vec4 uDripPow, uDripPow2, uDripCam; uniform vec3 uDripC0, uDripC1, uDripC2, uDripC3, uDripC4, uDripC5, uDripC6; uniform sampler2D tDripLit;
+      uniform float uDripT, uDripPx, uDripWet; uniform vec4 uDripPow, uDripPow2, uDripCam, uDripG; uniform vec3 uDripC0, uDripC1, uDripC2, uDripC3, uDripC4, uDripC5, uDripC6; uniform sampler2D tDripLit;
       uniform vec2 uRainPow; uniform vec3 uRainC;   // the rain's own particles (eave index 8: the road's rings, the lamp's crowns): the street's power at their x (the fuses' wave: front, ambient), their light without the water's pass
       varying vec3 vCol; varying vec4 vS;
       vec3 dripLit(vec2 p) { vec2 uv = vec2((p.x - uDripCam.x) / (uDripCam.y - uDripCam.x), (uDripCam.w - p.y) / (uDripCam.w - uDripCam.z)); return texture2D(tDripLit, clamp(uv, 0.001, 0.999)).rgb; }
@@ -5539,7 +5556,11 @@
         vCol = vec3(0.0); vS = vec4(1.0, 0.0, 0.0, 0.0);
         if (b < 0.004) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 1.0; }
         else {
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = S * uDripPx;
+          if (aD.x < 0.5 && m < 2.5) {           // (DEVPX) a drop that runs down, hangs or falls: on the target's own pixels (uDripG: the camera's left
+            float wk = max(1.0, floor(uDripG.z + 0.5));   // and top, its px a scene px), a fixed square of wk of them round where it is, its stamp's cells as
+            vec2 d0 = floor((p - uDripG.xy) * uDripG.zw - 0.5 * (wk - 1.0)), e = uDripG.xy + (d0 + 0.5 * wk) / uDripG.zw;   // many: it moves by device pixels
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(e.x, -e.y, 0.0, 1.0); gl_PointSize = S * wk; b *= uDripG.z * uDripG.w / (wk * wk);   // and keeps its size, as much light as before
+          } else { gl_Position = projectionMatrix * modelViewMatrix * vec4(c.x, -c.y, 0.0, 1.0); gl_PointSize = S * uDripPx; }   // (its crown and the rings: on the scene's pixels, still)
           vec3 L = rainP ? uRainC : uDripC0 * we.x + uDripC1 * we.y + uDripC2 * we.z + uDripC3 * we.w + uDripC4 * we2.x + uDripC5 * we2.y + uDripC6 * we2.z;
           if (uDripWet > 0.5) {                  // the light around it, as the street is lit now
             vec2 q = m > 3.5 ? c - vec2(0.0, 6.0) : c;
@@ -5574,7 +5595,7 @@
       for (const k of ['aA', 'aB', 'aC', 'aD']) { A[k] = new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); }
       for (let i = 0; i < n; i++) A.aB.array[i * 4] = -1e4;
       const pw = new THREE.Vector4(1, 1, 1, 1), pw2 = new THREE.Vector4(1, 1, 1, 1), col = (i) => new THREE.Vector3().fromArray(DRIPS[i].c);
-      const U = { uDripT: { value: 0 }, uDripPx: { value: 1 }, uDripC0: { value: col(0) }, uDripC1: { value: col(1) }, uDripC2: { value: col(2) }, uDripC3: { value: col(3) }, uDripC4: { value: col(4) }, uDripC5: { value: col(5) }, uDripC6: { value: col(6) },
+      const U = { uDripT: { value: 0 }, uDripPx: { value: 1 }, uDripG: { value: new THREE.Vector4(0, 0, 1, 1) }, uDripC0: { value: col(0) }, uDripC1: { value: col(1) }, uDripC2: { value: col(2) }, uDripC3: { value: col(3) }, uDripC4: { value: col(4) }, uDripC5: { value: col(5) }, uDripC6: { value: col(6) },
         uRainPow: { value: new THREE.Vector2(-1e4, 1) }, uRainC: { value: new THREE.Vector3(0.5, 0.47, 0.62) },   // (the rain's particles: set each frame in stepDrips; a mid lilac light without the water's pass)
         uDripPow: { get value() { for (let k = 0; k < 4; k++) pw.setComponent(k, DRIPS[k].pw.material.opacity); return pw; } },   // (the fuses' stand-ins)
         uDripPow2: { get value() { for (let k = 4; k < 8; k++) pw2.setComponent(k - 4, k < DRIPS.length ? DRIPS[k].pw.material.opacity : 1); return pw2; } },
@@ -5585,7 +5606,7 @@
       mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, NRU); sh.fragmentShader = sh.fragmentShader.replace('/*NRH*/', NR_HEAD); };
       mat.customProgramCacheKey = () => 'drips2';
       const P = new THREE.Points(g, mat); P.position.z = z; P.frustumCulled = false; P.visible = !reduced; scene.add(P);
-      P.onBeforeRender = (r, sc, cam) => { const t = r.getRenderTarget(); U.uDripPx.value = (t ? t.width : r.domElement.width) / (cam.right - cam.left); };
+      P.onBeforeRender = (r, sc, cam) => { const t = r.getRenderTarget(); U.uDripPx.value = (t ? t.width : r.domElement.width) / (cam.right - cam.left); U.uDripG.value.set(cam.left, -cam.top, U.uDripPx.value, (t ? t.height : r.domElement.height) / (cam.top - cam.bottom)); };
       const q = { P, A, U, n, end: new Float64Array(n).fill(-1), i: 0, dirty: false };
       DRIP2.pools.push(q); return q;
     }
