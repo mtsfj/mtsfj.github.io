@@ -5547,7 +5547,7 @@
             b = 0.9 * (1.0 - smoothstep(0.55 * aD.z, aD.z, y / fall)); m = 2.0; p1 = step(220.0, aA.w * f); }
           else if (f >= tl && f < tl + 0.09) { p = vec2(aA.x + aB.w * tl, aA.z); b = 0.8 * (1.0 - (f - tl) / 0.09) * min(1.0, 0.5 + 0.5 * aD.z); m = 3.0; p1 = aD.y; }   // its crown
         } else if (age >= 0.0 && age < 1.1) {    // a ring: 1.1 s, growing, fading; seen as the water sees it: its height over its width is (row - 615) / F (0.09 at row 700, 0.18 at 790), a line when under half a pixel
-          float k = age / 1.1; p1 = 0.4375 * (4.0 + 14.0 * k) * aD.w; p2 = p1 * clamp((aA.y - 615.0) / 959.5, 0.0, 1.0); b = aC.z * (1.0 - k) * (1.0 - 0.55 * k); m = 4.0;   // (it fades softer toward its end: the ring's last third barely there) S = 2.0 * floor(p1 + 0.5) + 3.0;
+          float k = age / 1.1; p1 = 0.4375 * (4.0 + 14.0 * k) * aD.w; p2 = p1 * clamp((aA.y - 615.0) / 959.5, 0.0, 1.0); b = aC.z * (1.0 - k) * (1.0 - 0.55 * k); m = 4.0; S = 2.0 * floor(p1 + 0.5) + 3.0;   // (it fades softer toward its end: the ring's last third barely there; its stamp the whole ring, a px to spare each side)
         }
         vec4 we = vec4(equal(vec4(floor(aC.w + 0.5)), vec4(0.0, 1.0, 2.0, 3.0))), we2 = vec4(equal(vec4(floor(aC.w + 0.5)), vec4(4.0, 5.0, 6.0, 7.0)));   // (its eave)
         bool rainP = aC.w > 7.5;                 // the rain's own (index 8): the street's power at its x, as the rain's streaks (a 4 % floor: the water still moves in the dark)
