@@ -402,9 +402,11 @@ ZONES = {
     # street_sun beyond narufloor's box from tools/src/edits/naruroof_before_sun.webp
     'naruroof': dict(box=(1120, 0, 1456, 376), tool='naruto_parapet'),
     # the game centre's sign on the arcade's fascia, between the eave and the doorway (the owner: "un petit logo / devanture
-    # arcade animé"): the board unlit in the layers, in the facade's perspective, by tools/arcade_sign.py, which also writes
-    # its light (assets/arcade_sign.webp: the tubes, the invader's two poses, the bulbs' chase; arcade_sign_glow.webp), laid
-    # on it by street.js (ASGN) with the arcade's hours and power; the last zone (it overlaps arceave's and naruroof's boxes)
+    # arcade animé", then "un truc plus cool réaliste genre une bannière détaillée"): a backlit light box, unlit in the
+    # layers, in the facade's perspective, by tools/arcade_sign.py, which also writes its light (assets/arcade_sign.webp:
+    # the face, its claw's panel faltering, the bulbs' chase; arcade_sign_glow.webp), laid on it by street.js (ASGN) with
+    # the arcade's hours and power; after arceave and naruroof, whose boxes it overlaps (and before arcwall, whose box
+    # overlaps its foot but not the board)
     'arcsign': dict(box=(1320, 356, 1456, 446), tool='arcade_sign'),
     # the windows round the right pole (the owner, circling them: "refaire les fenêtres de ce bâtiment-là : dessinées,
     # 0 volume, moche"; R28): B's balcony door and the window under it, C's tall lit window and its top storey's

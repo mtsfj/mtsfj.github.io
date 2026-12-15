@@ -1,0 +1,11 @@
+The attached image is the exact layout: paint one shop sign that fills exactly the dark rectangle (the sign's outer edge on the rectangle's edge, nothing outside it), and keep everything around it flat uniform pure green (#00FF00), with no shadow and no glow spilling onto the green. The sign is seen perfectly face on (orthographic front view, no perspective, no tilt).
+
+The sign: the long fascia signboard of a small Japanese game centre in a Tokyo back street, at night, switched on, as such signs really look: an internally lit acrylic light box (about 3.5 times as wide as it is tall, as the rectangle) in a brushed aluminium frame, a little weathered (fine rain streaks and grime along the frame's bottom edge, a few bolts).
+All round, just inside the frame, one row of small round warm-white marquee light bulbs, evenly spaced.
+Its printed face glows evenly from inside: a deep violet to indigo background with faint light rays.
+On the left, a square panel as tall as the face inside the bulbs: a crane-game claw (three metal prongs on a cable) gripping a round prize capsule, drawn bold in white, silver and red on a hot pink ground.
+To its right, filling the upper two thirds of the rest of the face: the word GAME in huge bold block capitals with real depth: glossy bright yellow letter faces with a white highlight, a deep orange-red extruded side under and to the right of each letter, a thin dark outline.
+Under GAME, the bottom third: a cyan band across with ゲームセンター in bold white katakana, and at the band's right end three small round white pictograms: a joystick, a coin, a gift box.
+No other text, no brand, no logo of any real company, no people, no background scene.
+
+Realistic and richly detailed, but with bold, clean shapes and strong colour areas that stay readable when the whole sign is reduced to a tiny size.
