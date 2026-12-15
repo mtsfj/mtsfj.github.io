@@ -618,8 +618,10 @@
   // hours to 20 h, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h: from 21 h it
   // deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
   // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone), the
-  // road's two mists lift (mist). The night exactly as before ----
-  const VEIL = { cone: 1, mist: 1 };
+  // road's two mists lift (mist), and the skyline's haze (haze) stays on what is a few km off: none on the near houses at
+  // the street's end (their pixels in the city layer), a light veil on the far town (far: its share kept), the sky behind
+  // as it was; his study (study: HZ below). The night exactly as before ----
+  const VEIL = { cone: 1, mist: 1, haze: 1, far: 0.5, study: 1 };
   const skSm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   // ---- the stars: sixteen exactly, the first of three secrets hiding a date (16 the stars, 03 Mars, 2003 the fuses).
   // Placed by hand, the same on every load, all in the band of upper sky every screen keeps (x 552-902: an upright phone
@@ -2155,6 +2157,36 @@
   for (const [w, h, cx, cy, z, o, dr] of [[420, 190, 675, 540, 0.7, 0.5, 0], [760, 130, 520, 766, 2.05, 0.3, 14], [560, 110, 1010, 742, 2.05, 0.24, 18]]) {
     const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: fogTex, transparent: true, opacity: o, depthWrite: false }));
     f.position.set(cx, -cy, z); f.userData = { x0: cx, o, dr, ph: fogs.length * 2.1 }; scene.add(f); fogs.push(f);
+  }
+  // the skyline haze by day (VEIL): its alpha times 1 - day x (1 - m), m one byte per haze pixel, whole scene pixels: 1 where
+  // the city layer lets the far planes through (the sky, as it was), VEIL.far on the far town (night_far's far city), 0 on the
+  // near houses at the street's end and their roofs (the city layer's own pixels); the study (VEIL.study): 1 his window as it
+  // was, 2 his whole house left of the far town as it was, 0 cleared with the rest. By day it lies under the passers-by and
+  // the bus (they are near), over the far eaves' drips as ever; by night where it was (z 0.7). Read from the layers once they
+  // are in (hzMask, after the first frame); until then 1 everywhere: the haze as before
+  const HZ = { x: 465, y: 445, w: 420, h: 190, day: { get value() { return SKYF.day * VEIL.haze; } }, m: null };
+  HZ.m = new THREE.DataTexture(new Uint8Array(HZ.w * HZ.h * 4).fill(255), HZ.w, HZ.h, THREE.RGBAFormat);
+  HZ.m.magFilter = HZ.m.minFilter = THREE.NearestFilter; HZ.m.generateMipmaps = false; HZ.m.needsUpdate = true;
+  fogs[0].material.onBeforeCompile = (sh) => {
+    sh.uniforms.uHzDay = HZ.day; sh.uniforms.tHzM = { value: HZ.m };
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uHzDay; uniform sampler2D tHzM;\nvoid main() {')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= 1.0 - uHzDay * (1.0 - texture2D(tHzM, vUv).r);');
+  };
+  fogs[0].material.customProgramCacheKey = () => 'hzday';
+  function hzMask(n) {                           // (the city layer's alpha and night_far's far city in the haze's box)
+    const ci = city.material.map && city.material.map.image, fi = NRU.tNRfar.value && NRU.tNRfar.value.image, ok = (im) => im && (im.naturalWidth || im.width);
+    if (!ok(ci) || !ok(fi)) { if (n < 60) setTimeout(() => hzMask(n + 1), 500); return; }
+    try {
+      const rd = (im) => { const c = document.createElement('canvas'); c.width = HZ.w; c.height = HZ.h; const g = c.getContext('2d'); g.drawImage(im, -HZ.x, -HZ.y); return g.getImageData(0, 0, HZ.w, HZ.h).data; };
+      const ca = rd(ci), fa = rd(fi), d = HZ.m.image.data, S = VEIL.study === 1 ? WIN : null, xL = VEIL.study === 2 ? FAR.box[0] : -1;
+      for (let y = 0; y < HZ.h; y++) for (let x = 0; x < HZ.w; x++) {
+        const i = (y * HZ.w + x) * 4, X = HZ.x + x, Y = HZ.y + y;
+        let m = fa[i] >= 200 ? VEIL.far : X < xL ? 1 : 1 - ca[i + 3] / 255;
+        if (S && X >= S.x && X < S.x + S.w && Y >= S.y && Y < S.y + S.h) m = 1;
+        d[((HZ.h - 1 - y) * HZ.w + x) * 4] = Math.round(255 * m);
+      }
+      HZ.m.needsUpdate = true;
+    } catch (e) { /* unreadable: the haze as before */ }
   }
 
   // a tiny human station glinting on the dark limb of the moon: soft radial dot
@@ -9538,6 +9570,7 @@
     g.putImageData(im, 0, 0);
     const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
     fogs[0].material.map = t; fogs[0].material.needsUpdate = true;
+    hzMask(0);                                   // (its day mask: VEIL)
   });
   FIN.api.on('blast', () => { SKYD.shardsT = Date.now(); lsSet('mtsfj-shards', SKYD.shardsT); });   // (the moon goes: its shards' first day)
   FIN.api.on('dawn', () => { SKYD.fin = true; SKYF.dawnT = 0; SKYF.morn = false; });
@@ -11055,6 +11088,7 @@
     stepGust(dt);                                 // the wind: its gusts, their shapes and kinds (gust.k; the opening's plateau)
     // fog: each sheet drifts on its own slow phase; the wind of a gust thins them all
     for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1 - VEIL.mist * SKYF.day); }   // (by day the road's mists lift: VEIL)
+    fogs[0].position.z = SKYF.day * VEIL.haze > 0 ? 0.615 : 0.7;   // (the skyline haze by day under the passers-by and the bus, over the far eaves' drips as ever: VEIL)
     // OM flyer drop: pendulum fall through the frame, ~2.6 s
     if (!flyS.active) { flyS.next = STAGE.due('flyer', flyS.next); flyS.next -= dt; if (flyS.next < 0 && !flyAsk()) flyS.next = 3 + Math.random() * 4;   // (the director: not now, asked again in a few seconds)
       if (flyS.next < 0) { flyS.active = true; flyS.t = 0; flyS.x = flyS.wx; flyS.dx = 0; flyS.ph = Math.random() * 6; flyer.position.set(flyS.x + Math.sin(flyS.ph) * 70, 340, 4); flyer.rotation.z = 0.13 * Math.sin(flyS.ph); flyer.visible = true; } }   // (its first frame where it starts, not where the last one went)
