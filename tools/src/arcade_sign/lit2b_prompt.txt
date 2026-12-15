@@ -1,0 +1,10 @@
+The attached image is the exact layout: paint one shop sign that fills exactly the dark rectangle (the sign's outer edge on the rectangle's edge, nothing outside it), and keep everything around it flat uniform pure green (#00FF00), with no shadow and no glow spilling onto the green. The sign is seen perfectly face on (orthographic front view, no perspective, no tilt).
+
+The sign: the long fascia signboard of a small Japanese game centre in a Tokyo back street, at night, switched on, as such signs really look: a dark navy-black painted steel panel (about 3.5 times as wide as it is tall, as the rectangle) in a thin aluminium frame, a little weathered (rain streaks, small rust spots at the bolts).
+All round, just inside the frame, one row of small round warm-white marquee light bulbs, evenly spaced.
+On the left, a square backlit panel as tall as the face inside the bulbs: the classic crab space invader as a pixel logo, made of square cyan LED cells (11 cells wide, 8 tall), on dark glass.
+To its right, filling the upper two thirds of the rest of the panel: the word GAME as big bold channel letters: each letter a deep metal box with a glowing translucent face, hot pink with a white-hot centre, a thin pink neon tube along its edge, a soft dark shadow under each letter on the panel.
+Under GAME, the bottom third: ゲームセンター in bold cyan neon tube katakana, and at its right end three small square LED pictogram panels lit in amber: a crane-game claw, a joystick, a coin.
+No other text, no brand, no logo of any real company, no people, no background scene.
+
+Realistic and richly detailed, but with bold, clean shapes and strong colour areas that stay readable when the whole sign is reduced to a tiny size.
