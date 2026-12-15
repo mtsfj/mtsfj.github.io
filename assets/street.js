@@ -9129,7 +9129,7 @@
   function wetPass(t) {                        // the street as the water sees it, into WET.rt
     if (WET.loaded < 2) return;
     const u = WET.mesh.material.uniforms;
-    if (!PACE.slow || (PACE.odd = !PACE.odd)) {   // (a slow device: every other frame, the view and its camera kept together)
+    if (PACE.lvl < 2 || (PACE.odd = !PACE.odd)) {   // (a slow device, the pace's last step: every other frame, the view and its camera kept together)
       const H = WET.hide, V = WET.vis;
       for (let i = 0; i < H.length; i++) { V[i] = H[i].visible; H[i].visible = false; }
       WET.mesh.visible = false;
@@ -10777,35 +10777,49 @@
   let t = 0, raf = null, visible = true;
   const clock = new THREE.Clock();
   // ---- the pace: the street is drawn about 60 times a second at most (its clocks run on dt; a 120 Hz screen draws every other
-  // refresh, a 90 Hz one each), and a device that cannot hold 45 for a few seconds lightens it once and for good: the water's
-  // own view of the street is taken every other frame (its ripples still move each frame), and on a dense screen the canvas
-  // keeps half the device's pixels each way, each of its pixels exactly 2 x 2 of them (DEVPX: crisp, rigid by 2 device pixels).
-  // It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening over, the late sprites
-  // asked for: PACE.from, set at street:live), in windows of 90 frames taken in calm (a scroll, a resize, a touch, the tab
-  // hidden or shown, a gap of 250 ms throws the window in progress away, and the next waits a second), and it lightens only
-  // after three slow windows in a row (its first window used to take the loading's burst, a few drags tripped it) ----
-  const PACE = { last: 0, n: 0, sum: 0, slow: false, odd: false, from: Infinity, calm: 0, bad: 0 };
+  // refresh, a 90 Hz one each), and a device that cannot hold 45 for a few seconds lightens it, in two steps, once and for good.
+  // First the same street, every pixel as before, drawn 30 times a second (every other refresh at 60 Hz, steady: half the work,
+  // the script's and the GPU's; what moves keeps its device pixels, twice as far a frame). Then, if it cannot hold 25 even so
+  // (or did not even uncapped: at once), the canvas keeps half the device's pixels each way, each of its pixels exactly 2 x 2
+  // of them (DEVPX: crisp, the street moving rigidly by 2 device pixels), and the water's own view of the street is taken
+  // every other frame (its ripples still move each frame); that step (the painting's pixels laid anew, 1 device pixel here
+  // and there) waits for a moment no one sees it: the hero out of view, the tab hidden, the page or the street moving under a
+  // finger; 20 s at most. It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening
+  // over, the late sprites asked for: PACE.from, set at street:live), in windows of 90 frames (3 s at most) taken in calm (a
+  // scroll, a resize, a touch, the tab hidden or shown, a gap of 250 ms throws the window in progress away, and the next
+  // waits a second), and it lightens only after three slow windows in a row (its first window used to take the loading's
+  // burst, a few drags tripped it) ----
+  const PACE = { last: 0, n: 0, sum: 0, slow: false, lvl: 0, odd: false, from: Infinity, calm: 0, bad: 0, lo: 0, due: Infinity };
   function paceStir() { PACE.n = PACE.sum = 0; PACE.calm = performance.now() + 1000; }
   for (const [o, ev] of [[window, 'scroll'], [window, 'resize'], [document, 'visibilitychange'], [window, 'touchstart'], [window, 'touchmove'], [window, 'pointerdown']]) o.addEventListener(ev, paceStir, { passive: true });
   function paceSample(now, d) {
     if (d >= 250) { paceStir(); return; }
     if (now < PACE.from || now < PACE.calm || !LATE.started) { PACE.n = PACE.sum = 0; return; }
-    PACE.sum += d; if (++PACE.n < 90) return;
-    const slow = PACE.sum / PACE.n > 22; PACE.n = PACE.sum = 0;
-    PACE.bad = slow ? PACE.bad + 1 : 0;
-    if (PACE.bad >= 3) { PACE.slow = true; paceRes(); }
+    PACE.sum += d; if (++PACE.n < 90 && PACE.sum < 3000) return;   // (90 frames, 3 s at most: a very slow device judged as soon)
+    const m = PACE.sum / PACE.n, slow = m > (PACE.slow ? 40 : 22); PACE.n = PACE.sum = 0;
+    PACE.bad = slow ? PACE.bad + 1 : 0; PACE.lo = PACE.bad > 1 ? Math.min(PACE.lo, m) : m;
+    if (PACE.bad < 3) return;
+    PACE.bad = 0; PACE.calm = now + 1000;
+    if (!PACE.slow) { PACE.slow = true; PACE.lvl = 1; if (PACE.lo <= 40) return; }   // (30 a second, tick(): enough where it held 25 at least)
+    PACE.due = now + 20000;                      // (half the pixels: paceRes(), at a moment no one sees it (paceSoon), or in 20 s)
   }
   function tick(now) {
     raf = null;
     const d = now - PACE.last;
-    if (d < 9.5) { if (visible && !reduced) raf = requestAnimationFrame(tick); return; }
+    if (d < (PACE.slow ? 26 : 9.5)) { if (visible && !reduced) raf = requestAnimationFrame(tick); return; }
     PACE.last = now;
-    if (!PACE.slow) paceSample(now, d);
+    if (now >= PACE.due) paceRes(); else if (PACE.lvl < 2 && PACE.due === Infinity) paceSample(now, d);
     frame();
   }
-  function paceRes() {                           // (half the device's pixels each way, each canvas pixel 2 x 2 of them: DEVPX, resize() keeps it)
-    DEVPX.half = true; resize();
+  function paceRes() {                           // (the pace's last step: DEVPX, resize() keeps it)
+    PACE.lvl = 2; PACE.due = Infinity; DEVPX.half = true; resize();
   }
+  function paceSoon() {                          // (the hero out of view, the tab hidden, a scroll, a finger's move: the last step now, its first frame drawn at once)
+    if (PACE.due === Infinity) return;
+    paceRes(); if (raf) { cancelAnimationFrame(raf); raf = null; } frame();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) paceSoon(); });
+  for (const ev of ['scroll', 'touchmove']) window.addEventListener(ev, paceSoon, { passive: true });
   // ---- the opening: the first twelve seconds, scripted (the beat sheet agreed with the owner; c3/opening_storyboard.png) ----
   // From the first painted frame (OPEN.t0) a table of beats, OPENING = [[seconds, fn], ...], lights what is already animated, one
   // thing after another, and lays the gestures that exist (the gust, Killua's kick, the cat, the study, the oden door, a far floor,
@@ -13657,7 +13671,7 @@
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
-  new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
+  new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (!visible) paceSoon(); if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
   if (reduced) window.addEventListener('resize', () => frame());   // (no loop then: the title and the window follow a resize at once)
   frame();
   if (reduced) setTimeout(frame, 800); // one more pass once textures have loaded
