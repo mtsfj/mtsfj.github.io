@@ -5676,13 +5676,13 @@
         S.lv += (S.to - S.lv) * Math.min(1, 4 * dt);
         const rate = S.p[6] * rkd * S.lv;
         S.acc += rate * dt;
-        while (S.acc >= 1) { S.acc -= 0.7 + 0.6 * Math.random(); dripDrop(E, S.p, D.t - Math.random() * dt, 0, Math.random() * 0.05, 0.75 + 0.25 * Math.random(), Math.random() < E.rr / Math.max(rate, 0.5) ? 0.75 : 0); }
+        while (S.acc >= 1) { S.acc -= 0.7 + 0.6 * Math.random(); dripDrop(E, S.p, D.t - Math.random() * dt, 0, Math.random() * 0.05, 0.75 + 0.25 * Math.random(), Math.random() < E.rr / Math.max(rate, 0.5) && !SNOW.on ? 0.75 : 0); }   // (SNOW: its ring none, the drop lands in the snow)
         if ((S.bead -= dt * rkd) < 0) { S.bead = 1.2 + Math.random() * 3.5; dripDrop(E, S.p, D.t, 0.35 + Math.random() * 0.5, 0.04, 1, 0); }   // a bead runs down into it
       }
       if (E.bu.length && (E.next -= dt * rkd) < 0) {   // elsewhere: a little burst, 2-4 drops in quick succession
         E.next = E.bi[0] + Math.random() * (E.bi[1] - E.bi[0]);
         const p = E.bu[(Math.random() * E.bu.length) | 0], n = 2 + ((Math.random() * 3) | 0), ts = Math.random() < 0.6 ? 0.4 + Math.random() * 0.6 : 0, tf = 0.25 + Math.random() * 0.5;
-        for (let j = 0, t0 = D.t; j < n; j++) { dripDrop(E, p, t0, j ? 0 : ts, j ? 0.02 + Math.random() * 0.08 : tf, j ? 0.8 : 1, E.rr > 0 && Math.random() < 0.7 ? 1 : 0); t0 += (j ? 0 : ts + tf) + 0.07 + Math.random() * 0.17; }
+        for (let j = 0, t0 = D.t; j < n; j++) { dripDrop(E, p, t0, j ? 0 : ts, j ? 0.02 + Math.random() * 0.08 : tf, j ? 0.8 : 1, E.rr > 0 && Math.random() < 0.7 && !SNOW.on ? 1 : 0); t0 += (j ? 0 : ts + tf) + 0.07 + Math.random() * 0.17; }
       }
     }
     for (const q of D.pools) { q.U.uDripT.value = D.t; if (q.dirty) { q.dirty = false; for (const k in q.A) q.A[k].needsUpdate = true; } }
