@@ -976,8 +976,10 @@
   // rain, v2. The old rain was 650 specks of 2 x 2 px that jumped 9 px a frame: the eye never made a streak of them ("neige ou
   // poussiere"). Now two curtains of whole-pixel streaks, 1 scene px wide, slanted by the wind as before (gust.k): the far one
   // 3-6 px long, slow, dim; the near one 6-10 px, faster, a little brighter; 520 drops in all. A drop is a column of 1 px quads
-  // that the vertex shader lays on the scene's pixel grid (nearest by construction, no antialiasing), its last 2-3 pixels
-  // fading in steps. Its path is worked out on the GPU from two wind phases (each drop has its own speed within +-10 %), so
+  // that the vertex shader lays on whole pixels (nearest by construction, no antialiasing), its last 2-3 pixels fading in
+  // steps; on the canvas's own pixels (DEVPX, 15/12: a phone's scene px are 2 or 3 of them, so a streak on the scene's grid
+  // changed width and rows as it fell): one shape of whole device px for every drop, falling by device pixels.
+  // Its path is worked out on the GPU from two wind phases (each drop has its own speed within +-10 %), so
   // nothing is uploaded per frame: ONE instanced draw per curtain. Lit by the scene: every pixel of a streak reads the live
   // street under it (WET.rt, the wet pass's render of it: each window, neon and lamp as it is right now) and takes its
   // brightness and hue from it: nearly invisible on a dark wall, picking up the light by a neon, a lit window, the lamp.
@@ -1006,10 +1008,11 @@
     c: [{ n: 300, len: [3, 6], taper: 2, v: 0.62, lo: 0.12, hi: 0.3, L: 9, z: 3 },          // far: thin, short, slow, dim
         { n: 220, len: [6, 10], taper: 3, v: 1.3, lo: 0.2, hi: 0.5, L: 14, z: 3.002 }],   // near: longer, faster, a bit brighter
     U: { tLight: { value: null }, uLive: { value: 0 }, uCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uPow: { value: new THREE.Vector2(-1e4, 1) },
-      uWrap: { value: new THREE.Vector2(IW + 16, IH + 24) }, uSlope: { value: 0.08 }, uStretch: { value: 1 }, uGain: { value: 1 }, uK: { value: new THREE.Vector2(0.08, 0.85) } } };
+      uWrap: { value: new THREE.Vector2(IW + 16, IH + 24) }, uSlope: { value: 0.08 }, uStretch: { value: 1 }, uGain: { value: 1 }, uK: { value: new THREE.Vector2(0.08, 0.85) },
+      uGrid: { value: new THREE.Vector4(0, 0, 1, 1) } } };   // (the target's pixel grid, set just before each curtain draws: rainGrid)
   RAIN.vs = `
     attribute vec2 aQ; attribute float aJ; attribute vec4 aD;      // a pixel's corner and its place in the streak; a drop: x, y, speed (x 1/20), length
-    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uSlope, uStretch, uLive, uGain;
+    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv, uGrid; uniform float uSlope, uStretch, uLive, uGain;
     varying vec3 vC;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }                         // (no texture reads in the vertex stage on this device: a mid light everywhere)
@@ -1022,8 +1025,9 @@
       vC = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0);      // (a pixel past the streak's end: nowhere)
       if (aJ >= len) return;
       float f = aD.z / 20.0;
-      vec2 hd = floor(vec2(mod(aD.x - uPh.x * f, uWrap.x) - 8.0, mod(aD.y + uPh.y * f, uWrap.y) - 12.0));   // its head's pixel (y down), whole
-      vec2 pix = hd + vec2(floor(aJ * uSlope + 0.5), -aJ);          // the tail climbs back along the wind
+      vec2 hp = vec2(mod(aD.x - uPh.x * f, uWrap.x) - 8.0, mod(aD.y + uPh.y * f, uWrap.y) - 12.0), hd = floor(hp);   // its head (y down), and its pixel, whole
+      float sx = floor(aJ * uSlope + 0.5);
+      vec2 pix = hd + vec2(sx, -aJ);                                // the tail climbs back along the wind
       vec2 pc = pix + 0.5;
       // the light here: the street under the pixel plus the excess of its surround (a ring of 8 taps, 12 px out), so a drop beside a lit
       // window or a sign catches its light although the wall behind it is dark; flat sky and walls give back their own level
@@ -1034,9 +1038,20 @@
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);                // a neon's colour only where there is its light
       float tp = min(1.0, (len - aJ) / (uLv.z + 1.0));              // the tail's steps (taper 2: 1/3, 2/3, then whole)
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);     // the street's power here (the fuses' wave; 1 outside it)
-      vC = vec3(0.85, 0.82, 1.0) * tint * (mix(uLv.x, uLv.y, k) * tp * mix(0.04, 1.0, pw) * uGain);
-      gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(pix.x + aQ.x, -(pix.y + aQ.y), 0.0, 1.0));
+      // (DEVPX) on the target's own pixels (uGrid: the camera's left and top, its pixels a scene px across and down): the head's
+      // top left on their grid, the streak a fixed shape of whole ones, the same wherever it falls (each of its scene px wk across,
+      // its rows and its slant's steps rounded from the head), so it falls by device pixels and keeps its shape; its light read at
+      // its scene pixel, as much of it as before (x kx / wk). At one pixel a scene px (a computer) the same pixels as before
+      vec2 kg = uGrid.zw, h0 = floor((hp - uGrid.xy) * kg);
+      float wk = max(1.0, floor(kg.x + 0.5));
+      vec2 c = h0 + vec2(floor(sx * kg.x + 0.5) + aQ.x * wk, floor((aQ.y - aJ) * kg.y + 0.5));
+      vC = vec3(0.85, 0.82, 1.0) * tint * (mix(uLv.x, uLv.y, k) * tp * mix(0.04, 1.0, pw) * uGain * kg.x / wk);
+      vec2 w = uGrid.xy + c / kg;
+      gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(w.x, -w.y, 0.0, 1.0));
     }`;
+  function rainGrid(r, sc, cam) {                // the grid a curtain is drawn on: the camera's left and top, the target's px a scene px
+    const t = r.getRenderTarget(); RAIN.U.uGrid.value.set(cam.left, -cam.top, (t ? t.width : r.domElement.width) / (cam.right - cam.left), (t ? t.height : r.domElement.height) / (cam.top - cam.bottom));
+  }
   for (const C of RAIN.c) {
     if (SNOW.on) { snowCurtain(C, RAIN.c.indexOf(C)); continue; }   // (SNOW: the curtain becomes flakes)
     const g = new THREE.InstancedBufferGeometry(), pos = [], qs = [], js = [], ix = [];
@@ -1062,6 +1077,7 @@
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
     C.m.position.z = C.z;   // même correction de tri que les étoiles : le z porté par l'objet
     C.m.frustumCulled = false; C.m.visible = !reduced;
+    C.m.onBeforeRender = rainGrid;   // (DEVPX: the target's pixels, from the camera it is drawn with)
   }
   const rain = RAIN.c[0].m, rain2 = RAIN.c[1].m;   // (the far curtain keeps the old name: what refers to `rain` goes on working)
   scene.add(rain2);
