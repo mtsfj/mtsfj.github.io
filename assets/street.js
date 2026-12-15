@@ -34,20 +34,20 @@
   // painting's pixels are 2 or 3 device pixels wide, fixed, and the camera steps by whole canvas pixels (frame()), so the street
   // moves rigidly by one device pixel. The browser's own count where it gives one that agrees (device-pixel-content-box; an
   // emulated phone's says CSS px), else the canvas's box times the ratio, rounded as the browser lays it. PACE may lighten it
-  // (paceRes: fewer pixels, each of the painting's still a whole number of them) ----
-  const DEVPX = { w: 0, h: 0, slow: false, ready: false };
+  // (paceRes, its last step: half the device's pixels each way, each canvas pixel exactly 2 x 2 of them, the page's CSS
+  // drawing it pixelated; the camera and the sprites on that grid, so the street still moves rigidly, by 2 device pixels) ----
+  const DEVPX = { w: 0, h: 0, half: false, ready: false };
   function devBuffer(w, h, s) {                  // (from resize(): w, h the hero's CSS px, s its CSS px a scene px)
     const pr = window.devicePixelRatio || 1, c = renderer.domElement;
-    let W, H, P = 1;
-    const k = Math.floor(s * pr + 1e-6);
-    if (DEVPX.slow && k >= 2 && k / s < pr - 0.01) { P = k / s; W = Math.floor(w * P); H = Math.floor(h * P); }   // (the pace's: k canvas px a scene px)
-    else {
-      const r = canvas.getBoundingClientRect(), fw = r.width * pr, fh = r.height * pr;
-      const ok = DEVPX.w > 0 && Math.abs(DEVPX.w - fw) < 2 && Math.abs(DEVPX.h - fh) < 2;
-      W = Math.max(1, ok ? DEVPX.w : Math.round(fw)); H = Math.max(1, ok ? DEVPX.h : Math.round(fh));
-    }
-    if (c.width === Math.floor(P === 1 ? W : w * P) && c.height === Math.floor(P === 1 ? H : h * P) && renderer.getPixelRatio() === P) return;
-    if (P === 1) renderer.setDrawingBufferSize(W, H, 1); else renderer.setDrawingBufferSize(w, h, P);
+    const r = (DEVPX.half ? hero : canvas).getBoundingClientRect(), fw = r.width * pr, fh = r.height * pr;   // (the hero's box: the canvas's own, until the pace sizes it)
+    const ok = DEVPX.w > 0 && Math.abs(DEVPX.w - fw) < 2 && Math.abs(DEVPX.h - fh) < 2;
+    let W = Math.max(1, ok ? DEVPX.w : Math.round(fw)), H = Math.max(1, ok ? DEVPX.h : Math.round(fh));
+    if (DEVPX.half && s * pr >= 2 - 1e-6) {      // (the pace's: W x H device px drawn from a canvas of half as many each way, a scene px still a canvas px at least;
+      W = Math.ceil(W / 2); H = Math.ceil(H / 2); // its box exactly twice it in device px, the browser's stretch a whole 2, never a blurred or uneven one)
+      canvas.style.width = 2 * W / pr + 'px'; canvas.style.height = 2 * H / pr + 'px';
+    } else if (canvas.style.width) { canvas.style.removeProperty('width'); canvas.style.removeProperty('height'); }
+    if (c.width === W && c.height === H && renderer.getPixelRatio() === 1) return;
+    renderer.setDrawingBufferSize(W, H, 1);
   }
   const gridSnap = (v, a, k, lo, hi) => {        // v on the canvas's pixel grid through a (k canvas px a scene px), kept in [lo, hi]
     if (!(k > 0)) return v;
@@ -10779,7 +10779,7 @@
   // ---- the pace: the street is drawn about 60 times a second at most (its clocks run on dt; a 120 Hz screen draws every other
   // refresh, a 90 Hz one each), and a device that cannot hold 45 for a few seconds lightens it once and for good: the water's
   // own view of the street is taken every other frame (its ripples still move each frame), and on a dense screen the canvas
-  // keeps fewer pixels, each of the painting's pixels still a whole number of them (2 at least: as crisp as before).
+  // keeps half the device's pixels each way, each of its pixels exactly 2 x 2 of them (DEVPX: crisp, rigid by 2 device pixels).
   // It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening over, the late sprites
   // asked for: PACE.from, set at street:live), in windows of 90 frames taken in calm (a scroll, a resize, a touch, the tab
   // hidden or shown, a gap of 250 ms throws the window in progress away, and the next waits a second), and it lightens only
@@ -10803,8 +10803,8 @@
     if (!PACE.slow) paceSample(now, d);
     frame();
   }
-  function paceRes() {                           // (the canvas at a whole number of its pixels a scene pixel, 2 at least, where that is fewer: DEVPX, resize() keeps it)
-    DEVPX.slow = true; resize();
+  function paceRes() {                           // (half the device's pixels each way, each canvas pixel 2 x 2 of them: DEVPX, resize() keeps it)
+    DEVPX.half = true; resize();
   }
   // ---- the opening: the first twelve seconds, scripted (the beat sheet agreed with the owner; c3/opening_storyboard.png) ----
   // From the first painted frame (OPEN.t0) a table of beats, OPENING = [[seconds, fn], ...], lights what is already animated, one
