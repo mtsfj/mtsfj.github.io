@@ -12630,7 +12630,8 @@
   // images on its plane, a soft halo and a faint smear up and down the glass: drawn by GLZ's own pane over it); in the rain a few drops run down the outside of the glass, stop and go, each
   // leaving a wet track that dries in a second or two, lit by the shop's warm light (the street's cooler one when it is shut), more
   // of them in a gust that drives the rain onto it, none starting in a lull. Its own light ('self': red in the red night), the
-  // zone's power on the shop's share; 20 pictures a second while anything is on it and it is on screen; none under reduced motion.
+  // zone's power on the shop's share; the tracks 20 pictures a second while anything is on it and it is on screen, the running drops
+  // on the canvas's pixel grid every frame; none under reduced motion.
   // (The bowls' and the stock pot's steam is the room's own, RAM.wisps, with the shop's kitchen.) ----
   const IRG = { x: 1160, y: 540, w: 64, h: 152, acc: 0, run: [], sp: 0, cv: null, g: null, tex: null, mesh: null, clip: null, on: false, rows: null };
   (function () {
@@ -12641,6 +12642,15 @@
     IRG.tex = new THREE.CanvasTexture(cv); IRG.tex.magFilter = IRG.tex.minFilter = THREE.NearestFilter; IRG.tex.generateMipmaps = false;
     IRG.mesh = new THREE.Mesh(new THREE.PlaneGeometry(IRG.w, IRG.h), new THREE.MeshBasicMaterial({ map: IRG.tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     IRG.mesh.position.set(IRG.x + IRG.w / 2, -(IRG.y + IRG.h / 2), 0.495); IRG.mesh.visible = false; scene.add(IRG.mesh); gradeSprite(IRG.mesh.material, 'self');
+    // the drops themselves on the canvas's pixel grid (15/12, the owner: by one DEVICE pixel, often, rigid): each running drop a
+    // quad of its own, a scene pixel, its top at devY every frame, and over it the bit of its track the canvas (20 a second, a
+    // scene pixel a texel) has not taken yet, so the track meets it; what dries stays on the canvas, where it was left
+    const mat = () => { const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); gradeSprite(m, 'self'); return m; };
+    IRG.hm = mat(); IRG.fm = mat(); IRG.q = [];
+    for (let i = 0; i < 5; i++) {
+      const q = [IRG.hm, IRG.fm].map((m) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); o.visible = false; scene.add(o); return o; });
+      IRG.q.push({ head: q[0], wet: q[1] });
+    }
   })();
   function stepIrg(dt) {
     const B = IRG; if (!B.mesh || reduced) return;
@@ -12650,14 +12660,15 @@
     if (B.run.length < 5 && Math.random() < dt * 0.35 * rain) {
       const xs = Object.keys(B.rows), x = +xs[(Math.random() * xs.length) | 0], [y0, y1] = B.rows[x];
       const y = y0 + 2 + Math.floor(Math.random() * Math.min(50, y1 - y0 - 8));
-      B.run.push({ x, y, fy: y, y1, hold: 0.3 + Math.random() * 1.2, v: 0, trail: [], done: false, t: 0 });
+      B.run.push({ x, y, fy: y, y1, hold: 0.3 + Math.random() * 1.2, v: 0, trail: [], done: false, t: 0, cy: y, hy: devY(y - 0.5) });
     }
     for (const R of B.run) {                          // stop and go: it gathers, slides a few pixels, stops again; its track dries
       R.t += dt;
       if (!R.done) {
         if (R.hold > 0) R.hold -= dt;
         else { R.fy += (R.v = 22 + 30 * Math.random()) * dt; if (Math.random() < dt * 2.2) R.hold = 0.25 + Math.random() * 0.9; }
-        while (R.y < Math.floor(R.fy) && R.y < R.y1) { R.trail.push([R.y, R.t]); R.y++; }
+        R.hy = devY(R.fy - 0.5);                      // (its top on the canvas's pixel grid: a scene pixel's floor on a desktop at one, as ever)
+        while (R.y < Math.floor(R.hy) && R.y < R.y1) { R.trail.push([R.y, R.t]); R.y++; }
         if (R.y >= R.y1) R.done = true;
       }
     }
@@ -12665,15 +12676,26 @@
     const any = B.run.length > 0;                     // (the bus's glints on it: GLZ's Ichiraku pane)
     const seen = !(camera.right < B.x || camera.left > B.x + B.w || -camera.top > B.y + B.h || -camera.bottom < B.y);
     B.mesh.visible = any && seen;
-    if (!B.mesh.visible) { B.on = false; return; }
-    B.acc += dt; if (B.on && B.acc < 1 / 20) return; B.acc = 0; B.on = true;
-    const g = B.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.w, B.h); g.save(); g.clip(B.clip);
+    B.acc += dt; const draw = B.mesh.visible && (!B.on || B.acc >= 1 / 20);
+    if (!B.mesh.visible) B.on = false;
     const warm = SHOP.k > 0.5 ? '255,226,190' : '190,204,236';
-    for (const R of B.run) {
-      for (const [y, t0] of R.trail) { const a = 0.18 * lit * Math.max(0, 1 - (R.t - t0) / 1.8); if (a > 0.01) { g.fillStyle = 'rgba(' + warm + ',' + a.toFixed(3) + ')'; g.fillRect(R.x - B.x, y - B.y, 1, 1); } }
-      if (!R.done) { g.fillStyle = 'rgba(' + warm + ',' + (0.75 * lit).toFixed(3) + ')'; g.fillRect(R.x - B.x, R.y - B.y, 1, 1); }
+    if (draw) {
+      B.acc = 0; B.on = true;
+      const g = B.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.w, B.h); g.save(); g.clip(B.clip);
+      for (const R of B.run) {
+        for (const [y, t0] of R.trail) { const a = 0.18 * lit * Math.max(0, 1 - (R.t - t0) / 1.8); if (a > 0.01) { g.fillStyle = 'rgba(' + warm + ',' + a.toFixed(3) + ')'; g.fillRect(R.x - B.x, y - B.y, 1, 1); } }
+        R.cy = R.y;                                   // (its track down to there is on the canvas now)
+      }
+      g.restore(); B.tex.needsUpdate = true;
     }
-    g.restore(); B.tex.needsUpdate = true;
+    const c = warm.split(',').map((v) => v / 255);  // the drops, every frame: the head, and its track's fresh end the canvas has not yet
+    B.hm.color.setRGB(c[0], c[1], c[2]); B.fm.color.setRGB(c[0], c[1], c[2]); B.hm.opacity = 0.75 * lit; B.fm.opacity = 0.18 * lit;
+    for (let i = 0; i < B.q.length; i++) {
+      const R = B.mesh.visible ? B.run[i] : null, Q = B.q[i], y1 = R ? (R.done ? R.y : R.hy) : 0, wh = R ? y1 - R.cy : 0;
+      Q.head.visible = !!R && !R.done; Q.wet.visible = !!R && wh > 1e-3;
+      if (Q.head.visible) Q.head.position.set(R.x + 0.5, -(R.hy + 0.5), 0.4951);
+      if (Q.wet.visible) { Q.wet.scale.set(1, wh, 1); Q.wet.position.set(R.x + 0.5, -(R.cy + wh / 2), 0.4951); }
+    }
   }
   FEAT.push(stepIrg);
   // ==== end of IRG ====
