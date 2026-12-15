@@ -72,7 +72,7 @@ window.__hanami = (function () { try {
       var hanamiPosters = false;   // (tools/poster.py sets it true when it renders poster_hanami_*, once the petals lying exist: until then a hanami day takes the ordinary set, never a missing file)
       var set = window.__snowy ? 'snow_' : window.__hanami && hanamiPosters ? 'hanami_' : '';   // the day's set of posters (tools/poster.py SETS): a snow day's has its snow, a hanami day's its petals lying (the rules above)
       var name = 'assets/poster_' + set + (open ? 'open' : 'settled') + (m ? '_m' : ''), P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456 };
-      var get = function (ext) { return fetch(name + '.' + ext + '?v=13', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
+      var get = function (ext) { return fetch(name + '.' + ext + '?v=14', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = get('avif').catch(function () { return get('webp'); }).then(function (bm) { P.bm = bm; if (P.draw) P.draw(); }, function () { P.on = false; });
     } catch (e) { }
   })();
