@@ -879,12 +879,12 @@
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
                                                                                             // (kazahana: a sixth of the snowfall's 8,000 + 2,200; 2,500 + 650 and 5,000 + 1,300 read as a flurry still dense)
-    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
+    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) }, uAmt: { value: 1 } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in); uAmt: the snowfall's amount now (rainAmount: a lull, the finale's dawn)
   const snowWind = () => 0.3 + 2.3 * gust.k;    // the air across the street (m/s), from the wind that slants the rain: 0.3 calm, 2.6 in a gust, 3.3 in a squall
   const flurryWind = () => snowWind() + SNOW.br;   // (the flakes' air: the breeze that carries the flurry on, the gusts as they were; the clumps' powder keeps snowWind)
   SNOW.vs = `
     attribute vec2 aQ; attribute vec4 aD, aE;     // the quad's corner; a flake: x, y, its fall and its drift (x 1/20) | its eddy (rad/s, phase, its swing in px), kind + coverage
-    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl;
+    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl, uAmt;
     varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP, vWh, vN;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }
@@ -894,6 +894,8 @@
     #endif
     ` + DEVG + `
     void main() {
+      float fo = clamp(8.0 * uAmt - 7.0 * fract(aE.y * 7.13 + 0.37), 0.0, 1.0);   // a lull (and the finale's dawn) thins the snowfall: each flake fades out
+      if (fo <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }         // where it is, at its own rank, over 1.25 s (back in over 0.6 s), none cut in mid-air (gone: not drawn)
       float kd = floor(aE.w + 0.001), a = min(1.0, fract(aE.w + 0.001) / 0.99);
       vec2 wh = vec2(kd == 1.0 || kd > 2.5 ? 2.0 : 1.0, kd > 1.5 ? 2.0 : 1.0);   // 0: 1 px; 1: 2 x 1; 2: 1 x 2; 3, 4: 2 x 2
       float w = aE.x * uT + aE.y;                                  // its eddy: a swing across with a third of its third harmonic (no two alike), and through the
@@ -907,7 +909,7 @@
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);
       vS = s; vD = vec3(0.9, 0.91, 1.0) * tint * mix(uLv.x, uLv.y, k);   // its light, and a step lighter: white, never past 0.94 (the fragment's: less over the snow lying)
-      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vP = pix + aQ * wh;
+      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw) * fo; vKd = kd; vP = pix + aQ * wh;
       // (DEVPX) on the canvas's own pixels: its top left on their grid, its size a fixed whole number of them (a phone: 3 x 3, 5 x 3,
       // 5 x 5), so it drifts by one device pixel, often, and keeps its shape; its light and the snow under it read at its scene pixel
       vec2 n = max(vec2(1.0), floor(wh * uDev.x / (uCam.y - uCam.x) + 0.5));
@@ -950,7 +952,7 @@
     stepLull(dt);
     const amt = rainAmount();
     U.uGain.value = NIGHT.rain * (0.6 + 0.4 * amt);   // (the finale's dawn thins them; a lull takes them away)
-    RAIN.c.forEach((C, i) => { C.m.geometry.instanceCount = Math.round(SNOW.c[i].n * amt); });
+    SNOW.U.uAmt.value = amt;                     // (each flake fades at its own rank, SNOW.vs: all n drawn, about as many seen as before; the rain keeps its count)
     U.uCam.value.set(camera.left, camera.right, -camera.top, -camera.bottom);
     U.uLive.value = WET.on && WET.loaded >= 2 ? 1 : 0; if (U.uLive.value) U.tLight.value = WET.rt.texture;
     if (PW.on) U.uPow.value.set(pwShade.material.uniforms.uFront.value, pwShade.material.uniforms.uAmb.value); else U.uPow.value.set(-1e4, 1);
