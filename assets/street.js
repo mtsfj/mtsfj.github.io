@@ -615,26 +615,41 @@
   // moon's place and light by the hour, dawnT: the finale's dawn's clock (-1: none this session)
   const SKYF = { nt: 0, dw: 0, dp: 0, star: 1, mars: 1, rim: 1, mx: 0, my: 0, up: 1, dawnT: -1, dayL: 1, air: 1, day: 0 };   // (dayL: the lights' pools on the ground against the daylight; air: the skyline's haze by day; day: VEIL)
   // ---- the daylight in the air (SKYF.day, skyHours): 1 by day (the morning's light from 7 h, then the painted evening's
-  // hours to Paris's civil dusk, 20 h at the latest, one look: index.html's poster shows them), down to 0 as the night comes
-  // (SEASON: Paris's civil to nautical dusk, 20 -> 21 h from late March to early October, 17:32 -> 18:12 in mid-December; from
-  // 21 h it deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
-  // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone), the
-  // road's two mists lift (mist), and the skyline's haze (haze) stays on what is a few km off: none on the near houses at
-  // the street's end (their pixels in the city layer), a light veil on the far town (far: its share kept), the sky behind
-  // as it was; his study (study: HZ below). The night exactly as before ----
+  // hours to 20 h on the sky's hour, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h on the
+  // sky's hour: skyHour puts Paris's civil to nautical dusk there, 17:32 -> 18:12 in mid-December, 20 -> 21 h from late March to
+  // early October; from 21 h it deepens), 0 all night and in the red night. What code lays over the painting as air shows only
+  // once the daylight no longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not
+  // seen (cone), the road's two mists lift (mist), and the skyline's haze (haze) stays on what is a few km off: none on the near
+  // houses at the street's end (their pixels in the city layer), a light veil on the far town (far: its share kept), the sky
+  // behind as it was; his study (study: HZ below). The night exactly as before ----
   const VEIL = { cone: 1, mist: 1, haze: 1, far: 0.5, study: 2 };
   // the street's season (index.html's head, window.__season: Paris's sun on the Paris date, once): dawn, how much later its dawn
-  // comes (Paris's civil dawn after its own, 6:57); duskA, duskB the evening veil's fade (Paris's civil and nautical dusk, no later
-  // than 20 h and 21 h); without it (another page, an error), the street's April
+  // comes (Paris's civil dawn after its own, 6:57); duskA, duskB its evening (Paris's civil and nautical dusk, no later than 20 h
+  // and 21 h, duskA after 13 h); without it (another page, an error), the street's April
   const SEASON = (() => { const A = { dawn: 0, duskA: 20, duskB: 21 }, s = window.__season;
-    return s && isFinite(s.dawn + s.duskA + s.duskB) && s.dawn >= 0 && s.dawn <= 1.5 && s.duskA >= 12 && s.duskA <= 20 && s.duskB <= 21 && s.duskB >= s.duskA + 0.5 ? s : A; })();
+    return s && isFinite(s.dawn + s.duskA + s.duskB) && s.dawn >= 0 && s.dawn <= 1.5 && s.duskA >= 13 && s.duskA <= 20 && s.duskB <= 21 && s.duskB >= s.duskA + 0.5 ? s : A; })();
   const skSm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-  // the sky's hour (skyHours, nightState): the visitor's, its dawn SEASON.dawn later (1.06 h on 16 December: the night lifts 5:34
-  // -> 7:34, the sun on Fuji 7:46, the morning 8:34 -> 9:34). The move comes in while the night is held (2 -> 4:30 h) and goes out
-  // in the held day (10 -> 11 h), so it never shows; never in the finale's dawn (its own, from the very frame the blast calls
-  // it: FIN.blast.dawned, before SKYF.dawnT is set). The places' hours, the homes, the giant screen, his study and the moon
-  // keep the visitor's hour (CLOCK.h)
-  const skyHour = (h) => SEASON.dawn > 0 && !CLOCK.push && SKYF.dawnT < 0 && !(FIN.blast && FIN.blast.dawned) ? h - SEASON.dawn * skSm(2, 4.5, h) * (1 - skSm(10, 11, h)) : h;
+  // the sky's hour (skyHours, nightState: the sky, its air and its light): the visitor's, moved by the season in one warp of the
+  // day (none from early April to mid-September, none on another clock). Its dawn SEASON.dawn later (1.06 h on 16 December: the
+  // night lifts 5:34 -> 7:34, the sun on Fuji 7:46, the morning 8:34 -> 9:34): that move comes in while the night is held (2 ->
+  // 4:30 h) and goes out in the held day (10 -> 11 h). Its evening earlier: in the held day (11 -> 13 h) the sky's hour runs on
+  // ahead, so that Paris's civil to nautical dusk (duskA -> duskB) is the street's 20 -> 21 h (the evening veil) and the night
+  // deepens on from there as from 21 h (17:32 -> 18:12 on 16 December, the deep night from 23:12); once deep (the street's 2 h)
+  // the night is held at its 2 h until the dawn's move takes over (2 h), so neither move shows. Never in the finale's dawn (its
+  // own, from the very frame the blast calls it: FIN.blast.dawned, before SKYF.dawnT is set), and the evening's move not in the
+  // red night (its night as it was: the move goes out as the red comes over the last quarter of its fade, CLOCK.rouge, so the
+  // finale, red from its lever on, keeps it too). The places' hours, the homes, the giant screen, his study and the moon keep the
+  // visitor's hour (CLOCK.h)
+  const SKYW = SEASON.dawn > 0 || SEASON.duskA < 20 || SEASON.duskB < 21;
+  const skyHour = (h) => {
+    if (!SKYW || CLOCK.push || SKYF.dawnT >= 0 || (FIN.blast && FIN.blast.dawned)) return h;
+    const D = SEASON.dawn, a = SEASON.duskA, b = SEASON.duskB;
+    const d = h - D * skSm(2, 4.5, h) * (1 - skSm(10, 11, h));            // (the dawn's move alone)
+    const s = h < 11 ? Math.min(h + 21 - b, Math.max(2, d))                // (after midnight: the evening's night, held at 2 h, then the dawn's)
+      : h < a ? h + (20 - a) * skSm(11, 13, h) : h < b ? 20 + (h - a) / (b - a) : Math.min(h + 21 - b, 26);
+    const k = 1 - skSm(0.75, 1, CLOCK.rouge), x = k >= 1 ? s : d + (s - d) * k;   // (the evening's move, s - d >= 0; none in the red night)
+    return x >= 24 ? x - 24 : x;
+  };
   // ---- the stars: sixteen exactly, the first of three secrets hiding a date (16 the stars, 03 Mars, 2003 the fuses).
   // Placed by hand, the same on every load, all in the band of upper sky every screen keeps (x 552-902: an upright phone
   // sees no more of the scene; y 76-188: wide screens crop the top 64 px), clear of the moon, the spire and the roofs
@@ -9466,7 +9481,7 @@
     else if (hm < 7.5) { mu = 1; up = 0; }
     else { mu = 0; up = skSm(7.5, 8.5, hm); }
     const red = nightSys() ? CLOCK.rouge : REDN.k, back = FINS.t >= 0 || SKYD.fin ? 1 : skSm(0, 0.6, red);
-    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(SEASON.duskA, SEASON.duskB, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening (Paris's dusk); none in the red night)
+    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(20, 21, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening (Paris's dusk on the sky's hour); none in the red night)
     mu *= 1 - back; up += (1 - up) * back;
     const dd = 360 * mu, w = skSm(0.45, 1, mu);
     F.mx = Math.round(0.574 * dd); F.my = Math.round(0.819 * dd); F.up = up;
@@ -10911,7 +10926,7 @@
       else h = o.from + (o.to - o.from) * k;
     }
     C.h = (h % 24 + 24) % 24;
-    nightState(skyHour(C.h), C.S); nightLife(C.h + C.wake);   // (the sky's hour: its dawn by the season; the life's, the visitor's)
+    nightState(skyHour(C.h), C.S); nightLife(C.h + C.wake);   // (the sky's hour: its dawn and its evening by the season; the life's, the visitor's)
     if (dt > 0) {                                  // the first frame: every light set to the hour at once (no fading as the page opens)
       if (!NIGHT.init) {
         NIGHT.init = NIGHT.snap = true;
