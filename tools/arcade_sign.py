@@ -7,6 +7,7 @@ réaliste genre une bannière détaillée").
     before it leave it: the box as it is unlit, in the layers; and it writes the sign's light, assets/arcade_sign.webp and
     assets/arcade_sign_glow.webp, which assets/street.js lays on it: the same bytes each time)
     python3 tools/arcade_sign.py --zone            the zone alone where redraw_zones.py cannot run whole (zone())
+    python3 tools/arcade_sign.py --glow            its glow alone (assets/arcade_sign_glow.webp: no layer, no atlas written)
     python3 tools/arcade_sign.py --ask NAME SRC    a drawing asked again (tools/src/arcade_sign/NAME_prompt.txt with SRC)
     python3 tools/arcade_sign.py --before          once: the zone's before crops (tools/src/edits/arcsign_before_*.webp)
 
@@ -65,7 +66,9 @@ RECT = (33, 125, 1377, 675)                    # the box in them (x0, y0, x1, y1
 PANEL = (130, 208, 395, 600)                   # the claw's panel in them (its own tube: it falters now and then)
 CHANNEL = (27, 66)                             # the marquee's channel in them: this far in from the box's edge (px)
 BOX = (1320, 356, 1456, 446)                   # the zone (redraw_zones.py 'arcsign')
-GBOX = (1276, 326, 1456, 470)                  # the glow's box
+GBOX = (1276, 326, 1456, 510)                  # the glow's box (down to where its own falloff ends on the wall left of the door,
+                                               # y ~495; cut at 470 it stopped on a straight line, the blur's mirrored edge
+                                               # piling light just above it)
 VT = 0.411                                     # the eave tiles' top (tools/arcade_eave.py): no light above it
 DOOR = lambda x: 456.0 - 24.0 * (x - 1356.0) / 100.0   # the doorway's top (street.js ARC: the room below it)
 LUMA = np.array([0.299, 0.587, 0.114])
@@ -333,6 +336,16 @@ def zone():
     print('arcade_sign: the zone redrawn,', int(w.sum()), 'pixels of board; its light and glow written')
 
 
+def glow_only():
+    """assets/arcade_sign_glow.webp alone, as textures() writes it (the glow reads only the drawings: the board's face light
+    is its look less its unlit face, both from design()); the layers and the atlas untouched."""
+    D = design(BOX)
+    off = off_picture(D, np.zeros((BOX[3] - BOX[1], BOX[2] - BOX[0], 3)))
+    Image.fromarray(rgba(glow(D, off)), 'RGBA').save(os.path.join(ASSETS, 'arcade_sign_glow.webp'), 'WEBP', lossless=True,
+                                                quality=100, method=6, exact=True)
+    print('arcade_sign: its glow written', GBOX)
+
+
 def ask(name, src):
     """A drawing asked of the image model as tools/redraw_zones.py's call() asks (its model, the key from the environment's
     vault or OPENROUTER_API_KEY): tools/src/arcade_sign/<name>_prompt.txt with the picture <src> (a layout, or the drawing
@@ -357,5 +370,6 @@ def ask(name, src):
 if __name__ == '__main__':
     if '--before' in sys.argv: before()
     elif '--zone' in sys.argv: zone()
+    elif '--glow' in sys.argv: glow_only()
     elif '--ask' in sys.argv: ask(*sys.argv[sys.argv.index('--ask') + 1:][:2])
     else: print(__doc__)

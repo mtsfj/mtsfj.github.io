@@ -22,7 +22,21 @@ if (window.__snowy) document.documentElement.classList.add('snowy');
 window.__hanami = (function () { try {
   var q = location.search; if (window.__snowy) return false; if (/[?&]hanami\b/.test(q)) return true; if (/[?&]nohanami\b/.test(q)) return false;
   var P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { P[x.type] = x.value; });
-  return P.month === '04' && +P.day >= 1 && +P.day <= 12; } catch (e) { return false; } })();</script>
+  return P.month === '04' && +P.day >= 1 && +P.day <= 12; } catch (e) { return false; } })();
+/* the street's season (street.js SEASON reads it, the poster below too): Paris's sun on the Paris date (NOAA's), in hours of the
+   visitor's clock. dawn: how much later than its own (Paris's civil dawn in early April, 6:57) the street's dawn comes, 0 .. 1.5;
+   duskA, duskB: its evening veil's fade, Paris's civil and nautical dusk, no later than 20 h and 21 h (17:32 and 18:12 on 16
+   December; 20 and 21 h from late March to early October). On a clock other than Paris's, or on any error, the street's April */
+window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try {
+  var t = new Date(), P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(t).forEach(function (x) { P[x.type] = +x.value; });
+  var off = ((P.hour * 60 + P.minute - t.getUTCHours() * 60 - t.getUTCMinutes()) % 1440 + 2160) % 1440 - 720;   // (Paris's offset from UTC, minutes)
+  if (off !== -t.getTimezoneOffset()) return A;
+  var C = Math.cos, S = Math.sin, r = Math.PI / 180, la = 48.857 * r, g = 2 * Math.PI / 365 * ((Date.UTC(P.year, P.month - 1, P.day) - Date.UTC(P.year, 0, 1)) / 864e5);
+  var eq = 229.18 * (0.000075 + 0.001868 * C(g) - 0.032077 * S(g) - 0.014615 * C(2 * g) - 0.040849 * S(2 * g));
+  var de = 0.006918 - 0.399912 * C(g) + 0.070257 * S(g) - 0.006758 * C(2 * g) + 0.000907 * S(2 * g) - 0.002697 * C(3 * g) + 0.00148 * S(3 * g);
+  var at = function (z, s) { return (720 - 4 * (2.352 + s * Math.acos(C(z * r) / (C(la) * C(de)) - Math.tan(la) * Math.tan(de)) / r) - eq + off) / 60; };   // (the sun at zenith angle z: s 1 the morning, -1 the evening)
+  var a = Math.min(20, at(96, -1)), o = { dawn: Math.max(0, Math.min(1.5, at(96, 1) - 6.95)), duskA: a, duskB: Math.min(21, Math.max(a + 0.5, at(102, -1))) };
+  return isFinite(o.dawn + o.duskA + o.duskB) ? o : A; } catch (e) { return A; } })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mathis Fajeau · PhD student, Inria Bordeaux (Flowers)</title>
 <meta name="description" content="Mathis Fajeau, PhD student in the Flowers team at Inria Bordeaux: automatic discovery of LLM failure modes, through autotelic exploration.">
@@ -51,7 +65,8 @@ window.__hanami = (function () { try {
 <script>
   /* the street's poster (assets/poster_*.avif, tools/poster.py): its first frame, fetched first of all and drawn in the hero at once,
      under the street's canvas, while three.js and the street load; the street fades in over it as it did over the placeholder. Only
-     where that first frame is known: the painted evening's hours (8:45 to 19:57, the visitor's or ?hour=), the moon there, no red
+     where that first frame is known: the painted evening's hours (8:45 to 19:57; by the season, its dawn later and its dusk
+     earlier: 9:49 to 17:29 on 16 December, window.__season; the visitor's hour or ?hour=), the moon there, no red
      night, nothing kept by the eleventh secret; the opening's first frame on the tab's first visit, the evening under way after it or
      under reduced motion. Its decoding off the main thread (createImageBitmap); robots keep the painting (street.js). Until it is drawn
      (or the page's first paint, without it), the page's sections under the hero are not laid out (cv-boot: content-visibility), so
@@ -65,14 +80,15 @@ window.__hanami = (function () { try {
       if (q.get('night') === 'red' || ls('mtsfj-eleven') !== null || ls('mtsfj-moon') === 'gone') return;
       var h = q.get('hour'), d = new Date();
       h = h !== null && h !== '' && isFinite(+h) ? ((+h % 24) + 24) % 24 : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-      if (!(h >= 8.75 && h < 19.95)) return;
+      var sea = window.__season || { dawn: 0, duskA: 20 };
+      if (!(h >= 8.75 + sea.dawn && h < Math.min(19.95, sea.duskA - 0.05))) return;   // (the street's morning ends later by dawn, its evening veil falls from duskA: street.js SEASON)
       var open = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       try { if (sessionStorage.getItem('mtsfj-opened')) open = false; } catch (e) { }
       var w = innerWidth, hh = Math.min(Math.max(innerHeight, 540), Math.max(540, 2.6 * w)), vw = w / Math.max(w / 1456, hh / 816), m = !(w >= 900 && w > innerHeight * 1.2) && vw <= 560;   // (a phone: the middle columns only, x 448 to 1008)
       var hanamiPosters = false;   // (tools/poster.py sets it true when it renders poster_hanami_*, once the petals lying exist: until then a hanami day takes the ordinary set, never a missing file)
       var set = window.__snowy ? 'snow_' : window.__hanami && hanamiPosters ? 'hanami_' : '';   // the day's set of posters (tools/poster.py SETS): a snow day's has its snow, a hanami day's its petals lying (the rules above)
       var name = 'assets/poster_' + set + (open ? 'open' : 'settled') + (m ? '_m' : ''), P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456 };
-      var get = function (ext) { return fetch(name + '.' + ext + '?v=14', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
+      var get = function (ext) { return fetch(name + '.' + ext + '?v=21', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = get('avif').catch(function () { return get('webp'); }).then(function (bm) { P.bm = bm; if (P.draw) P.draw(); }, function () { P.on = false; });
     } catch (e) { }
   })();
@@ -644,8 +660,8 @@ window.__hanami = (function () { try {
      this order (async false), as two scripts here would be */
   (function () {
     var go = function () { if (go.done) return; go.done = true;
-      var c = 'assets/layer_city_off.webp?v=166', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=224'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
+      ['assets/three.min.js', 'assets/street.min.js?v=291'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();

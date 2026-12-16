@@ -167,7 +167,10 @@ NEVER = {'study': (500, 488, 609, 567), 'naruto_terrace': (1118, 24, 1254, 162),
          'naruto_end': (1299, 127, 1361, 190), 'naruto_end2': (1388, 116, 1424, 142),   # (his two end windows, their panes and sills:
          'naruto_tall': (1078, 285, 1114, 429), 'screen': (231, 407, 338, 549)}       # the AC unit's top under them is free)
 # per crop: T the lightening (luma levels) that marks the snow; no: boxes the survey says NO to (sheltered, lit, vertical);
-# up: how far snow may rise over the sky above its support (px); k: tone families
+# up: how far snow may rise over the sky above its support (px); k: tone families; cut: the draft's pieces that lie on nothing
+# (on a figure, a bicycle, a bare wall), taken off whole after the tones (the crop's families as they were: build); cold: no light
+# lies on the crop's snow, so a lit family warmer than that (R - B) is the draft's painted reflection: its pixels take the family
+# they lie in (build)
 RULES = {
     'eaves': dict(T=30, up=11, k=6, no=[(0, 470, 140, 590), (140, 490, 232, 590), (300, 575, 392, 590),
                                         (184, 49, 197, 56)]),                       # (a speck off the gutter's end: it floats)
@@ -178,22 +181,29 @@ RULES = {
     'cherry': dict(T=26, up=8, k=6, no=[(843, 153, 921, 190), (1010, 72, 1020, 108)], thin=[((740, 40, 1020, 470), 2, 'tree')]),   # (its clusters: 21 px/m)
     'centre': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (800, 600, 930, 700), (776, 596, 788, 610), (995, 550, 1003, 650),   # (a lit pane, moved; B's window frame;
                                         (952, 470, 1012, 500)],                                                                      # B's lower balcony: under the slab above)
+                   cut=[(740, 636, 761, 646), (761, 619, 773, 624), (774, 611, 791, 614),      # (the road's end: a frame round the walk's edge, the
+                        (954, 635, 1002, 690)],                                                # walk's own snow the ground's; a saucer on the dark
+                                                                                               # wall; a strip on the door; B's bicycle, all of it: a
+                                                                                               # slab beside its basket, wings on its fenders)
                    thin=[((748, 420, 840, 600), 4, 'all'), ((840, 420, 946, 600), 4, 'all')],     # (the back house, the Centre: 24-28 px/m, 12-19 cm)
                    sub=[(736, 845), (840, 1016)], reach=24, scales=(0.96, 0.97, 0.98, 0.99, 1.0, 1.01, 1.02, 1.03, 1.04),   # (each building
                    minpc=8, warm=((748, 420, 842, 600), 40), minbox=[((950, 630, 1026, 700), 12)]),   # registered on its own; no dashes, no lit-pane specks;
                                                                                                   # on B's bicycle, none under 12 px: B11)
     'house': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (776, 596, 788, 610)],         # (the ball sign, bare by choice; the lantern)
+                  cut=[(900, 440, 911, 457), (919, 453, 925, 457), (774, 572, 787, 578)],      # (a bar down Red's left shin, a lump between his
+                                                                                               # feet; a lump on the back house's wall, no ledge)
                   thin=[((840, 500, 910, 560), 4, 'all')], cover=True,                         # (the awning: a cap on its curved top, not
                   minpc=8, warm=((748, 420, 842, 600), 40)),                                   # a slab over its face)
     'bpar': dict(T=26, up=8, k=4, no=[(1018, 72, 1022, 108)], cover=True),                 # (B's parapet: the pole's own face bare)
     'rtop': dict(T=30, up=10, k=6, no=[(1020, 72, 1024, 108)],                  # (down the pole's side, under its cap)
                  thin=[((1070, 210, 1120, 258), 4, 'all'), ((1050, 236, 1130, 300), 3, 'all')]),   # (C's sill and floor band: 3-5 cm at 85 px/m)
     'atop': dict(T=30, up=12, k=6, no=[(1356, 298, 1408, 316)],                 # (the stand's crossbar, sheltered by the unit)
+                 cut=[(1297, 184, 1299, 188)],                                  # (a speck beside Naruto's end window, on no sill)
                  thin=[((1306, 276, 1330, 294), 2, 'all')]),                    # (the vent hood: a 2 px cap on its top)
     'ramen': dict(T=30, up=12, k=5, no=[(1110, 300, 1280, 326), [(1110, 326), (1236, 326), (1236, 470), (1110, 470)],   # (its sign box, sheltered by the balcony)
                                         [(1300, 404), (1456, 375), (1456, 470), (1300, 470)], (1090, 470, 1300, 600)],    # (the GAME sign under the gutter's edge; the shop's front)
                   thin=[((1060, 435, 1120, 475), 5, 'all')]),                   # (Ichiraku's side eave: 6 cm at 90 px/m)
-    'lean': dict(T=30, up=12, k=5, no=[[(1300, 404), (1456, 375), (1456, 470), (1300, 470)],   # (the GAME sign under its edge (the old
+    'lean': dict(T=30, up=12, k=5, cold=40, no=[[(1300, 404), (1456, 375), (1456, 470), (1300, 470)],   # (the GAME sign under its edge (the old
                                                                                                # board's; the taller one's pixels: build);
                                        (1236, 330, 1246, 372)]),                               # Ichiraku's sign box's end)
     'groundL': dict(T=30, L=82, up=4, k=6, no=[]),
@@ -523,7 +533,7 @@ SOURCES = ['', 'lamp', 'oden', 'z7_vending', 'win_z4_shop', 'win_z7_shop', 'z4_e
 SRC_BOXES = [((950, 640, 1006, 700), ''), ((955, 282, 1010, 302), ''), ((760, 545, 880, 553), ''), ((760, 560, 880, 570), ''), ((0, 440, 140, 478), 'dojo'), ((125, 450, 236, 492), 'z7_dagsign'), ((205, 318, 335, 382), 'win_z7_up'),
              ((44, 58, 96, 112), 'win_dojo'), ((294, 530, 392, 582), 'z7_vending'), ((440, 455, 575, 552), 'oden'),
              ((330, 470, 440, 552), 'oden'), ((952, 250, 1022, 322), 'win_z1_top'), ((1084, 212, 1142, 264), 'win_c_top'),
-             ((1076, 425, 1124, 462), 'ramen_neon'), ((1236, 262, 1330, 420), 'ramen_neon'), ((1330, 262, 1456, 420), ''),
+             ((1076, 425, 1124, 462), ''), ((1236, 262, 1456, 420), ''),
              ((766, 550, 842, 580), 'win_z9_lantern'), ((800, 520, 870, 545), 'win_z9_window'),
              ((832, 585, 940, 612), 'win_z4_shop'), ((950, 636, 1026, 700), 'win_b_shop')]
 # where each source's colour is read in the 14 h painting (its brightest tenth)
@@ -541,15 +551,16 @@ HUE_FIX = {'lamp': (1.24, 0.97, 0.62),   # the lamp: a warm-white LED (3000 K; i
 HUE_GAIN = {'lamp': 1.4}  # (13/12, night) the lamp's pool on the snow as clear as the shops': its layer on the wet asphalt is faint (+47 at
                           # most, a broad and dim map), so at dusk its warm white lost to the sky's violet (a pink pool, hue 340)
 # (B's balcony rail, the back house's rail and eave over the lantern: lit from above, not by the glass or the lantern under them)
-LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky, Ichiraku's neon on its lip
-LEAN_SRC = [(1325, 'ramen_neon')]   # (its lip: Ichiraku's neon to x 1325; over the game centre's sign, no light: below)
+LEAN = (1236, 262, 1456, 420)   # the lean-to over the ramen and the arcade: its snow under the sky alone
+LEAN_SRC = []   # (its lip: no light. Ichiraku's neon lit it to x 1325, its side eave too: a red reflection on the snow, which the
+                # owner refused, 15/12: « les reflets sont moches ». ramen_neon stays defined, lighting nothing, as SIGN below)
 # the game centre's sign (street.js ASGN: a backlit light box on the arcade's fascia, 6 cm proud, under the lean-to's gutter): no
 # reflection of it on the snow (the owner, 15/12: « Non les reflets sont moches », of its warm white on the lip): the lip over it is
 # the lean-to's plain unlit edge (SRC_BOXES ''). The source stays defined, lighting nothing (its index, its hue and its hours in
 # street.js unchanged): to give it a surface again, a LEAN_SRC entry (9999, SIGN). Its light then read off its own assets, not
 # the 14 h painting (drawn before it): what lights, its face's brighter half (assets/arcade_sign.webp, its first row: the face
-# lit) at its box; its colour, its glow's (arcade_sign_glow.webp) above its top edge (a warm white). Its magenta floor is
-# game_pink's (the walk before the arcade only)
+# lit) at its box; its colour, its glow's (arcade_sign_glow.webp) above its top edge (a warm white). Its magenta floor
+# (game_pink, on the walk before the arcade) is gone too: the source stays defined, lighting nothing
 SIGN = 'game_sign'
 RR_MIN = 0.5        # a surface's own light: at most half its snow's brightness in the 14 h drafts (the sky lights the rest)
 UG = 3.3            # snow under a light: the light the street's ground-light layer adds to the wet asphalt, times this (display space;
@@ -938,6 +949,17 @@ def build(names=None, verbose=True):
         cen = violet(cen)
         q = np.zeros((IH, IW), int) - 1; q[mm] = lab
         q = mode3(q, len(cen), 3, 5, 4.5) if gr else mode3(q, len(cen))
+        cold = RULES[grp[0]].get('cold')
+        if cold is not None:                                            # (a warm lit family on snow no light reaches: the draft's
+            for f in np.nonzero((cen[:, 0] - cen[:, 2] > cold) & (luma(cen) >= VLUMA))[0]:   # reflection, painted in; its pixels
+                sel = q == f; nb = []                                   # take the family most of their neighbours have)
+                for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                    sh = np.full_like(q, -1); sh[max(0, dy):IH + min(0, dy), max(0, dx):IW + min(0, dx)] = q[max(0, -dy):IH + min(0, -dy), max(0, -dx):IW + min(0, -dx)]
+                    nb.append(sh[sel])
+                nb = np.concatenate(nb); nb = nb[(nb >= 0) & (nb != f)]
+                if len(nb):
+                    to = int(np.bincount(nb, minlength=len(cen)).argmax()); q[sel] = to
+                    infos.setdefault(grp[0], {})['cold'] = [int(sel.sum()), [int(v) for v in np.round(cen[f])], [int(v) for v in np.round(cen[to])]]
         if not gr and grp[0] in ('eaves', 'oden'):                      # (on the trees: the darkest family is the painter's foliage
             tz = np.zeros((IH, IW), bool)                               # lightened, not snow; a clump with no lit pixel is a ghost)
             for a0, b0, a1, b1 in TREES: tz[b0:b1, a0:a1] = True
@@ -986,6 +1008,11 @@ def build(names=None, verbose=True):
     M &= ~bd; G &= M                                                    # warm: none on any of its pixels; the drafts, drawn on the old
                                                                         # lower board, took its bulbs for snow. After the tones: the
                                                                         # lean-to's families as they were)
+    cut = np.zeros((IH, IW), bool)                                      # (RULES' cut: a draft's pieces on nothing, whole, above the
+    for n in names:                                                     # ground (its snow there the ground crops'); after the tones,
+        for a0, b0, a1, b1 in RULES[n].get('cut', []):                  # the streaks and the comps: nothing else changes)
+            z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True; cut |= z & raw[n][0] & M & ~G
+    infos['cut'] = int(cut.sum()); M &= ~cut
     H = M & hi & ~G
     for a0, b0, a1, b1 in OVER:                                         # (the snow in front of a sprite drawn over the street's faces;
         z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True            # a 1 px gap in a row of it closed: no light of the sprite's
@@ -995,7 +1022,7 @@ def build(names=None, verbose=True):
     ys, xs = np.mgrid[0:IH, 0:IW]; ax, ay = ARCADE; s = (ay - 615) / (ax - 700)   # (the walk's snow before the arcade's opening:
     H |= M & G & (xs >= ax) & (ys >= np.ceil(615 + s * (xs - 700)))               # its doorway's mesh, 0.82, paints its sill there)
     infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum()), 'streaks': int(st.sum())}
-    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'])
+    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'], 'cut', infos['cut'])
     return M, C, G, H, infos
 
 
@@ -1014,17 +1041,10 @@ def light(M, C, G):
     s1[g] = ia[g]; I1[g] = la[g]
     ok2 = g & (lb > 0.4) & (ib <= 7)
     s2[ok2] = ib[ok2]; I2[ok2] = lb[ok2]
-    # the arcade's open front lights the walk before it (its magenta floor): no ground layer for it, so its own term
-    ax = np.arange(IW)[None, :].repeat(IH, 0); ay = np.arange(IH)[:, None].repeat(IW, 1)
-    ar = G & (ax >= 1236) & (ay >= 690)                                 # (in front of its opening, x 1356 on, the whole of it)
-    Ia = 45.0 * np.exp(-np.maximum(1356 - ax, 0) / 24.0)
-    sw = ar & (Ia > I1) & (Ia > 0.5)
-    mv = sw & (s1 > 0) & (s1 <= 7)
-    s2[mv] = s1[mv]; I2[mv] = I1[mv]; s2[sw & ~mv] = 0; I2[sw & ~mv] = 0
-    s1[sw] = SOURCES.index('game_pink'); I1[sw] = Ia[sw]
+    # (none of the arcade's magenta on the walk before its open front, game_pink: no coloured reflection on the snow, 15/12)
     # above it: each light by real proximity to its lit pixels, on the surfaces at its depth (SRC_BOXES; a '' box takes none:
     # lit from above, not by the glass or the lantern under it), whole on a run's lip, a third on its top; the lean-to's top
-    # under the sky only, its lip by the sign under it (Ichiraku's neon, the cyan invader, the pink GAME)
+    # under the sky only, its lip by whatever LEAN_SRC names (nothing now: no neon's or sign's light on the snow)
     lit = np.asarray(Image.open(os.path.join(EDITS, 'snow_in14.webp')).convert('RGB')).astype(float)
     up = M & ~G
     ys, xs = np.nonzero(up)

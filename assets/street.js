@@ -1,7 +1,7 @@
 /* mtsfj.github.io · the street (the home's hero): its scene, its systems and its events, in three.js. Loaded by index.html
    after three.min.js, at the end of the body (the page above it already parsed). */
 (async function () {                             // (async: its setup in parts, SETUP below)
-  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=166", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=2", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
+  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=167", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=2", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
   const IW = 1456, IH = 816;
   const canvas = document.getElementById('street');
   const hero = document.querySelector('.hero');
@@ -11,7 +11,7 @@
   // for them, its painting stands still in the hero; the page's text is the same for everyone. A whole three.js street in a
   // crawler's software GL costs far more than its render budget (Google's tools gave up on the home, not on the blog) ----
   if (/Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google|Google-Read-Aloud|bingbot|BingPreview|DuckDuckBot|YandexBot|Applebot|Baiduspider|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot/i.test(navigator.userAgent)) {
-    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=166') 50% 70% / cover no-repeat"; return;
+    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=167') 50% 70% / cover no-repeat"; return;
   }
   // ---- no zoom on the home (the owner's wish: the street is pixel art drawn for whole device pixels, and a pinch or a ctrl +
   // wheel would blur it): the viewport says so (index.html: maximum-scale=1, user-scalable=no); iOS Safari ignores that, so its
@@ -147,7 +147,7 @@
   // first frame on a computer's whole view as before; on a phone the bandwidth before the fade goes to what it shows)
   const OFFVIEW = [];
   function offView(x0, x1, load) { OFFVIEW.push([x0, x1, load]); }
-  THREE.DefaultLoadingManager.onLoad = () => { setTimeout(lateStart, 1200); fadeGo(); };   // (the late sprites: once the eager batch is in)
+  THREE.DefaultLoadingManager.onLoad = () => { if (FADE.t0 < 0) hzMask(0); setTimeout(lateStart, 1200); fadeGo(); };   // (the late sprites: once the eager batch is in; the haze's day mask before the fade, the city and the far town in)
   // (the fallback, 9 s on, for an image that never comes: it does not start the fade while one of the street's big layers (UP.early:
   // the city, the sky...) is still on its way, or the street would fade in with a hole where that layer goes, the poster gone, until it
   // came (a slow line: tens of seconds of an orange sky in the place of the facades). It waits for them, a minute at most; a layer that
@@ -615,14 +615,41 @@
   // moon's place and light by the hour, dawnT: the finale's dawn's clock (-1: none this session)
   const SKYF = { nt: 0, dw: 0, dp: 0, star: 1, mars: 1, rim: 1, mx: 0, my: 0, up: 1, dawnT: -1, dayL: 1, air: 1, day: 0 };   // (dayL: the lights' pools on the ground against the daylight; air: the skyline's haze by day; day: VEIL)
   // ---- the daylight in the air (SKYF.day, skyHours): 1 by day (the morning's light from 7 h, then the painted evening's
-  // hours to 20 h, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h: from 21 h it
-  // deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
-  // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone), the
-  // road's two mists lift (mist), and the skyline's haze (haze) stays on what is a few km off: none on the near houses at
-  // the street's end (their pixels in the city layer), a light veil on the far town (far: its share kept), the sky behind
-  // as it was; his study (study: HZ below). The night exactly as before ----
+  // hours to 20 h on the sky's hour, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h on the
+  // sky's hour: skyHour puts Paris's civil to nautical dusk there, 17:32 -> 18:12 in mid-December, 20 -> 21 h from late March to
+  // early October; from 21 h it deepens), 0 all night and in the red night. What code lays over the painting as air shows only
+  // once the daylight no longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not
+  // seen (cone), the road's two mists lift (mist), and the skyline's haze (haze) stays on what is a few km off: none on the near
+  // houses at the street's end (their pixels in the city layer), a light veil on the far town (far: its share kept), the sky
+  // behind as it was; his study (study: HZ below). The night exactly as before ----
   const VEIL = { cone: 1, mist: 1, haze: 1, far: 0.5, study: 2 };
+  // the street's season (index.html's head, window.__season: Paris's sun on the Paris date, once): dawn, how much later its dawn
+  // comes (Paris's civil dawn after its own, 6:57); duskA, duskB its evening (Paris's civil and nautical dusk, no later than 20 h
+  // and 21 h, duskA after 13 h); without it (another page, an error), the street's April
+  const SEASON = (() => { const A = { dawn: 0, duskA: 20, duskB: 21 }, s = window.__season;
+    return s && isFinite(s.dawn + s.duskA + s.duskB) && s.dawn >= 0 && s.dawn <= 1.5 && s.duskA >= 13 && s.duskA <= 20 && s.duskB <= 21 && s.duskB >= s.duskA + 0.5 ? s : A; })();
   const skSm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  // the sky's hour (skyHours, nightState: the sky, its air and its light): the visitor's, moved by the season in one warp of the
+  // day (none from early April to mid-September, none on another clock). Its dawn SEASON.dawn later (1.06 h on 16 December: the
+  // night lifts 5:34 -> 7:34, the sun on Fuji 7:46, the morning 8:34 -> 9:34): that move comes in while the night is held (2 ->
+  // 4:30 h) and goes out in the held day (10 -> 11 h). Its evening earlier: in the held day (11 -> 13 h) the sky's hour runs on
+  // ahead, so that Paris's civil to nautical dusk (duskA -> duskB) is the street's 20 -> 21 h (the evening veil) and the night
+  // deepens on from there as from 21 h (17:32 -> 18:12 on 16 December, the deep night from 23:12); once deep (the street's 2 h)
+  // the night is held at its 2 h until the dawn's move takes over (2 h), so neither move shows. Never in the finale's dawn (its
+  // own, from the very frame the blast calls it: FIN.blast.dawned, before SKYF.dawnT is set), and the evening's move not in the
+  // red night (its night as it was: the move goes out as the red comes over the last quarter of its fade, CLOCK.rouge, so the
+  // finale, red from its lever on, keeps it too). The places' hours, the homes, the giant screen, his study and the moon keep the
+  // visitor's hour (CLOCK.h)
+  const SKYW = SEASON.dawn > 0 || SEASON.duskA < 20 || SEASON.duskB < 21;
+  const skyHour = (h) => {
+    if (!SKYW || CLOCK.push || SKYF.dawnT >= 0 || (FIN.blast && FIN.blast.dawned)) return h;
+    const D = SEASON.dawn, a = SEASON.duskA, b = SEASON.duskB;
+    const d = h - D * skSm(2, 4.5, h) * (1 - skSm(10, 11, h));            // (the dawn's move alone)
+    const s = h < 11 ? Math.min(h + 21 - b, Math.max(2, d))                // (after midnight: the evening's night, held at 2 h, then the dawn's)
+      : h < a ? h + (20 - a) * skSm(11, 13, h) : h < b ? 20 + (h - a) / (b - a) : Math.min(h + 21 - b, 26);
+    const k = 1 - skSm(0.75, 1, CLOCK.rouge), x = k >= 1 ? s : d + (s - d) * k;   // (the evening's move, s - d >= 0; none in the red night)
+    return x >= 24 ? x - 24 : x;
+  };
   // ---- the stars: sixteen exactly, the first of three secrets hiding a date (16 the stars, 03 Mars, 2003 the fuses).
   // Placed by hand, the same on every load, all in the band of upper sky every screen keeps (x 552-902: an upright phone
   // sees no more of the scene; y 76-188: wide screens crop the top 64 px), clear of the moon, the spire and the roofs
@@ -855,7 +882,7 @@
     } catch (e) { const t = now || new Date(); m = String(t.getMonth() + 1).padStart(2, '0'); d = t.getDate(); }
     return m === '04' && d >= 1 && d <= 12;
   }
-  const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
+  const SNOW = { on: (() => { try { if (typeof window.__snowy === 'boolean') return window.__snowy; const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, slc: 0.12, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying (the lamp's lit flakes': their added light, whole, x0.12 there: lit by the lamp as the snow behind them is, +13 at most, no speck on its pool); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
@@ -4401,7 +4428,7 @@
   // shuts), out in a power cut (in pwList: the unlit street shows the box dark, the wave brings it back), red in the red
   // night as every light; now and then the tube behind the claw's panel falters a moment (the atlas's second row). The
   // water mirrors it as it mirrors the street. Reduced motion: lit, still ----
-  const ASGN = { box: [1320, 356, 136, 90], rows: 5, glow: [1276, 326, 180, 144], on: true, onT: 10, chase: 0, ct: 0,
+  const ASGN = { box: [1320, 356, 136, 90], rows: 5, glow: [1276, 326, 180, 184], on: true, onT: 10, chase: 0, ct: 0,
     hold: 0, next: 20 + Math.random() * 40, pf: -1, cf: -1, face: null, bulbs: null, glowM: null };
   (function () {
     const mk = (map, b, z) => {
@@ -4409,7 +4436,7 @@
       m.position.set(b[0] + b[2] / 2, -(b[1] + b[3] / 2), z); scene.add(m); return m;
     };
     const tex = crisp('assets/arcade_sign.webp?v=2');
-    ASGN.glowM = mk(crisp('assets/arcade_sign_glow.webp?v=3'), ASGN.glow, 0.965);
+    ASGN.glowM = mk(crisp('assets/arcade_sign_glow.webp?v=4'), ASGN.glow, 0.965);
     ASGN.face = mk(tex, ASGN.box, 0.966); ASGN.bulbs = mk(tex, ASGN.box, 0.967);
     asgUV(ASGN.face, 0); asgUV(ASGN.bulbs, 2); ASGN.pf = 0; ASGN.cf = 0;
   })();
@@ -4764,7 +4791,7 @@
   const NRH = farMat.uniforms.uNRh;            // the red's hue (max channel 1), shared with the far city's shader
   const NRC = { tex: { value: city.material.map }, col: { value: city.material.color }, mode: { value: 3 } };   // the street unlit, its night multiply
   function pwUnlit(then) {                     // the street with its power out (street_unlit.webp, build_zzzsec_unlit.py): loaded once
-    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=149', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
+    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=150', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
     if (then) { if (PW.ready) then(); else (PW.onUnlit = PW.onUnlit || []).push(then); }
   }
   function nrSetHue(rgb) { const m = Math.max(rgb[0], rgb[1], rgb[2], 1e-3); NRH.value.set(rgb[0] / m, rgb[1] / m, rgb[2] / m); }
@@ -5061,20 +5088,24 @@
   // ---- the places shut by the hour (lumieres-01, gauche-02, direction-09): over a shut place the street with its power out (the fuses'
   // own picture, graded as the street is: their shader, its grade and picture shared), by openK, zone by zone; the oden's own lights
   // with it; the arcade's room (drawArcade) and its spill by openK('arcade') ----
-  const HRS = { z: { oden: 8, dojo: 9 }, k: { oden: 1, dojo: 1, arcade: 1 }, ks: 1, keep: [], spill: 1 };
+  // The unlit street is asked for as soon as a place is shut (the first frame's, at a night load: the fade waits for it, so the shut
+  // places look shut from the first frame) or as the hour's slider is reached (swOpen, setUserHour); one that comes in late over a
+  // shut place (the hour driven there before it was in) fades in over half a second (HRS.in), not in one frame
+  const HRS = { z: { oden: 8, dojo: 9 }, k: { oden: 1, dojo: 1, arcade: 1 }, ks: 1, keep: [], spill: 1, in: 0 };
   const hrShade = new THREE.Mesh(pwShade.geometry, pwShade.material.clone());
   { const U = hrShade.material.uniforms, S = pwShade.material.uniforms;
     U.tUnlit = S.tUnlit; U.uCC = S.uCC; U.uFront.value = -1e4; U.uAmb.value = 1;
     hrShade.material.onBeforeCompile = pwShade.material.onBeforeCompile; }
   hrShade.position.set(IW / 2, -IH / 2, 0.012); hrShade.visible = false; scene.add(hrShade);   // (over the fuses' shade, under the lights)
-  function stepHours() {
+  function stepHours(dt) {
     for (const k in HRS.k) HRS.k[k] = openK(k);
     HRS.ks = Math.max(0, Math.min(1, 2 * HRS.k.oden - 1));
     if (typeof lanDark === 'function') lanDark(1 - HRS.ks);          // (the unlit lantern, gauche-03: its own hook, on its sign's time)
     const shut = HRS.k.oden < 0.999 || HRS.k.dojo < 0.999;
     if (shut && !PW.unlit) pwUnlit(() => { if (reduced) requestAnimationFrame(() => frame()); });   // (reduced motion: a frame once it is in)
     const U = hrShade.material.uniforms.uPow.value; for (let i = 0; i < U.length; i++) U[i] = 1;
-    U[HRS.z.oden] = HRS.k.oden; U[HRS.z.dojo] = HRS.k.dojo;
+    if (PW.ready && HRS.in < 1) HRS.in = !shut || FADE.t0 < 0 || reduced || !(dt > 0) ? 1 : Math.min(1, HRS.in + dt / 0.5);   // (in before the fade, or while all is open: at once)
+    U[HRS.z.oden] = 1 - HRS.in * (1 - HRS.k.oden); U[HRS.z.dojo] = 1 - HRS.in * (1 - HRS.k.dojo);
     hrShade.visible = shut && !!PW.ready;
   }
   // the oden shuts its signs first (its light box and its lantern: the first half of its 6 minutes), then its window and its door
@@ -5684,13 +5715,13 @@
         S.lv += (S.to - S.lv) * Math.min(1, 4 * dt);
         const rate = S.p[6] * rkd * S.lv;
         S.acc += rate * dt;
-        while (S.acc >= 1) { S.acc -= 0.7 + 0.6 * Math.random(); dripDrop(E, S.p, D.t - Math.random() * dt, 0, Math.random() * 0.05, 0.75 + 0.25 * Math.random(), Math.random() < E.rr / Math.max(rate, 0.5) ? 0.75 : 0); }
+        while (S.acc >= 1) { S.acc -= 0.7 + 0.6 * Math.random(); dripDrop(E, S.p, D.t - Math.random() * dt, 0, Math.random() * 0.05, 0.75 + 0.25 * Math.random(), Math.random() < E.rr / Math.max(rate, 0.5) && !SNOW.on ? 0.75 : 0); }   // (SNOW: its ring none, the drop lands in the snow)
         if ((S.bead -= dt * rkd) < 0) { S.bead = 1.2 + Math.random() * 3.5; dripDrop(E, S.p, D.t, 0.35 + Math.random() * 0.5, 0.04, 1, 0); }   // a bead runs down into it
       }
       if (E.bu.length && (E.next -= dt * rkd) < 0) {   // elsewhere: a little burst, 2-4 drops in quick succession
         E.next = E.bi[0] + Math.random() * (E.bi[1] - E.bi[0]);
         const p = E.bu[(Math.random() * E.bu.length) | 0], n = 2 + ((Math.random() * 3) | 0), ts = Math.random() < 0.6 ? 0.4 + Math.random() * 0.6 : 0, tf = 0.25 + Math.random() * 0.5;
-        for (let j = 0, t0 = D.t; j < n; j++) { dripDrop(E, p, t0, j ? 0 : ts, j ? 0.02 + Math.random() * 0.08 : tf, j ? 0.8 : 1, E.rr > 0 && Math.random() < 0.7 ? 1 : 0); t0 += (j ? 0 : ts + tf) + 0.07 + Math.random() * 0.17; }
+        for (let j = 0, t0 = D.t; j < n; j++) { dripDrop(E, p, t0, j ? 0 : ts, j ? 0.02 + Math.random() * 0.08 : tf, j ? 0.8 : 1, E.rr > 0 && Math.random() < 0.7 && !SNOW.on ? 1 : 0); t0 += (j ? 0 : ts + tf) + 0.07 + Math.random() * 0.17; }
       }
     }
     for (const q of D.pools) { q.U.uDripT.value = D.t; if (q.dirty) { q.dirty = false; for (const k in q.A) q.A[k].needsUpdate = true; } }
@@ -6897,6 +6928,7 @@
   // its two switches, in a small panel over it: the red night (kept from one visit to the next), the moon ('la lune est
   // là'; gone: 'remettre la lune'); closed by a click elsewhere or Esc
   function swOpen() {
+    pwUnlit();                                   // (its slider can take the street to the hours its places are shut: their unlit street asked for now)
     if (!SWB.panel) {
       const st = document.createElement('style');
       st.textContent = '.sw-panel{position:absolute;z-index:3;display:grid;gap:6px;width:224px;padding:8px;background:rgba(15,12,34,.94);border:1px solid rgba(255,138,209,.45);box-shadow:0 6px 18px rgba(5,3,14,.45)}'
@@ -6952,6 +6984,7 @@
   function setUserHour(h) {
     if (h === null) { try { localStorage.removeItem('mtsfj-hour'); } catch (e) {} } else lsSet('mtsfj-hour', h);
     if (!nightSys()) return;
+    pwUnlit();                                   // (the places it may shut: HRS)
     if (FIN.dawn >= 0) { finClear(true); return; }   // (after the finale: its morning goes, the chosen hour comes with the power)
     setTimeOverride(h, h === null ? 2 : 1.2, { near: true });   // (the slider drawn back: the street goes back, not round the clock)
   }
@@ -9311,7 +9344,7 @@
     { src: 'ramen', url: 'assets/gl_ramen.webp?v=10', box: [370, 716, 986, 60], place: 'ramen', x: 1195 },   // 0.8 % of the ground's light, +16 at most
     { src: 'win_z1_warm', url: 'assets/gl_win_z1_warm.webp?v=11', box: [202, 698, 821, 75], comp: 'win_z1_warm' },   // 0.6 % of the ground's light, +5 at most
     { src: 'dojo', url: 'assets/gl_dojo.webp?v=5', box: [105, 744, 308, 66], place: 'dojo', x: 52 },   // 0.6 % of the ground's light, +14 at most
-    { src: 'ramen_wet', url: 'assets/gl_ramen_wet.webp?v=4', box: [820, 716, 536, 100], place: 'ramen', x: 1195, seed: 7 },   // Ichiraku before its step: its panes' light on the wet paving and their sheen in it, its stutter (tools/ichiraku_front.py)
+    { src: 'ramen_wet', url: 'assets/gl_ramen_wet.webp?v=5', box: [820, 716, 536, 100], place: 'ramen', x: 1195, seed: 7 },   // Ichiraku before its step: its panes' light on the wet paving and their sheen in it, its stutter (tools/ichiraku_front.py)
   ], m: [] };
   (function () {
     const byName = {}; for (const c of comps) byName[c.userData.name] = c;
@@ -9433,7 +9466,7 @@
     return r < share ? 1 : 0;
   }
   function skyHours(S, dt) {
-    const F = SKYF, h = CLOCK.h;
+    const F = SKYF, h = skyHour(CLOCK.h), hm = CLOCK.h;   // (hm: the moon's, the visitor's own hour)
     if (F.dawnT >= 0) F.dawnT += dt;
     F.nt = skSm(0, 0.42, S.n); F.dw = Math.min(1, S.b);
     let dp = h > 4 && h < 9 ? skSm(5.5, 6.7, h) + skSm(6.9, 7.5, h) : 0;   // the visitor's dawn: 5:30 the Belt of Venus, 6:40 the sun on Fuji, 7:30 the morning
@@ -9452,11 +9485,11 @@
     F.air = 1 - 0.5 * F.dw * Math.min(1, Math.max(0, dp - 1));     // (the haze over the far city: thinner in the morning's clear air)
     marsDot.material.color.setScalar(F.mars);
     let mu, up;                                                            // the moon: mu 0 at its place .. 1 set; up its light
-    if (h >= 19.5) { mu = Math.min(1, (h - 19.5) / 2.75); up = 1 - skSm(0.9, 1, mu); }
-    else if (h < 7.5) { mu = 1; up = 0; }
-    else { mu = 0; up = skSm(7.5, 8.5, h); }
+    if (hm >= 19.5) { mu = Math.min(1, (hm - 19.5) / 2.75); up = 1 - skSm(0.9, 1, mu); }
+    else if (hm < 7.5) { mu = 1; up = 0; }
+    else { mu = 0; up = skSm(7.5, 8.5, hm); }
     const red = nightSys() ? CLOCK.rouge : REDN.k, back = FINS.t >= 0 || SKYD.fin ? 1 : skSm(0, 0.6, red);
-    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(20, 21, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening; none in the red night)
+    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(20, 21, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening (Paris's dusk on the sky's hour); none in the red night)
     mu *= 1 - back; up += (1 - up) * back;
     const dd = 360 * mu, w = skSm(0.45, 1, mu);
     F.mx = Math.round(0.574 * dd); F.my = Math.round(0.819 * dd); F.up = up;
@@ -9728,7 +9761,7 @@
       uRSky: { value: new THREE.Color(1, 1, 1) }, uRFar: { value: new THREE.Color(1, 1, 1) }, uSkyO: { value: new THREE.Vector2(0, 0) },
       uGlw: { value: new THREE.Vector4(0, 0, 0, 0) }, uGlwC: { value: new THREE.Vector3(0.17, 0.115, 0.15) },   // the valley's lit haze: its strength now; its light (the far city's, warm mauve)
       tUnder: { value: fujiNight.material.map }, tNRaux: { value: farMat.uniforms.tAux.value }, uNRauxR: { value: v4(FAR.box) },
-      tSunL: { value: crisp('assets/street_sun.webp?v=24') },   // (the street's faces lit by the low sun: build_zzzsunlit.py)
+      tSunL: { value: crisp('assets/street_sun.webp?v=25') },   // (the street's faces lit by the low sun: build_zzzsunlit.py)
       tFjAux: { value: crisp('assets/fuji_aux.webp?v=10') }, uFjAuxR: { value: new THREE.Vector4(320, 66, 696, 640) },   // (the far layers' box, pixel for pixel: the cherry's, the slope's rim; tools/fuji_aux.py)
       uFarPow: { value: 1 }, uFarLit: { value: 1 }, uFarOn: { value: new THREE.Vector3(1, 1, 1) } };   // (the far city's power, and its lights against the daylight (1 by night): its own lights keep their colour only while both are there)
   })();
@@ -10013,9 +10046,9 @@
   // the snow: alpha 255 above the ground, 254 on it; its bottom half its light: up to two sources, how much of each).
   // Its light: the sky's, as the painter's sun-lit faces take the hours (skSunN by night, skSunM at dawn, the red night as
   // his snow on Fuji), and each light near it as that light is now (its hours, its life, the fuses, the red night's red):
-  // the lamp's warm white on its pool and on its housing's cap, the shops' and the machines' light on the walks, the
-  // neon's red on the arcade's lean-to's lip (none of the game centre's sign: no reflection of it on the snow), a window's
-  // glow on its sill (SNOWL_D.src; the ground's from its light layers, GL, which it covers). Three draws, the 16 px
+  // the lamp's warm white on its pool and on its housing's cap, the shops' and the machines' light on the walks, a window's
+  // glow on its sill; no sign's or neon's, no reflection on the snow (15/12: Ichiraku's red, the game centre's sign, its
+  // magenta floor), SNOWL_D.src; the ground's from its light layers, GL, which it covers. Three draws, the 16 px
   // tiles that hold snow:
   // over the street's faces at 0.016 (under Kirua, the comps, the characters and the flakes), on the ground at 0.0205
   // (over its light layers, under the walkers), and over the comps that paint the rail or the sill it lies on (1.1005:
@@ -10023,10 +10056,10 @@
   // sheen and mirror only where the ground is bare (the ruts, the gutters, under the eaves); the walkers' reflections and
   // the gutter's petals go under the snow. Its life: now and then, in a strong gust, a clump slides off a lip (an eave, a
   // branch, a sill) and falls apart in a short puff of flakes (none under reduced motion). Nothing uploaded per frame ----
-  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_sign","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[1.172,0.951,0.801],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,78,13,3,0,7,3,8,5,3,63,7,4,0,14,4,59,5,4,66,4,5,1,8,5,12,3,5,59,5,5,68,2,6,1,8,6,13,3,6,58,6,6,67,3,7,0,4,7,6,2,7,14,3,7,58,6,7,67,2,8,0,10,8,15,3,8,53,10,8,66,2,9,0,12,9,16,3,9,53,10,9,66,1,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,81,1,11,86,5,12,10,4,12,19,2,12,53,8,12,84,7,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,16,0,14,16,21,3,16,51,8,16,67,3,16,90,1,17,6,9,17,50,9,17,66,2,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,85,6,20,0,7,20,10,3,20,54,7,20,62,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,62,2,21,81,10,22,4,1,22,6,3,22,12,3,22,51,12,22,79,10,23,5,6,23,13,2,23,50,12,23,78,8,24,3,5,24,10,2,24,22,3,24,51,10,24,77,7,25,4,6,25,12,3,25,21,6,25,51,8,25,77,4,26,8,3,26,13,2,26,21,7,26,35,2,26,50,7,27,8,3,27,21,8,27,35,2,27,48,11,27,61,2,27,68,2,28,1,3,28,9,1,28,21,8,28,30,7,28,48,5,28,56,6,28,66,4,29,2,3,29,8,3,29,21,1,29,23,15,29,47,4,29,62,1,29,66,1,30,8,6,30,21,11,30,47,6,30,56,3,30,63,1,31,21,2,31,26,4,31,31,1,31,46,2,31,54,3,31,59,3,32,22,3,32,26,5,32,49,8,32,59,1,32,66,3,33,24,1,33,28,4,33,48,7,33,66,2,34,16,8,34,31,1,34,47,8,34,60,3,35,18,1,35,20,5,35,47,9,35,59,2,36,48,2,36,52,3,36,60,2,37,47,1,38,47,3,38,60,1,39,46,2,39,60,1,40,46,2,40,59,4,41,59,3,42,59,3,43,60,1],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,57,46,66,8,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,24,81,2,27,61,2,28,60,2,29,62,1,34,17,5,35,18,1,35,21,1,49,84,3,50,84,7],"lip":[5,319,10,43,45,78,48,167,61,343,78,95,114,355,122,159,131,3,141,281,171,33,186,271,196,352,223,101,349,433,365,255,390,483,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1252,410,1364,216,1370,370,1404,357,1417,193]};   // (tools/snow_lying.py)
+  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_sign","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[1.172,0.951,0.801],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,78,13,3,0,7,3,8,5,3,63,7,4,0,14,4,59,5,4,66,4,5,1,8,5,12,3,5,59,5,5,68,2,6,1,8,6,13,3,6,58,6,6,67,3,7,0,4,7,6,2,7,14,3,7,58,6,7,67,2,8,0,10,8,15,3,8,53,10,8,66,2,9,0,12,9,16,3,9,53,10,9,66,1,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,86,5,12,10,4,12,19,2,12,53,8,12,84,7,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,16,0,14,16,21,3,16,51,8,16,67,3,16,90,1,17,6,9,17,50,9,17,66,2,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,85,6,20,0,7,20,10,3,20,54,7,20,62,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,62,2,21,81,10,22,4,1,22,6,3,22,12,3,22,51,12,22,79,10,23,5,6,23,13,2,23,50,12,23,78,8,24,3,5,24,10,2,24,22,3,24,51,10,24,77,7,25,4,6,25,12,3,25,21,6,25,51,8,25,77,4,26,8,3,26,13,2,26,21,7,26,35,2,26,50,7,27,8,3,27,21,8,27,35,2,27,48,11,27,61,2,27,68,2,28,1,3,28,9,1,28,21,8,28,30,7,28,48,5,28,57,5,28,66,4,29,2,3,29,8,3,29,21,1,29,23,15,29,47,4,29,62,1,29,66,1,30,8,6,30,21,11,30,47,6,30,56,3,30,63,1,31,21,2,31,26,4,31,31,1,31,46,2,31,54,3,31,59,3,32,22,3,32,26,5,32,49,8,32,59,1,32,66,3,33,24,1,33,28,4,33,48,7,33,66,2,34,16,8,34,31,1,34,47,8,34,60,3,35,18,1,35,20,5,35,47,9,35,59,2,36,52,3,36,60,2,37,47,1,38,60,1,39,46,2],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,57,46,66,8,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,24,81,2,27,61,2,28,60,2,29,62,1,34,17,5,35,18,1,35,21,1,49,84,3,50,84,7],"lip":[6,320,10,43,45,78,48,167,62,343,74,263,78,95,120,256,122,159,131,3,142,281,171,33,187,271,197,352,223,101,387,433,393,483,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1253,410,1365,216,1367,371,1405,357,1418,193]};   // (tools/snow_lying.py)
   const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0, mask: null, shed: null, pend: null, paper: 1.2 };
   if (SNOW.on && SNOWL_D.src) (() => {
-    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=7', () => { if (reduced) frame(); });
+    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=9', () => { if (reduced) frame(); });
     const gone = [0, 1, 2, 3].map(() => new THREE.Vector4(-99, -99, 0, -1e4));   // (the notches the clumps leave: x, y, 16 half-width + height, when)
     const lv = D.src.map(() => new THREE.Vector3()), U = { tSL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug }, uGone: { value: gone }, uSLt: { value: 0 } };
     const HEAD = NR_HEAD + `
@@ -10063,7 +10096,8 @@
     const byName = {}; for (const c of comps) byName[c.userData.name] = c;
     const PLACE = { oden: ['oden', 450, 1], ramen: ['ramen', 1195, 7], dojo: ['dojo', 52, 9], ramen_neon: ['ramen', 1196, 3],
       game_sign: ['arcade', 1400, 4], game_pink: ['arcade', 1400, 5] };   // (a light with no comp: its hours, its place in the waves; the game
-      // centre's sign as ASGN: the arcade's hours, its power at x 1400, the red night's red; on no snow now: tools/snow_lying.py)
+      // centre's sign as ASGN: the arcade's hours, its power at x 1400, the red night's red; ramen_neon, game_sign and game_pink on
+      // no snow now: tools/snow_lying.py)
     const col = new THREE.Color();
     function levels() {                         // each light's colour on the snow now: its hue, its level, the night's multiply, its red
       const cc = city.material.color, dl = SKYF.dayL, R = NRH.value, Rl = 0.299 * R.x + 0.587 * R.y + 0.114 * R.z;
@@ -10074,6 +10108,8 @@
         col.multiply(cc); const ly = Math.max(0, 0.299 * col.r + 0.587 * col.g + 0.114 * col.b);   // (their level, not their tint: a light
         let r = h[0] * ly, g = h[1] * ly, b = h[2] * ly;                   // keeps its own colour on the snow, the lamp's warm white at dusk too)
         if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
+        if (n === 'z7_dagsign') k = 0;            // (16/12: the dagashi-ya's sign box lights no snow, not even the cap on its top: a peach
+                                                  // band there, as the arcade's roof had its salmon one)
         k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
       }
       if (OMR.m) {                              // the flyer lying on the road under reduced motion: painted for the wet asphalt at dusk, on the
@@ -10106,6 +10142,15 @@
     mk(D.up, 0.016, 0).onBeforeRender = levels;   // (drawn first: the lights' levels for both, the fuses' and the red's already on them)
     mk(D.gr, 0.0205, 1);
     if (D.hi.length) mk(D.hi, 1.1005, 2);         // (on a rail, a sill, a ledge a lit window's comp paints too: over that comp)
+    // the game centre's sign's glow (ASGN.glowM, added over these draws): none on the snow lying (15/12: no sign's light on it). The
+    // draws mark in the stencil each px they paint, the glow skips the marked ones: the very px of the snow, on any screen (a phone's
+    // row of device px on the line between two scene rows goes to one row in both); the eave's underside under the lip keeps it
+    for (const m of SNOWL.m) Object.assign(m.material, { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
+    Object.assign(ASGN.glowM.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+    // nor the shops' lights laid over them (16/12): the arcade's floor light, the Poké Ball's glow on the ledge, Ichiraku's fans on
+    // the paving, the machines' pool (each drawn after the draw that marks the px it lights). The snow's own levels already carry
+    // the lights that reach it (the machines' cold white before them: their pool over it lit it twice, a soft haze past it)
+    for (const o of [spill, embGlow, vendPool, IRL[0].fan, IRL[1].fan]) Object.assign(o.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
     if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror, no puddle where the snow lies
       const wm = WET.mesh.material, fs0 = wm.fragmentShader;
       const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tSL;')
@@ -10889,7 +10934,7 @@
       else h = o.from + (o.to - o.from) * k;
     }
     C.h = (h % 24 + 24) % 24;
-    nightState(C.h, C.S); nightLife(C.h + C.wake);
+    nightState(skyHour(C.h), C.S); nightLife(C.h + C.wake);   // (the sky's hour: its dawn and its evening by the season; the life's, the visitor's)
     if (dt > 0) {                                  // the first frame: every light set to the hour at once (no fading as the page opens)
       if (!NIGHT.init) {
         NIGHT.init = NIGHT.snap = true;
@@ -11183,7 +11228,7 @@
       if (u.kind === 'neon' || u.kind === 'shop' || u.kind === 'tube' || u.kind === 'lantern' || u.kind === 'sign') c.material.opacity *= nightGate(u, dt);   // their hours
     }
     stepHeal(dt);                                    // the Center's healing machine (its night mode)
-    stepHours();                                     // the places shut by the hour: the dojo, the oden, the arcade
+    stepHours(dt);                                   // the places shut by the hour: the dojo, the oden, the arcade
     if (WET.on && WET.hide.indexOf(vendPool) < 0) WET.hide.push(vendPool);   // (the machines' pool: out of the water's picture, as the lamp's)
     // the Battle Bus
     stepBBus(dt, t); stepGlide(dt);
