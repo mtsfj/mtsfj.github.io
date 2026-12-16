@@ -10099,6 +10099,11 @@
     mk(D.up, 0.016, 0).onBeforeRender = levels;   // (drawn first: the lights' levels for both, the fuses' and the red's already on them)
     mk(D.gr, 0.0205, 1);
     if (D.hi.length) mk(D.hi, 1.1005, 2);         // (on a rail, a sill, a ledge a lit window's comp paints too: over that comp)
+    // the game centre's sign's glow (ASGN.glowM, added over these draws): none on the snow lying (15/12: no sign's light on it). The
+    // draws mark in the stencil each px they paint, the glow skips the marked ones: the very px of the snow, on any screen (a phone's
+    // row of device px on the line between two scene rows goes to one row in both); the eave's underside under the lip keeps it
+    for (const m of SNOWL.m) Object.assign(m.material, { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
+    Object.assign(ASGN.glowM.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
     if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror, no puddle where the snow lies
       const wm = WET.mesh.material, fs0 = wm.fragmentShader;
       const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tSL;')
