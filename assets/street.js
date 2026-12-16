@@ -147,7 +147,7 @@
   // first frame on a computer's whole view as before; on a phone the bandwidth before the fade goes to what it shows)
   const OFFVIEW = [];
   function offView(x0, x1, load) { OFFVIEW.push([x0, x1, load]); }
-  THREE.DefaultLoadingManager.onLoad = () => { setTimeout(lateStart, 1200); fadeGo(); };   // (the late sprites: once the eager batch is in)
+  THREE.DefaultLoadingManager.onLoad = () => { if (FADE.t0 < 0) hzMask(0); setTimeout(lateStart, 1200); fadeGo(); };   // (the late sprites: once the eager batch is in; the haze's day mask before the fade, the city and the far town in)
   // (the fallback, 9 s on, for an image that never comes: it does not start the fade while one of the street's big layers (UP.early:
   // the city, the sky...) is still on its way, or the street would fade in with a hole where that layer goes, the poster gone, until it
   // came (a slow line: tens of seconds of an orange sky in the place of the facades). It waits for them, a minute at most; a layer that
@@ -847,7 +847,7 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h % 4 === 0;
   }
-  const SNOW = { on: (() => { try { const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
+  const SNOW = { on: (() => { try { if (typeof window.__snowy === 'boolean') return window.__snowy; const q = location.search; return /[?&]snow\b/.test(q) || (!/[?&]nosnow\b/.test(q) && snowDay()); } catch (e) { return false; } })(),
     F: 959.5, zr: 10, vt: 0.7, br: 0.4, sw: [0.05, 0.12], sl: 0.3, slc: 0.12, drip: 0.3, t: 0, cone: 1 / 6, lamp: 9, bus: 40,   // focal; the reference depth (m) and fall (m/s); the flurry's breeze (m/s); its eddies' swing (m); its step over the snow lying (the lamp's lit flakes': their added light, whole, x0.12 there: lit by the lamp as the snow behind them is, +13 at most, no speck on its pool); the eaves' share; the clock; the lamp's lit flakes (share, depth m); the bus's beam (its rate)
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
