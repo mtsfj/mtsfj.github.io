@@ -10104,6 +10104,10 @@
     // row of device px on the line between two scene rows goes to one row in both); the eave's underside under the lip keeps it
     for (const m of SNOWL.m) Object.assign(m.material, { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
     Object.assign(ASGN.glowM.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+    // nor the shops' lights laid over them (16/12): the arcade's floor light, the Poké Ball's glow on the ledge, Ichiraku's fans on
+    // the paving, the machines' pool (each drawn after the draw that marks the px it lights). The snow's own levels already carry
+    // the lights that reach it (the machines' cold white before them: their pool over it lit it twice, a soft haze past it)
+    for (const o of [spill, embGlow, vendPool, IRL[0].fan, IRL[1].fan]) Object.assign(o.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
     if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror, no puddle where the snow lies
       const wm = WET.mesh.material, fs0 = wm.fragmentShader;
       const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tSL;')
