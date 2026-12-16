@@ -242,7 +242,7 @@ RULES = {
                         ((788, 536, 842, 556), 2, 'ledge'), ((788, 556, 842, 570), 2, 'ledge'), ((788, 570, 842, 600), 3, 'foot'),   # 2 px, 3 where the draft's lumps;
                         ((788, 483, 870, 500), 1, 'ledge'), ((788, 500, 842, 536), 3, 'foot'), ((853, 425, 946, 480), 3, 'edge'),   # its eave, 1 px, behind the ball;
                         ((870, 480, 946, 500), 3, 'foot'),                                     # its sills, the Centre's coping: far, over the eye line, a 2-3 px profile)
-                        ((853, 440, 894, 470), ('z4_emblem', 40, 2), 'sphere'),                # (the Pokéball sign: a cap on its top, no ring)
+                        ((853, 440, 894, 470), ('z4_emblem', 40, 0), 'sphere'),                # (the Pokéball sign: bare, the owner's call of 16/12: T0 0)
                         ((840, 500, 910, 560), (170, 4), 'face')], cover=True,  # (the awning: the painting draws its shell seen from
                   minpc=8, warm=((748, 420, 842, 600), 40), neutral=[(846, 440, 896, 458), ((846, 440, 887, 460), 40)]),   # above: snow over its lit top, not its steep front;
                                                                                                # the ball's cap and the verge beside it in the lit tone)
@@ -570,7 +570,7 @@ def thin(m, Dd, zone, t, kind, x0, y0, sup, S):
             top = Dd[r0 + run, x][np.argmax(luma(Dd[r0 + run, x]))].copy()
             m[r0:r1, x] = False
             th = np.degrees(np.arcsin(min(1.0, abs(x0 + x + 0.5 - cx - 0.5) / r)))
-            if th > deg: continue
+            if th > deg or T0 <= 0: continue                           # (T0 0: no cap at all, the sphere bare)
             d = min(len(run), max(1, int(round(T0 * (1 - (th / deg) ** 2)))))
             m[tt:tt + d, x] = True; Dd[tt:tt + d, x] = top
         return m, Dd
