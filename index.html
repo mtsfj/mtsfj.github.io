@@ -59,8 +59,8 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
 <script>
   /* the street's poster (assets/poster_*.avif, tools/poster.py): its first frame, fetched first of all and drawn in the hero at once,
      under the street's canvas, while three.js and the street load; the street fades in over it as it did over the placeholder. Only
-     where that first frame is known: the painted evening's hours (8:45 to 19:57, or to the season's dusk, 17:29 on 16 December:
-     window.__season; the visitor's hour or ?hour=), the moon there, no red
+     where that first frame is known: the painted evening's hours (8:45 to 19:57; by the season, its dawn later and its dusk
+     earlier: 9:49 to 17:29 on 16 December, window.__season; the visitor's hour or ?hour=), the moon there, no red
      night, nothing kept by the eleventh secret; the opening's first frame on the tab's first visit, the evening under way after it or
      under reduced motion. Its decoding off the main thread (createImageBitmap); robots keep the painting (street.js). Until it is drawn
      (or the page's first paint, without it), the page's sections under the hero are not laid out (cv-boot: content-visibility), so
@@ -75,7 +75,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       var h = q.get('hour'), d = new Date();
       h = h !== null && h !== '' && isFinite(+h) ? ((+h % 24) + 24) % 24 : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
       var sea = window.__season || { dawn: 0, duskA: 20 };
-      if (!(h >= 8.75 && h < Math.min(19.95, sea.duskA - 0.05))) return;   // (the evening veil starts falling at duskA: street.js SEASON)
+      if (!(h >= 8.75 + sea.dawn && h < Math.min(19.95, sea.duskA - 0.05))) return;   // (the street's morning ends later by dawn, its evening veil falls from duskA: street.js SEASON)
       var open = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       try { if (sessionStorage.getItem('mtsfj-opened')) open = false; } catch (e) { }
       var w = innerWidth, hh = Math.min(Math.max(innerHeight, 540), Math.max(540, 2.6 * w)), vw = w / Math.max(w / 1456, hh / 816), m = !(w >= 900 && w > innerHeight * 1.2) && vw <= 560;   // (a phone: the middle columns only, x 448 to 1008)
@@ -654,7 +654,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=288'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=289'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
