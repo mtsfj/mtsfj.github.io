@@ -615,13 +615,18 @@
   // moon's place and light by the hour, dawnT: the finale's dawn's clock (-1: none this session)
   const SKYF = { nt: 0, dw: 0, dp: 0, star: 1, mars: 1, rim: 1, mx: 0, my: 0, up: 1, dawnT: -1, dayL: 1, air: 1, day: 0 };   // (dayL: the lights' pools on the ground against the daylight; air: the skyline's haze by day; day: VEIL)
   // ---- the daylight in the air (SKYF.day, skyHours): 1 by day (the morning's light from 7 h, then the painted evening's
-  // hours to 20 h, one look: index.html's poster shows them), down to 0 as the night comes (20 -> 21 h: from 21 h it
-  // deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
+  // hours to Paris's civil dusk, 20 h at the latest, one look: index.html's poster shows them), down to 0 as the night comes
+  // (SEASON: Paris's civil to nautical dusk, 20 -> 21 h from late March to early October, 17:32 -> 18:12 in mid-December; from
+  // 21 h it deepens), 0 all night and in the red night. What code lays over the painting as air shows only once the daylight no
   // longer drowns it (VEIL, each part's share): by day the street lamp's lit air and its lit rain are not seen (cone), the
   // road's two mists lift (mist), and the skyline's haze (haze) stays on what is a few km off: none on the near houses at
   // the street's end (their pixels in the city layer), a light veil on the far town (far: its share kept), the sky behind
   // as it was; his study (study: HZ below). The night exactly as before ----
   const VEIL = { cone: 1, mist: 1, haze: 1, far: 0.5, study: 2 };
+  // the street's season (index.html's head, window.__season: Paris's sun on the Paris date, once): duskA, duskB the evening veil's
+  // fade (Paris's civil and nautical dusk, no later than 20 h and 21 h); without it (another page, an error), the street's April
+  const SEASON = (() => { const A = { dawn: 0, duskA: 20, duskB: 21 }, s = window.__season;
+    return s && isFinite(s.dawn + s.duskA + s.duskB) && s.dawn >= 0 && s.dawn <= 1.5 && s.duskA >= 12 && s.duskA <= 20 && s.duskB <= 21 && s.duskB >= s.duskA + 0.5 ? s : A; })();
   const skSm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   // ---- the stars: sixteen exactly, the first of three secrets hiding a date (16 the stars, 03 Mars, 2003 the fuses).
   // Placed by hand, the same on every load, all in the band of upper sky every screen keeps (x 552-902: an upright phone
@@ -9454,7 +9459,7 @@
     else if (h < 7.5) { mu = 1; up = 0; }
     else { mu = 0; up = skSm(7.5, 8.5, h); }
     const red = nightSys() ? CLOCK.rouge : REDN.k, back = FINS.t >= 0 || SKYD.fin ? 1 : skSm(0, 0.6, red);
-    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(20, 21, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening; none in the red night)
+    F.day = Math.max(Math.min(1, Math.max(0, dp - 1)), h >= 9 && h < 12 ? 1 : h >= 12 ? 1 - skSm(SEASON.duskA, SEASON.duskB, h) : 0) * (1 - skSm(0, 0.6, red));   // (VEIL: the morning's light, the day, the evening (Paris's dusk); none in the red night)
     mu *= 1 - back; up += (1 - up) * back;
     const dd = 360 * mu, w = skSm(0.45, 1, mu);
     F.mx = Math.round(0.574 * dd); F.my = Math.round(0.819 * dd); F.up = up;
