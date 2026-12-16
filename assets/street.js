@@ -10067,6 +10067,8 @@
         col.multiply(cc); const ly = Math.max(0, 0.299 * col.r + 0.587 * col.g + 0.114 * col.b);   // (their level, not their tint: a light
         let r = h[0] * ly, g = h[1] * ly, b = h[2] * ly;                   // keeps its own colour on the snow, the lamp's warm white at dusk too)
         if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
+        if (n === 'z7_dagsign') k = 0;            // (16/12: the dagashi-ya's sign box lights no snow, not even the cap on its top: a peach
+                                                  // band there, as the arcade's roof had its salmon one)
         k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
       }
       if (OMR.m) {                              // the flyer lying on the road under reduced motion: painted for the wet asphalt at dusk, on the
