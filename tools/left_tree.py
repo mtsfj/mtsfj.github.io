@@ -15,7 +15,11 @@ The tree: the crown tools/tree_bc.py drew (its drawing, tools/src/tree_bc.jpg, a
 it), the shaded fill it left in the old crown's outline (its dark cool pixels joined to the crown), minus the lit wall that
 shows through, the pixels later tools painted over it and those a comp covers (the dojo's window, Kirua's bay window):
 left_tree_mask.webp; and its enclosed gaps of at most SPECK px that no comp covers (lone specks of the lit wall, which in
-the new deep shade read as nothing). Its outline, its other gaps and everything round it stay as they are.
+the new deep shade read as nothing). Its outline, its other gaps and everything round it stay as they are. Put back since (16/12,
+left_tree_back.webp, in the mask too): the painter's own leaves at the crown's edge that the mask had left out, where its
+fill stopped at x 224 (the crown cut straight against Kirua's wall, y 409-433: his leaves as in the layer at 92e7d6b) and
+where an earlier fill of the wall had covered them (x 190-206, y 308-344: as at 7c6a0a7, in the before crop): their own
+ragged shapes, in the new tones (build()).
 
 The draft: one, of the whole tree (left_tree_W_in.webp: the street at 14 h with the old tree, scene x 0-300, y 22-472, no
 title, brought to the answer's 1024 x 1536 by nearest neighbour, x 3.41), sent with its prompt (left_tree_W_prompt.txt) and
@@ -49,6 +53,7 @@ from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EDITS = os.path.join(ROOT, 'tools', 'src', 'edits')
 MASK_PNG = os.path.join(ROOT, 'tools', 'src', 'left_tree_mask.png')   # the tree's pixels, for the tools that paint behind it
+BACK = os.path.join(EDITS, 'left_tree_back.webp')   # 255: the painter's own leaves at the crown's edge, put back (build())
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cherry_crown import lab, lab2rgb, kmeans, seam            # (the cherry's: Lab, its inverse, k-means, the seam's path)
 
@@ -117,11 +122,12 @@ def comp_cover():
     return m
 
 
-def tree_mask(specks=True):
+def tree_mask(specks=True, back=True):
     """The tree's pixels in BOX: left_tree_mask.webp, and its enclosed gaps of at most SPECK px that no comp covers (a lone
-    speck of lit wall in the new deep shade reads as nothing: it is foliage)."""
+    speck of lit wall in the new deep shade reads as nothing: it is foliage). back=False: less the leaves put back (BACK)."""
     bx0, by0, bx1, by1 = BOX
     T = load(os.path.join(EDITS, 'left_tree_mask.webp'), 'L') > 127
+    if not back and os.path.exists(BACK): T &= ~(load(BACK, 'L') > 127)
     if not specks: return T
     holes = ndi.binary_fill_holes(T) & ~T & ~comp_cover()[by0:by1, bx0:bx1]
     lb, n = ndi.label(holes); sz = ndi.sum(holes, lb, range(1, n + 1))
@@ -179,13 +185,15 @@ def register(t, k0=None, reach=0.03, step=0.002):
 def build(verbose=True):
     bx0, by0, bx1, by1 = BOX; h, w = by1 - by0, bx1 - bx0
     city = load(os.path.join(EDITS, 'left_tree_before_city.webp'))
-    T = tree_mask(); T0 = tree_mask(False)
+    T = tree_mask(back=False); T0 = tree_mask(False, back=False)   # (the leaves put back, BK: below, the families kept)
+    BK = tree_mask(False) & ~T0
     old = city[..., :3]
     D = {t: scene_of(t, *REG[t]) for t in TILES}
     off, fade, path, cost = np.zeros(3), np.zeros((h, w)), None, 0.0
     if len(TILES) == 1:                    # one draft for the whole tree
         (t0, (d0, c0)), = D.items()
         own = np.where(c0, t0, '').astype(object); new = old.copy(); done = T & c0; new[done] = d0[done]
+        bk = BK & c0; new[bk] = d0[bk]
     else:                                  # two tiles, one crown (step 1): A over its rows, B under the seam
         (dA, cA), (dB, cB) = D['A'], D['B']
         rowsA = np.nonzero(cA.any(1))[0]; ov0, ov1 = TILES['B'][1] - by0 + 4, rowsA.max() - 4
@@ -199,10 +207,11 @@ def build(verbose=True):
         new = old.copy(); a_ = T & (own == 'A'); b_ = T & (own == 'B')
         new[a_] = dA[a_]; new[b_] = lab2rgb(LB[b_])
         done = a_ | b_
+        ba = BK & (own == 'A'); bb = BK & (own == 'B'); new[ba] = dA[ba]; new[bb] = lab2rgb(LB[bb]); bk = ba | bb
     done &= T0                             # (the specks: their neighbours' family, below)
     # the outline kept (step 2): the draft's background inside it
     rng = np.random.default_rng(16)
-    bg = np.zeros((h, w), bool)
+    bg = np.zeros((h, w), bool); bgk = np.zeros((h, w), bool)
     from scipy.spatial import cKDTree
     for t, (d, c) in D.items():
         Ld = lab(d); fg_s = ndi.binary_erosion(T0, iterations=5) & c; bg_s = ~ndi.binary_dilation(T0, iterations=4) & c
@@ -212,18 +221,25 @@ def build(verbose=True):
         df, _ = tf.query(q); db, _ = tb.query(q)
         hit = (db < 0.7 * df) & (lab(new[mine])[:, 0] > BG_LSTAR)
         ys, xs = np.nonzero(mine); bg[ys[hit], xs[hit]] = True
+        mine = bk & (own == t)             # (the leaves put back: the same test, apart)
+        if mine.any():
+            q = Ld[mine]; df, _ = tf.query(q); db, _ = tb.query(q)
+            hit = (db < 0.7 * df) & (lab(new[mine])[:, 0] > BG_LSTAR)
+            ys, xs = np.nonzero(mine); bgk[ys[hit], xs[hit]] = True
     # one hand (step 3): the families from the pixels' means, each pixel the family most of its samples are nearest to
     body = done & ~bg
     cen, lb_ = kmeans(lab(new[body]), FAMILIES)
     fam = np.full((h, w), -1); fam[body] = lb_
+    bodk = bk & ~bgk                       # (the leaves put back where the draft has leaves: no part in the families)
+    fk = (((lab(new[bodk])[:, None] - cen[None]) ** 2).sum(-1)).argmin(1)
     if VOTE:
         votes = np.zeros((h, w, FAMILIES), np.int16); ii, jj = np.mgrid[0:h, 0:w]
         for t in TILES:
-            mine = body & (own == t); shift = (off * fade[..., None]) if t == 'B' else np.zeros((h, w, 3))
+            mine = (body | bodk) & (own == t); shift = (off * fade[..., None]) if t == 'B' else np.zeros((h, w, 3))
             for s in samples(t, *REG[t]):
                 f = ((lab(s)[mine] + shift[mine])[:, None] - cen[None]) ** 2
                 np.add.at(votes, (ii[mine], jj[mine], f.sum(2).argmin(1)), 1)
-        fam[body] = votes[body].argmax(1)
+        fam[body] = votes[body].argmax(1); fk = votes[bodk].argmax(1)
     # (the outline's own leaves, where the draft left the wall: the old pixel's rank in the old tree's lightness, taken to the
     # same rank in the new one, the family nearest that lightness: the outline keeps its leaves, lit as the crown round it)
     Lold = lab(old[T0])[:, 0]; Lnew = lab(new[body])[:, 0]; qs = np.linspace(0, 100, 201)
@@ -239,9 +255,28 @@ def build(verbose=True):
         for j, i in zip(*np.nonzero(lone)):
             v = nb[j, i][nb[j, i] >= 0]
             if len(v): fam[j, i] = np.bincount(v).argmax()
+    # (the painter's own leaves at the crown's edge, put back, BK: where the mask first cut the crown straight at x 224,
+    # and where an earlier fill of the wall had covered them, x 190-206, their old pixels in the before crop. Each as the
+    # crown's: the draft's leaves there, the family its samples vote for; where the draft left the wall, step 2's family.
+    # A lone one its neighbours'; a gap they close, or one no draft covers, its nearest leaf's. The families, and every
+    # other pixel, as without them)
+    back = tree_mask() & ~T
+    if back.any():
+        fam[bodk] = fk
+        Lb = np.interp(lab(old[bgk])[:, 0], np.percentile(Lold, qs), np.percentile(Lnew, qs))
+        fam[bgk] = np.abs(Lb[:, None] - cen[None, :, 0]).argmin(1)
+        for _ in range(2):
+            pad = np.pad(np.where(done | bk, fam, -1), 1, constant_values=-1)
+            nb = np.stack([pad[1 + dy:h + 1 + dy, 1 + dx:w + 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx], -1)
+            for j, i in zip(*np.nonzero(bk & ((nb == fam[..., None]).sum(-1) == 0))):
+                v = nb[j, i][nb[j, i] >= 0]
+                if len(v): fam[j, i] = np.bincount(v).argmax()
+        gap = back & ~bk; _, (iy, ix) = ndi.distance_transform_edt(~(done | bk), return_indices=True)
+        fam[gap] = fam[iy[gap], ix[gap]]; done = done | back
     pal = np.clip(np.round(lab2rgb(cen)), 0, 255)
     col = old.copy(); col[done] = pal[fam[done]]
     info = dict(tree=int(T.sum()), redrawn=int(done.sum()), from_neighbours=int(edge.sum()), outline_kept=int(bg.sum()),
+                put_back=int(back.sum()),
                 seam_rows=None if path is None else [int(path.min()) + by0, int(path.max()) + by0], seam_cost=round(cost / w / 3, 1),
                 offset_B_to_A=[round(float(o), 2) for o in off], families=FAMILIES,
                 palette_Lstar=[round(float(v), 1) for v in np.sort(cen[:, 0])])
