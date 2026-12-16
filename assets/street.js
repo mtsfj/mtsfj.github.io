@@ -5053,20 +5053,24 @@
   // ---- the places shut by the hour (lumieres-01, gauche-02, direction-09): over a shut place the street with its power out (the fuses'
   // own picture, graded as the street is: their shader, its grade and picture shared), by openK, zone by zone; the oden's own lights
   // with it; the arcade's room (drawArcade) and its spill by openK('arcade') ----
-  const HRS = { z: { oden: 8, dojo: 9 }, k: { oden: 1, dojo: 1, arcade: 1 }, ks: 1, keep: [], spill: 1 };
+  // The unlit street is asked for as soon as a place is shut (the first frame's, at a night load: the fade waits for it, so the shut
+  // places look shut from the first frame) or as the hour's slider is reached (swOpen, setUserHour); one that comes in late over a
+  // shut place (the hour driven there before it was in) fades in over half a second (HRS.in), not in one frame
+  const HRS = { z: { oden: 8, dojo: 9 }, k: { oden: 1, dojo: 1, arcade: 1 }, ks: 1, keep: [], spill: 1, in: 0 };
   const hrShade = new THREE.Mesh(pwShade.geometry, pwShade.material.clone());
   { const U = hrShade.material.uniforms, S = pwShade.material.uniforms;
     U.tUnlit = S.tUnlit; U.uCC = S.uCC; U.uFront.value = -1e4; U.uAmb.value = 1;
     hrShade.material.onBeforeCompile = pwShade.material.onBeforeCompile; }
   hrShade.position.set(IW / 2, -IH / 2, 0.012); hrShade.visible = false; scene.add(hrShade);   // (over the fuses' shade, under the lights)
-  function stepHours() {
+  function stepHours(dt) {
     for (const k in HRS.k) HRS.k[k] = openK(k);
     HRS.ks = Math.max(0, Math.min(1, 2 * HRS.k.oden - 1));
     if (typeof lanDark === 'function') lanDark(1 - HRS.ks);          // (the unlit lantern, gauche-03: its own hook, on its sign's time)
     const shut = HRS.k.oden < 0.999 || HRS.k.dojo < 0.999;
     if (shut && !PW.unlit) pwUnlit(() => { if (reduced) requestAnimationFrame(() => frame()); });   // (reduced motion: a frame once it is in)
     const U = hrShade.material.uniforms.uPow.value; for (let i = 0; i < U.length; i++) U[i] = 1;
-    U[HRS.z.oden] = HRS.k.oden; U[HRS.z.dojo] = HRS.k.dojo;
+    if (PW.ready && HRS.in < 1) HRS.in = !shut || FADE.t0 < 0 || reduced || !(dt > 0) ? 1 : Math.min(1, HRS.in + dt / 0.5);   // (in before the fade, or while all is open: at once)
+    U[HRS.z.oden] = 1 - HRS.in * (1 - HRS.k.oden); U[HRS.z.dojo] = 1 - HRS.in * (1 - HRS.k.dojo);
     hrShade.visible = shut && !!PW.ready;
   }
   // the oden shuts its signs first (its light box and its lantern: the first half of its 6 minutes), then its window and its door
@@ -6889,6 +6893,7 @@
   // its two switches, in a small panel over it: the red night (kept from one visit to the next), the moon ('la lune est
   // là'; gone: 'remettre la lune'); closed by a click elsewhere or Esc
   function swOpen() {
+    pwUnlit();                                   // (its slider can take the street to the hours its places are shut: their unlit street asked for now)
     if (!SWB.panel) {
       const st = document.createElement('style');
       st.textContent = '.sw-panel{position:absolute;z-index:3;display:grid;gap:6px;width:224px;padding:8px;background:rgba(15,12,34,.94);border:1px solid rgba(255,138,209,.45);box-shadow:0 6px 18px rgba(5,3,14,.45)}'
@@ -6944,6 +6949,7 @@
   function setUserHour(h) {
     if (h === null) { try { localStorage.removeItem('mtsfj-hour'); } catch (e) {} } else lsSet('mtsfj-hour', h);
     if (!nightSys()) return;
+    pwUnlit();                                   // (the places it may shut: HRS)
     if (FIN.dawn >= 0) { finClear(true); return; }   // (after the finale: its morning goes, the chosen hour comes with the power)
     setTimeOverride(h, h === null ? 2 : 1.2, { near: true });   // (the slider drawn back: the street goes back, not round the clock)
   }
@@ -11187,7 +11193,7 @@
       if (u.kind === 'neon' || u.kind === 'shop' || u.kind === 'tube' || u.kind === 'lantern' || u.kind === 'sign') c.material.opacity *= nightGate(u, dt);   // their hours
     }
     stepHeal(dt);                                    // the Center's healing machine (its night mode)
-    stepHours();                                     // the places shut by the hour: the dojo, the oden, the arcade
+    stepHours(dt);                                   // the places shut by the hour: the dojo, the oden, the arcade
     if (WET.on && WET.hide.indexOf(vendPool) < 0) WET.hide.push(vendPool);   // (the machines' pool: out of the water's picture, as the lamp's)
     // the Battle Bus
     stepBBus(dt, t); stepGlide(dt);
