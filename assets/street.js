@@ -5845,7 +5845,7 @@
   }
 
   // ---- easter egg: the graded card in the Pokémon Center's showcase, shown up close on hover (tap on touch) ----
-  const slabTip = document.createElement('div'); slabTip.className = 'slab-tip';
+  const slabTip = document.createElement('div'); slabTip.className = 'slab-tip'; slabTip.setAttribute('aria-hidden', 'true');   // a pointer's hint over the (aria-hidden) street: not for a screen reader
   slabTip.innerHTML = '<img alt="Léviator chromatique, carte gradée 10 / shiny Gyarados, graded 10">';
   hero.appendChild(slabTip);
   let slabOK = false; slabTip.querySelector('img').onload = () => { slabOK = true; }; lateImg(slabTip.querySelector('img'), 'assets/slab_gyarados.webp?v=1');   // (late; the tip waits for it)
@@ -12189,7 +12189,7 @@
     return false;
   }
   // the plaque's words, on hover (a tap on a phone): the showcase card's tip, its words in the page's language
-  E33.tip = document.createElement('div'); E33.tip.className = 'slab-tip e33-tip'; E33.tip.setAttribute('role', 'tooltip');
+  E33.tip = document.createElement('div'); E33.tip.className = 'slab-tip e33-tip'; E33.tip.setAttribute('aria-hidden', 'true');   // the same: a pointer's hint, read by no screen reader (and never an empty tooltip)
   Object.assign(E33.tip.style, { fontFamily: 'var(--pixel)', fontSize: '11px', lineHeight: '1.4', color: 'var(--paper)', padding: '7px 11px', whiteSpace: 'nowrap', letterSpacing: '0.05em' });
   hero.appendChild(E33.tip);
   function e33Tip(ev, on) {
