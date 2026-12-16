@@ -5572,7 +5572,7 @@
           else if (age >= aB.y && f < 0.0) { float u = (age - aB.y) / max(aB.z, 0.001); b = 0.3 + 0.7 * u * u; m = 1.0; p1 = step(0.6, u); }   // it hangs, swells
           else if (f >= 0.0 && f < tl) { float y = 0.5 * aA.w * f * f; p = vec2(aA.x + aB.w * f * f / tl, aA.y + y);   // it falls, slanting with the wind on a straight line (a tail px when fast)
             b = 0.9 * (1.0 - smoothstep(0.55 * aD.z, aD.z, y / fall)); m = 2.0; p1 = step(220.0, aA.w * f); }
-          else if (f >= tl && f < tl + 0.09) { p = vec2(aA.x + aB.w * tl, aA.z); b = 0.8 * (1.0 - (f - tl) / 0.09) * min(1.0, 0.5 + 0.5 * aD.z); m = 3.0; p1 = aD.y; }   // its crown
+          else if (f >= tl && f < tl + 0.09) { p = vec2(aA.x + aB.w * tl, aA.z); b = 0.8 * (1.0 - (f - tl) / 0.09) * min(1.0, 0.5 + 0.5 * aD.z) * step(0.5, aD.y); m = 3.0; p1 = aD.y; }   // its crown (none: SNOW)
         } else if (age >= 0.0 && age < 1.1) {    // a ring: 1.1 s, growing, fading; seen as the water sees it: its height over its width is (row - 615) / F (0.09 at row 700, 0.18 at 790), a line when under half a pixel
           float k = age / 1.1; p1 = 0.4375 * (4.0 + 14.0 * k) * aD.w; p2 = p1 * clamp((aA.y - 615.0) / 959.5, 0.0, 1.0); b = aC.z * (1.0 - k) * (1.0 - 0.55 * k); m = 4.0; S = 2.0 * floor(p1 + 0.5) + 3.0;   // (it fades softer toward its end: the ring's last third barely there; its stamp the whole ring, a px to spare each side)
         }
@@ -5654,7 +5654,7 @@
   }
   function dripDrop(E, p, t0, ts, tf, k, ring) {  // a drop from the lip p born at t0: it runs down to it (ts), hangs (tf), falls, splashes; its ring (alpha) or none
     const tl = Math.sqrt(2 * Math.max(1, p[2] - p[1]) / p[3]), vx = -DRIP2.wind * p[4] * 0.4, land = t0 + ts + tf + tl;
-    dripPut(E.pool, [p[0] + 0.5, p[1] + 0.5, p[2], p[3]], [t0, ts, tf, vx], [p[7], p[8], k * E.k, E.i], [0, 1 + ((Math.random() * 3) | 0), E.vis, 0], land + 0.1);
+    dripPut(E.pool, [p[0] + 0.5, p[1] + 0.5, p[2], p[3]], [t0, ts, tf, vx], [p[7], p[8], k * E.k, E.i], [0, (1 + ((Math.random() * 3) | 0)) * (SNOW.on ? 0 : 1), E.vis, 0], land + 0.1);   // (SNOW: no crown, it lands in the snow; its draw kept)
     if (ring > 0) dripPut(E.pool, [p[0] + 0.5 + vx * tl, p[2], 0, 0], [land, 0, 0, 0], [0, 0, ring * (p[5] > 0.3 ? 0.85 : 0.7), E.i], [1, 0, 0, p[4]], land + 1.1);   // (as bright as the rain's rings)
   }
   // the rain's rings on the road (meteo-01, sol-03): the drips' ring particle, at the rain's rate (RR.rate a second, x the rain's
