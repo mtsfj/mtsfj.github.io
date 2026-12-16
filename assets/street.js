@@ -4393,7 +4393,7 @@
   // shuts), out in a power cut (in pwList: the unlit street shows the box dark, the wave brings it back), red in the red
   // night as every light; now and then the tube behind the claw's panel falters a moment (the atlas's second row). The
   // water mirrors it as it mirrors the street. Reduced motion: lit, still ----
-  const ASGN = { box: [1320, 356, 136, 90], rows: 5, glow: [1276, 326, 180, 144], on: true, onT: 10, chase: 0, ct: 0,
+  const ASGN = { box: [1320, 356, 136, 90], rows: 5, glow: [1276, 326, 180, 184], on: true, onT: 10, chase: 0, ct: 0,
     hold: 0, next: 20 + Math.random() * 40, pf: -1, cf: -1, face: null, bulbs: null, glowM: null };
   (function () {
     const mk = (map, b, z) => {
@@ -4401,7 +4401,7 @@
       m.position.set(b[0] + b[2] / 2, -(b[1] + b[3] / 2), z); scene.add(m); return m;
     };
     const tex = crisp('assets/arcade_sign.webp?v=2');
-    ASGN.glowM = mk(crisp('assets/arcade_sign_glow.webp?v=3'), ASGN.glow, 0.965);
+    ASGN.glowM = mk(crisp('assets/arcade_sign_glow.webp?v=4'), ASGN.glow, 0.965);
     ASGN.face = mk(tex, ASGN.box, 0.966); ASGN.bulbs = mk(tex, ASGN.box, 0.967);
     asgUV(ASGN.face, 0); asgUV(ASGN.bulbs, 2); ASGN.pf = 0; ASGN.cf = 0;
   })();
