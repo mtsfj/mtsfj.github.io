@@ -9303,7 +9303,7 @@
     { src: 'ramen', url: 'assets/gl_ramen.webp?v=10', box: [370, 716, 986, 60], place: 'ramen', x: 1195 },   // 0.8 % of the ground's light, +16 at most
     { src: 'win_z1_warm', url: 'assets/gl_win_z1_warm.webp?v=11', box: [202, 698, 821, 75], comp: 'win_z1_warm' },   // 0.6 % of the ground's light, +5 at most
     { src: 'dojo', url: 'assets/gl_dojo.webp?v=5', box: [105, 744, 308, 66], place: 'dojo', x: 52 },   // 0.6 % of the ground's light, +14 at most
-    { src: 'ramen_wet', url: 'assets/gl_ramen_wet.webp?v=4', box: [820, 716, 536, 100], place: 'ramen', x: 1195, seed: 7 },   // Ichiraku before its step: its panes' light on the wet paving and their sheen in it, its stutter (tools/ichiraku_front.py)
+    { src: 'ramen_wet', url: 'assets/gl_ramen_wet.webp?v=5', box: [820, 716, 536, 100], place: 'ramen', x: 1195, seed: 7 },   // Ichiraku before its step: its panes' light on the wet paving and their sheen in it, its stutter (tools/ichiraku_front.py)
   ], m: [] };
   (function () {
     const byName = {}; for (const c of comps) byName[c.userData.name] = c;

@@ -319,7 +319,8 @@ def ground_light():
     light gl_ramen.webp): the two panes as an area light (sampled n x n) on the ground in front of the step, falling off with
     distance and the angles; and their sheen in the wet paving (a rough mirror: the panes' reflection toward the eye, a streak
     under the doorway down to the frame's edge, broken into short dashes as the wet pass breaks its own); nothing on the step's
-    own faces (their picture has its light)"""
+    own faces (their picture has its light), nor on the street lamp's pole standing in it (its foot, as tools/pole_foot.py
+    plants it: its pole_mask, which also cuts the pole out of the lamp's pool; the paving round it keeps its light)"""
     x0, y0, w, h = GL['box']
     out = np.zeros((h, w, 4))
     ys, xs = np.mgrid[y0:y0 + h, x0:x0 + w] + 0.5
@@ -346,6 +347,9 @@ def ground_light():
     rng = np.random.default_rng(23); ph_ = rng.random(h) * 3                     # (the dashes: 3 px, a phase per row)
     dash = rng.random((h, w // 3 + 2))[np.arange(h)[:, None], ((np.arange(w)[None] + ph_[:, None]) // 3).astype(int)]
     S = S * (0.6 + 0.4 * dash)
+    import pole_foot as PF
+    pole = PF.pole_mask((x0, y0, x0 + w, y0 + h))                                 # (after the scaling: the rest as it was)
+    I = np.where(pole, 0, I); S = np.where(pole, 0, S)
     fade = np.clip((xs - GL['fade'][0]) / (GL['fade'][1] - GL['fade'][0]), 0, 1)
     rgb = (np.array(GL['warm'])[None, None] * np.clip(I, 0, GL['peak'])[..., None] + np.array(GL['sheen'])[None, None] * S[..., None]) / 255.0 * fade[..., None]
     out[..., :3] = np.clip(rgb, 0, 255); out[..., 3] = np.where(np.round(out[..., :3]).max(-1) > 0, 255, 0)
