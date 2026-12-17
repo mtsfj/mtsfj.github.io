@@ -1228,7 +1228,7 @@
   lcCone.position.set(LC.x, -(LC.top + LC.foot) / 2, 1.13); scene.add(lcCone);   // over the lit windows behind it
   function stepLampCone(dt) {
     const lv = lampComp ? lampComp.material.opacity : 1, k = lv * (1 - VEIL.cone * SKYF.day);   // (by day its light is not seen in the air, nor on the rain: VEIL)
-    lcCone.material.opacity = k; lcPool.material.opacity = 0.07 * lv;
+    lcCone.material.opacity = k; lcCone.visible = k > 0; lcPool.material.opacity = 0.07 * lv;   // (not drawn at none: by day, 23 % of the view twice a frame for nothing)
     if (!lcRain.visible) return;
     lcRain.material.opacity = k;
     if (SNOW.on) return stepSnowCone(dt, k);      // (SNOW: lit flakes, not streaks)
@@ -7830,6 +7830,7 @@
     SHOP.k = Math.max(0, Math.min(1, SHOP.k + (kW ? dt / 0.8 : -dt / 0.5)));   // the kitchen, last
     shopOff.material.opacity = (1 - SHOP.k) * 0.88 * pz;                       // (its panes lit by the street: none with the zone's power out, the unlit street's own front then)
     irSkin.material.opacity = SHOP.k * pz * (0.8 + 0.2 * SKYF.dw);
+    shopOff.visible = shopOff.material.opacity > 0; irSkin.visible = irSkin.material.opacity > 0;   // (not drawn at none)
     rlMesh.material.opacity = SHOP.k;
     rlMesh.material.color.setRGB(0.1 + 0.9 * pz, 0.1 + 0.9 * pz, 0.15 + 0.85 * pz);   // (its people: in the dark with the zone's power out)
     IRL.forEach((L, i) => {                                                      // the lanterns: their light, their swing
@@ -11295,7 +11296,7 @@
     for (const o of OBST) { const k = reduced ? 0.8 : obstK(((t + o.ph) % 2) / 2); for (const m of o.m) { m.material.opacity = 0.95 * k; m.visible = k > 0.005; } }   // (2 s: on for about 1)
     stepGust(dt);                                 // the wind: its gusts, their shapes and kinds (gust.k; the opening's plateau)
     // fog: each sheet drifts on its own slow phase; the wind of a gust thins them all
-    for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1 - VEIL.mist * SKYF.day); }   // (by day the road's mists lift: VEIL)
+    for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1 - VEIL.mist * SKYF.day); f.visible = f.material.opacity > 0; }   // (by day the road's mists lift: VEIL; not drawn at none)
     fogs[0].position.z = SKYF.day * VEIL.haze > 0 ? 0.615 : 0.7;   // (the skyline haze by day under the passers-by and the bus, over the far eaves' drips as ever: VEIL)
     // OM flyer drop: pendulum fall through the frame, ~2.6 s
     if (!flyS.active) { flyS.next = STAGE.due('flyer', flyS.next); flyS.next -= dt; if (flyS.next < 0 && !flyAsk()) flyS.next = 3 + Math.random() * 4;   // (the director: not now, asked again in a few seconds)
