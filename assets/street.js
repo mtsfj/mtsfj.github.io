@@ -10147,6 +10147,10 @@
     // the paving, the machines' pool (each drawn after the draw that marks the px it lights). The snow's own levels already carry
     // the lights that reach it (the machines' cold white before them: their pool over it lit it twice, a soft haze past it)
     for (const o of [spill, embGlow, vendPool, IRL[0].fan, IRL[1].fan]) Object.assign(o.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+    // nor the light of Naruto's balcony window (wlMesh: its lit panes, added over the snow, 17/12): the snow on his balcony's rails
+    // and slab nose stands in front of the glass, the room behind lights none of it (it read as a cream band on the front rail);
+    // the glass and the rails off the snow keep it
+    Object.assign(wlMesh.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
     if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror, no puddle where the snow lies
       const wm = WET.mesh.material, fs0 = wm.fragmentShader;
       const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tSL;')
