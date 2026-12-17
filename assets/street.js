@@ -11115,10 +11115,14 @@
     if (!PACE.slow) { PACE.slow = true; PACE.lvl = 1; if (PACE.lo <= 40) return; }   // (30 a second, tick(): enough where it held 25 at least)
     PACE.due = now + 20000;                      // (half the pixels: paceRes(), at a moment no one sees it (paceSoon), or in 20 s)
   }
+  function loopOn() {                            // (the next frame asked for, once: tick, loopCheck)
+    if (raf) return;
+    if (visible && !reduced) raf = requestAnimationFrame(tick);
+  }
   function tick(now) {
     raf = null;
     const d = now - PACE.last;
-    if (d < (PACE.slow ? 26 : 9.5)) { if (visible && !reduced) raf = requestAnimationFrame(tick); return; }
+    if (d < (PACE.slow ? 26 : 9.5)) { loopOn(); return; }
     PACE.last = now;
     if (now >= PACE.due) paceRes(); else if (PACE.lvl < 2 && PACE.due === Infinity) paceSample(now, d);
     frame();
@@ -13973,7 +13977,19 @@
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
-  new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (!visible) paceSoon(); if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
+  new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; if (!visible) paceSoon(); if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
+  // ---- the loop never left stopped with the hero on the screen (17/12, the owner: « le hero est freeze »). The observer's entries
+  // come oldest first, several in one call when the hero went out and back before it ran (a fullscreen switch, a layout shift):
+  // the last says where the hero is (the first did: the loop stopped for good, the hero on the screen, no error). And whatever
+  // else stops it: on a resize, a fullscreen switch, the tab shown, a scroll, and once a second, no frame asked for while the
+  // tab is shown and the hero's box on the window, the next is asked for (loopOn); it only ever starts the loop ----
+  function loopCheck() {
+    if (raf || reduced || FIRST.on || document.hidden) return;
+    if (!visible) { const r = hero.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)) return; visible = true; }
+    loopOn();
+  }
+  for (const [o, ev] of [[window, 'resize'], [document, 'fullscreenchange'], [document, 'visibilitychange'], [window, 'scroll'], [window, 'pageshow']]) o.addEventListener(ev, loopCheck, { passive: true });
+  setInterval(loopCheck, 1000);
   if (reduced) window.addEventListener('resize', () => frame());   // (no loop then: the title and the window follow a resize at once)
   frame();
   if (reduced) setTimeout(frame, 800); // one more pass once textures have loaded
