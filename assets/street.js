@@ -27,6 +27,16 @@
   window.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ['+', '=', '-', '_', '0'].includes(ev.key)) ev.preventDefault(); });
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });   // (transparent while the street loads: below)
+  // ---- its WebGL context lost (the GPU reset, its driver updated, the browser taking it back): the canvas shows nothing, and the
+  // hero's blurred placeholder showed through it as long as it lasted (for good, where the browser gives no context back). The
+  // painting there instead, sharp (the robots' still, above), the poster over it where its hours hold (index.html: POSTER.at) and
+  // the street is as it shows it; gone when the context comes back (three.js restores its own state, the next frame draws) ----
+  canvas.addEventListener('webglcontextlost', () => {
+    let still = "url('" + ASSETS.city + "')";
+    try { if (POSTER && POSTER.at && POSTER.at(CLOCK.h) && !CLOCK.rouge && !REDN.on && !PW.on && !FIN.die && !FIN.blast && !REDN.gone && !eleven) still = "url('" + POSTER.still + "'), " + still; } catch (e) { }   // (lost during the setup: the painting)
+    hero.style.backgroundImage = still;
+  });
+  canvas.addEventListener('webglcontextrestored', () => hero.style.removeProperty('background-image'));
   renderer.setPixelRatio(window.devicePixelRatio || 1);   // (resize() sets its buffer: DEVPX)
   // ---- the canvas on the screen's own pixels (13/12, the owner: a slow motion steps by one DEVICE pixel, often, never by jumps):
   // one canvas pixel a device pixel at any pixel ratio. A phone's 2.625 had a canvas at ratio 2 that the browser stretched x1.31
