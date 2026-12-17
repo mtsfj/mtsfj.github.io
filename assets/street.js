@@ -599,7 +599,7 @@
   const moonMesh = plane('assets/moon.webp', MOONP.x, MOONP.y, MOONP.s, MOONP.s, -2.5, { opacity: 0.1 });   // le plus loin possible, à peine suggérée
 
   // mount Fuji and its sakura in the sky gap, behind the skyline and the flying events
-  const fujiNight = plane('assets/fuji_night.webp?v=29', 376, 66, 640, 640, -1.5);
+  const fujiNight = plane('assets/fuji_night.webp?v=30', 376, 66, 640, 640, -1.5);
   // the cherry tree, nearer than the mountain: the Battle Bus and fireworks pass behind it, in front of mount Fuji
   const fujiTree = plane('assets/fuji_tree.webp?v=7', 376, 66, 640, 640, -0.9);
   // Ho-Oh's tower (the Bell Tower of Ecruteak) far off in the evening mist: nearer than the mountain, behind the street;
