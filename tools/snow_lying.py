@@ -1493,6 +1493,78 @@ def seams(raw, g, infos, sf=None):
     infos['groundM']['seams'] = [int(cut['L'].min()), int(cut['L'].max()), int(cut['R'].min()), int(cut['R'].max())]
 
 
+RED_CAP = (908, 440, 941, 443)   # (the Centre's coping under Red: its cap's three rows, from the bracket to the corner)
+
+
+def red_mask(every=False):
+    """Red on the Centre's coping (street.js CRD, assets/center_red.webp): his body in any of his frames (alpha 128 and over,
+    not his soft shadow), cut at the nearer building's corner (CRD.clip); every: what he covers whole in every frame."""
+    import re
+    js = open(os.path.join(ROOT, 'assets', 'street.js')).read()
+    D = json.loads(re.search(r'const CRD = (\{.*?\});', js).group(1))
+    al = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'center_red.webp')).convert('RGBA').getchannel('A'))
+    out = np.zeros((IH, IW), bool); all_ = None
+    for sx, sy, w, h, ox, oy in D['cells'].values():
+        x, y = D['x'] - ox, D['y'] - oy; w = min(w, D['clip'] - x)
+        out[y:y + h, x:x + w] |= al[sy:sy + h, sx:sx + w] >= 128
+        f = np.zeros((IH, IW), bool); f[y:y + h, x:x + w] = al[sy:sy + h, sx:sx + w] == 255
+        all_ = f if all_ is None else all_ & f
+    return all_ if every else out
+
+
+def red_fix(M, C, G, H):
+    """Red's place on the Centre's coping, after the tones (17/12, the owner: « pb de calque quand pas là »). The drafts were
+    made on the 14 h street with him seated there (from 9:30, then 8:30, to 0:30): their snow on his cap, his lap and his shins,
+    over the coping, floated in the air when he is not there; the coping's cap under him was broken, the cherry's crown behind
+    him bare. Every piece of snow over the coping that touches his body (red_mask) goes, whole (he holds none: his drawing is
+    his own); the coping's cap under him its three rows end to end (RED_CAP), each bare pixel the nearest column's on its row
+    (the draft's tones along it); the crown behind him (what he covers in every frame: he hides it) its arcs as round him, on
+    its clusters' lit tops (a cluster's top pixel, the one over it darker), as many to its pixels as round him, the strongest
+    tops first, 4 px apart, at most 7 px long, each pixel the tone of the arc round him over the nearest blossom lightness.
+    Nothing else changes."""
+    from scipy import ndimage as nd
+    body = red_mask(); a0, b0, a1, b1 = RED_CAP
+    ys, xs = np.nonzero(body); win = np.zeros((IH, IW), bool); win[ys.min() - 8:b0, xs.min() - 8:xs.max() + 9] = True
+    over = M & ~G & ~H & win
+    lab, n = nd.label(over, np.ones((3, 3)))
+    hit = np.unique(lab[body & over]); hit = hit[hit > 0]
+    gone = np.isin(lab, hit); M = M & ~gone
+    fill = 0
+    for y in range(b0, b1):
+        have = [x for x in range(a0, a1) if M[y, x] and not G[y, x] and not H[y, x]]
+        if not have: continue
+        for x in range(a0, a1):
+            if M[y, x]: continue
+            src = min(have, key=lambda u: (abs(u - x), u > x))
+            M[y, x] = True; C[y, x] = C[y, src]; fill += 1
+    far = np.zeros((IH, IW, 4))                                         # (the crown: the far layers, as the cherry's snow lies on them)
+    for f in ('fuji_night', 'fuji_tree'):
+        a = load(os.path.join(ROOT, 'assets', f + '.webp'))[:IH - 66]; o = a[..., 3:] / 255.0
+        far[66:66 + a.shape[0], 376:376 + a.shape[1]] = a * o + far[66:66 + a.shape[0], 376:376 + a.shape[1]] * (1 - o)
+    _, _, city, _ = support_mask(True)
+    Y = luma(far[..., :3]); loc = nd.uniform_filter(Y, 9)
+    zone = red_mask(True) & ~city & (far[..., 3] > 0); zone[b0 - 4:] = False
+    ring = win & ~city & (far[..., 3] > 0) & ~body; ring[b0 - 4:] = False   # (round him: the crown in his window, not him)
+    near = M & ~G & ~H & ring; share = near.sum() / max(1, ring.sum())
+    K = Y >= loc + 4; E = K.copy(); E[1:] &= ~K[:-1]; E &= zone & ~M
+    lab, n = nd.label(E, np.ones((3, 3))); cand = []
+    for k, sl in enumerate(nd.find_objects(lab), 1):
+        py, px = np.nonzero(lab[sl] == k); py = py + sl[0].start; px = px + sl[1].start
+        if len(px) < 2: continue
+        o = np.argsort(px, kind='stable')[:7]
+        cand.append((-float((Y[py, px] - Y[py - 1, px]).mean()), int(py[o][0]), int(px[o][0]), list(zip(py[o].tolist(), px[o].tolist()))))
+    cand.sort()
+    want = int(round(share * zone.sum())); arcs = []; got = 0
+    ty, tx = np.nonzero(near); tl = Y[ty, tx]
+    for _, _, _, pts in cand:
+        if got >= want or not len(ty): break
+        if any(min(abs(y - v) + abs(x - u) for y, x in pts for v, u in q) < 4 for q in arcs): continue
+        arcs.append(pts); got += len(pts)
+        for y, x in pts:
+            j = int(np.argmin(np.abs(tl - Y[y, x]))); M[y, x] = True; C[y, x] = C[ty[j], tx[j]]
+    return M, C, G, H, {'gone': int(gone.sum()), 'filled': fill, 'crown': got}
+
+
 def comp_mask(name):
     """One comp's opaque pixels in the scene (any frame of an atlas)."""
     import re
@@ -1890,8 +1962,9 @@ def build(names=None, verbose=True):
     ys, xs = np.mgrid[0:IH, 0:IW]; ax, ay = ARCADE; s = (ay - 615) / (ax - 700)   # (the walk's snow before the arcade's opening:
     H |= M & G & (xs >= ax) & (ys >= np.ceil(615 + s * (xs - 700)) - ARC_DRAFT)   # its doorway's mesh, 0.82, paints its sill there;
                                                                                   # the draft's drip line over the line too: ARC_DRAFT)
+    M, C, G, H, infos['red'] = red_fix(M, C, G, H)                    # (Red's place on the Centre's coping: red_fix)
     infos['comps'] = {'removed': int(rm.sum()), 'over': int(H.sum()), 'streaks': int(st.sum())}
-    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'], 'cut', infos['cut'])
+    if verbose: print('comps', infos['comps'], 'off the sign', infos['sign_cut'], 'cut', infos['cut'], 'red', infos['red'])
     return M, C, G, H, infos
 
 

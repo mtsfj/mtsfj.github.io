@@ -26,7 +26,17 @@
   window.addEventListener('wheel', (ev) => { if (ev.ctrlKey || ev.metaKey) ev.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ['+', '=', '-', '_', '0'].includes(ev.key)) ev.preventDefault(); });
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });   // (transparent while the street loads: below)
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });   // (transparent while the street loads: below; on a computer with two GPUs, the stronger)
+  // ---- its WebGL context lost (the GPU reset, its driver updated, the browser taking it back): the canvas shows nothing, and the
+  // hero's blurred placeholder showed through it as long as it lasted (for good, where the browser gives no context back). The
+  // painting there instead, sharp (the robots' still, above), the poster over it where its hours hold (index.html: POSTER.at) and
+  // the street is as it shows it; gone when the context comes back (three.js restores its own state, the next frame draws) ----
+  canvas.addEventListener('webglcontextlost', () => {
+    let still = "url('" + ASSETS.city + "')";
+    try { if (POSTER && POSTER.at && POSTER.at(CLOCK.h) && !CLOCK.rouge && !REDN.on && !PW.on && !FIN.die && !FIN.blast && !REDN.gone && !eleven) still = "url('" + POSTER.still + "'), " + still; } catch (e) { }   // (lost during the setup: the painting)
+    hero.style.backgroundImage = still;
+  });
+  canvas.addEventListener('webglcontextrestored', () => hero.style.removeProperty('background-image'));
   renderer.setPixelRatio(window.devicePixelRatio || 1);   // (resize() sets its buffer: DEVPX)
   // ---- the canvas on the screen's own pixels (13/12, the owner: a slow motion steps by one DEVICE pixel, often, never by jumps):
   // one canvas pixel a device pixel at any pixel ratio. A phone's 2.625 had a canvas at ratio 2 that the browser stretched x1.31
@@ -45,10 +55,26 @@
     if (DEVPX.half && s * pr >= 2 - 1e-6) {      // (the pace's: W x H device px drawn from a canvas of half as many each way, a scene px still a canvas px at least;
       W = Math.ceil(W / 2); H = Math.ceil(H / 2); // its box exactly twice it in device px, the browser's stretch a whole 2, never a blurred or uneven one)
       canvas.style.width = 2 * W / pr + 'px'; canvas.style.height = 2 * H / pr + 'px';
-    } else if (canvas.style.width) { canvas.style.removeProperty('width'); canvas.style.removeProperty('height'); }
+    } else {
+      if (DEVPX.half && s * pr > 1 + 1e-6) { W = Math.max(1, Math.round(w / s)); H = Math.max(1, Math.round(h / s)); }   // (under 2 device px a scene px, a 1920 or 2560 screen at ratio 1: a canvas
+      if (canvas.style.width) { canvas.style.removeProperty('width'); canvas.style.removeProperty('height'); }   // of the scene's own pixels, the view's, the page's CSS stretching it pixelated: columns of 1 and 2 device px)
+    }
     if (c.width === W && c.height === H && renderer.getPixelRatio() === 1) return;
     renderer.setDrawingBufferSize(W, H, 1);
+    DEVPX.f = renderer.info.render.frame;        // (the renders then: a buffer not drawn since, the ResizeObserver draws it)
   }
+  // ---- a software WebGL (SwiftShader, llvmpipe, WARP: a browser not using its GPU, its acceleration off, its driver blocked, its GPU
+  // process down) draws the street on the CPU, 2 frames a second on a 1920 screen: it starts at the pace's last step (DEVPX.half,
+  // PACE). The renderer's name as the browser gives it (Firefox: RENDERER; Chrome, Safari: the debug extension's). A browser driven
+  // by a script (the site's own tools, its posters and captures, all in a software GL) draws the street as ever; window.__soft: either ----
+  const SOFT = (() => { try {
+    if (typeof window.__soft === 'boolean') return window.__soft;
+    if (navigator.webdriver) return false;
+    const gl = renderer.getContext(); let r = String(gl.getParameter(gl.RENDERER) || '');
+    if (/^webkit webgl$/i.test(r)) { const x = gl.getExtension('WEBGL_debug_renderer_info'); if (x) r = String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL) || ''); }
+    return /swiftshader|llvmpipe|softpipe|software|basic render|\bwarp\b/i.test(r);
+  } catch (e) { return false; } })();
+  DEVPX.half = SOFT;
   const gridSnap = (v, a, k, lo, hi) => {        // v on the canvas's pixel grid through a (k canvas px a scene px), kept in [lo, hi]
     if (!(k > 0)) return v;
     const n = Math.max(Math.ceil((lo - a) * k - 1e-6), Math.min(Math.floor((hi - a) * k + 1e-6), Math.round((v - a) * k)));
@@ -101,7 +127,35 @@
     if (FIRST.asked) return; FIRST.asked = true;
     try { stepHours(); } catch (e) { }
     preCompile();                                // (from now: the first frame's own first, the rain's)
+    preAll();                                    // (then the rest of the scene's, before the street goes live: PREA)
     setTimeout(() => { FIRST.on = false; frame(); performance.mark('street:first-frame'); if (FIRST.fade) fadeGo(); for (const f of LATER.now) setTimeout(f, 0); LATER.now.length = 0; }, 0);
+  }
+  // ---- ...and after preCompile's, every other material in the scene at the setup's end (17/12): what the street does not draw yet
+  // but will (the layers that wait for their image or their hour, the events' sprites, the bus). The water's first pass (wetPass,
+  // its images in) made ten programs and more in one frame, under the poster, the bus nine more at its first pass: a frame of
+  // seconds on a Windows GPU (each through D3D's compiler), its watchdog past two (the GPU reset, the context lost). One new program
+  // a task (one made already, by preCompile or a frame, goes by at once), each through a stand-in of its material (Object.create:
+  // the material itself untouched, its first draw makes its program from what it is then and finds it made), in a stand-in scene
+  // (no three object made: no Math.random drawn, the posters' and the captures' draws the same). The water's pass waits for them
+  // before the fade (nothing of it shows then), and the fade does (an item of the loading manager; 9 s at most, fallbackFade): the
+  // street goes live with all of them made, its first frames compile nothing. What comes into the scene later: its first frame ----
+  const PREA = { q: null, on: false, sc: { isScene: true, fog: null, traverseVisible() { }, traverse: null } };
+  function preAll() {
+    if (PREA.q) return;
+    PREA.on = true; PREA.q = []; scene.traverse((o) => { const m = o.material; if (m && !Array.isArray(m) && !PREC.q.includes(o)) PREA.q.push(o); });
+    THREE.DefaultLoadingManager.itemStart('compile'); setTimeout(preAllStep, 0);
+  }
+  function preAllStep() {
+    if (PREC.ch) { setTimeout(preAllStep, 16); return; }   // (preCompile's first)
+    const P = renderer.info.programs, n0 = P.length, t0 = performance.now(), sc = PREA.sc;
+    while (PREA.q.length && P.length === n0 && performance.now() - t0 < 8) {
+      const o = PREA.q.shift(), m = o.material; if (!m || renderer.properties.get(m).programs) continue;
+      o.material = Object.create(m); sc.fog = scene.fog; sc.traverse = (f) => f(o);
+      try { renderer.compile(sc, camera); } catch (e) { } finally { o.material = m; sc.traverse = null; }
+    }
+    if (PREA.q.length) { (window.requestIdleCallback || setTimeout)(preAllStep, window.requestIdleCallback ? { timeout: 50 } : 0); return; }
+    PREA.on = false;                             // (the water's first pass in a frame of its own, under the poster, before the fade's first)
+    requestAnimationFrame(() => requestAnimationFrame(() => THREE.DefaultLoadingManager.itemEnd('compile')));
   }
   // ---- the street's programs, compiled one at a time from the setup's end on (renderer.compile on one object; the rain's first,
   // what the first frame draws), each in a task of its own, while the layers load: the first frame, the water's pass and the fade
@@ -116,6 +170,27 @@
     const t0 = performance.now(), sc = PREC.one;
     while (PREC.q.length && performance.now() - t0 < 8) { const o = PREC.q.shift(); sc.fog = scene.fog; sc.traverse = (f) => f(o); try { renderer.compile(sc, camera); } catch (e) { } }
     if (PREC.q.length) PREC.ch.port2.postMessage(0); else { PREC.ch.port1.onmessage = null; PREC.ch = PREC.one = null; }
+  }
+  // ...and once the street is live, what it does not draw yet (the bus and its lights, the events' sprites: 9 programs in the bus's
+  // first frame, 20 in the first two minutes), in idle tasks after LATER.idle's paints: one new program a task (a material whose
+  // program is there already goes by at once), so their first frame finds them ready instead of compiling them (on Windows, tens of
+  // ms each). Each through a stand-in of its material (Object.create: the material itself untouched, so its first frame still makes
+  // its program as ever, from what it is then, and finds it in three's cache if nothing changed since). Then once more over the
+  // scene, for what was added meanwhile. Nothing drawn; a material never drawn left ----
+  const PRL = { q: null, seen: new WeakSet(), sc: null };
+  function preLate() {
+    if (!PRL.q) {
+      PRL.q = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m) || m.visible === false || PRL.seen.has(m)) return; PRL.seen.add(m); if (!renderer.properties.get(m).programs) PRL.q.push(o); });
+      if (!PRL.q.length) return;
+    }
+    const sc = PRL.sc || (PRL.sc = new THREE.Scene()), P = renderer.info.programs, n0 = P.length, t0 = performance.now();
+    while (PRL.q.length && P.length === n0 && performance.now() - t0 < 4) {
+      const o = PRL.q.shift(), m = o.material; if (renderer.properties.get(m).programs) continue;
+      o.material = Object.create(m); sc.fog = scene.fog; sc.traverse = (f) => f(o);
+      try { renderer.compile(sc, camera); } catch (e) { } finally { o.material = m; }
+    }
+    if (!PRL.q.length) PRL.q = null;
+    if (window.requestIdleCallback) requestIdleCallback(preLate, { timeout: 1000 }); else setTimeout(preLate, 50);
   }
   // ---- the poster (index.html, tools/poster.py): the street's first frame drawn in a canvas under this one, on its pixels, while
   // the street loads; before the fade it follows the camera's view (a drag, a resize), and it goes when the fade is done. The marks
@@ -138,6 +213,7 @@
   // item of the loading manager). Whatever else may run in a pause (an image's onload, an event, an observer) touches only what is
   // set up above it. Under reduced motion, one task as before ----
   const SETUP = { q: [], parts: !reduced };
+  SETUP.q.push(() => LATER.idle.push(preLate));   // (the compiles once live, after the idle paints: PRL)
   THREE.DefaultLoadingManager.itemStart('setup');
   function setupWait(f) { return (...a) => { if (SETUP.q) SETUP.q.push(() => f(...a)); else f(...a); }; }
   function setupPause() { return SETUP.parts ? new Promise((res) => setTimeout(res, 0)) : null; }
@@ -589,7 +665,7 @@
   const moonMesh = plane('assets/moon.webp', MOONP.x, MOONP.y, MOONP.s, MOONP.s, -2.5, { opacity: 0.1 });   // le plus loin possible, à peine suggérée
 
   // mount Fuji and its sakura in the sky gap, behind the skyline and the flying events
-  const fujiNight = plane('assets/fuji_night.webp?v=29', 376, 66, 640, 640, -1.5);
+  const fujiNight = plane('assets/fuji_night.webp?v=30', 376, 66, 640, 640, -1.5);
   // the cherry tree, nearer than the mountain: the Battle Bus and fireworks pass behind it, in front of mount Fuji
   const fujiTree = plane('assets/fuji_tree.webp?v=7', 376, 66, 640, 640, -0.9);
   // Ho-Oh's tower (the Bell Tower of Ecruteak) far off in the evening mist: nearer than the mountain, behind the street;
@@ -1211,7 +1287,7 @@
   lcCone.position.set(LC.x, -(LC.top + LC.foot) / 2, 1.13); scene.add(lcCone);   // over the lit windows behind it
   function stepLampCone(dt) {
     const lv = lampComp ? lampComp.material.opacity : 1, k = lv * (1 - VEIL.cone * SKYF.day);   // (by day its light is not seen in the air, nor on the rain: VEIL)
-    lcCone.material.opacity = k; lcPool.material.opacity = 0.07 * lv;
+    lcCone.material.opacity = k; lcCone.visible = k > 0; lcPool.material.opacity = 0.07 * lv;   // (not drawn at none: by day, 23 % of the view twice a frame for nothing)
     if (!lcRain.visible) return;
     lcRain.material.opacity = k;
     if (SNOW.on) return stepSnowCone(dt, k);      // (SNOW: lit flakes, not streaks)
@@ -5788,7 +5864,10 @@
       if (DEVPX.ready) {
         resize();
         // (it comes after the frame's own tick: a new buffer, cleared, would be shown as it is, one blurry frame. Drawn again now,
-        // the loop's next tick taken back first: frame() asks for its own, one loop as before)
+        // the loop's next tick taken back first: frame() asks for its own, one loop as before. Only a buffer not drawn since it was
+        // made (DEVPX.f): one the window's resize made and the tick then drew is shown as it is (a window being resized drew two
+        // frames a refresh))
+        if (renderer.info.render.frame !== DEVPX.f) return;
         if (!FIRST.on && (reduced || visible)) { if (raf) { cancelAnimationFrame(raf); raf = null; } frame(); }
       }
     }).observe(canvas, { box: 'device-pixel-content-box' });
@@ -7813,6 +7892,7 @@
     SHOP.k = Math.max(0, Math.min(1, SHOP.k + (kW ? dt / 0.8 : -dt / 0.5)));   // the kitchen, last
     shopOff.material.opacity = (1 - SHOP.k) * 0.88 * pz;                       // (its panes lit by the street: none with the zone's power out, the unlit street's own front then)
     irSkin.material.opacity = SHOP.k * pz * (0.8 + 0.2 * SKYF.dw);
+    shopOff.visible = shopOff.material.opacity > 0; irSkin.visible = irSkin.material.opacity > 0;   // (not drawn at none)
     rlMesh.material.opacity = SHOP.k;
     rlMesh.material.color.setRGB(0.1 + 0.9 * pz, 0.1 + 0.9 * pz, 0.15 + 0.85 * pz);   // (its people: in the dark with the zone's power out)
     IRL.forEach((L, i) => {                                                      // the lanterns: their light, their swing
@@ -9193,6 +9273,37 @@
   // since by tools/road_water.py, the sidewalks' by tools/walk_water.py). Inside the painted puddles their painted light is taken down, so the live reflection
   // carries it; in the road's puddles G is the asphalt the water hides, and their mirror carries the dim things too.
   // WET_ON = false: the painted reflections alone, as before ----
+  // ---- (17/12) the layers that give one value per scene px (floor of their scene place + 0.5: the water's shader, the snow
+  // lying's) at the scene's px (SPX): run at each screen px, a screen with more px than the scene did that work 1.7 times
+  // (1920 wide) to 7 times (4K). There each is drawn first into a target of the scene's px (the part the camera sees), then
+  // laid on in the main render by its own mesh, its material swapped for one that reads the target back at each screen px
+  // (the scene px under it, NearestFilter), the same blend in the same place: the same pixels (the water's kept in floats; on
+  // a device that cannot draw into floats, 8 bits: at most a 1/255 rounding). The water from 1.3 screen px a scene px, the
+  // snow from 2.5 (L.k); the water's pass, the cameras' screen and a screen about the scene's size as before ----
+  const SPX = { on: true, list: [], cc: new THREE.Color() };
+  function spxDraw() {                           // the main render (frame()): the SPX layers at the scene's px first
+    const c = renderer.domElement, sw = [], k = c.width * c.height / Math.max(1, view.w * view.h);   // (screen px a scene px)
+    if (SPX.on && SPX.list.length && k >= 1.3) {
+      const x0 = Math.max(0, Math.floor(camera.left)), x1 = Math.min(IW, Math.ceil(camera.right)), y0 = Math.max(0, Math.floor(-camera.top)), y1 = Math.min(IH, Math.ceil(-camera.bottom));
+      const prev = renderer.getRenderTarget(), ca = renderer.getClearAlpha(); renderer.getClearColor(SPX.cc); renderer.setClearColor(0x000000, 0);
+      for (const L of SPX.list) if (k >= L.k && L.draw(x0, y0, x1, y1)) for (const [m, q] of L.swap) { sw.push(m, m.material); m.material = q; }
+      renderer.setRenderTarget(prev); renderer.setClearColor(SPX.cc, ca);
+    }
+    try { renderer.render(scene, camera); } finally { for (let i = 0; i < sw.length; i += 2) sw[i].material = sw[i + 1]; }
+  }
+  function spxPass(L, x0, y0, x1, y1) {          // L's layer into L.rt (scene rows L.y on), over the box x0-x1, y0-y1 (scene px)
+    const rt = L.rt, a = Math.max(y0, L.y), b = Math.min(y1, L.y + rt.height);
+    if (x1 <= x0 || b <= a) return false;
+    rt.scissor.set(x0, L.y + rt.height - b, x1 - x0, b - a); rt.scissorTest = true;
+    renderer.setRenderTarget(rt); renderer.render(L.sc, L.cam); return true;
+  }
+  function spxProbe(mats) {                      // compiled now (a broken program is caught here, the layer left as it was)
+    for (const k of mats) {
+      const pr = new THREE.Scene(), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), k); m.frustumCulled = false; pr.add(m); renderer.compile(pr, camera);
+      const prog = renderer.properties.get(k).currentProgram; m.geometry.dispose();
+      if (!prog || (prog.diagnostics && !prog.diagnostics.runnable)) throw new Error('lay shader');
+    }
+  }
   const WET_ON = true;
   const WET = { on: false, rt: null, mesh: null, hide: [], vis: [], q: 0.75, loaded: 0,
     skyLift: 0 };   // (meteo-08's hook: the lightning's flash in the water, 0..1; see uSkyLift below)
@@ -9305,10 +9416,25 @@
     scene.add(WET.mesh);
     WET.hide = [rain, rain2, lcRain, lcPool, flyer, spill, fogs[1], fogs[2], fadeQuad].concat(DRIP2.pools.map((q) => q.P));   // (the rain's rings: in the drips' pools)
     WET.on = true; wetResize(); window.addEventListener('resize', wetResize);
+    try {                                      // (SPX) its value per scene px (p below) into a target of rows 600-816, read back by WET.mesh
+      const f32 = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');   // (its very floats; else 8 bits: a 1/255 rounding)
+      const rt = new THREE.WebGLRenderTarget(IW, 216, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, type: f32 ? THREE.FloatType : THREE.UnsignedByteType });
+      rt.texture.generateMipmaps = false;
+      const lm = new THREE.ShaderMaterial({ uniforms: mat.uniforms, vertexShader: WET_VS,   // (its uniforms the water's own: what reads them off WET.mesh still finds them)
+        fragmentShader: 'uniform sampler2D tLay; varying vec2 vP;\nvoid main() { vec2 p = floor(vP); gl_FragColor = texture2D(tLay, vec2((p.x + 0.5) / 1456.0, (815.5 - p.y) / 216.0)); }',
+        transparent: true, depthWrite: false, blending: mat.blending, blendEquation: mat.blendEquation, blendSrc: mat.blendSrc, blendDst: mat.blendDst });
+      mat.uniforms.tLay = { value: rt.texture }; spxProbe([lm]);
+      const sc = new THREE.Scene(), m = new THREE.Mesh(WET.mesh.geometry, mat); m.position.copy(WET.mesh.position); m.frustumCulled = false; sc.add(m);
+      const L = { rt, sc, cam: new THREE.OrthographicCamera(0, IW, -600, -816, -10, 10), y: 600, k: 1.3, swap: [[WET.mesh, lm]],
+        draw: (x0, y0, x1, y1) => {            // (written as it is, no blend: its colour and its cover, laid on with the blend)
+          if (!WET.mesh.visible || WET.loaded < 2) return false;
+          const bl = mat.blending; mat.blending = THREE.NoBlending; try { return spxPass(L, x0, y0, x1, y1); } finally { mat.blending = bl; } } };
+      SPX.list.push(L); WET.spx = L;
+    } catch (e) { }
   }
   function wetResize() { WET.rt.setSize(Math.max(16, Math.round(view.w * WET.q)), Math.max(16, Math.round(view.h * WET.q))); }
   function wetPass(t) {                        // the street as the water sees it, into WET.rt
-    if (WET.loaded < 2) return;
+    if (WET.loaded < 2 || (PREA.on && FADE.t0 < 0)) return;   // (before the fade, not while the programs are made: PREA)
     const u = WET.mesh.material.uniforms;
     if (PACE.lvl < 2 || (PACE.odd = !PACE.odd)) {   // (a slow device, the pace's last step: every other frame, the view and its camera kept together)
       const H = WET.hide, V = WET.vis;
@@ -10042,7 +10168,8 @@
   // 29/3/2020), and the ground (4-6 cm: the walks and the road white, the cars' two wet ruts, footprints, the 止まれ and
   // the crossing under it, the gutters' wet line, bare under the eaves; Weathernews, 6/2/2024). Never on a vertical face,
   // under an overhang, on warm lit glass, a neon or the lamp's lens; never on his study, Naruto's windows, balcony and roof,
-  // the giant screen, the sky, Fuji or the moon; Red, Pikachu and Kirua sit over it. Its shapes and tones are in the
+  // the giant screen, the sky, Fuji or the moon; Red, Pikachu and Kirua sit over it (none on Red; where he sits, the coping's cap
+  // and the cherry's crown behind him as if he never were: tools/snow_lying.py red_fix). Its shapes and tones are in the
   // painter's hand: a draft of each part of the street with its snow, generated on the painting (tools/src/edits/snow_*),
   // laid back on it and kept only on the faces that hold snow (tools/snow_lying.py; assets/snow_lying.webp, its top half
   // the snow: alpha 255 above the ground, 254 on it; its bottom half its light: up to two sources, how much of each).
@@ -10058,10 +10185,10 @@
   // sheen and mirror only where the ground is bare (the ruts, the gutters, under the eaves); the walkers' reflections and
   // the gutter's petals go under the snow. Its life: now and then, in a strong gust, a clump slides off a lip (an eave, a
   // branch, a sill) and falls apart in a short puff of flakes (none under reduced motion). Nothing uploaded per frame ----
-  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_sign","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[1.172,0.951,0.801],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,76,15,3,0,7,3,8,5,3,64,8,3,75,3,4,0,14,4,59,5,4,66,6,4,75,2,5,1,8,5,12,3,5,59,5,5,68,3,5,74,2,6,1,8,6,13,3,6,58,6,6,67,3,6,73,2,7,0,4,7,6,2,7,14,3,7,58,5,7,67,2,7,72,2,8,0,10,8,15,3,8,55,8,8,66,2,8,71,2,8,86,3,9,0,12,9,16,3,9,53,10,9,66,1,9,70,2,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,81,4,11,87,3,12,10,4,12,19,2,12,53,8,12,77,3,12,85,5,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,76,5,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,14,74,3,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,15,73,2,16,0,14,16,21,3,16,51,8,16,67,3,16,72,2,16,76,4,16,90,1,17,6,9,17,50,9,17,66,2,17,72,1,17,74,3,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,73,3,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,72,2,19,85,6,20,0,7,20,10,3,20,54,7,20,62,1,20,71,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,81,8,22,4,1,22,6,3,22,12,3,22,51,10,22,71,1,22,80,7,23,5,6,23,13,2,23,50,10,23,69,3,23,78,6,24,3,5,24,10,2,24,22,3,24,51,9,24,69,2,24,77,4,25,4,6,25,12,3,25,21,6,25,51,8,25,69,1,25,77,2,26,8,3,26,13,2,26,21,7,26,35,2,26,50,7,26,67,1,27,8,3,27,22,7,27,35,2,27,48,11,27,68,2,28,1,3,28,9,1,28,21,2,28,24,5,28,30,7,28,48,6,28,58,1,28,66,4,29,2,5,29,8,3,29,23,3,29,27,12,29,47,3,29,66,1,30,6,1,30,8,7,30,23,9,30,38,1,30,47,1,31,13,2,31,26,4,31,31,1,31,55,2,32,26,5,32,49,8,32,66,4,33,14,6,33,28,4,33,48,7,33,66,2,34,14,10,34,31,1,34,47,8,35,18,1,35,22,3,35,47,9,36,52,3,36,60,2,37,47,1,38,60,1,39,22,2,39,46,2,39,59,4,40,22,3,40,59,3,41,22,3],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,66,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,25,68,2,26,67,2,33,14,1,34,17,5,34,50,1,35,18,1,35,49,2,49,84,2,50,84,6],"lip":[6,320,10,43,45,78,48,167,62,343,74,263,78,95,120,256,122,159,131,3,142,281,171,33,187,271,197,352,223,101,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1418,193,386,429,393,480,1248,402,1365,215,1367,355,1405,340]};   // (tools/snow_lying.py)
+  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_sign","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[1.172,0.951,0.801],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,76,15,3,0,7,3,8,5,3,64,8,3,75,3,4,0,14,4,59,5,4,66,6,4,75,2,5,1,8,5,12,3,5,59,5,5,68,3,5,74,2,6,1,8,6,13,3,6,58,6,6,67,3,6,73,2,7,0,4,7,6,2,7,14,3,7,58,5,7,67,2,7,72,2,8,0,10,8,15,3,8,55,8,8,66,2,8,71,2,8,86,3,9,0,12,9,16,3,9,53,10,9,66,1,9,70,2,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,81,4,11,87,3,12,10,4,12,19,2,12,53,8,12,77,3,12,85,5,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,76,5,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,14,74,3,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,15,73,2,16,0,14,16,21,3,16,51,8,16,67,3,16,72,2,16,76,4,16,90,1,17,6,9,17,50,9,17,66,2,17,72,1,17,74,3,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,73,3,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,72,2,19,85,6,20,0,7,20,10,3,20,54,7,20,62,1,20,71,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,81,8,22,4,1,22,6,3,22,12,3,22,51,10,22,71,1,22,80,7,23,5,6,23,13,2,23,50,10,23,69,3,23,78,6,24,3,5,24,10,2,24,22,3,24,51,9,24,69,2,24,77,4,25,4,6,25,12,3,25,21,6,25,51,8,25,69,1,25,77,2,26,8,3,26,13,2,26,21,7,26,35,2,26,50,8,26,67,1,27,8,3,27,22,7,27,35,2,27,48,11,27,68,2,28,1,3,28,9,1,28,21,2,28,24,5,28,30,7,28,48,6,28,58,1,28,66,4,29,2,5,29,8,3,29,23,3,29,27,12,29,47,3,29,66,1,30,6,1,30,8,7,30,23,9,30,38,1,30,47,1,31,13,2,31,26,4,31,31,1,31,55,2,32,26,5,32,49,8,32,66,4,33,14,6,33,28,4,33,48,7,33,66,2,34,14,10,34,31,1,34,47,8,35,18,1,35,22,3,35,47,9,36,52,3,36,60,2,37,47,1,38,60,1,39,22,2,39,46,2,39,59,4,40,22,3,40,59,3,41,22,3],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,66,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,25,68,2,26,67,2,33,14,1,34,17,5,34,50,1,35,18,1,35,49,2,49,84,2,50,84,6],"lip":[6,320,10,43,45,78,48,167,62,343,74,263,78,95,120,256,122,159,131,3,142,281,171,33,187,271,197,352,223,101,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1418,193,386,429,393,480,1248,402,1365,215,1367,355,1405,340]};   // (tools/snow_lying.py)
   const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0, mask: null, shed: null, pend: null, paper: 1.2 };
   if (SNOW.on && SNOWL_D.src) (() => {
-    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=40', () => { if (reduced) frame(); });
+    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=41', () => { if (reduced) frame(); });
     const gone = [0, 1, 2, 3].map(() => new THREE.Vector4(-99, -99, 0, -1e4));   // (the notches the clumps leave: x, y, 16 half-width + height, when)
     const lv = D.src.map(() => new THREE.Vector3()), U = { tSL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug }, uGone: { value: gone }, uSLt: { value: 0 } };
     const HEAD = NR_HEAD + `
@@ -10159,6 +10286,23 @@
     // and slab nose stands in front of the glass, the room behind lights none of it (it read as a cream band on the front rail);
     // the glass and the rails off the snow keep it
     Object.assign(wlMesh.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+    try {                                         // (SPX) the snow lit, per scene px, into a target (its cover in alpha: 255, 254, 253 or none); each
+      const rt = new THREE.WebGLRenderTarget(IW, IH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false });
+      rt.texture.generateMipmaps = false;         // draw reads back its own (8 bits: the colour written as the draw writes it)
+      const tm = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, NRU), vertexShader: SNOWL.m[0].material.vertexShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+        fragmentShader: HEAD + '\n          varying vec2 vQ;\n          void main() { float a; vec3 c = slAt(floor(vQ) + 0.5, a); gl_FragColor = vec4(c, a / 255.0); }' });
+      const sc = new THREE.Scene(), sw = SNOWL.m.map((m) => {
+        const q = new THREE.Mesh(m.geometry, tm); q.frustumCulled = false; sc.add(m.userData.spx = q); const o = m.material;
+        return [m, new THREE.ShaderMaterial({ uniforms: { tLay: { value: rt.texture }, uGr: o.uniforms.uGr }, vertexShader: o.vertexShader,
+          fragmentShader: 'uniform sampler2D tLay; uniform float uGr; varying vec2 vQ;\nvoid main() { vec2 p = floor(vQ); vec4 s = texture2D(tLay, vec2((p.x + 0.5) / 1456.0, (815.5 - p.y) / 816.0));\n  if (abs(floor(s.a * 255.0 + 0.5) - 255.0 + uGr) > 0.5) discard;\n  gl_FragColor = vec4(s.rgb, 1.0); }',
+          transparent: true, depthWrite: false, stencilWrite: o.stencilWrite, stencilRef: o.stencilRef, stencilZPass: o.stencilZPass })];
+      });
+      spxProbe([tm].concat(sw.map((x) => x[1])));
+      const L = { rt, sc, cam: new THREE.OrthographicCamera(0, IW, 0, -IH, -10, 10), y: 0, k: 2.5, swap: sw,   // (from 2.5 screen px a scene px: its pass and its
+        // laying on cost about what they save at 1.7, a 1920 screen)
+        draw: (x0, y0, x1, y1) => { let n = 0; for (const m of SNOWL.m) n += (m.userData.spx.visible = m.visible) ? 1 : 0; if (!n) return false; levels(); return spxPass(L, x0, y0, x1, y1); } };
+      SPX.list.push(L); SNOWL.spx = L;
+    } catch (e) { }
     if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror, no puddle where the snow lies
       const wm = WET.mesh.material, fs0 = wm.fragmentShader;
       const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tSL;')
@@ -10320,8 +10464,9 @@
   // what passes right of the nearer building's corner (CRD.clip) is behind it. Two layers: the night alone (the sky's and the
   // street's, always; his shadow on the coping under him and, soft, on the wall under his legs), and the Pokéball sign's red
   // and white light from his left and below, laid over it at the sign's level and its zone's power (the night light's dimmer
-  // from 1 h, a blackout; the red night takes both). He is here from 9:30 to 0:30 (CR_H), gone home (out of sight) the rest
-  // of the night. Quiet: he breathes, swings his legs now and then, tosses his Poké Ball and catches it, sets his cap right, turns to
+  // from 1 h, a blackout; the red night takes both). He is here from 8:30 to 0:30 (CR_H; 17/12: from 8:30, before the
+  // poster's first hour, which paints him), gone home (out of sight) the rest of the night.
+  // Quiet: he breathes, swings his legs now and then, tosses his Poké Ball and catches it, sets his cap right, turns to
   // Pikachu (who looks back), rarely waves; Pikachu on his rest twitches his ears, turns his head to him or to the street, and
   // now and then zaps a Team Rocket grunt sneaking out into the alley below (RJX: CR.ev, his alert, zapping, smug frames); from 23 h
   // he dozes, Pikachu asleep against his neck, waking a moment now and then (he rubs his eye); he comes and goes softly.
@@ -10345,7 +10490,7 @@
   const CRL = { night: crLayer(1.12, 'street'), lit: crLayer(1.1201, 'self'), fx: crLayer(1.1202, 'self') };   // (over the Center's comps and the sign's glow)
   const CREMB = comps.find((c) => c.userData.name === 'z4_emblem') || null;   // (the Pokéball sign: its level, the night light's dimmer in it)
   const crR = (a, b) => a + Math.random() * (b - a);
-  const CR_H = [9.5, 0.5, 23];                   // (here from, until (past midnight), dozing from)
+  const CR_H = [8.5, 0.5, 23];                   // (here from, until (past midnight), dozing from)
   const crHour = () => (((CLOCK.h + CLOCK.wake) % 24) + 24) % 24;
   function crIn() { const h = crHour(); return h >= CR_H[0] || h < CR_H[1]; }   // (Red on the Center's roof: not at home)
   const crNight = () => { const h = crHour(); return h >= CR_H[2] || h < CR_H[1]; };
@@ -10990,16 +11135,19 @@
   // and there) waits for a moment no one sees it: the hero out of view, the tab hidden, the page or the street moving under a
   // finger; 20 s at most. It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening
   // over, the late sprites asked for: PACE.from, set at street:live), in windows of 90 frames (3 s at most) taken in calm (a
-  // scroll, a resize, a touch, the tab hidden or shown, a gap of 250 ms throws the window in progress away, and the next
-  // waits a second), and it lightens only after three slow windows in a row (its first window used to take the loading's
+  // scroll, a resize, a touch, the tab hidden or shown, a lone gap of 250 ms throws the window in progress away, and the next
+  // waits a second; a device that slow frame after frame is judged all the same, each frame as 250 ms: under 4 frames a
+  // second it never was), and it lightens only after three slow windows in a row (its first window used to take the loading's
   // burst, a few drags tripped it) ----
   const PACE = { last: 0, n: 0, sum: 0, slow: false, lvl: 0, odd: false, from: Infinity, calm: 0, bad: 0, lo: 0, due: Infinity };
   function paceStir() { PACE.n = PACE.sum = 0; PACE.calm = performance.now() + 1000; }
   for (const [o, ev] of [[window, 'scroll'], [window, 'resize'], [document, 'visibilitychange'], [window, 'touchstart'], [window, 'touchmove'], [window, 'pointerdown']]) o.addEventListener(ev, paceStir, { passive: true });
   function paceSample(now, d) {
-    if (d >= 250) { paceStir(); return; }
-    if (now < PACE.from || now < PACE.calm || !LATE.started) { PACE.n = PACE.sum = 0; return; }
-    PACE.sum += d; if (++PACE.n < 90 && PACE.sum < 3000) return;   // (90 frames, 3 s at most: a very slow device judged as soon)
+    const prev = PACE.prev; PACE.prev = d;
+    if (d >= 250 && !(prev >= 100)) { paceStir(); return; }   // (a long gap after a quick frame: a stall (a GC, an upload, the tab back), thrown away)
+    if (now - d < PACE.calm || now < PACE.from || !LATE.started) { PACE.n = PACE.sum = 0; return; }   // (a frame begun in the calm: not counted, the calm not lengthened by it)
+    if (!PACE.n) PACE.w0 = now - d;              // (the window's start)
+    PACE.sum += Math.min(d, 250); if (++PACE.n < 90 && now - PACE.w0 < 3000) return;   // (90 frames, 3 s at most: a very slow device judged as soon)
     const m = PACE.sum / PACE.n, slow = m > (PACE.slow ? 40 : 22); PACE.n = PACE.sum = 0;
     PACE.bad = slow ? PACE.bad + 1 : 0; PACE.lo = PACE.bad > 1 ? Math.min(PACE.lo, m) : m;
     if (PACE.bad < 3) return;
@@ -11007,10 +11155,31 @@
     if (!PACE.slow) { PACE.slow = true; PACE.lvl = 1; if (PACE.lo <= 40) return; }   // (30 a second, tick(): enough where it held 25 at least)
     PACE.due = now + 20000;                      // (half the pixels: paceRes(), at a moment no one sees it (paceSoon), or in 20 s)
   }
+  function loopOn() {                            // (the next frame asked for, once: tick, loopCheck)
+    if (raf) return;
+    if (visible && !reduced) raf = requestAnimationFrame(tick);
+  }
+  // (the floor between two frames, 9.5 ms (26 at the pace's first step), against the refresh (TICK, 17/12): the rAF timestamps'
+  // last 31 intervals, the cluster of the shortest (within 30 % of their 15th percentile: not the refreshes a busy frame skipped),
+  // its median I and its spread. A floor within 15 % of I of a whole number of refreshes (9.5 ms at 100 Hz: a timestamp's jitter
+  // of half a millisecond skipped one frame in five), the refresh measured steadily (its spread under 15 %), goes halfway between
+  // two: (N - 1/2) I. Elsewhere, at 60 Hz always, the floor as it was. Measured every 8 callbacks)
+  const TICK = { q: new Float64Array(31), n: 0, i: 0, last: 0, k: 0, F: 0, f: 9.5 };
+  function tickFloor(now) {
+    const T = TICK, v = now - T.last, F = PACE.slow ? 26 : 9.5; T.last = now;
+    if (v > 0 && v < 100) { T.q[T.i] = v; T.i = (T.i + 1) % 31; if (T.n < 31) T.n++; }
+    if (T.n < 15) return F;
+    if (++T.k < 8 && T.F === F) return T.f;
+    T.k = 0; T.F = F; T.f = F;
+    const s = Array.from(T.q.subarray(0, T.n)).sort((a, b) => a - b), a = s[Math.floor(T.n * 0.15)], c = s.filter((x) => x > 0.7 * a && x < 1.3 * a);
+    const I = c[c.length >> 1], sp = (c[Math.floor(c.length * 0.75)] - c[Math.floor(c.length * 0.25)]) / I;
+    if (sp < 0.15 && Math.abs(F - Math.max(1, Math.round(F / I)) * I) < 0.15 * I) T.f = (Math.max(1, Math.ceil(F / I - 0.02)) - 0.5) * I;
+    return T.f;
+  }
   function tick(now) {
     raf = null;
     const d = now - PACE.last;
-    if (d < (PACE.slow ? 26 : 9.5)) { if (visible && !reduced) raf = requestAnimationFrame(tick); return; }
+    if (d < tickFloor(now)) { loopOn(); return; }
     PACE.last = now;
     if (now >= PACE.due) paceRes(); else if (PACE.lvl < 2 && PACE.due === Infinity) paceSample(now, d);
     frame();
@@ -11024,6 +11193,7 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) paceSoon(); });
   for (const ev of ['scroll', 'touchmove']) window.addEventListener(ev, paceSoon, { passive: true });
+  if (SOFT) { PACE.slow = true; PACE.lvl = 2; }   // (a software GL: the last step from the start, its canvas already lightened: SOFT)
   // ---- the opening: the first twelve seconds, scripted (the beat sheet agreed with the owner; c3/opening_storyboard.png) ----
   // From the first painted frame (OPEN.t0) a table of beats, OPENING = [[seconds, fn], ...], lights what is already animated, one
   // thing after another, and lays the gestures that exist (the gust, Killua's kick, the cat, the study, the oden door, a far floor,
@@ -11126,10 +11296,18 @@
   if (OPEN.on && OPEN_ONCE) { try { if (sessionStorage.getItem('mtsfj-opened')) OPEN.on = false; else sessionStorage.setItem('mtsfj-opened', '1'); } catch (err) { } }
   if (OPEN.on) openReset(); else if (OPEN.settle) openSettled();
 
+  // ---- an exception in a frame (a system's, a feature's, the render's) skips what threw and what follows it in its part, that
+  // frame only: the fade, the render and the next frame come as ever (the next was asked for only at the frame's end: one
+  // exception stopped the street for good, before its fade on the blurred placeholder). Logged once. The parts' lines are not
+  // indented under their try: their columns seed the posters' Math.random (tools/poster.py), the posters stay the same ----
+  let frameErrs = 0;
+  function frameError(err) { if (!frameErrs++) console.error('street: a frame went wrong, the street goes on', err); }
   function frame() {
     if (FIRST.on) { preFrame(); return; }        // (the first frame: in its own task, FIRST)
+    if (RST.on) { raf = null; return; }          // (the WebGL context back, its programs and images not yet: RST)
     raf = null;
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+    try {                                        // (the systems)
     px += (tx - px) * 0.04; py += (ty - py) * 0.04;
     const scrollK = Math.min(1, (window.scrollY || 0) / Math.max(1, hero.clientHeight));
 
@@ -11265,7 +11443,7 @@
     for (const o of OBST) { const k = reduced ? 0.8 : obstK(((t + o.ph) % 2) / 2); for (const m of o.m) { m.material.opacity = 0.95 * k; m.visible = k > 0.005; } }   // (2 s: on for about 1)
     stepGust(dt);                                 // the wind: its gusts, their shapes and kinds (gust.k; the opening's plateau)
     // fog: each sheet drifts on its own slow phase; the wind of a gust thins them all
-    for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1 - VEIL.mist * SKYF.day); }   // (by day the road's mists lift: VEIL)
+    for (const f of fogs) { const u = f.userData; f.position.x = u.x0 + Math.sin(t * 0.13 + u.ph) * u.dr; f.material.opacity = u.o * (1 - 0.35 * gust.k) * (0.92 + 0.08 * Math.sin(t * 0.21 + u.ph)) * (f === fogs[0] ? SKYF.air : 1 - VEIL.mist * SKYF.day); f.visible = f.material.opacity > 0; }   // (by day the road's mists lift: VEIL; not drawn at none)
     fogs[0].position.z = SKYF.day * VEIL.haze > 0 ? 0.615 : 0.7;   // (the skyline haze by day under the passers-by and the bus, over the far eaves' drips as ever: VEIL)
     // OM flyer drop: pendulum fall through the frame, ~2.6 s
     if (!flyS.active) { flyS.next = STAGE.due('flyer', flyS.next); flyS.next -= dt; if (flyS.next < 0 && !flyAsk()) flyS.next = 3 + Math.random() * 4;   // (the director: not now, asked again in a few seconds)
@@ -11306,16 +11484,19 @@
     stepLampCone(dt);                            // the street lamp's light in the rain
     stepDrips(dt);                               // the eaves' drips
     stepHana(dt);                                // 花筏: petals down the right gutter (sol-09)
+    } catch (err) { frameError(err); }
 
     if (!FADE.done) {                            // the street resolving in the rain
-      if (POSTER) posterSync();                   // (the poster under it, on the camera's view)
+      if (POSTER) try { posterSync(); } catch (err) { frameError(err); }   // (the poster under it, on the camera's view)
       const u = FADE.t0 < 0 ? 0 : reduced ? 1 : Math.min(1, (performance.now() - FADE.t0) / 900), k = u * u * (3 - 2 * u);
       fadeQuad.material.opacity = 1 - k; rain.renderOrder = rain2.renderOrder = 999;
       if (u >= 1) { FADE.done = true; posterEnd(); performance.mark('street:live'); PACE.from = performance.now() + 25000; setTimeout(laterIdle, 3000); scene.remove(fadeQuad); fadeQuad.geometry.dispose(); fadeQuad.material.dispose(); rain.renderOrder = rain2.renderOrder = 0; }
     }
+    try {
     for (const f of FEAT) f(dt, t);               // (the features' steps)
-    if (WET.on) wetPass(t);
-    renderer.render(scene, camera);
+    } catch (err) { frameError(err); }
+    try { if (WET.on) wetPass(t); } catch (err) { frameError(err); renderer.setRenderTarget(null); }
+    try { spxDraw(); } catch (err) { frameError(err); }   // (the main render: SPX)
     if (visible && !reduced) raf = requestAnimationFrame(tick);
   }
 
@@ -13066,7 +13247,7 @@
   // further out, now and then bumping into it; the rain keeps them down to one, a lull brings them out (three or four), a strong
   // gust sends them off; behind B's corner they are hidden with the sign's other half.
   // Now and then (every few minutes at most in the evening, rarely by day, only while Red sits awake on the Center's roof right
-  // above, 9:30-23 h) a Team Rocket grunt sneaks out of it (the owner: "un sbire qui sort en douce, et Pikachu qui l'électrocute
+  // above, 8:30-23 h) a Team Rocket grunt sneaks out of it (the owner: "un sbire qui sort en douce, et Pikachu qui l'électrocute
   // juste au-dessus depuis le toit"; tools/roji_grunt.py: RJS, his cells, his feet, where his cigarette's tip is): the steel
   // door eases ajar (its leaf swinging out on its hinge behind B's corner, the layer's own door squeezed as it turns, the
   // Center's back corridor lit behind it, its light on the step and the floor), he peeks out left and right, sneaks out, lets it
@@ -13597,6 +13778,192 @@
     N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
   });
   // ==== end of NSW ====
+  // ==== feature: the street's diagnostic (DIAG, ?diag) — its own block ====
+  // For a visitor whose street stops (17/12, the owner: « le hero est freeze » after a few seconds, the page alive, on two
+  // Windows PCs and on Ubuntu; never seen here). index.html's first script, under ?diag (kept for the tab's session, ?nodiag
+  // ends it), keeps the page's errors from its first line, shows a box at the top left (its 'copy': the whole report, JSON; the
+  // same in the console every 5 s, '[street-diag]') and asks this block, every 500 ms on a timer of its own (alive when the
+  // street's loop is not), for the street's state from inside: the loop (rAF callbacks and frames a second, the last tick and
+  // frame, visible, raf, the pace, the load), the GL (its renderer, its losses), three's counts, the shaders compiled per frame,
+  // the long frames and gaps, the hero's observer's last 20 calls (the hero's own, read again by one of its own), the frames'
+  // exceptions, and a verdict. frame and tick wrapped: timed, an exception recorded and thrown on, the street as without it.
+  // Without ?diag, window.__diag is not there and nothing below runs: no listener, no timer, no draw, no Math.random ----
+  const DIAG = window.__diag && window.__diag.on ? window.__diag : null;
+  if (DIAG) try { (function () {             // (a fault of its own never stops the street: caught below)
+    const D = DIAG, now = () => performance.now(), s2 = (ms) => Math.round(ms / 10) / 100, r1 = (v) => Math.round(v * 10) / 10, dash = (v) => (v === null || v === undefined ? '-' : v);
+    const G = { uad: null, tk: [], fr: [], dur: [], gap: [], nT: 0, nF: 0, lastT: 0, endT: 0, lastF: 0, okF: 0, pend: false, hid: 0, err: null, io: [], lost: [], rest: [],
+      onT: 0, progs: 0, cmax: 0, cmaxT: null, clast: null, outside: 0, stalls: [], win: null, vh: [], vk: '', lt: { n: 0, max: 0, at: null } };
+    const prune = (a, keep, t) => { while (a.length && a[0][0] < t - keep) a.shift(); };
+    const progN = () => (renderer.info.programs || []).length;
+    const stall = (kind, ms, c, t) => { G.stalls.push({ t: s2(t), kind, ms: Math.round(ms), compiled: c, live: FADE.done }); if (G.stalls.length > 12) G.stalls.shift(); };
+    const gl = renderer.getContext(), cv = renderer.domElement;
+    const GL = { webgl2: renderer.capabilities.isWebGL2, maxTex: renderer.capabilities.maxTextureSize };
+    try {
+      const x = gl.getExtension('WEBGL_debug_renderer_info');
+      GL.renderer = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER); GL.vendor = gl.getParameter(x ? x.UNMASKED_VENDOR_WEBGL : gl.VENDOR);
+      GL.version = gl.getParameter(gl.VERSION); GL.attrs = gl.getContextAttributes();
+    } catch (e) { GL.err = String(e); }
+    GL.soft = /SwiftShader|llvmpipe|softpipe|Software|Basic Render|WARP/i.test(GL.renderer || '');   // (Chrome without the GPU: day22a's « lag à la mort »)
+    // the loop: each rAF callback (tick) and each frame, timed; a gap from the end of one callback to the next while one was asked
+    // and the tab stayed shown; an exception in a frame recorded, then thrown on as before (the loop stops as it would)
+    const T0 = tick, F0 = frame;
+    tick = function (ts) {
+      const a = now();
+      if (G.endT && G.pend && G.hid < G.lastT) { const g = a - G.endT; G.gap.push([a, g]); prune(G.gap, 10000, a); if (g >= 500) stall('no frame', g, 0, a); }
+      G.lastT = a; G.nT++; G.tk.push([a]); prune(G.tk, 2000, a);
+      const n0 = PACE.n, m0 = PACE.sum, l0 = PACE.last, th = PACE.slow ? 40 : 22;
+      try { return T0(ts); } finally {
+        G.endT = now(); G.pend = raf !== null;
+        if (n0 > 0 && PACE.n === 0 && PACE.last === ts) {   // (a window of the pace just judged: its mean, as paceSample took it)
+          const d = ts - l0, m = (m0 + d) / (n0 + 1);
+          if (d < 250 && (n0 + 1 >= 90 || m0 + d >= 3000)) G.win = { ms: r1(m), n: n0 + 1, slow: m > th, t: s2(a) };
+        }
+      }
+    };
+    frame = function () {
+      if (FIRST.on) return F0();                  // (preFrame: no frame yet)
+      const a = now(), p0 = progN(); let ok = false;
+      if (p0 > G.progs) G.outside += p0 - G.progs;   // (compiled between frames: preCompile)
+      try { const r = F0(); ok = true; return r; } catch (e) {
+        G.err = { t: s2(now()), msg: String(e && e.message || e) };
+        D.add({ kind: 'frame', msg: G.err.msg, stack: D.stk(e), note: 'thrown inside frame(): the loop stops here' });
+        throw e;
+      } finally {
+        const b = now(), ms = b - a, c = progN() - p0;
+        G.progs = p0 + c; G.lastF = b; if (ok) G.okF = b; G.nF++; G.fr.push([b]); prune(G.fr, 2000, b); G.dur.push([b, ms]); prune(G.dur, 10000, b);
+        if (c > 0) { G.clast = { t: s2(b), n: c, ms: Math.round(ms) }; if (c > G.cmax) { G.cmax = c; G.cmaxT = s2(b); } }
+        if (ms >= 250) stall('frame', ms, c, b);
+      }
+    };
+    for (const k of ['error', 'warn']) {          // (what the street logs: the opening's caught errors, three's shader errors, a frame's guard)
+      const f = console[k];
+      console[k] = function (...a) { try { D.add({ kind: 'console.' + k, msg: a.map((x) => (x && x.message ? x.message : String(x))).join(' ').slice(0, 300), stack: D.stk(a.find((x) => x && x.stack)) }); } catch (e) { } return f.apply(console, a); };
+    }
+    cv.addEventListener('webglcontextlost', () => { G.lost.push(s2(now())); D.add({ kind: 'gl', msg: 'webglcontextlost' }); });
+    cv.addEventListener('webglcontextrestored', () => { G.rest.push(s2(now())); D.add({ kind: 'gl', msg: 'webglcontextrestored' }); });
+    document.addEventListener('visibilitychange', () => { G.hid = now(); });
+    try {
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) { G.lt.n++; if (e.duration > G.lt.max) { G.lt.max = Math.round(e.duration); G.lt.at = s2(e.startTime); } } }).observe({ type: 'longtask', buffered: true });
+    } catch (e) { }
+    // the hero's observer (the street's own, at the end of the setup, sets visible from its entries): the same entries, read by
+    // one of its own; what the street's set, read just after (a task later: both have run)
+    new IntersectionObserver((e) => {
+      const r = { t: s2(now()), n: e.length, e: e.map((x) => [x.isIntersecting, Math.round(x.intersectionRatio * 1000) / 1000]) };
+      G.io.push(r); if (G.io.length > 20) G.io.shift();
+      setTimeout(() => { r.set = visible; r.raf = raf !== null; }, 0);
+    }).observe(hero);
+    const heroNow = () => {
+      const b = hero.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      return { on: b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < H && b.right > 0 && b.left < W, rect: [b.left, b.top, b.width, b.height].map(Math.round), vp: [W, H] };
+    };
+    const mark = (n) => { const m = performance.getEntriesByName(n)[0]; return m ? s2(m.startTime) : null; };
+    const top = (a) => a.reduce((m, x) => (x[1] > m[1] ? x : m), [0, 0]);
+    function verdict(R, t) {
+      const ago = (x) => (x ? r1((t - x) / 1000) : Infinity), st = G.stalls.filter((x) => x.ms >= 1000).pop();
+      if (reduced) return 'NO LOOP: reduced motion is on (by design: one frame on each change)';
+      if (!FIRST.asked) return D.errs.some((e) => e.kind === 'rejection') ? 'SETUP FAILED: street.js threw before its first frame (see errors)' : 'SETTING UP';
+      if (R.gl.lostNow) return 'CONTEXT LOST at ' + G.lost[G.lost.length - 1] + ' s (' + G.lost.length + 'x): the GPU or its driver reset, nothing is drawn';
+      if (document.visibilityState === 'hidden') return 'PAUSED: the tab is hidden (normal)';
+      if (!R.hero.on) return 'PAUSED: the hero is off screen (normal)';
+      if (FIRST.on) return 'LOADING: the first frame not drawn yet (' + R.up + ' s)';
+      const sf = ago(G.lastF);
+      if (sf > 1.5 && t - Math.max(G.onT, G.hid) < 1500) return 'RESUMING: the hero back in view';   // (its observer's call is on its way)
+      if (sf > 1.5) {
+        if (G.err && G.okF < G.lastF) return 'LOOP STOPPED: exception in frame at ' + G.err.t + ' s (see errors): ' + G.err.msg;
+        if (!visible) return 'LOOP STOPPED: visible=false while hero on screen (observer), ' + sf + ' s';
+        if (raf !== null) return 'rAF NOT FIRING for ' + sf + ' s: a frame is asked, the browser gives none (GPU process stuck? window covered?)';
+        if (ago(G.lastT) < 1) return 'TICKS BUT NO FRAMES: tick() returns early (' + sf + ' s)';
+        return 'LOOP STOPPED: no frame asked (raf=null, visible=true, no exception), ' + sf + ' s';
+      }
+      if (st && t / 1000 - st.t < 10) return st.kind === 'frame' ? 'GPU STALL: a frame took ' + r1(st.ms / 1000) + ' s at ' + st.t + ' s' + (st.compiled ? ' (' + st.compiled + ' shaders compiled in it)' : ' (no shader compiled in it)')
+        : 'STALL: no frame for ' + r1(st.ms / 1000) + ' s at ' + st.t + ' s (the page or the GPU busy)';
+      if (!FADE.done) return 'LOADING: ' + R.up + ' s, ' + (FADE.t0 < 0 ? 'the layers on their way' : 'the street fading in');
+      const fps = R.loop.framesPerS;
+      const ne = D.errs.filter((e) => /^(error|rejection|frame|console\.error)$/.test(e.kind)).length;   // (a frame's error caught and logged: the loop goes on)
+      return 'RUNNING ' + fps + ' fps' + (fps < 20 ? ' (slow' + (GL.soft ? ': software GL, the GPU is not used' : '') + ')' : '') + (G.lost.length ? ' · context lost ' + G.lost.length + 'x before' : '') + (ne ? ' · ' + ne + ' errors (below)' : '');
+    }
+    const probe = () => {
+      const t = now(), h = heroNow(), I = renderer.info, P = POSTER;
+      if (!h.on) G.onT = 0; else if (!G.onT) G.onT = t;
+      prune(G.dur, 10000, t); prune(G.gap, 10000, t); prune(G.tk, 1000, t); prune(G.fr, 1000, t);
+      const md = top(G.dur), mg = top(G.gap), sc = document.querySelector('script[src*="street"]'), pm = performance.memory;
+      const R = {
+        diag: 1, up: s2(t), street: sc ? sc.getAttribute('src') : null, verdict: '',
+        loop: { rafPerS: G.tk.length, framesPerS: G.fr.length, sinceTick: G.lastT ? s2(t - G.lastT) : null, sinceFrame: G.lastF ? s2(t - G.lastF) : null,
+          visible, raf: raf !== null, reduced, firstOn: FIRST.on, ticks: G.nT, frames: G.nF },
+        pace: { lvl: PACE.lvl, slow: PACE.slow, n: PACE.n, winMs: PACE.n ? r1(PACE.sum / PACE.n) : null, lastWin: G.win, bad: PACE.bad, lo: r1(PACE.lo),
+          from: isFinite(PACE.from) ? s2(PACE.from) : null, due: isFinite(PACE.due) ? s2(PACE.due) : null, half: DEVPX.half },
+        load: { poster: !P ? 'none' : P.done ? 'gone' : P.shown ? 'on' : P.on ? 'coming' : 'failed', first: mark('street:first-frame'), fade: mark('street:fade'), live: mark('street:live'),
+          fadeDone: FADE.done, lateStarted: LATE.started, latePending: LATE.pending },
+        hero: h,
+        env: { ua: navigator.userAgent, uad: G.uad, platform: navigator.platform, cores: navigator.hardwareConcurrency || null, memGB: navigator.deviceMemory || null, dpr: window.devicePixelRatio,
+          inner: [innerWidth, innerHeight], screen: [screen.width, screen.height], canvas: [cv.width, cv.height], canvasCss: [cv.clientWidth, cv.clientHeight],
+          fullscreen: !!document.fullscreenElement, visibility: document.visibilityState, focus: document.hasFocus(), heapMB: pm ? Math.round(pm.usedJSHeapSize / 1048576) : null },
+        gl: Object.assign({}, GL, { lostNow: gl.isContextLost(), lost: G.lost, restored: G.rest }),
+        three: { programs: progN(), geometries: I.memory.geometries, textures: I.memory.textures, calls: I.render.calls, triangles: I.render.triangles,
+          compiles: { max: G.cmax, maxAt: G.cmaxT, last: G.clast, outsideFrames: G.outside },
+          longest10s: { frameMs: Math.round(md[1]), frameAt: md[0] ? s2(md[0]) : null, gapMs: Math.round(mg[1]), gapAt: mg[0] ? s2(mg[0]) : null },
+          stalls: G.stalls, longTasks: G.lt },
+        io: G.io, verdicts: G.vh,
+      };
+      R.verdict = verdict(R, t);
+      const k = R.verdict.replace(/[\d.]+/g, '#');
+      if (k !== G.vk) { G.vk = k; G.vh.push([R.up, R.verdict]); if (G.vh.length > 20) G.vh.shift(); }
+      return R;
+    };
+    const lines = (R) => {
+      const L = R.loop, P = R.pace, l = R.load, h = R.hero, e = R.env, g = R.gl, T = R.three, io = R.io[R.io.length - 1], C = T.compiles, W = T.longest10s;
+      return [
+        'loop   rAF ' + L.rafPerS + '/s · frames ' + L.framesPerS + '/s · last tick ' + dash(L.sinceTick) + ' s ago · last frame ' + dash(L.sinceFrame) + ' s ago',
+        '       visible=' + L.visible + ' raf=' + (L.raf ? 'asked' : 'null') + ' reduced=' + L.reduced + ' · ' + L.ticks + ' ticks, ' + L.frames + ' frames',
+        'pace   lvl ' + P.lvl + ' slow=' + P.slow + ' · window ' + dash(P.winMs) + ' ms (n ' + P.n + ') · last window ' + (P.lastWin ? P.lastWin.ms + ' ms' : '-') + ' · bad ' + P.bad,
+        'load   poster ' + l.poster + ' · first frame ' + dash(l.first) + ' s · fade ' + dash(l.fade) + ' s · live ' + dash(l.live) + ' s · late ' + (l.lateStarted ? l.latePending + ' pending' : 'not started'),
+        'hero   ' + (h.on ? 'on screen ' : 'OFF screen ') + h.rect.join(',') + ' in ' + h.vp.join('×') + ' · tab ' + e.visibility + ' · fullscreen ' + (e.fullscreen ? 'yes' : 'no'),
+        'gl     ' + g.renderer + ' · WebGL' + (g.webgl2 ? 2 : 1) + ' · max tex ' + g.maxTex + ' · lost ' + g.lost.length + (g.lost.length ? ' (last ' + g.lost[g.lost.length - 1] + ' s)' : '') + ' · restored ' + g.restored.length,
+        'three  programs ' + T.programs + ' · geometries ' + T.geometries + ' · textures ' + T.textures + ' · calls ' + T.calls,
+        '       compiles max ' + C.max + ' in a frame' + (C.maxAt === null ? '' : ' (' + C.maxAt + ' s)') + ' · last ' + (C.last ? C.last.n + ' at ' + C.last.t + ' s' : '-') + ' · between frames ' + C.outsideFrames,
+        'long   frame max ' + W.frameMs + ' ms · gap max ' + W.gapMs + ' ms (last 10 s) · stalls ' + T.stalls.length + ' · long tasks ' + T.longTasks.n + ' (max ' + T.longTasks.max + ' ms)',
+        'io     ' + R.io.length + ' calls' + (io ? ' · last ' + io.t + ' s: ' + io.e.map((x) => x[0] + ' ' + x[1]).join(', ') + ' → visible=' + dash(io.set) : ''),
+        'env    ' + e.platform + ' · dpr ' + e.dpr + ' · window ' + e.inner.join('×') + ' · screen ' + e.screen.join('×') + ' · canvas ' + e.canvas.join('×'),
+      ];
+    };
+    // the box (index.html's own, shown if the street was late, goes), its copy, the console; a timer of its own
+    try { navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture', 'model', 'fullVersionList']).then((v) => { G.uad = v; }, () => { }); } catch (e) { }
+    const report = () => {
+      let R; try { R = probe(); } catch (e) { R = { diag: 1, up: s2(now()), verdict: 'DIAG FAILED: ' + e.message, stack: D.stk(e) }; }
+      R.url = location.href; R.at = new Date().toISOString(); R.errs = D.errs; return R;
+    };
+    D.probe = report; if (D.box) D.box.remove();
+    const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt) e.textContent = txt; return e; };
+    const box = el('div', 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:min(780px, calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;padding:6px 8px;' +
+      'background:rgba(6,6,10,.92);color:#eee;border:1px solid #ffd75e;border-radius:4px;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;' +
+      'white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;cursor:auto;text-align:left;letter-spacing:0');
+    box.id = 'street-diag';
+    const hd = el('div'), clock = el('span'), vl = el('div', 'font-weight:bold;margin:3px 0'), tx = el('div'), U = { hold: false };
+    const btn = (label, f) => { const b = el('button', 'font:inherit;color:#111;background:#ffd75e;border:0;border-radius:3px;padding:1px 7px;margin-left:6px;cursor:pointer', label); b.type = 'button'; b.onclick = () => f(b); return b; };
+    const copy = (b) => {
+      const s = JSON.stringify(report(), null, 1), done = () => { b.textContent = 'copied'; setTimeout(() => { b.textContent = 'copy'; }, 1500); };
+      const old = () => { const a = el('textarea', 'position:fixed;top:0;left:0;opacity:0'); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) { } a.remove(); done(); };
+      try { navigator.clipboard.writeText(s).then(done, old); } catch (e) { old(); }
+    };
+    hd.append(clock, btn('copy', copy), btn('pause', (b) => { U.hold = !U.hold; b.textContent = U.hold ? 'go on' : 'pause'; }),
+      btn('hide', (b) => { const h = tx.style.display !== 'none'; tx.style.display = h ? 'none' : ''; b.textContent = h ? 'show' : 'hide'; }));
+    box.append(hd, vl, tx); document.body.appendChild(box);
+    const draw = () => {
+      const R = report();
+      clock.textContent = 'street-diag · ' + R.up + ' s · ' + R.street;   // (a clock that stops: the page's main thread held)
+      if (U.hold) return;                        // (paused: the text stays still, to be selected; the report goes on)
+      vl.textContent = 'VERDICT ' + R.verdict;
+      vl.style.color = /^RUNNING/.test(R.verdict) ? '#7dff9b' : /^(PAUSED|LOADING|SETTING|RESUMING|NO LOOP)/.test(R.verdict) ? '#ffd75e' : '#ff6b6b';
+      let L; try { L = lines(R); } catch (e) { L = ['(lines: ' + e.message + ')']; }
+      L.push('errors ' + D.errs.length + (D.errs.length ? ', the last:' : ''));
+      for (const e of D.errs.slice(-4)) L.push('  ' + e.t + ' s ' + e.kind + (e.x ? ' x' + e.x : '') + ': ' + String(e.msg).slice(0, 160) + (e.at ? ' @ ' + e.at : ''));
+      const s = L.join('\n'); if (tx.textContent !== s) tx.textContent = s;
+    };
+    setInterval(draw, 500); setTimeout(draw, 0);   // (its first, once the setup's last part is through)
+    setInterval(() => { try { console.log('[street-diag] ' + JSON.stringify(report())); } catch (e) { } }, 5000);
+  })(); } catch (e) { DIAG.add({ kind: 'diag', msg: 'the diagnostic failed: ' + e.message, stack: DIAG.stk(e) }); }
+  // ==== end of DIAG ====
   // ==== feature: near roofs at the street's end (NRF) — its own block ====
   // (tools/near_roofs.py) Just past the belvedere's railing, where the eye ends (the vanishing point at 700, 615), the far
   // city's nearest band was a purple smear with a few orange blocks; the nearest part of a town a few hundred metres off keeps
@@ -13898,7 +14265,49 @@
 
   { const a = view.cx - view.w / 2 - 64, b = view.cx + view.w / 2 + 64; for (const [x0, x1, load] of OFFVIEW) if (x1 < a || x0 > b) LATE.q.push(load); else load(); }
   setupEnd();
-  new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (!visible) paceSoon(); if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
+  new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; if (!visible) paceSoon(); if (visible && !raf && !reduced) raf = requestAnimationFrame(tick); }).observe(hero);
+  // ---- the loop never left stopped with the hero on the screen (17/12, the owner: « le hero est freeze »). The observer's entries
+  // come oldest first, several in one call when the hero went out and back before it ran (a fullscreen switch, a layout shift):
+  // the last says where the hero is (the first did: the loop stopped for good, the hero on the screen, no error). And whatever
+  // else stops it: on a resize, a fullscreen switch, the tab shown, a scroll, and once a second, no frame asked for while the
+  // tab is shown and the hero's box on the window, the next is asked for (loopOn); it only ever starts the loop ----
+  function loopCheck() {
+    if (raf || reduced || FIRST.on || document.hidden) return;
+    if (!visible) { const r = hero.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)) return; visible = true; }
+    loopOn();
+  }
+  for (const [o, ev] of [[window, 'resize'], [document, 'fullscreenchange'], [document, 'visibilitychange'], [window, 'scroll'], [window, 'pageshow']]) o.addEventListener(ev, loopCheck, { passive: true });
+  setInterval(loopCheck, 1000);
+  // ---- the WebGL context back (17/12): three gives every program and image back in the next frame drawn, all in it (42 programs and
+  // 57 MB here: 3.7 s, long enough for a GPU's watchdog again). The loop held instead (RST: frame() draws nothing meanwhile), the
+  // programs of what shows made one a task (its own material, drawn next: preCompile's way), its images sent one big one a task
+  // (renderer.initTexture), then the loop again (8 s at most, whatever goes wrong). A still the lost context left in the hero (the
+  // poster's, or the painting) kept until then. A frame of seconds there brought the watchdog back, and a browser whose GPU resets
+  // again and again blocks WebGL on the site for good ----
+  const RST = { on: false, q: null, bg: '', t0: 0 };
+  canvas.addEventListener('webglcontextlost', () => { RST.on = false; RST.q = null; RST.bg = hero.style.backgroundImage; });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (RST.bg) hero.style.backgroundImage = RST.bg;   // (its own listener took it off: back until the street draws)
+    const o = [], tx = [], seen = new Set(), tex = (v) => { if (v && v.isTexture && !seen.has(v)) { seen.add(v); tx.push(v); } };
+    scene.traverseVisible((x) => { const m = x.material; if (!m || Array.isArray(m)) return; o.push(x); tex(m.map); tex(m.alphaMap); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (Array.isArray(v)) v.forEach(tex); else tex(v); } });
+    RST.on = true; RST.q = o.concat(tx); RST.t0 = performance.now(); setTimeout(rstStep, 0);
+  });
+  function rstStep() {
+    if (!RST.on) return;
+    const t0 = performance.now(), sc = PREA.sc;
+    try {
+      const P = renderer.info.programs, n0 = P.length;
+      while (RST.q.length && performance.now() - t0 < 8) {
+        const x = RST.q.shift();
+        if (x.isTexture) { try { renderer.initTexture(x); } catch (e) { } const im = x.image; if (im && (im.width || 0) * (im.height || 0) >= UP.big) break; continue; }
+        sc.fog = scene.fog; sc.traverse = (f) => f(x); try { renderer.compile(sc, camera); } catch (e) { } finally { sc.traverse = null; }
+        if (P.length !== n0) break;
+      }
+    } catch (e) { RST.q.length = 0; }
+    if (RST.q.length && t0 - RST.t0 < 8000) { setTimeout(rstStep, 0); return; }
+    RST.on = false; RST.q = null; if (RST.bg) { hero.style.removeProperty('background-image'); RST.bg = ''; }
+    loopCheck(); if (reduced) frame();
+  }
   if (reduced) window.addEventListener('resize', () => frame());   // (no loop then: the title and the window follow a resize at once)
   frame();
   if (reduced) setTimeout(frame, 800); // one more pass once textures have loaded

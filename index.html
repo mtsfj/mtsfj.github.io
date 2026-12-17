@@ -2,6 +2,41 @@
 <html lang="fr" data-title-fr="Mathis Fajeau · Doctorant, Inria Bordeaux (Flowers)" data-title-en="Mathis Fajeau · PhD student, Inria Bordeaux (Flowers)">
 <head>
 <meta charset="utf-8">
+<script>/* ?diag: the street's diagnostic (street.js DIAG: a box at the top left, the street's state and a verdict, a report to copy, the same
+   in the console every 5 s, '[street-diag]'). This keeps the page's errors from its first line, and shows them in a box of its own if
+   the street never comes to its block. Kept for the tab's session; ?nodiag ends it. Without it, this returns at once */
+(function () {
+  var q = location.search, on = /[?&]diag\b/.test(q);
+  try { if (/[?&]nodiag\b/.test(q)) { on = false; sessionStorage.removeItem('mtsfj-diag'); } else if (on) sessionStorage.setItem('mtsfj-diag', '1'); else on = sessionStorage.getItem('mtsfj-diag') === '1'; } catch (e) { }
+  if (!on) return;
+  var D = window.__diag = { on: true, errs: [] }, cut = function (s) { return String(s == null ? '' : s).split(location.origin + '/').join(''); };
+  D.stk = function (e) { return e && e.stack ? cut(e.stack).split('\n').slice(0, 5).map(function (l) { return l.trim(); }).join(' | ') : ''; };
+  D.add = function (o) {                 // (the same again: counted on the last one; the first ten always kept)
+    var L = D.errs[D.errs.length - 1]; o.t = Math.round(performance.now() / 10) / 100;
+    if (L && L.kind === o.kind && L.msg === o.msg && L.at === o.at) { L.x = (L.x || 1) + 1; L.tLast = o.t; return; }
+    D.errs.push(o); if (D.errs.length > 60) D.errs.splice(10, 1);
+  };
+  addEventListener('error', function (ev) {
+    var el = ev.target;
+    if (el && el !== window && el.tagName) D.add({ kind: 'not loaded', msg: el.tagName.toLowerCase() + ' ' + cut(el.src || el.href) });
+    else D.add({ kind: 'error', msg: String(ev.message), at: cut(ev.filename) + ':' + ev.lineno + ':' + ev.colno, stack: D.stk(ev.error) });
+  }, true);
+  addEventListener('unhandledrejection', function (ev) { var r = ev.reason; D.add({ kind: 'rejection', msg: String(r && r.message || r), stack: D.stk(r) }); });
+  var iv = setInterval(function () {      // (no box from the street 12 s on, or an error of the street's before it: this one)
+    if (D.probe) return clearInterval(iv);
+    var up = Math.round(performance.now() / 100) / 10, bad = D.errs.filter(function (e) { return e.kind === 'rejection' || /street|three/i.test(e.msg + (e.at || '') + (e.stack || '')); })[0];
+    if (!bad && up < 12 || !document.body) return;
+    var R = { up: up, verdict: bad ? 'STREET NOT STARTED: ' + bad.kind + ': ' + bad.msg : 'STREET NOT STARTED YET: no error, street.js still on its way or in its setup', three: typeof THREE,
+      scripts: [].map.call(document.querySelectorAll('script[src*="three"],script[src*="street"]'), function (s) { return s.getAttribute('src'); }),
+      url: location.href, ua: navigator.userAgent, dpr: devicePixelRatio, inner: [innerWidth, innerHeight], screen: [screen.width, screen.height], errs: D.errs };
+    if (!D.box) { D.box = document.body.appendChild(document.createElement('pre')); D.box.id = 'street-diag';
+      D.box.onclick = function () { getSelection().selectAllChildren(D.box); try { navigator.clipboard.writeText(D.box.textContent); } catch (e) { } };
+      D.box.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:min(780px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;margin:0;padding:6px 8px;background:#06060a;color:#ff6b6b;border:1px solid #ffd75e;font:11px/1.4 monospace;white-space:pre-wrap;word-break:break-all;user-select:text'; }
+    D.box.textContent = 'street-diag · ' + up + ' s · a click selects and copies all of it\nVERDICT ' + R.verdict + '\n' + JSON.stringify(R);
+    if (Math.round(up) % 5 === 0) console.log('[street-diag] ' + JSON.stringify(R));
+  }, 1000);
+})();
+</script>
 <script>/* the page's language before its first paint, as site.js will choose it: ?lang=, then the last choice, then the browser's */
 try { var l = new URLSearchParams(location.search).get('lang'), s = localStorage.getItem('mtsfj-lang');
   document.documentElement.lang = l === 'fr' || l === 'en' ? l : s === 'fr' || s === 'en' ? s : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; } catch (e) {}
@@ -65,8 +100,8 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
 <script>
   /* the street's poster (assets/poster_*.avif, tools/poster.py): its first frame, fetched first of all and drawn in the hero at once,
      under the street's canvas, while three.js and the street load; the street fades in over it as it did over the placeholder. Only
-     where that first frame is known: the painted evening's hours (8:45 to 19:57; by the season, its dawn later and its dusk
-     earlier: 9:49 to 17:29 on 16 December, window.__season; the visitor's hour or ?hour=), the moon there, no red
+     where that first frame is close to it: the painted evening's hours (8:45 to 19:57; by the season, its dawn later and its dusk
+     earlier: 9:25 to 18:02 on 17 December, window.__season; the visitor's hour or ?hour=), the moon there, no red
      night, nothing kept by the eleventh secret; the opening's first frame on the tab's first visit, the evening under way after it or
      under reduced motion. Its decoding off the main thread (createImageBitmap); robots keep the painting (street.js). Until it is drawn
      (or the page's first paint, without it), the page's sections under the hero are not laid out (cv-boot: content-visibility), so
@@ -80,15 +115,15 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       if (q.get('night') === 'red' || ls('mtsfj-eleven') !== null || ls('mtsfj-moon') === 'gone') return;
       var h = q.get('hour'), d = new Date();
       h = h !== null && h !== '' && isFinite(+h) ? ((+h % 24) + 24) % 24 : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-      var sea = window.__season || { dawn: 0, duskA: 20 };
-      if (!(h >= 8.75 + sea.dawn && h < Math.min(19.95, sea.duskA - 0.05))) return;   // (the street's morning ends later by dawn, its evening veil falls from duskA: street.js SEASON)
+      var sea = window.__season || { dawn: 0, duskA: 20 }, at = function (h) { return h >= Math.max(8.75, 8.35 + sea.dawn) && h < Math.min(19.95, sea.duskA + 0.5); };
+      if (!at(h)) return;   // (street.js: its places open at 8:30 (NHOURS), its sky's morning gone by 8.35 + dawn, its evening veil from duskA, its night from duskB (SEASON, at least half an hour on): the poster never by night)
       var open = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       try { if (sessionStorage.getItem('mtsfj-opened')) open = false; } catch (e) { }
       var w = innerWidth, hh = Math.min(Math.max(innerHeight, 540), Math.max(540, 2.6 * w)), vw = w / Math.max(w / 1456, hh / 816), m = !(w >= 900 && w > innerHeight * 1.2) && vw <= 560;   // (a phone: the middle columns only, x 448 to 1008)
       var hanamiPosters = false;   // (tools/poster.py sets it true when it renders poster_hanami_*, once the petals lying exist: until then a hanami day takes the ordinary set, never a missing file)
       var set = window.__snowy ? 'snow_' : window.__hanami && hanamiPosters ? 'hanami_' : '';   // the day's set of posters (tools/poster.py SETS): a snow day's has its snow, a hanami day's its petals lying (the rules above)
-      var name = 'assets/poster_' + set + (open ? 'open' : 'settled') + (m ? '_m' : ''), P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456 };
-      var get = function (ext) { return fetch(name + '.' + ext + '?v=26', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
+      var name = 'assets/poster_' + set + (open ? 'open' : 'settled') + (m ? '_m' : ''), P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456, at: at, still: 'assets/poster_' + set + 'settled.webp?v=26' };   // (at, still: street.js, its WebGL context lost)
+      var get = function (ext) { return fetch(name + '.' + ext + '?v=27', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = get('avif').catch(function () { return get('webp'); }).then(function (bm) { P.bm = bm; if (P.draw) P.draw(); }, function () { P.on = false; });
     } catch (e) { }
   })();
@@ -400,6 +435,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
         if (on) { el.style.setProperty('--k', k.toFixed(4)); el.style.setProperty('--tx', Math.max(20, Math.round((44 - v.l) * k * 2) / 2) + 'px'); el.style.setProperty('--ty', Math.max(14, Math.round((36 - v.t) * k * 2) / 2) + 'px'); }
       };
       var v0 = view(); title(v0);
+      addEventListener('resize', function () { if (P && P.on ? P.taken : hero.style.backgroundSize) return; var v = view(); title(v); if (P && P.draw) P.draw(v); });   // (until street.js follows it: its first frame under a poster, its resize() without one)
       var laid = function () { if (laid.done) return; laid.done = true; setTimeout(function () { document.documentElement.classList.remove('cv-boot'); }, 0); };   // (the page laid out whole, in a task of its own)
       setTimeout(laid, 1500);
       if (!P || !P.on) { requestAnimationFrame(laid); return; }
@@ -415,7 +451,6 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
         if (!P.shown) { P.shown = true; try { performance.mark('street:poster'); } catch (e) { } requestAnimationFrame(laid); }
       };
       if (P.bm) P.draw();
-      addEventListener('resize', function () { if (!P.taken) { var v = view(); title(v); P.draw(v); } });
     })();
   </script>
 </header>
@@ -661,7 +696,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=332'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=402'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
