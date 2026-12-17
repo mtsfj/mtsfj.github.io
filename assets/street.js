@@ -887,12 +887,12 @@
     c: [{ n: 1330, z: [10, 34], a: [0.4, 0.9], lo: 0.24, hi: 0.34, big: 0, two: 0 },     // far: 1 px, slow, faint (a flake past 10 m covers part of its pixel)
         { n: 370, z: [4, 10], a: [0.85, 1], lo: 0.36, hi: 0.5, big: 7.5, two: 10 }],         // near: 2 x 2 under 7.5 m, beyond 2 x 1, 1 x 2 or 1 px; lo, hi: its step over its light, in the dark and lit
                                                                                             // (kazahana: a sixth of the snowfall's 8,000 + 2,200; 2,500 + 650 and 5,000 + 1,300 read as a flurry still dense)
-    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in)
+    lit: [110, 84, 60, 40, 24], U: { uT: { value: 0 }, uFl: { value: 1 }, tSL: { value: null }, uSL: { value: 1 }, uDev: { value: new THREE.Vector2(1, 1) }, uAmt: { value: 1 } } };   // lit: the cone's flakes' steps (alpha of 255, added warm white); tSL, uSL: the snow lying (SNOWL's), the step's share over it (1 until it is in); uAmt: the snowfall's amount now (rainAmount: a lull, the finale's dawn)
   const snowWind = () => 0.3 + 2.3 * gust.k;    // the air across the street (m/s), from the wind that slants the rain: 0.3 calm, 2.6 in a gust, 3.3 in a squall
   const flurryWind = () => snowWind() + SNOW.br;   // (the flakes' air: the breeze that carries the flurry on, the gusts as they were; the clumps' powder keeps snowWind)
   SNOW.vs = `
     attribute vec2 aQ; attribute vec4 aD, aE;     // the quad's corner; a flake: x, y, its fall and its drift (x 1/20) | its eddy (rad/s, phase, its swing in px), kind + coverage
-    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl;
+    uniform vec2 uPh, uWrap, uPow, uK; uniform vec4 uCam, uLv; uniform float uLive, uGain, uT, uFl, uAmt;
     varying vec3 vS, vD; varying float vA, vKd; varying vec2 vL, vP, vWh, vN;
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }
@@ -902,6 +902,8 @@
     #endif
     ` + DEVG + `
     void main() {
+      float fo = clamp(8.0 * uAmt - 7.0 * fract(aE.y * 7.13 + 0.37), 0.0, 1.0);   // a lull (and the finale's dawn) thins the snowfall: each flake fades out
+      if (fo <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }         // where it is, at its own rank, over 1.25 s (back in over 0.6 s), none cut in mid-air (gone: not drawn)
       float kd = floor(aE.w + 0.001), a = min(1.0, fract(aE.w + 0.001) / 0.99);
       vec2 wh = vec2(kd == 1.0 || kd > 2.5 ? 2.0 : 1.0, kd > 1.5 ? 2.0 : 1.0);   // 0: 1 px; 1: 2 x 1; 2: 1 x 2; 3, 4: 2 x 2
       float w = aE.x * uT + aE.y;                                  // its eddy: a swing across with a third of its third harmonic (no two alike), and through the
@@ -915,7 +917,7 @@
       vec3 tint = mix(vec3(1.0), s / max(l, 0.1), 0.6 * k);
       float pw = uPow.y * smoothstep(uPow.x - 60.0, uPow.x + 60.0, pc.x);
       vS = s; vD = vec3(0.9, 0.91, 1.0) * tint * mix(uLv.x, uLv.y, k);   // its light, and a step lighter: white, never past 0.94 (the fragment's: less over the snow lying)
-      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw); vKd = kd; vP = pix + aQ * wh;
+      vA = a * min(1.0, uGain) * mix(0.04, 1.0, pw) * fo; vKd = kd; vP = pix + aQ * wh;
       // (DEVPX) on the canvas's own pixels: its top left on their grid, its size a fixed whole number of them (a phone: 3 x 3, 5 x 3,
       // 5 x 5), so it drifts by one device pixel, often, and keeps its shape; its light and the snow under it read at its scene pixel
       vec2 n = max(vec2(1.0), floor(wh * uDev.x / (uCam.y - uCam.x) + 0.5));
@@ -958,7 +960,7 @@
     stepLull(dt);
     const amt = rainAmount();
     U.uGain.value = NIGHT.rain * (0.6 + 0.4 * amt);   // (the finale's dawn thins them; a lull takes them away)
-    RAIN.c.forEach((C, i) => { C.m.geometry.instanceCount = Math.round(SNOW.c[i].n * amt); });
+    SNOW.U.uAmt.value = amt;                     // (each flake fades at its own rank, SNOW.vs: all n drawn, about as many seen as before; the rain keeps its count)
     U.uCam.value.set(camera.left, camera.right, -camera.top, -camera.bottom);
     U.uLive.value = WET.on && WET.loaded >= 2 ? 1 : 0; if (U.uLive.value) U.tLight.value = WET.rt.texture;
     if (PW.on) U.uPow.value.set(pwShade.material.uniforms.uFront.value, pwShade.material.uniforms.uAmb.value); else U.uPow.value.set(-1e4, 1);
@@ -5578,7 +5580,7 @@
           else if (age >= aB.y && f < 0.0) { float u = (age - aB.y) / max(aB.z, 0.001); b = 0.3 + 0.7 * u * u; m = 1.0; p1 = step(0.6, u); }   // it hangs, swells
           else if (f >= 0.0 && f < tl) { float y = 0.5 * aA.w * f * f; p = vec2(aA.x + aB.w * f * f / tl, aA.y + y);   // it falls, slanting with the wind on a straight line (a tail px when fast)
             b = 0.9 * (1.0 - smoothstep(0.55 * aD.z, aD.z, y / fall)); m = 2.0; p1 = step(220.0, aA.w * f); }
-          else if (f >= tl && f < tl + 0.09) { p = vec2(aA.x + aB.w * tl, aA.z); b = 0.8 * (1.0 - (f - tl) / 0.09) * min(1.0, 0.5 + 0.5 * aD.z); m = 3.0; p1 = aD.y; }   // its crown
+          else if (f >= tl && f < tl + 0.09) { p = vec2(aA.x + aB.w * tl, aA.z); b = 0.8 * (1.0 - (f - tl) / 0.09) * min(1.0, 0.5 + 0.5 * aD.z) * step(0.5, aD.y); m = 3.0; p1 = aD.y; }   // its crown (none: SNOW)
         } else if (age >= 0.0 && age < 1.1) {    // a ring: 1.1 s, growing, fading; seen as the water sees it: its height over its width is (row - 615) / F (0.09 at row 700, 0.18 at 790), a line when under half a pixel
           float k = age / 1.1; p1 = 0.4375 * (4.0 + 14.0 * k) * aD.w; p2 = p1 * clamp((aA.y - 615.0) / 959.5, 0.0, 1.0); b = aC.z * (1.0 - k) * (1.0 - 0.55 * k); m = 4.0; S = 2.0 * floor(p1 + 0.5) + 3.0;   // (it fades softer toward its end: the ring's last third barely there; its stamp the whole ring, a px to spare each side)
         }
@@ -5660,7 +5662,7 @@
   }
   function dripDrop(E, p, t0, ts, tf, k, ring) {  // a drop from the lip p born at t0: it runs down to it (ts), hangs (tf), falls, splashes; its ring (alpha) or none
     const tl = Math.sqrt(2 * Math.max(1, p[2] - p[1]) / p[3]), vx = -DRIP2.wind * p[4] * 0.4, land = t0 + ts + tf + tl;
-    dripPut(E.pool, [p[0] + 0.5, p[1] + 0.5, p[2], p[3]], [t0, ts, tf, vx], [p[7], p[8], k * E.k, E.i], [0, 1 + ((Math.random() * 3) | 0), E.vis, 0], land + 0.1);
+    dripPut(E.pool, [p[0] + 0.5, p[1] + 0.5, p[2], p[3]], [t0, ts, tf, vx], [p[7], p[8], k * E.k, E.i], [0, (1 + ((Math.random() * 3) | 0)) * (SNOW.on ? 0 : 1), E.vis, 0], land + 0.1);   // (SNOW: no crown, it lands in the snow; its draw kept)
     if (ring > 0) dripPut(E.pool, [p[0] + 0.5 + vx * tl, p[2], 0, 0], [land, 0, 0, 0], [0, 0, ring * (p[5] > 0.3 ? 0.85 : 0.7), E.i], [1, 0, 0, p[4]], land + 1.1);   // (as bright as the rain's rings)
   }
   // the rain's rings on the road (meteo-01, sol-03): the drips' ring particle, at the rain's rate (RR.rate a second, x the rain's
@@ -10056,10 +10058,10 @@
   // sheen and mirror only where the ground is bare (the ruts, the gutters, under the eaves); the walkers' reflections and
   // the gutter's petals go under the snow. Its life: now and then, in a strong gust, a clump slides off a lip (an eave, a
   // branch, a sill) and falls apart in a short puff of flakes (none under reduced motion). Nothing uploaded per frame ----
-  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_sign","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[1.172,0.951,0.801],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,78,13,3,0,7,3,8,5,3,63,7,4,0,14,4,59,5,4,66,4,5,1,8,5,12,3,5,59,5,5,68,2,6,1,8,6,13,3,6,58,6,6,67,3,7,0,4,7,6,2,7,14,3,7,58,6,7,67,2,8,0,10,8,15,3,8,53,10,8,66,2,9,0,12,9,16,3,9,53,10,9,66,1,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,86,5,12,10,4,12,19,2,12,53,8,12,84,7,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,16,0,14,16,21,3,16,51,8,16,67,3,16,90,1,17,6,9,17,50,9,17,66,2,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,85,6,20,0,7,20,10,3,20,54,7,20,62,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,62,2,21,81,10,22,4,1,22,6,3,22,12,3,22,51,12,22,79,10,23,5,6,23,13,2,23,50,12,23,78,8,24,3,5,24,10,2,24,22,3,24,51,10,24,77,7,25,4,6,25,12,3,25,21,6,25,51,8,25,77,4,26,8,3,26,13,2,26,21,7,26,35,2,26,50,7,27,8,3,27,21,8,27,35,2,27,48,11,27,61,2,27,68,2,28,1,3,28,9,1,28,21,8,28,30,7,28,48,5,28,57,5,28,66,4,29,2,3,29,8,3,29,21,1,29,23,15,29,47,4,29,62,1,29,66,1,30,8,6,30,21,11,30,47,6,30,56,3,30,63,1,31,21,2,31,26,4,31,31,1,31,46,2,31,54,3,31,59,3,32,22,3,32,26,5,32,49,8,32,59,1,32,66,3,33,24,1,33,28,4,33,48,7,33,66,2,34,16,8,34,31,1,34,47,8,34,60,3,35,18,1,35,20,5,35,47,9,35,59,2,36,52,3,36,60,2,37,47,1,38,60,1,39,46,2],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,57,46,66,8,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,24,81,2,27,61,2,28,60,2,29,62,1,34,17,5,35,18,1,35,21,1,49,84,3,50,84,7],"lip":[6,320,10,43,45,78,48,167,62,343,74,263,78,95,120,256,122,159,131,3,142,281,171,33,187,271,197,352,223,101,387,433,393,483,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1253,410,1365,216,1367,371,1405,357,1418,193]};   // (tools/snow_lying.py)
+  const SNOWL_D = {"src":["","lamp","oden","z7_vending","win_z4_shop","win_z7_shop","z4_emblem","win_z9_lantern","ramen","win_z1_warm","dojo","z7_dagsign","win_z7_up","win_c_top","win_z1_top","win_dojo","win_z9_window","win_b_shop","ramen_neon","game_sign","game_pink"],"hue":[[0,0,0],[1.717,1.343,0.859],[1.511,0.858,0.39],[0.918,1.014,1.146],[1.221,0.918,0.843],[1.254,0.944,0.621],[1.005,0.974,1.122],[1.535,0.777,0.747],[1.436,0.887,0.438],[1.295,0.944,0.515],[1.3,0.939,0.53],[1.276,0.923,0.674],[1.564,0.776,0.674],[1.425,0.893,0.436],[1.262,0.943,0.607],[1.628,0.758,0.599],[1.4,0.842,0.764],[1.223,0.909,0.883],[1.538,0.811,0.561],[1.172,0.951,0.801],[1.644,0.593,1.407]],"ug":3.3,"up":[0,0,4,0,8,3,1,0,5,1,9,3,2,0,6,2,10,2,2,64,3,2,76,15,3,0,7,3,8,5,3,64,6,3,75,2,4,0,14,4,59,5,4,66,6,4,74,2,5,1,8,5,12,3,5,59,5,5,68,3,5,74,2,6,1,8,6,13,3,6,58,6,6,67,3,6,73,2,7,0,4,7,6,2,7,14,3,7,58,5,7,67,2,7,72,2,8,0,10,8,15,3,8,55,8,8,66,2,8,71,2,8,86,3,9,0,12,9,16,3,9,53,10,9,66,1,9,70,2,10,0,12,10,17,3,10,57,7,10,70,1,11,1,1,11,4,9,11,18,2,11,56,5,11,62,2,11,81,4,11,87,3,12,10,4,12,19,2,12,53,8,12,85,5,13,0,3,13,4,3,13,9,5,13,20,2,13,53,7,13,62,2,13,69,1,13,76,5,13,84,3,14,0,8,14,10,4,14,21,2,14,52,8,14,69,2,14,74,3,15,0,10,15,12,3,15,21,3,15,53,6,15,67,4,15,73,2,16,0,14,16,21,3,16,51,8,16,67,3,16,72,2,16,76,4,16,90,1,17,6,9,17,50,9,17,66,2,17,72,1,17,74,3,17,81,2,17,90,1,18,1,5,18,8,7,18,50,9,18,62,1,18,66,1,18,73,3,18,88,3,19,0,6,19,8,4,19,13,2,19,50,9,19,72,2,19,85,6,20,0,7,20,10,3,20,54,7,20,62,2,20,71,2,20,83,8,21,0,9,21,10,4,21,16,1,21,52,9,21,62,2,21,81,8,22,4,1,22,6,3,22,12,3,22,51,12,22,71,1,22,80,7,23,5,6,23,13,2,23,50,12,23,69,3,23,78,6,24,3,5,24,10,2,24,22,3,24,51,10,24,69,2,24,77,4,25,4,6,25,12,3,25,21,6,25,51,8,25,69,1,25,77,2,26,8,3,26,13,2,26,21,7,26,35,2,26,50,7,26,67,1,27,8,3,27,22,7,27,35,2,27,48,11,27,61,2,27,68,2,28,1,3,28,9,1,28,21,2,28,24,5,28,30,7,28,48,6,28,55,2,28,58,4,28,66,4,29,2,5,29,8,3,29,23,3,29,27,12,29,47,3,29,62,1,29,66,1,30,6,1,30,8,7,30,23,9,30,38,1,30,47,1,30,49,5,30,63,1,31,13,2,31,26,4,31,31,1,31,55,2,31,59,3,32,26,5,32,49,8,32,59,1,32,66,4,33,14,6,33,28,4,33,48,7,33,66,2,34,14,10,34,31,1,34,47,8,34,60,3,35,18,1,35,22,3,35,47,9,35,59,2,36,52,3,36,60,2,37,47,1,38,60,1,39,22,2,39,46,2,39,59,4,40,22,3,40,59,3,41,22,3],"gr":[39,38,10,40,31,24,41,29,29,42,22,38,43,21,42,44,20,44,45,13,26,45,40,8,45,49,15,45,66,4,46,6,1,46,8,66,47,3,35,47,39,40,48,0,37,48,38,11,48,50,34,49,0,87,50,0,91],"hi":[5,5,1,13,68,2,14,13,2,14,67,2,15,13,2,15,67,1,17,13,2,18,61,2,19,60,3,20,60,3,21,16,1,21,60,2,22,60,1,25,68,2,26,67,2,27,61,2,28,60,2,29,62,1,33,14,1,34,17,5,35,18,1,49,84,2,50,84,6],"lip":[6,320,10,43,45,78,48,167,62,343,74,263,78,95,120,256,122,159,131,3,142,281,171,33,187,271,197,352,223,101,825,292,860,194,893,145,925,182,928,132,939,227,1032,51,1081,66,1418,193,386,429,393,480,1248,402,1365,215,1367,355,1405,340]};   // (tools/snow_lying.py)
   const SNOWL = { m: [], pf: null, refl: [], t: 0, n: 0, mask: null, shed: null, pend: null, paper: 1.2 };
   if (SNOW.on && SNOWL_D.src) (() => {
-    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=9', () => { if (reduced) frame(); });
+    const D = SNOWL_D, NS = D.src.length, tex = crisp('assets/snow_lying.webp?v=25', () => { if (reduced) frame(); });
     const gone = [0, 1, 2, 3].map(() => new THREE.Vector4(-99, -99, 0, -1e4));   // (the notches the clumps leave: x, y, 16 half-width + height, when)
     const lv = D.src.map(() => new THREE.Vector3()), U = { tSL: { value: tex }, uLv: { value: lv }, uUG: { value: D.ug }, uGone: { value: gone }, uSLt: { value: 0 } };
     const HEAD = NR_HEAD + `
@@ -10076,7 +10078,7 @@
         vec3 c = s.rgb * uNRcity; float L = dot(c, NRW), m = clamp(uDP - 1.0, 0.0, 1.0);   // (lit by the sky: the hours from its own lightness, a
         vec3 g = vec3(L) + (c - vec3(L)) * 0.3;                              // third of its dusk colour kept; by night 0.6 of it in the night's
         vec3 b = mix(c, g * 0.62 * vec3(0.9, 0.96, 1.18), uNT);              // violet (no moon after 22 h: nothing lights it blue; as dim as
-        b = mix(b, g * mix(0.62, 0.7, m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7;
+        b = mix(b, g * (mix(0.62, 0.7, clamp(uDP, 0.0, 1.0)) + 0.3 * m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7 up to the sun on Fuji, 1 by the morning;
         b = mix(b, nrFar(min(1.4 * b, vec3(1.0)), q), uNR);                  // the red night: as his snow on Fuji)
         vec3 add = uUG * (l.g * L1 + l.b * L2);                              // its lights now; where one dominates, its colour sets the snow's
         float la = dot(add, NRW), lb = dot(b, NRW), w = clamp(la / (la + lb + 1e-3), 0.0, 1.0);   // (snow takes the colour of the light on it:
@@ -10108,15 +10110,17 @@
         col.multiply(cc); const ly = Math.max(0, 0.299 * col.r + 0.587 * col.g + 0.114 * col.b);   // (their level, not their tint: a light
         let r = h[0] * ly, g = h[1] * ly, b = h[2] * ly;                   // keeps its own colour on the snow, the lamp's warm white at dusk too)
         if (nr > 0) { const s = (0.299 * r + 0.587 * g + 0.114 * b) / Rl; r += (R.x * s - r) * nr; g += (R.y * s - g) * nr; b += (R.z * s - b) * nr; }
-        if (n === 'z7_dagsign') k = 0;            // (16/12: the dagashi-ya's sign box lights no snow, not even the cap on its top: a peach
-                                                  // band there, as the arcade's roof had its salmon one)
+        if (n === 'z7_dagsign' || n === 'win_dojo' || n === 'win_z7_up') k = 0;   // (16/12: the dagashi-ya's sign box lights no snow,
+                                                  // not even the cap on its top: a peach band there, as the arcade's roof had its salmon one;
+                                                  // nor the dojo's window and the upper floor's over the dagashi-ya the leaves and the sills
+                                                  // round them: an orange stain on the snow there, their panes' glow not reaching it)
         k = Math.max(0, Math.min(1, k)) * dl; lv[i].set(Math.max(0, r * k), Math.max(0, g * k), Math.max(0, b * k));
       }
       if (OMR.m) {                              // the flyer lying on the road under reduced motion: painted for the wet asphalt at dusk, on the
         const P = SNOWL.paper, nt = NRU.uNT.value, dw = NRU.uDW.value, q = Math.min(1, Math.max(0, NRU.uDP.value - 1));   // snow a dark slab;
         let r = P * (1 - 0.442 * nt), g = P * (1 - 0.405 * nt), b = P * (1 - 0.268 * nt);   // so lit as the snow round it is (the hours as its
-        const f = P * (0.62 + 0.08 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
-        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7), a paper's tone a little under
+        const f = P * (0.62 + 0.08 * Math.min(1, Math.max(0, NRU.uDP.value)) + 0.3 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
+        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7 then 1), a paper's tone a little under
       }                                         // the snow's (x1.2 its painted one: 96 against the snow's 105-115 at 14 h)
     }
     const mk = (runs, z, gr) => {               // one draw: the tiles that hold its snow
