@@ -142,6 +142,27 @@
     while (PREC.q.length && performance.now() - t0 < 8) { const o = PREC.q.shift(); sc.fog = scene.fog; sc.traverse = (f) => f(o); try { renderer.compile(sc, camera); } catch (e) { } }
     if (PREC.q.length) PREC.ch.port2.postMessage(0); else { PREC.ch.port1.onmessage = null; PREC.ch = PREC.one = null; }
   }
+  // ...and once the street is live, what it does not draw yet (the bus and its lights, the events' sprites: 9 programs in the bus's
+  // first frame, 20 in the first two minutes), in idle tasks after LATER.idle's paints: one new program a task (a material whose
+  // program is there already goes by at once), so their first frame finds them ready instead of compiling them (on Windows, tens of
+  // ms each). Each through a stand-in of its material (Object.create: the material itself untouched, so its first frame still makes
+  // its program as ever, from what it is then, and finds it in three's cache if nothing changed since). Then once more over the
+  // scene, for what was added meanwhile. Nothing drawn; a material never drawn left ----
+  const PRL = { q: null, seen: new WeakSet(), sc: null };
+  function preLate() {
+    if (!PRL.q) {
+      PRL.q = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m) || m.visible === false || PRL.seen.has(m)) return; PRL.seen.add(m); if (!renderer.properties.get(m).programs) PRL.q.push(o); });
+      if (!PRL.q.length) return;
+    }
+    const sc = PRL.sc || (PRL.sc = new THREE.Scene()), P = renderer.info.programs, n0 = P.length, t0 = performance.now();
+    while (PRL.q.length && P.length === n0 && performance.now() - t0 < 4) {
+      const o = PRL.q.shift(), m = o.material; if (renderer.properties.get(m).programs) continue;
+      o.material = Object.create(m); sc.fog = scene.fog; sc.traverse = (f) => f(o);
+      try { renderer.compile(sc, camera); } catch (e) { } finally { o.material = m; }
+    }
+    if (!PRL.q.length) PRL.q = null;
+    if (window.requestIdleCallback) requestIdleCallback(preLate, { timeout: 1000 }); else setTimeout(preLate, 50);
+  }
   // ---- the poster (index.html, tools/poster.py): the street's first frame drawn in a canvas under this one, on its pixels, while
   // the street loads; before the fade it follows the camera's view (a drag, a resize), and it goes when the fade is done. The marks
   // street:first-frame, street:fade, street:live (and index.html's street:poster) time the street's arrival ----
@@ -163,6 +184,7 @@
   // item of the loading manager). Whatever else may run in a pause (an image's onload, an event, an observer) touches only what is
   // set up above it. Under reduced motion, one task as before ----
   const SETUP = { q: [], parts: !reduced };
+  SETUP.q.push(() => LATER.idle.push(preLate));   // (the compiles once live, after the idle paints: PRL)
   THREE.DefaultLoadingManager.itemStart('setup');
   function setupWait(f) { return (...a) => { if (SETUP.q) SETUP.q.push(() => f(...a)); else f(...a); }; }
   function setupPause() { return SETUP.parts ? new Promise((res) => setTimeout(res, 0)) : null; }
