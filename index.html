@@ -172,7 +172,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
      the page with the street, and so on without end; no real screen is taller than 2.6 times its width) */
   .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
   .cv-boot .page .section { content-visibility: auto; contain-intrinsic-size: auto 900px; }   /* (the first layout the hero's: index.html's first script) */
-  @media (min-width: 900px) and (min-aspect-ratio: 6/5) { .hero { height: calc(100vw * 816 / 1456); min-height: 0; } }   /* a computer: the whole scene (the script sets it to the pixel) */
+  @media (min-width: 900px) and (min-aspect-ratio: 6/5) { .hero { height: calc(100vw * 816 / 1456); height: min(calc(100vw * 816 / 1456), 100vh); min-height: 0; } }   /* a computer: the whole scene, no taller than the window (the script sets it to the pixel) */
   .hero.whole { min-height: 0; }
   .hero.whole::after { height: 7%; }   /* (the foot's fade kept short: the road shows whole) */
   .hero { touch-action: pan-y; }   /* a horizontal drag pans the street (script), a vertical one scrolls the page */
@@ -447,9 +447,9 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       var view = function () {
         var whole = innerWidth >= 900 && innerWidth > innerHeight * 1.2;
         hero.classList.toggle('whole', whole);
-        if (whole) hero.style.height = Math.round(hero.clientWidth * IH / IW) + 'px'; else hero.style.removeProperty('height');
+        if (whole) hero.style.height = Math.min(Math.round(hero.clientWidth * IH / IW), document.documentElement.clientHeight) + 'px'; else hero.style.removeProperty('height');
         var w = hero.clientWidth, h = hero.clientHeight, s = Math.max(w / IW, h / IH), vw = w / s, vh = h / s;
-        return { w: w, h: h, l: IW / 2 - vw / 2, t: Math.min(IH - vh, 64), vw: vw, vh: vh };
+        return { w: w, h: h, l: IW / 2 - vw / 2, t: whole ? IH - vh : Math.min(IH - vh, 64), vw: vw, vh: vh };
       };
       var title = function (v) {
         var el = hero.querySelector('.hero-text'), on = v.vw >= 700, k = v.w / v.vw; if (!el) return;
@@ -718,7 +718,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=401'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=403'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
