@@ -206,12 +206,15 @@ RULES = {
     'canopy': dict(T=30, up=4, k=8, no=[],                             # (the drinks awning, 90 px/m: its sloped boards and the strip
                    own=[[(226, 530), (393, 558), (393, 565), (300, 553), (300, 563), (260, 555), (226, 546)]],   # behind its tile ends,
                    never_ok=['screen'],                                 # its tile ends' tops: its own pixels only, under the screen's
-                   knee=False, litv=(0.5, 0.14, 0)),                    # frame, none of the frame's; the eaves' snow there no longer.
+                   knee=False, litv=(0.5, 0.14, 0), soften=[((297, 551, 301, 553), 2)]),   # frame, none of the frame's; the eaves' snow there no longer.
                                                                         # 16/12: the draft's lightness and tone steps kept, rounded
                                                                         # over the boards, a cap on each tile; its lit families toward
-                                                                        # lavender-white, not a salmon plank against the pink siding)
-    'cherry': dict(T=26, up=8, k=6, no=[(843, 153, 921, 190), (1010, 72, 1020, 108)], thin=[((740, 40, 1020, 470), 2, 'tree'),   # (its clusters: 21 px/m;
-                                                                                            ((850, 120, 922, 156), 3, 'edge'),        # the lamp's head, 7 px: a cap,
+                                                                        # lavender-white, not a salmon plank against the pink siding;
+                                                                        # 17/12: the dark notch where its roll meets the tile ends, softened)
+    'cherry': dict(T=26, up=8, k=6, no=[(843, 153, 921, 190), (1010, 72, 1020, 108), (843, 135, 860, 156), (911, 140, 914, 156)],   # (17/12: the
+                                                                                            # lamp head's rounded end and the joint's shoulder: they shed)
+                   thin=[((740, 40, 1020, 470), 2, 'tree'),                                                  # (its clusters: 21 px/m;
+                                                                                            ((914, 120, 922, 156), 3, 'edge'),        # the lamp's arm, 7 px: a cap,
                                                                                             ((990, 80, 1020, 145), 6, 'edge')]),      # not a pillow; B's steep top)
     'centre': dict(T=30, up=6, k=6, no=[(846, 445, 903, 503), (800, 600, 930, 700), (776, 596, 788, 610), (995, 550, 1003, 650),   # (a lit pane, moved; B's window frame;
                                         (952, 470, 1012, 500)],                                                                      # B's lower balcony: under the slab above)
@@ -230,28 +233,34 @@ RULES = {
                    minpc=8, warm=((748, 420, 842, 600), 40), minbox=[((950, 630, 1026, 700), 12)],    # registered on its own; no dashes, no lit-pane specks;
                    neutral=[(950, 630, 1002, 650)]),                                              # on B's bicycle, none under 12 px: B11; its tops and
                                                                                                   # the sill, the lit snow's tone, not the shop's warmth)
-    'house': dict(T=30, up=6, k=6, no=[('comp', 'z4_emblem', 456), (776, 596, 788, 610), (772, 545, 792, 570)],         # (the ball sign but its cap; the lantern; the banner's face)
+    'house': dict(T=30, up=6, k=6, no=[('comp', 'z4_emblem', 456), (776, 596, 788, 610), (772, 545, 792, 570),         # (the ball sign but its cap; the lantern; the banner's face;
+                                       (744, 480, 754, 512), (754, 486, 788, 490), (754, 490, 788, 512), (827, 425, 830, 483), (836, 425, 840, 483),   # 17/12: the
+                                       (788, 483, 870, 500), (792, 540, 842, 552)],            # eave's end face and underside, the crest's steep flanks: they
+                                                                                               # shed; the beam under the gable's overhang and the lattice's
+                                                                                               # top rail under the balcony: sheltered)
                   cut=[(900, 440, 911, 457), (919, 453, 925, 457), (774, 572, 787, 578), (790, 486, 799, 497), (853, 491, 870, 494),
-                       (861, 487, 870, 491), (878, 484, 907, 500), (907, 483, 946, 489), (866, 500, 882, 511)],   # (a bar down Red's left shin,
+                       (861, 487, 870, 491), (878, 484, 907, 500), (907, 483, 946, 489), (866, 500, 882, 511),
+                       (889, 444, 902, 456)],                                                  # (17/12: the ball's bracket: its 1 px line against the
+                                                                                               # ball's top read as a leftover of its old ring; a bar down Red's left shin,
                                                                                                # a lump between his feet; a lump on the back house's wall, no ledge; the hood's
                                                                                                # curled end, its lip under the ball, the eave's end behind the ball's rim; under
                                                                                                # the Centre's red band, its shadow: it overhangs)
-                  thin=[((744, 425, 788, 512), 'slope', 'roof'), ((788, 425, 827, 483), 'slope', 'roof'), ((827, 425, 840, 483), 'crest', 'roof'),
-                        ((840, 425, 853, 483), 'slope', 'roof'), ((753, 480, 758, 492), 180, 'end'), ((744, 512, 788, 536), 3, 'foot'),   # (the back house's verges,
+                  thin=[((744, 425, 788, 512), 'tones', 'roof'), ((744, 512, 788, 536), 3, 'foot'),   # (the back house's verges: their tones for the ledges, their caps LIFT's,
                         ((744, 536, 788, 556), 2, 'ledge'), ((744, 556, 788, 570), 2, 'ledge'), ((744, 570, 788, 600), 3, 'foot'),   # its pent roof and the door's hood
-                        ((788, 536, 842, 556), 2, 'ledge'), ((788, 556, 842, 570), 2, 'ledge'), ((788, 570, 842, 600), 3, 'foot'),   # 2 px, 3 where the draft's lumps;
-                        ((788, 483, 870, 500), 1, 'ledge'), ((788, 500, 842, 536), 3, 'foot'), ((853, 425, 946, 480), 3, 'edge'),   # its eave, 1 px, behind the ball;
+                        ((788, 536, 792, 556), 2, 'ledge'), ((788, 570, 842, 600), 3, 'foot'),   # 2 px, 3 where the draft's lumps (the pent roof: LIFT's;
+                        ((788, 500, 842, 536), 3, 'foot'), ((853, 425, 946, 480), 3, 'edge'),   # the banner's bar to its end; the gable's beam: bare);
                         ((870, 480, 946, 500), 3, 'foot'),                                     # its sills, the Centre's coping: far, over the eye line, a 2-3 px profile)
                         ((853, 440, 894, 470), ('z4_emblem', 40, 0), 'sphere'),                # (the Pokéball sign: bare, the owner's call of 16/12: T0 0)
                         ((840, 500, 910, 560), (170, 4), 'face')], cover=True,  # (the awning: the painting draws its shell seen from
-                  minpc=8, warm=((748, 420, 842, 600), 40), neutral=[(846, 440, 896, 458), ((846, 440, 887, 460), 40)]),   # above: snow over its lit top, not its steep front;
+                  minpc=8, warm=((748, 420, 842, 600), 40, [(788, 556, 842, 570)]), over=[(788, 556, 842, 570)], unlit=[(760, 554, 880, 560)],   # above: snow over its lit top, not its steep front;
+                  neutral=[(846, 440, 896, 458), ((846, 440, 887, 460), 40)]),                 # the pent roof over the lantern's glow: its snow kept,
+                                                                                               # drawn over the glow, the roof's tones;
                                                                                                # the ball's cap and the verge beside it in the lit tone)
-    'bpar': dict(T=26, up=8, k=4, no=[(1018, 72, 1022, 108)], cover=True,                 # (B's parapet: the pole's own face bare;
-                 thin=[((990, 80, 1020, 145), 6, 'edge')]),                               # its steep top, 6 px a column: 2-3 across)
+    'bpar': dict(T=26, up=8, k=4, no=[(1018, 72, 1022, 108)], cover=True),               # (B's parapet: the pole's own face bare;
+                                                                                # its cap: LIFT's, 17/12)
     'rtop': dict(T=30, up=10, k=6, no=[(1020, 72, 1024, 108)],                  # (down the pole's side, under its cap)
-                 cut=[(1176, 97, 1181, 102), (1180, 95, 1183, 98)],             # (a stray line on the garden's shrub, off the parapet's band)
-                 thin=[((1070, 210, 1120, 258), 4, 'all'), ((1050, 236, 1130, 300), 3, 'all'),   # (C's sill and floor band: 3-5 cm at 85 px/m;
-                       ((1131, 40, 1185, 175), 3, 'base'), ((1185, 40, 1236, 175), 4, 'base')],  # Naruto's parapet: 3 px far, 4 near)
+                 thin=[((1070, 210, 1120, 258), 4, 'all'), ((1050, 236, 1130, 300), 3, 'all')],   # (C's sill and floor band: 3-5 cm at 85 px/m;
+                                                                                # Naruto's parapet: its cap, LIFT's)
                  free=[[(1118, 24), (1131, 24), (1131, NAR_L(1131) - 9), (1236, NAR_L(1236) - 9), (1236, NAR_L(1236) + 3),
                         (1118, NAR_L(1118) + 3)],                               # (the parapet's top, C's top to its corner)
                        [(1148, NAR_R(1148) - 6), (1236, NAR_R(1236) - 6), (1236, NAR_R(1236) + 4), (1148, NAR_R(1148) + 4)],
@@ -259,9 +268,9 @@ RULES = {
                        [(1131, 56), (1143, 56), (1143, 70), (1131, 70)]]),
     'atop': dict(T=30, up=12, k=6, no=[(1356, 298, 1408, 316)],                 # (the stand's crossbar, sheltered by the unit)
                  cut=[(1304, 276, 1310, 296), (1323, 276, 1332, 296),           # (the vent hood's sides, under its cap; the end block's post
-                      (1236, 28, 1239, 33), (1248, 39, 1254, 46), (1320, 182, 1357, 183)],   # kept 2 px, the lump in its notch, the
+                      (1236, 28, 1239, 33), (1320, 182, 1357, 183)],                         # kept 2 px (its notch: the coping's cap), the
                                                                                 # room sill's loose top pixels)
-                 thin=[((1236, 24, 1239, 40), 2, 'all'), ((1236, 24, 1254, 52), 4, 'all'),       # (Naruto's edges: the parapet's end
+                 thin=[((1236, 24, 1239, 40), 2, 'all'), ((1236, 24, 1248, 52), 4, 'all'),       # (Naruto's edges: the parapet's end
                        ((1236, 203, 1284, 216), 3, 'all'), ((1236, 259, 1284, 272), 3, 'all'),   # block and its post, the balcony's rail
                        ((1294, 178, 1364, 192), 4, 'all')],                                       # and floor edge, the room's sill)
                  seat=[((1356, 180, 1446, 226), 5),                             # (the outdoor unit: a 5 px cap standing on its top edge, 5-6 cm)
@@ -306,21 +315,71 @@ RULES = {
                                                                                 # its drip line the draft's; its islands on the step's
                                                                                 # face and at the column's foot dropped)
 }
+# (17/12, the right side's review) B's shop window: the draft's line under its lintel, on the glass side, lies on nothing
+RULES['centre']['cut'] = RULES['centre']['cut'] + [(954, 549, 1000, 562)]
+# B's lower balcony, under the upper one's slab, its handrail too, and the bands under each balcony (the string course
+# from the pole down to B's corner, the band under the lower slab): sheltered, bare, no thin even line
+RULES['cherry']['no'] = RULES['cherry']['no'] + [(956, 434, 1006, 462), [(1008, 343), (1018, 343), (958, 401), (948, 401)], (1004, 324, 1022, 340)]
+RULES['centre']['no'] = RULES['centre']['no'] + [(946, 462, 1018, 516)]
 # the tops stay on top (copings, caps, the lamp's housing, the lean-to's gutter): per column, the snow that reaches more than
 # `lip` px below the painter's top edge (the first pixel of the street layer under the sky) is lifted onto it, its colours kept
 # top to bottom, the painter's pixels back under the lip (crop: [(box, lip), ...])
-RD_A, RD_B = 5, 4
+RD_A, RD_B = 7, 5
 RIDGE = 8   # a coping's ridge at most 8 px over its edge (10 cm at 85 px/m: the buildings review, B3)
-LIFT = {'rtop': [((1060, 38, 1065, 160), 1, 'ridge'), ((1065, 38, 1143, 80), 1, 'ridge_d', RD_B), ((1018, 30, 1068, 72), 1, 'ridge_s', 4)],   # ('ridge': a coping's straight
-        'atop': [((1230, 28, 1254, 60), 1, 'ridge', 5), ((1254, 28, 1456, 60), 1, 'ridge_d', RD_A)],                                # top, its line and tones evened along it,
+# (17/12, the owner on the right buildings' top edges: « mal fait juste », a thin even stroke read as an outline drawn on the
+# edge. Their caps now a layer: the front coping 6-8 px (7-9 cm at 87 px/m, the nearest top), C's top 4-6, Naruto's sloping
+# parapet 3-5 far to 5-6 near on its freed band, its tones those of C's sloping roof beside it; each a lit top, a body and a
+# shaded underside, its lumps the draft's)
+CAP = dict(under=1, span=(1, 1), lumps=31)
+NAR_A = (1124, 164, 1232, 49)       # (the parapet's lit arris, measured on the 14 h painting: 1124 -> 164 ... 1232 -> 49)
+NAR_H = (4, 7)                      # (its cap far, near: the guard holds it on the freed band, 6 at most there)
+# (17/12, the back house's roof behind the Poké Ball, 24-28 px/m: a grey stroke of one tone, 3-4 px end to end. Its two verges
+# and the crest's top now a layer: 3 px, 4 where the draft's lit top thickens, 2 on the crest, the lit tone over a soft shaded
+# underside, the draft's other specks over the edge dropped; its end rounding on the eave's corner, none down the end's face.
+# Its pent roof the same layer, 2-4 px, end to end over the lantern's glow; the beam under the gable's overhang and the lattice's
+# rail under the balcony bare: five light strokes stacked on the façade, now three)
+HCAP = dict(CAP, span=(0, 1), gap=1, q=(0.85, 0.8, 0.7), lit=1, same='house', core=200, only=1)
+# (17/12, the street lamp's head, alone on the sky at the top right of the phone at rest: a 1 px light line between two dark rows,
+# looping down its rounded left end to the glass, an outline. Now a cap on its top only, 3-4 px at about 80 px/m (4-5 cm), the
+# draft's lit top over a shaded underside, never its pillow; its ends rounding on the top's corners, nothing down its end)
+LCAP = dict(CAP, span=(0, 1), gap=1, q=(0.8, 0.7, 0.5), lit=1, core=190, only=1, ends=(3, 2))
+C_SLOPE = [(1109, 80), (1120, 66), (1121, 66), (1121, 80)]   # (17/12: C's sloping band runs up into its top's cap: its snow
+                                    # kept to the corner, no more cut short in a rounded end where that cap's box ends)
+NAR_LUMPS = ('eaves', (236, 60, 372, 270), 15, 87 / 105)   # (17/12, still a ruler: its lumps those of the left roof's draft
+                                    # snow at 105 px/m, brought to 87, its lit top as deep as that draft's; its low end
+                                    # thinning: C's slope beside it, the same draft, has no lumps to lend: ±1 px over 50)
+LIFT = {'rtop': [((1060, 38, 1065, 160), 1, 'ridge'), ((1065, 38, 1143, 80), 1, 'ridge_x', RD_B, dict(CAP, keep=[C_SLOPE])), ((1018, 30, 1068, 72), 1, 'ridge_s', 4),
+                 ((1124, 24, 1237, 175), 1, 'ridge_x', NAR_H[1], dict(CAP, under=0, line=NAR_A, h0=NAR_H[0], ref=(1063, 76, 1113, 152), guard=1,
+                                                                       relief=NAR_LUMPS, taper=12))],
+        'atop': [((1230, 28, 1248, 60), 1, 'ridge', 5), ((1248, 28, 1456, 60), 1, 'ridge_d', RD_A, CAP)],                          # ('ridge': a coping's straight
+                                                                                        # top, its line and tones evened along it,
                                                                                         # at most RIDGE px or the given height: the
                                                                                         # pole's dome 4 (squeezed, its lit top
-                                                                                        # kept: 'ridge_s'), the front coping 5: about
-                                                                                        # 5 cm at 85-90 px/m, the ground's light
-                                                                                        # snowfall; 16/12: « gradient profondeur
-                                                                                        # taille des objets »)
-        'cherry': [((843, 125, 925, 156), 1)],
+                                                                                        # kept: 'ridge_s'); 16/12: « gradient
+                                                                                        # profondeur taille des objets »; the
+                                                                                        # caps' heights 17/12: above)
+        'cherry': [((860, 120, 911, 156), 1, 'ridge_d', 3, LCAP), ((914, 125, 925, 156), 1)],
+        'house': [((754, 425, 827, 488), 1, 'ridge_d', 3, dict(HCAP, ends=(3, 0))), ((830, 425, 836, 483), 1, 'ridge_d', 2, dict(HCAP, span=(0, 0))),
+                  ((840, 425, 853, 483), 1, 'ridge_d', 3, HCAP),
+                  ((788, 556, 880, 570), 1, 'ridge_d', 3, dict(HCAP, span=(1, 1), core=140, only=0, line=(788, 562, 880, 562), win=(4, 4)))],
         'ramen': [((1236, 340, 1456, 412), 3)], 'lean': [((1236, 340, 1456, 412), 3)]}
+# (17/12, the right side's review) B's coping left of the pole, above the lamp's arm: a level top seen in recession, its cap
+# a layer standing on its lit arris, no more a flat pink band down its face; the bpar draft's own cap laid row by row
+# (steeper than 45 degrees): 5 px wide near the pole, 4 at the step at x 994, the draft's snow down the face beside it and
+# on the step's face dropped. Under the arm, the draft's own lumpy cap as it was
+B_TOP = (996, 122, 1021, 80)       # (its lit arris' inner edge over the arm, measured on the 14 h painting)
+RULES['bpar']['no'] = RULES['bpar']['no'] + [[(997, 122), (1022, 80), (1030, 80), (1030, 148), (997, 148)], (986, 126, 999, 143)]
+LIFT['bpar'] = [((986, 74, 1024, 126), 1, 'ridge_x', 4, dict(CAP, under=0, line=B_TOP, h0=5, rows=1))]
+# Naruto's balcony: a rounded cap on its top rail, side and front, 3 px at the wall to 4 at the corner, and on its slab's
+# front nose, 4 px with the draft's drips (no more a 1-2 px stroke round it: the balcony read as outlined), each standing
+# on its edge, from the rtop and atop drafts, on their freed bands only; the side nose as it was (a cap over it would
+# stand on his window)
+RULES['atop']['thin'] = [z for z in RULES['atop']['thin'] if z[0] not in ((1236, 203, 1284, 216), (1236, 259, 1284, 272))]
+NAR_RAIL = dict(CAP, ref=(1063, 76, 1113, 152), guard=1, relief=NAR_LUMPS)   # (its tones C's slope's as the parapet's, the
+                                                                            # front's the roofline's above it)
+LIFT['rtop'] = LIFT['rtop'] + [((1150, 200, 1236, 282), 1, 'ridge_x', 4, dict(NAR_RAIL, line=(1160, 268, 1220, 223), h0=3))]
+LIFT['atop'] = LIFT['atop'] + [((1236, 200, 1282, 216), 1, 'ridge_x', 4, dict(NAR_RAIL, ref=(1250, 28, 1456, 52), line=(1236, 211, 1281, 211))),
+                               ((1236, 250, 1283, 272), 4, 'ridge_d', 4, dict(CAP, guard=1, ref=(1250, 28, 1456, 52), line=(1236, 262, 1282, 262), near=8))]
 
 
 def ground_mask():
@@ -451,6 +510,8 @@ def thin(m, Dd, zone, t, kind, x0, y0, sup, S):
         m, Dd = thin(m, Dd, zone, tt, 'all', x0, y0, sup, S)            # ledges behind it)
         m[keep] = True; Dd[keep] = kc
         return m, Dd
+    if kind == 'roof' and t == 'tones':                                 # ('tones': the roof's two tones only, read as its first zone's
+        thin(m, Dd, zone, 'slope', 'roof', x0, y0, sup, S); return m, Dd   # caps would be, for its ledges; its snow left to ridge_d)
     if kind == 'roof':                                                  # (a far roof's verge seen from below, its top edge under the
         mode = t                                                        # sky: the draft's snow on it, its lit core only, not its thick
         y_, ye_ = max(0, b0 - y0), min(H, b1 - y0)                      # shaded pillow (the slab). Per column: its rise over the
@@ -687,7 +748,10 @@ def thin(m, Dd, zone, t, kind, x0, y0, sup, S):
     return m, Dd
 
 
-def ridge_d(m, Dd, box, lip, x0, y0, sup, h):
+_CAPT = {}   # (ridge_d's tones under a 'same' key)
+
+
+def ridge_d(m, Dd, box, lip, x0, y0, sup, h, opts=None):
     """A coping's cap from the draft's own snow there ('ridge_d', 17/12: the ridge's stripes, five tones evened along 200 px,
     read as a ruler): per column the draft's run that reaches the edge t, its colours top to bottom resampled into h-1 to h
     px by its length against the median run's (its top's lumps the draft's), its foot on the edge, hanging lip px over it
@@ -696,57 +760,154 @@ def ridge_d(m, Dd, box, lip, x0, y0, sup, h):
     tenths, and of those under it but its dark fringe (its darkest 30 %); each column lit from its top pixel down by the
     share of the draft's run lit from its top (at least its top pixel, its last pixel the body's). The lengths, the lower
     edge and the lit depth a running median then mean of 5 columns along it (the draft's lumps, not single columns: no
-    comb)."""
-    a0, b0, a1, b1 = box; H, W = m.shape
+    comb).
+    opts (opt-in, 17/12: the right buildings' top edges): 'line' (xa, ya, xb, yb), a sloped coping's edge (a parapet
+    receding over the eye line, a garden behind it): t on that line, not the first pixel under the sky, the draft's run there
+    the lowest one ending at most `near` px over it; 'h0', the height at the box's left (far) end, h at its right (near) end,
+    linear between (its depth); 'span' (below, above), the heights the draft's lumps may take round it; 'lumps', the window
+    of the running median its lengths are read against (its own lumps, not its depth); 'under', the cap's lowest pixel in
+    the median of the draft's dark fringe (its shaded underside), a cap of 3 px or more; 'ref' (box), its tones by depth those
+    of the draft's snow in that box, top to bottom (a coping the draft drew as a dim line, lit as the roof beside it under
+    the same sky). With opts, no lone column's top, foot or lit depth over or under both its neighbours' (no tooth where the
+    edge steps); along a 'line', a gap of one or two bare columns between the draft's runs closed."""
+    a0, b0, a1, b1 = box; H, W = m.shape; o = opts or {}
     m = m.copy(); Dd = Dd.copy(); rs = {}
+    ln = o.get('line'); near = o.get('near', 5)
     for x in range(max(0, a0 - x0), min(W, a1 - x0)):
+        if ln:                                                          # (a sloped coping: its edge on the measured line, the
+            xa, ya, xb, yb = ln; t = int(round(ya + (yb - ya) * (x + x0 - xa) / (xb - xa))) - y0   # draft's other runs along the
+            wu, wd = o.get('win', (16, 3)); ys, ye = max(0, t - wu), min(H, t + wd)   # slope there dropped; 'win': the rows
+                                                                        # over and under the line its runs are read in)
+            if ys >= ye: continue
+            y = ys; runs_ = []
+            while y < ye:
+                if not m[y, x]: y += 1; continue
+                r0 = y
+                while y < ye and m[y, x]: y += 1
+                runs_.append((r0, y - 1))
+            ok = [r for r in runs_ if r[1] >= t - near]
+            if ok:
+                rs[x] = (t,) + ok[-1]
+                for q0, q1 in runs_:
+                    if (q0, q1) != ok[-1]: m[q0:q1 + 1, x] = False
+            continue
         ys, ye = max(0, b0 - y0), min(H, b1 - y0)
         col = sup[ys:ye, x]
         if not col.any(): continue
         t = ys + int(np.argmax(col))
         if t == ys and ys > 0 and sup[ys - 1, x]: continue              # (no sky above it in the box: not a top)
-        y = ys
+        y = ys; gp = o.get('gap', 0)
         while y < ye:
             if not m[y, x]: y += 1; continue
             r0 = y
-            while y < ye and m[y, x]: y += 1
-            if y - 1 >= t and r0 <= t + 12:
+            while y < ye and (m[y, x] or (gp and m[y + 1:min(ye, y + gp + 1), x].any())): y += 1   # ('gap': a run across the draft's
+            if y - 1 >= t and r0 <= t + 12:                                                    # gaps of gp px or less, one run)
                 if x not in rs: rs[x] = (t, r0, y - 1)                  # (the run that reaches the edge; the draft's others
                 else: m[r0:y, x] = False                                 # down the face under it dropped)
+        if o.get('only'):                                               # ('only': the box's column holds that run alone, the
+            keep = m[rs[x][1]:rs[x][2] + 1, x].copy() if x in rs else None   # draft's specks over the edge dropped too)
+            m[ys:ye, x] = False
+            if keep is not None: m[rs[x][1]:rs[x][2] + 1, x] = keep
     if not rs: return m, Dd
+    if ln:                                                              # (a column or two the draft left bare along the slope, between
+        for x in sorted(rs):                                            # two of its runs: its left neighbour's run, at its own edge)
+            for g in (1, 2):
+                if x + g + 1 in rs and all(x + k not in rs for k in range(1, g + 1)):
+                    for k in range(1, g + 1):
+                        t0, r0, r1 = rs[x]; t = int(round(ln[1] + (ln[3] - ln[1]) * (x + k + x0 - ln[0]) / (ln[2] - ln[0]))) - y0
+                        rs[x + k] = (t, r0 + t - t0, r1 + t - t0); Dd[r0 + t - t0:r1 + t - t0 + 1, x + k] = Dd[r0:r1 + 1, x]
+                    break
     from scipy import ndimage as nd
     xs = sorted(rs); kl = np.array([rs[x][2] - rs[x][1] + 1 for x in xs], float); bl = np.array([rs[x][2] - rs[x][0] for x in xs], float)
     kk = np.median(kl); bb = np.median(bl)
+    if o.get('lumps'): kk = nd.median_filter(kl, o['lumps'], mode='nearest'); bb = nd.median_filter(bl, o['lumps'], mode='nearest')
     kl = nd.uniform_filter1d(nd.median_filter(kl, 5, mode='nearest'), 5, mode='nearest')    # (its lumps, not a comb of columns)
     bl = nd.uniform_filter1d(nd.median_filter(bl, 5, mode='nearest'), 5, mode='nearest')
+    kk = np.broadcast_to(np.asarray(kk, float), kl.shape); bb = np.broadcast_to(np.asarray(bb, float), bl.shape)
+    lo_, hi_ = o.get('span', (1, 0))
+    hx = [h if o.get('h0') is None else int(round(o['h0'] + (h - o['h0']) * (x + x0 - a0) / max(a1 - a0 - 1, 1))) for x in xs]
+    nn = [int(min(max(int(kl[i] * (hx[i] - 0.5) / kk[i] + 0.5), hx[i] - lo_), hx[i] + hi_)) for i in range(len(xs))]
+    if o.get('core'):                                                   # ('core' thr: the heights from the draft's lit top, not the
+        cr = []                                                         # pillow's whole length: its rows lit thr or more from the
+        for x in xs:                                                    # run's top (one dim row over them allowed), a median of 3
+            lc = luma(Dd[rs[x][1]:rs[x][2] + 1, x]); j = 1 if len(lc) > 1 and lc[0] < o['core'] else 0   # columns, as h against
+            k = 0                                                       # their median: a thin layer's lumps where the draft's lit
+            while j + k < len(lc) and lc[j + k] >= o['core']: k += 1   # top thickens or thins)
+            cr.append(max(k, 1))
+        cr = nd.median_filter(np.array(cr, float), 3, mode='nearest'); cm = np.median(cr)
+        el, er = o.get('ends', (0, 0))                                  # ('ends' (left, right): over that many columns at the box's
+        nn = [int(min(max(round(cr[i] * hx[i] / cm), 1 if i < el or i >= len(xs) - er else hx[i] - lo_), hx[i] + hi_))   # ends, the
+              for i in range(len(xs))]                                  # draft's own thinning kept down to 1 px,
+    el, er = o.get('ends', (0, 0))
+    for i in range(len(xs) if el or er else 0):                         # (and at most k + 1 px at the k-th column from that end:
+        k = min(i if i < el else 99, len(xs) - 1 - i if len(xs) - 1 - i < er else 99)   # its rounded end stops on the top's
+        if k < 99: nn[i] = max(1, min(nn[i], k + 1))                    # corner, none down the face under it)
+    dn = [int(min(max(round(bl[i] - bb[i]), 0), 2)) for i in range(len(xs))]
+    if o:
+        tt = [rs[x][0] + lip - 1 for x in xs]
+        for i in range(1, len(xs) - 1):
+            if xs[i + 1] - xs[i - 1] != 2: continue
+            bm, bi, bp = tt[i - 1] + dn[i - 1], tt[i] + dn[i], tt[i + 1] + dn[i + 1]
+            if bm == bp != bi and 0 <= bm - tt[i] <= 2: dn[i] = bm - tt[i]
+            um, uc, up_ = bm - nn[i - 1] + 1, tt[i] + dn[i] - nn[i] + 1, bp - nn[i + 1] + 1
+            if um == up_ != uc: nn[i] = max(1, tt[i] + dn[i] - um + 1)
     caps = {}; segs = {}
     for i, x in enumerate(xs):
         t, r0, r1 = rs[x]; k = r1 - r0 + 1; segs[x] = Dd[r0:r1 + 1, x].copy()
-        n = int(min(max(int(kl[i] * (h - 0.5) / kk + 0.5), h - 1), h))
-        b = t + lip - 1 + int(min(max(round(bl[i] - bb), 0), 2)); a = b - n + 1
+        n = nn[i]; b = t + lip - 1 + dn[i]; a = b - n + 1
         seg = Dd[r0:r1 + 1, x].copy(); m[r0:r1 + 1, x] = False
         m[a:b + 1, x] = True; Dd[a:b + 1, x] = seg[[int(round(i * (k - 1) / max(n - 1, 1))) for i in range(n)]]; caps[x] = (a, b)
     allc = np.concatenate([segs[x] for x in xs]); L = luma(allc)
     mid = 0.5 * (np.percentile(L, 90) + np.percentile(L, 10))
     body = (L < mid) & (L >= np.percentile(L, 30))
     hi = np.median(allc[L >= mid], 0); lo = np.median(allc[body], 0) if body.any() else hi
+    fr = (L < np.percentile(L, 30)) & (L >= np.percentile(L, 5)); sh = np.median(allc[fr], 0) if fr.any() else lo
+    if o.get('q'):                                                      # ('q' (hi, lo, sh): the lit top, the body and the shaded
+        qa, qb, qc = (np.percentile(L, 100 * v) for v in o['q'])        # underside the medians of the draft's pixels in those luma
+        hi = np.median(allc[L >= qa], 0); lo = np.median(allc[(L >= qb) & (L < qa)], 0)   # quantile bands, top down: a thin
+        sh = np.median(allc[(L >= qc) & (L < qb)], 0)                   # cap's three rows from a thick pillow's lit half)
+    if o.get('same'):                                                   # ('same' key: the tones of the first box under that key,
+        if o['same'] not in _CAPT: _CAPT[o['same']] = (hi, lo, sh)      # kept for the others: one roof, one sky over its slopes
+        hi, lo, sh = _CAPT[o['same']]                                   # and its crest)
     jl = []
     for x in xs:
         a, b = caps[x]; lc = luma(segs[x]); j = 0
         while j < len(lc) and lc[j] >= mid: j += 1
         jl.append(j * (b - a + 1) / len(lc))                            # (the draft's lit share of its run, on the cap)
     jl = nd.uniform_filter1d(nd.median_filter(np.array(jl, float), 5, mode='nearest'), 5, mode='nearest')
+    jj = [int(min(max(round(jl[i]), 1), caps[x][1] - caps[x][0])) for i, x in enumerate(xs)]
+    if o.get('lit'):                                                    # ('lit' k: a thin cap lit down to its last k rows, its
+        jj = [max(1, caps[x][1] - caps[x][0] + 1 - o['lit']) for x in xs]   # underside only in the shade)
+    elif o:
+        for i in range(1, len(jj) - 1):
+            if jj[i - 1] == jj[i + 1] != jj[i] and xs[i + 1] - xs[i - 1] == 2: jj[i] = min(jj[i - 1], caps[xs[i]][1] - caps[xs[i]][0])
+    prof = None
+    if o.get('ref'):                                                    # (the median colour of each sixth of that snow's runs of
+        u0, v0, u1, v1 = o['ref']; NB = 6; acc = [[] for _ in range(NB)]   # 4 px or more, top to bottom)
+        for x in range(max(0, u0 - x0), min(W, u1 - x0)):
+            y = max(0, v0 - y0); ye = min(H, v1 - y0)
+            while y < ye:
+                if not m[y, x]: y += 1; continue
+                r0 = y
+                while y < ye and m[y, x]: y += 1
+                if y - r0 >= 4:
+                    for yy in range(r0, y): acc[min(NB - 1, int(NB * (yy - r0) / (y - r0)))].append(Dd[yy, x])
+        if all(acc): prof = [np.median(np.array(v), 0) for v in acc]
     for i, x in enumerate(xs):
-        a, b = caps[x]; j = int(min(max(round(jl[i]), 1), b - a))
-        Dd[a:a + j, x] = hi; Dd[a + j:b + 1, x] = lo
+        a, b = caps[x]; j = jj[i]
+        if prof is not None:
+            for yy in range(a, b + 1): Dd[yy, x] = prof[min(len(prof) - 1, int(len(prof) * (yy - a) / (b - a + 1)))]
+        else: Dd[a:a + j, x] = hi; Dd[a + j:b + 1, x] = lo
+        if o.get('under') and b - a + 1 >= (2 if o.get('lit') else 3): Dd[b, x] = sh   # (a thin lit cap: its underside from 2 px)
     return m, Dd
 
 
-def lift(m, Dd, box, lip, x0, y0, sup, kind='', hmax=RIDGE):
+def lift(m, Dd, box, lip, x0, y0, sup, kind='', hmax=RIDGE, opts=None):
     """The snow on a top stays on top: per column, the painter's top edge t (the first support pixel under the sky); a run
     that reaches more than `lip` px below t is lifted by the excess (its colours kept top to bottom), so it sits on the edge
     and hangs over it by `lip` px at most; the painter's pixels come back below."""
-    if kind == 'ridge_d': return ridge_d(m, Dd, box, lip, x0, y0, sup, hmax)
+    if kind == 'ridge_d': return ridge_d(m, Dd, box, lip, x0, y0, sup, hmax, opts)
+    if kind == 'ridge_x': return ridge_x(m, Dd, box, lip, x0, y0, sup, hmax, opts)
     a0, b0, a1, b1 = box; H, W = m.shape
     m = m.copy(); Dd = Dd.copy(); edge = {}
     for x in range(max(0, a0 - x0), min(W, a1 - x0)):
@@ -803,6 +964,80 @@ def lift(m, Dd, box, lip, x0, y0, sup, kind='', hmax=RIDGE):
             for y in range(a, b + 1):
                 c = prof[min(NB - 1, int(NB * (y - a) / (b - a + 1)))]
                 if c is not None: Dd[y, x] = c
+    return m, Dd
+
+
+def ridge_x(m, Dd, box, lip, x0, y0, sup, h, opts):
+    """ridge_d's cap, then opt-in passes (17/12, the right side's review: a cap still as even as a ruler, a slope's snow cut
+    short where a cap's box ends):
+    'keep' [polygon, ...] (scene px): the draft's snow there as it was before the cap, kept where the cap left it bare (a
+    slope's snow running up into the coping's cap);
+    'relief' (crop, (u0, v0, u1, v1), hp, k), along a sloped coping ('line'): each column's height the far-to-near one plus
+    the lumps of that crop's draft on a sloped roof in the box (the top edge of its snow, the run nearest the last column's,
+    less its running mean over hp px), brought to this depth (k: this box's px/m over the source's, on the lumps' heights
+    and lengths), a mean of 3 columns (lumps, not single teeth); its lit top as deep as that draft's lit share there, in the
+    lightest tone of the 'ref' snow (1 px at least; the rest the cap's own tones top to bottom, its underside last);
+    'taper' n: its far end's n columns thinning to 2 px (no square end);
+    'rows': a coping steeper than 45 degrees, its cap laid row by row (the arrays transposed: 'line' and the box as given,
+    each row's run to the left of the silhouette, 'h0' at the box's top end): a band as wide as the draft's at its depth,
+    its foot over the silhouette's outline, not a stripe of column ends down the face."""
+    if opts.get('rows'):
+        a0, b0, a1, b1 = box; xa, ya, xb, yb = opts['line']; o = dict(opts, line=(ya, xa, yb, xb)); o.pop('rows')
+        mt, Dt = ridge_x(m.T.copy(), Dd.transpose(1, 0, 2).copy(), (b0, a0, b1, a1), lip, y0, x0, sup.T.copy(), h, o)
+        return mt.T.copy(), Dt.transpose(1, 0, 2).copy()
+    o = {k: v for k, v in opts.items() if k not in ('keep', 'relief', 'taper')}
+    m0, D0 = m, Dd
+    m, Dd = ridge_d(m, Dd, box, lip, x0, y0, sup, h, o)
+    H, W = m.shape
+    if opts.get('relief') and o.get('line'):
+        from scipy import ndimage as nd
+        crop, (u0, v0, u1, v1), hp, k = opts['relief']
+        (c0, d0, c1, d1), _ = CROPS[crop]
+        if crop not in _ALT: _ALT[crop] = down(register(crop)[0], (c1 - c0, d1 - d0))
+        hh = min(d1, IH) - d0; Ds = _ALT[crop][:hh]; ms = (luma(Ds) - luma(painting(crop)[:hh])) >= RULES[crop]['T']
+        tops, rr, prev = [], [], None
+        for u in range(u0, u1):
+            col = ms[v0 - d0:v1 - d0, u - c0]; ys = np.nonzero(col)[0]
+            if not len(ys): tops.append(np.nan); rr.append(None); continue
+            st = ys[np.r_[True, np.diff(ys) > 1]]
+            s = int(st[0] if prev is None else st[np.argmin(np.abs(st - prev))]); e = s
+            while e + 1 < len(col) and col[e + 1]: e += 1
+            prev = s; tops.append(s + v0); rr.append((s + v0 - d0, e + v0 - d0, u - c0))
+        tops = np.array(tops, float); ok = ~np.isnan(tops)
+        tops = np.interp(np.arange(len(tops)), np.nonzero(ok)[0], tops[ok])
+        lump = nd.uniform_filter1d(tops, hp, mode='nearest') - tops            # (a bump up: positive)
+        L = luma(np.concatenate([Ds[r0:r1 + 1, c] for r0, r1, c in [r for r in rr if r]]))
+        mid = 0.5 * (np.percentile(L, 90) + np.percentile(L, 10)); share = []
+        for r in rr:
+            if r is None: share.append(np.nan); continue
+            l = luma(Ds[r[0]:r[1] + 1, r[2]]); j = 0
+            while j < len(l) and l[j] >= mid: j += 1
+            share.append(j / len(l))
+        share = np.array(share); ok = ~np.isnan(share); share = np.interp(np.arange(len(share)), np.nonzero(ok)[0], share[ok])
+        r0_, s0_, r1_, s1_ = o['ref']; z = np.zeros_like(m0); z[max(0, s0_ - y0):max(0, s1_ - y0), max(0, r0_ - x0):max(0, r1_ - x0)] = True
+        px = D0[m0 & z]; Lr = luma(px); lit = np.median(px[Lr >= np.percentile(Lr, 90)], 0) if len(px) else None
+        xa, ya, xb, yb = o['line']; a0, b0, a1, b1 = box
+        xs = list(range(max(0, a0 - x0), min(W, a1 - x0))); si = np.arange(len(xs)) / k
+        lu = nd.uniform_filter1d(np.interp(si, np.arange(len(lump)), lump) * k, 3, mode='nearest')
+        sr = np.interp(si, np.arange(len(share)), share); tp = opts.get('taper', 0); h0 = o.get('h0', h)
+        for i, x in enumerate(xs):
+            t = int(round(ya + (yb - ya) * (x + x0 - xa) / (xb - xa))) - y0
+            b = next((y for y in range(min(H - 1, t + 3), max(-1, t - 2), -1) if m[y, x]), None)
+            if b is None: continue
+            a = b
+            while a - 1 >= 0 and m[a - 1, x]: a -= 1
+            old = Dd[a:b + 1, x].copy(); n0 = len(old)
+            hx = h0 + (h - h0) * (x + x0 - a0) / max(a1 - a0 - 1, 1)
+            n = int(round(hx + lu[i]))
+            if i < tp: n = min(n, int(round(2 + (hx - 2) * i / tp)))
+            n = max(2, n); j = int(min(max(round(sr[i] * n), 1), max(n - 2, 1))); rest = n - j
+            body = [old[int(round(q * (n0 - 1) / (rest - 1)))] for q in range(rest)] if rest > 1 else [old[n0 // 2]]
+            m[a:b + 1, x] = False; m[b - n + 1:b + 1, x] = True
+            Dd[b - n + 1:b - n + 1 + j, x] = old[0] if lit is None else lit; Dd[b - rest + 1:b + 1, x] = body
+    for poly in opts.get('keep', []):
+        from PIL import ImageDraw
+        pm = Image.new('L', (W, H), 0); ImageDraw.Draw(pm).polygon([(px_ - x0, py_ - y0) for px_, py_ in poly], fill=1)
+        kz = np.asarray(pm, bool) & m0 & ~m; m[kz] = True; Dd[kz] = D0[kz]
     return m, Dd
 
 
@@ -926,13 +1161,19 @@ def extract(name, S=None):
                 if sl[1].start >= a0 - x0 and sl[1].stop <= a1 - x0 and sl[0].start >= b0 - y0 and sl[0].stop <= b1 - y0:
                     m[sl] &= lab2[sl] != k
     if R.get('warm'):                                                   # (a lit pane's or a lantern's warm speck the loose draft moved)
-        (a0, b0, a1, b1), dw = R['warm']; z = np.zeros_like(m); z[max(0, b0 - y0):b1 - y0, max(0, a0 - x0):a1 - x0] = True
+        (a0, b0, a1, b1), dw, *wx = R['warm']; z = np.zeros_like(m); z[max(0, b0 - y0):b1 - y0, max(0, a0 - x0):a1 - x0] = True
+        for c0, d0, c1, d1 in (wx[0] if wx else []): z[max(0, d0 - y0):d1 - y0, max(0, c0 - x0):c1 - x0] = False   # (its boxes
+                                                                        # apart: a draft's snow there tinted by a light under it, its
+                                                                        # tones taken from elsewhere)
         m &= ~(z & ((Dd[..., 0] - Dd[..., 2]) > dw))
     for zone, t, kind in R.get('thin', []):
         m, Dd = thin(m, Dd, zone, t, kind, x0, y0, sup, S)
     top = S['city'][y0:y0 + h, x0:x1] if 'city' in S else sup           # (the painter's top edge: the street layer's, not the cherry
     for box, lp, *kd in LIFT.get(name, []):                             # sprite's behind the lamp)
         m, Dd = lift(m, Dd, box, lp, x0, y0, top, *kd)
+        if len(kd) > 2 and kd[2].get('guard'):                          # (guard: a cap over a never-touch box only on its freed polygons)
+            for nk, (a0, b0, a1, b1) in NEVER.items():
+                z = np.zeros_like(m); z[max(0, b0 - y0):max(0, b1 - y0), max(0, a0 - x0):max(0, a1 - x0)] = True; m &= ~(z & ~free)
     for zone, t, *lm in R.get('seat', []):                              # (a cap on an object's own top edge: seat; a dim object's
         m, Dd = seat(m, Dd, zone, t, x0, y0, P, *lm)                    # edge threshold given after t)
     if R.get('cover') and 'city' in S:                                  # (no painter's outline left over the snow: the street layer's
@@ -1545,6 +1786,9 @@ def build(names=None, verbose=True):
             sel = z & (q >= 0)
             if len(nf) and sel.any():                                   # (a cap on a sphere's top: one lit tone, as 'cap')
                 q[sel] = nf[np.argmax(luma(cen[nf]))]
+        for (a0, b0, a1, b1), kd in RULES[grp[0]].get('soften', []):     # (RULES' soften: in a box, its kd darkest families take the
+            od = np.argsort(luma(cen)); z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True   # next lighter one: a dark notch the
+            q[z & np.isin(q, od[:kd])] = od[kd]                         # draft shaded where two of its surfaces meet)
         cold = RULES[grp[0]].get('cold')
         if cold is not None:                                            # (a warm lit family on snow no light reaches: the draft's
             for f in np.nonzero((cen[:, 0] - cen[:, 2] > cold) & (luma(cen) >= VLUMA))[0]:   # reflection, painted in; its pixels
@@ -1614,6 +1858,11 @@ def build(names=None, verbose=True):
     # under a machine; over the 1.1 comps' frames (a rail, a sill, a ledge they paint too), drawn over them (H, 1.1005)
     lo, hi = comp_cover()
     rm = M & (lo | (hi & G))
+    ov = np.zeros((IH, IW), bool)                                       # (RULES' over: a crop's snow on a roof a low comp's glow
+    for n in names:                                                     # reaches, kept and drawn over that comp, its light not on
+        for a0, b0, a1, b1 in RULES[n].get('over', []): ov[b0:b1, a0:a1] |= raw[n][0][b0:b1, a0:a1]   # it: the pent roof over
+                                                                        # the lantern)
+    rm &= ~ov
     M &= ~rm; G &= M
     st = streaks(M, G); M &= ~st; G &= M
     fr = front_mask(); M &= ~fr; G &= M                                 # (an object in front cuts the snow behind it: FRONT)
@@ -1632,7 +1881,7 @@ def build(names=None, verbose=True):
                 a0, b0, a1, b1 = bx; z[b0:b1, a0:a1] = True
             cut |= z & raw[n][0] & M & ~G
     infos['cut'] = int(cut.sum()); M &= ~cut
-    H = M & hi & ~G
+    H = M & (hi | (ov & lo)) & ~G
     for a0, b0, a1, b1 in OVER:                                         # (the snow in front of a sprite drawn over the street's faces;
         z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True            # a 1 px gap in a row of it closed: no light of the sprite's
         gap = z & ~M; gap[:, 1:-1] &= M[:, :-2] & M[:, 2:]; gap[:, [0, -1]] = False   # peeking through the lip)
@@ -1688,6 +1937,8 @@ def light(M, C, G):
             pm = Image.new('L', (IW, IH), 0); ImageDraw.Draw(pm).polygon(bx, fill=1); return np.asarray(pm, bool)
         x0, y0, x1, y1 = bx; z[y0:y1, x0:x1] = True; return z
     for bx, n in reversed(SRC_BOXES): srcmap[zone(bx)] = SOURCES.index(n)
+    for bx in [b for R_ in RULES.values() for b in R_.get('unlit', [])]: srcmap[zone(bx)] = 0   # (RULES' unlit: a crop's tops a
+                                                                        # light under them cannot reach: the pent roof over the lantern)
     sid = srcmap[ys, xs]
     x0, y0, x1, y1 = LEAN
     inl = (xs >= x0) & (xs < x1) & (ys >= y0) & (ys < y1)

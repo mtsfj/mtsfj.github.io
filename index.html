@@ -88,7 +88,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       var hanamiPosters = false;   // (tools/poster.py sets it true when it renders poster_hanami_*, once the petals lying exist: until then a hanami day takes the ordinary set, never a missing file)
       var set = window.__snowy ? 'snow_' : window.__hanami && hanamiPosters ? 'hanami_' : '';   // the day's set of posters (tools/poster.py SETS): a snow day's has its snow, a hanami day's its petals lying (the rules above)
       var name = 'assets/poster_' + set + (open ? 'open' : 'settled') + (m ? '_m' : ''), P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456 };
-      var get = function (ext) { return fetch(name + '.' + ext + '?v=24', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
+      var get = function (ext) { return fetch(name + '.' + ext + '?v=26', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = get('avif').catch(function () { return get('webp'); }).then(function (bm) { P.bm = bm; if (P.draw) P.draw(); }, function () { P.on = false; });
     } catch (e) { }
   })();
@@ -661,7 +661,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=320'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=332'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
