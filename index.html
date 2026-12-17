@@ -2,6 +2,41 @@
 <html lang="fr" data-title-fr="Mathis Fajeau · Doctorant, Inria Bordeaux (Flowers)" data-title-en="Mathis Fajeau · PhD student, Inria Bordeaux (Flowers)">
 <head>
 <meta charset="utf-8">
+<script>/* ?diag: the street's diagnostic (street.js DIAG: a box at the top left, the street's state and a verdict, a report to copy, the same
+   in the console every 5 s, '[street-diag]'). This keeps the page's errors from its first line, and shows them in a box of its own if
+   the street never comes to its block. Kept for the tab's session; ?nodiag ends it. Without it, this returns at once */
+(function () {
+  var q = location.search, on = /[?&]diag\b/.test(q);
+  try { if (/[?&]nodiag\b/.test(q)) { on = false; sessionStorage.removeItem('mtsfj-diag'); } else if (on) sessionStorage.setItem('mtsfj-diag', '1'); else on = sessionStorage.getItem('mtsfj-diag') === '1'; } catch (e) { }
+  if (!on) return;
+  var D = window.__diag = { on: true, errs: [] }, cut = function (s) { return String(s == null ? '' : s).split(location.origin + '/').join(''); };
+  D.stk = function (e) { return e && e.stack ? cut(e.stack).split('\n').slice(0, 5).map(function (l) { return l.trim(); }).join(' | ') : ''; };
+  D.add = function (o) {                 // (the same again: counted on the last one; the first ten always kept)
+    var L = D.errs[D.errs.length - 1]; o.t = Math.round(performance.now() / 10) / 100;
+    if (L && L.kind === o.kind && L.msg === o.msg && L.at === o.at) { L.x = (L.x || 1) + 1; L.tLast = o.t; return; }
+    D.errs.push(o); if (D.errs.length > 60) D.errs.splice(10, 1);
+  };
+  addEventListener('error', function (ev) {
+    var el = ev.target;
+    if (el && el !== window && el.tagName) D.add({ kind: 'not loaded', msg: el.tagName.toLowerCase() + ' ' + cut(el.src || el.href) });
+    else D.add({ kind: 'error', msg: String(ev.message), at: cut(ev.filename) + ':' + ev.lineno + ':' + ev.colno, stack: D.stk(ev.error) });
+  }, true);
+  addEventListener('unhandledrejection', function (ev) { var r = ev.reason; D.add({ kind: 'rejection', msg: String(r && r.message || r), stack: D.stk(r) }); });
+  var iv = setInterval(function () {      // (no box from the street 12 s on, or an error of the street's before it: this one)
+    if (D.probe) return clearInterval(iv);
+    var up = Math.round(performance.now() / 100) / 10, bad = D.errs.filter(function (e) { return e.kind === 'rejection' || /street|three/i.test(e.msg + (e.at || '') + (e.stack || '')); })[0];
+    if (!bad && up < 12 || !document.body) return;
+    var R = { up: up, verdict: bad ? 'STREET NOT STARTED: ' + bad.kind + ': ' + bad.msg : 'STREET NOT STARTED YET: no error, street.js still on its way or in its setup', three: typeof THREE,
+      scripts: [].map.call(document.querySelectorAll('script[src*="three"],script[src*="street"]'), function (s) { return s.getAttribute('src'); }),
+      url: location.href, ua: navigator.userAgent, dpr: devicePixelRatio, inner: [innerWidth, innerHeight], screen: [screen.width, screen.height], errs: D.errs };
+    if (!D.box) { D.box = document.body.appendChild(document.createElement('pre')); D.box.id = 'street-diag';
+      D.box.onclick = function () { getSelection().selectAllChildren(D.box); try { navigator.clipboard.writeText(D.box.textContent); } catch (e) { } };
+      D.box.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:min(780px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;margin:0;padding:6px 8px;background:#06060a;color:#ff6b6b;border:1px solid #ffd75e;font:11px/1.4 monospace;white-space:pre-wrap;word-break:break-all;user-select:text'; }
+    D.box.textContent = 'street-diag · ' + up + ' s · a click selects and copies all of it\nVERDICT ' + R.verdict + '\n' + JSON.stringify(R);
+    if (Math.round(up) % 5 === 0) console.log('[street-diag] ' + JSON.stringify(R));
+  }, 1000);
+})();
+</script>
 <script>/* the page's language before its first paint, as site.js will choose it: ?lang=, then the last choice, then the browser's */
 try { var l = new URLSearchParams(location.search).get('lang'), s = localStorage.getItem('mtsfj-lang');
   document.documentElement.lang = l === 'fr' || l === 'en' ? l : s === 'fr' || s === 'en' ? s : /^fr/i.test(navigator.language || '') ? 'fr' : 'en'; } catch (e) {}
@@ -654,7 +689,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=392'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=393'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
