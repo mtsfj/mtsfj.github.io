@@ -62,6 +62,18 @@
     if (c.width === W && c.height === H && renderer.getPixelRatio() === 1) return;
     renderer.setDrawingBufferSize(W, H, 1);
   }
+  // ---- a software WebGL (SwiftShader, llvmpipe, WARP: a browser not using its GPU, its acceleration off, its driver blocked, its GPU
+  // process down) draws the street on the CPU, 2 frames a second on a 1920 screen: it starts at the pace's last step (DEVPX.half,
+  // PACE). The renderer's name as the browser gives it (Firefox: RENDERER; Chrome, Safari: the debug extension's). A browser driven
+  // by a script (the site's own tools, its posters and captures, all in a software GL) draws the street as ever; window.__soft: either ----
+  const SOFT = (() => { try {
+    if (typeof window.__soft === 'boolean') return window.__soft;
+    if (navigator.webdriver) return false;
+    const gl = renderer.getContext(); let r = String(gl.getParameter(gl.RENDERER) || '');
+    if (/^webkit webgl$/i.test(r)) { const x = gl.getExtension('WEBGL_debug_renderer_info'); if (x) r = String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL) || ''); }
+    return /swiftshader|llvmpipe|softpipe|software|basic render|\bwarp\b/i.test(r);
+  } catch (e) { return false; } })();
+  DEVPX.half = SOFT;
   const gridSnap = (v, a, k, lo, hi) => {        // v on the canvas's pixel grid through a (k canvas px a scene px), kept in [lo, hi]
     if (!(k > 0)) return v;
     const n = Math.max(Math.ceil((lo - a) * k - 1e-6), Math.min(Math.floor((hi - a) * k + 1e-6), Math.round((v - a) * k)));
@@ -11034,6 +11046,7 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) paceSoon(); });
   for (const ev of ['scroll', 'touchmove']) window.addEventListener(ev, paceSoon, { passive: true });
+  if (SOFT) { PACE.slow = true; PACE.lvl = 2; }   // (a software GL: the last step from the start, its canvas already lightened: SOFT)
   // ---- the opening: the first twelve seconds, scripted (the beat sheet agreed with the owner; c3/opening_storyboard.png) ----
   // From the first painted frame (OPEN.t0) a table of beats, OPENING = [[seconds, fn], ...], lights what is already animated, one
   // thing after another, and lays the gestures that exist (the gust, Killua's kick, the cat, the study, the oden door, a far floor,
