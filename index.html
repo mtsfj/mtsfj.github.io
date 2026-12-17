@@ -116,7 +116,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       var w = innerWidth, hh = Math.min(Math.max(innerHeight, 540), Math.max(540, 2.6 * w)), vw = w / Math.max(w / 1456, hh / 816), m = !(w >= 900 && w > innerHeight * 1.2) && vw <= 560;   // (a phone: the middle columns only, x 448 to 1008)
       var set = window.__snowy ? 'snow_' : '';   // the day's set of posters (tools/poster.py SETS): a snow day's has its snow (the rule above)
       var name = 'assets/poster_' + set + (open ? 'open' : 'settled') + (m ? '_m' : ''), P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456, at: at, still: 'assets/poster_' + set + 'settled.webp?v=26' };   // (at, still: street.js, its WebGL context lost)
-      var get = function (ext) { return fetch(name + '.' + ext + '?v=26', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
+      var get = function (ext) { return fetch(name + '.' + ext + '?v=27', { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = get('avif').catch(function () { return get('webp'); }).then(function (bm) { P.bm = bm; if (P.draw) P.draw(); }, function () { P.on = false; });
     } catch (e) { }
   })();
