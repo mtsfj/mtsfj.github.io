@@ -26,7 +26,7 @@
   window.addEventListener('wheel', (ev) => { if (ev.ctrlKey || ev.metaKey) ev.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ['+', '=', '-', '_', '0'].includes(ev.key)) ev.preventDefault(); });
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });   // (transparent while the street loads: below)
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });   // (transparent while the street loads: below; on a computer with two GPUs, the stronger)
   // ---- its WebGL context lost (the GPU reset, its driver updated, the browser taking it back): the canvas shows nothing, and the
   // hero's blurred placeholder showed through it as long as it lasted (for good, where the browser gives no context back). The
   // painting there instead, sharp (the robots' still, above), the poster over it where its hours hold (index.html: POSTER.at) and
