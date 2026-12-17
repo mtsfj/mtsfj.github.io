@@ -11131,10 +11131,17 @@
   if (OPEN.on && OPEN_ONCE) { try { if (sessionStorage.getItem('mtsfj-opened')) OPEN.on = false; else sessionStorage.setItem('mtsfj-opened', '1'); } catch (err) { } }
   if (OPEN.on) openReset(); else if (OPEN.settle) openSettled();
 
+  // ---- an exception in a frame (a system's, a feature's, the render's) skips what threw and what follows it in its part, that
+  // frame only: the fade, the render and the next frame come as ever (the next was asked for only at the frame's end: one
+  // exception stopped the street for good, before its fade on the blurred placeholder). Logged once. The parts' lines are not
+  // indented under their try: their columns seed the posters' Math.random (tools/poster.py), the posters stay the same ----
+  let frameErrs = 0;
+  function frameError(err) { if (!frameErrs++) console.error('street: a frame went wrong, the street goes on', err); }
   function frame() {
     if (FIRST.on) { preFrame(); return; }        // (the first frame: in its own task, FIRST)
     raf = null;
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+    try {                                        // (the systems)
     px += (tx - px) * 0.04; py += (ty - py) * 0.04;
     const scrollK = Math.min(1, (window.scrollY || 0) / Math.max(1, hero.clientHeight));
 
@@ -11311,16 +11318,19 @@
     stepLampCone(dt);                            // the street lamp's light in the rain
     stepDrips(dt);                               // the eaves' drips
     stepHana(dt);                                // 花筏: petals down the right gutter (sol-09)
+    } catch (err) { frameError(err); }
 
     if (!FADE.done) {                            // the street resolving in the rain
-      if (POSTER) posterSync();                   // (the poster under it, on the camera's view)
+      if (POSTER) try { posterSync(); } catch (err) { frameError(err); }   // (the poster under it, on the camera's view)
       const u = FADE.t0 < 0 ? 0 : reduced ? 1 : Math.min(1, (performance.now() - FADE.t0) / 900), k = u * u * (3 - 2 * u);
       fadeQuad.material.opacity = 1 - k; rain.renderOrder = rain2.renderOrder = 999;
       if (u >= 1) { FADE.done = true; posterEnd(); performance.mark('street:live'); PACE.from = performance.now() + 25000; setTimeout(laterIdle, 3000); scene.remove(fadeQuad); fadeQuad.geometry.dispose(); fadeQuad.material.dispose(); rain.renderOrder = rain2.renderOrder = 0; }
     }
+    try {
     for (const f of FEAT) f(dt, t);               // (the features' steps)
-    if (WET.on) wetPass(t);
-    renderer.render(scene, camera);
+    } catch (err) { frameError(err); }
+    try { if (WET.on) wetPass(t); } catch (err) { frameError(err); renderer.setRenderTarget(null); }
+    try { renderer.render(scene, camera); } catch (err) { frameError(err); }
     if (visible && !reduced) raf = requestAnimationFrame(tick);
   }
 
