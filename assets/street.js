@@ -10982,16 +10982,19 @@
   // and there) waits for a moment no one sees it: the hero out of view, the tab hidden, the page or the street moving under a
   // finger; 20 s at most. It judges the street as it runs, not as it loads: from 25 s after the street is live (the opening
   // over, the late sprites asked for: PACE.from, set at street:live), in windows of 90 frames (3 s at most) taken in calm (a
-  // scroll, a resize, a touch, the tab hidden or shown, a gap of 250 ms throws the window in progress away, and the next
-  // waits a second), and it lightens only after three slow windows in a row (its first window used to take the loading's
+  // scroll, a resize, a touch, the tab hidden or shown, a lone gap of 250 ms throws the window in progress away, and the next
+  // waits a second; a device that slow frame after frame is judged all the same, each frame as 250 ms: under 4 frames a
+  // second it never was), and it lightens only after three slow windows in a row (its first window used to take the loading's
   // burst, a few drags tripped it) ----
   const PACE = { last: 0, n: 0, sum: 0, slow: false, lvl: 0, odd: false, from: Infinity, calm: 0, bad: 0, lo: 0, due: Infinity };
   function paceStir() { PACE.n = PACE.sum = 0; PACE.calm = performance.now() + 1000; }
   for (const [o, ev] of [[window, 'scroll'], [window, 'resize'], [document, 'visibilitychange'], [window, 'touchstart'], [window, 'touchmove'], [window, 'pointerdown']]) o.addEventListener(ev, paceStir, { passive: true });
   function paceSample(now, d) {
-    if (d >= 250) { paceStir(); return; }
-    if (now < PACE.from || now < PACE.calm || !LATE.started) { PACE.n = PACE.sum = 0; return; }
-    PACE.sum += d; if (++PACE.n < 90 && PACE.sum < 3000) return;   // (90 frames, 3 s at most: a very slow device judged as soon)
+    const prev = PACE.prev; PACE.prev = d;
+    if (d >= 250 && !(prev >= 100)) { paceStir(); return; }   // (a long gap after a quick frame: a stall (a GC, an upload, the tab back), thrown away)
+    if (now - d < PACE.calm || now < PACE.from || !LATE.started) { PACE.n = PACE.sum = 0; return; }   // (a frame begun in the calm: not counted, the calm not lengthened by it)
+    if (!PACE.n) PACE.w0 = now - d;              // (the window's start)
+    PACE.sum += Math.min(d, 250); if (++PACE.n < 90 && now - PACE.w0 < 3000) return;   // (90 frames, 3 s at most: a very slow device judged as soon)
     const m = PACE.sum / PACE.n, slow = m > (PACE.slow ? 40 : 22); PACE.n = PACE.sum = 0;
     PACE.bad = slow ? PACE.bad + 1 : 0; PACE.lo = PACE.bad > 1 ? Math.min(PACE.lo, m) : m;
     if (PACE.bad < 3) return;
