@@ -126,7 +126,34 @@
     if (FIRST.asked) return; FIRST.asked = true;
     try { stepHours(); } catch (e) { }
     preCompile();                                // (from now: the first frame's own first, the rain's)
+    preAll();                                    // (then the rest of the scene's, before the street goes live: PREA)
     setTimeout(() => { FIRST.on = false; frame(); performance.mark('street:first-frame'); if (FIRST.fade) fadeGo(); for (const f of LATER.now) setTimeout(f, 0); LATER.now.length = 0; }, 0);
+  }
+  // ---- ...and after preCompile's, every other material in the scene at the setup's end (17/12): what the street does not draw yet
+  // but will (the layers that wait for their image or their hour, the events' sprites, the bus). The water's first pass (wetPass,
+  // its images in) made ten programs and more in one frame, under the poster, the bus nine more at its first pass: a frame of
+  // seconds on a Windows GPU (each through D3D's compiler), its watchdog past two (the GPU reset, the context lost). One new program
+  // a task (one made already, by preCompile or a frame, goes by at once), each through a stand-in of its material (Object.create:
+  // the material itself untouched, its first draw makes its program from what it is then and finds it made), in a stand-in scene
+  // (no three object made: no Math.random drawn, the posters' and the captures' draws the same). The water's pass waits for them
+  // before the fade (nothing of it shows then), and the fade does (an item of the loading manager; 9 s at most, fallbackFade): the
+  // street goes live with all of them made, its first frames compile nothing. What comes into the scene later: its first frame ----
+  const PREA = { q: null, on: false, sc: { isScene: true, fog: null, traverseVisible() { }, traverse: null } };
+  function preAll() {
+    if (PREA.q) return;
+    PREA.on = true; PREA.q = []; scene.traverse((o) => { const m = o.material; if (m && !Array.isArray(m) && !PREC.q.includes(o)) PREA.q.push(o); });
+    THREE.DefaultLoadingManager.itemStart('compile'); setTimeout(preAllStep, 0);
+  }
+  function preAllStep() {
+    if (PREC.ch) { setTimeout(preAllStep, 16); return; }   // (preCompile's first)
+    const P = renderer.info.programs, n0 = P.length, t0 = performance.now(), sc = PREA.sc;
+    while (PREA.q.length && P.length === n0 && performance.now() - t0 < 8) {
+      const o = PREA.q.shift(), m = o.material; if (!m || renderer.properties.get(m).programs) continue;
+      o.material = Object.create(m); sc.fog = scene.fog; sc.traverse = (f) => f(o);
+      try { renderer.compile(sc, camera); } catch (e) { } finally { o.material = m; sc.traverse = null; }
+    }
+    if (PREA.q.length) { (window.requestIdleCallback || setTimeout)(preAllStep, window.requestIdleCallback ? { timeout: 50 } : 0); return; }
+    PREA.on = false; THREE.DefaultLoadingManager.itemEnd('compile');
   }
   // ---- the street's programs, compiled one at a time from the setup's end on (renderer.compile on one object; the rain's first,
   // what the first frame draws), each in a task of its own, while the layers load: the first frame, the water's pass and the fade
@@ -9394,7 +9421,7 @@
   }
   function wetResize() { WET.rt.setSize(Math.max(16, Math.round(view.w * WET.q)), Math.max(16, Math.round(view.h * WET.q))); }
   function wetPass(t) {                        // the street as the water sees it, into WET.rt
-    if (WET.loaded < 2) return;
+    if (WET.loaded < 2 || (PREA.on && FADE.t0 < 0)) return;   // (before the fade, not while the programs are made: PREA)
     const u = WET.mesh.material.uniforms;
     if (PACE.lvl < 2 || (PACE.odd = !PACE.odd)) {   // (a slow device, the pace's last step: every other frame, the view and its camera kept together)
       const H = WET.hide, V = WET.vis;
