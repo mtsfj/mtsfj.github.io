@@ -55,7 +55,10 @@
     if (DEVPX.half && s * pr >= 2 - 1e-6) {      // (the pace's: W x H device px drawn from a canvas of half as many each way, a scene px still a canvas px at least;
       W = Math.ceil(W / 2); H = Math.ceil(H / 2); // its box exactly twice it in device px, the browser's stretch a whole 2, never a blurred or uneven one)
       canvas.style.width = 2 * W / pr + 'px'; canvas.style.height = 2 * H / pr + 'px';
-    } else if (canvas.style.width) { canvas.style.removeProperty('width'); canvas.style.removeProperty('height'); }
+    } else {
+      if (DEVPX.half && s * pr > 1 + 1e-6) { W = Math.max(1, Math.round(w / s)); H = Math.max(1, Math.round(h / s)); }   // (under 2 device px a scene px, a 1920 or 2560 screen at ratio 1: a canvas
+      if (canvas.style.width) { canvas.style.removeProperty('width'); canvas.style.removeProperty('height'); }   // of the scene's own pixels, the view's, the page's CSS stretching it pixelated: columns of 1 and 2 device px)
+    }
     if (c.width === W && c.height === H && renderer.getPixelRatio() === 1) return;
     renderer.setDrawingBufferSize(W, H, 1);
   }
