@@ -428,6 +428,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
         if (on) { el.style.setProperty('--k', k.toFixed(4)); el.style.setProperty('--tx', Math.max(20, Math.round((44 - v.l) * k * 2) / 2) + 'px'); el.style.setProperty('--ty', Math.max(14, Math.round((36 - v.t) * k * 2) / 2) + 'px'); }
       };
       var v0 = view(); title(v0);
+      addEventListener('resize', function () { if (P && P.on ? P.taken : hero.style.backgroundSize) return; var v = view(); title(v); if (P && P.draw) P.draw(v); });   // (until street.js follows it: its first frame under a poster, its resize() without one)
       var laid = function () { if (laid.done) return; laid.done = true; setTimeout(function () { document.documentElement.classList.remove('cv-boot'); }, 0); };   // (the page laid out whole, in a task of its own)
       setTimeout(laid, 1500);
       if (!P || !P.on) { requestAnimationFrame(laid); return; }
@@ -443,7 +444,6 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
         if (!P.shown) { P.shown = true; try { performance.mark('street:poster'); } catch (e) { } requestAnimationFrame(laid); }
       };
       if (P.bm) P.draw();
-      addEventListener('resize', function () { if (!P.taken) { var v = view(); title(v); P.draw(v); } });
     })();
   </script>
 </header>
@@ -689,7 +689,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=396'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=397'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
