@@ -11295,6 +11295,7 @@
   function frameError(err) { if (!frameErrs++) console.error('street: a frame went wrong, the street goes on', err); }
   function frame() {
     if (FIRST.on) { preFrame(); return; }        // (the first frame: in its own task, FIRST)
+    if (RST.on) { raf = null; return; }          // (the WebGL context back, its programs and images not yet: RST)
     raf = null;
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
     try {                                        // (the systems)
@@ -14038,6 +14039,36 @@
   }
   for (const [o, ev] of [[window, 'resize'], [document, 'fullscreenchange'], [document, 'visibilitychange'], [window, 'scroll'], [window, 'pageshow']]) o.addEventListener(ev, loopCheck, { passive: true });
   setInterval(loopCheck, 1000);
+  // ---- the WebGL context back (17/12): three gives every program and image back in the next frame drawn, all in it (42 programs and
+  // 57 MB here: 3.7 s, long enough for a GPU's watchdog again). The loop held instead (RST: frame() draws nothing meanwhile), the
+  // programs of what shows made one a task (its own material, drawn next: preCompile's way), its images sent one big one a task
+  // (renderer.initTexture), then the loop again (8 s at most, whatever goes wrong). A still the lost context left in the hero (the
+  // poster's, or the painting) kept until then. A frame of seconds there brought the watchdog back, and a browser whose GPU resets
+  // again and again blocks WebGL on the site for good ----
+  const RST = { on: false, q: null, bg: '', t0: 0 };
+  canvas.addEventListener('webglcontextlost', () => { RST.on = false; RST.q = null; RST.bg = hero.style.backgroundImage; });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (RST.bg) hero.style.backgroundImage = RST.bg;   // (its own listener took it off: back until the street draws)
+    const o = [], tx = [], seen = new Set(), tex = (v) => { if (v && v.isTexture && !seen.has(v)) { seen.add(v); tx.push(v); } };
+    scene.traverseVisible((x) => { const m = x.material; if (!m || Array.isArray(m)) return; o.push(x); tex(m.map); tex(m.alphaMap); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (Array.isArray(v)) v.forEach(tex); else tex(v); } });
+    RST.on = true; RST.q = o.concat(tx); RST.t0 = performance.now(); setTimeout(rstStep, 0);
+  });
+  function rstStep() {
+    if (!RST.on) return;
+    const t0 = performance.now(), sc = PREA.sc;
+    try {
+      const P = renderer.info.programs, n0 = P.length;
+      while (RST.q.length && performance.now() - t0 < 8) {
+        const x = RST.q.shift();
+        if (x.isTexture) { try { renderer.initTexture(x); } catch (e) { } const im = x.image; if (im && (im.width || 0) * (im.height || 0) >= UP.big) break; continue; }
+        sc.fog = scene.fog; sc.traverse = (f) => f(x); try { renderer.compile(sc, camera); } catch (e) { } finally { sc.traverse = null; }
+        if (P.length !== n0) break;
+      }
+    } catch (e) { RST.q.length = 0; }
+    if (RST.q.length && t0 - RST.t0 < 8000) { setTimeout(rstStep, 0); return; }
+    RST.on = false; RST.q = null; if (RST.bg) { hero.style.removeProperty('background-image'); RST.bg = ''; }
+    loopCheck(); if (reduced) frame();
+  }
   if (reduced) window.addEventListener('resize', () => frame());   // (no loop then: the title and the window follow a resize at once)
   frame();
   if (reduced) setTimeout(frame, 800); // one more pass once textures have loaded
