@@ -5812,21 +5812,24 @@
   if (SETUP.parts) await setupPause();          // (the third ends: SETUP)
 
   // ---- cover the hero with the image (like object-fit: cover), centred on the street. On a computer's window (landscape,
-  // 900 px wide or more) the whole scene shows: the hero takes the full width at the scene's own ratio, nothing cut; on a
-  // window wider than that (21:9, 32:9, a phone on its side) the hero is no taller than the window (its height without the
-  // browser's bars that come and go: the root's), the street framed from its foot and the sky cut at the top, the camera
-  // still (no drift: panRoomY); the sky's secrets in the cut stay out of the frame there (past 2:1 the stars' top row, at
-  // 21:9 all sixteen and Mars); phones keep the cover and the pan ----
-  const view = { cx: IW * 0.5, cy: IH * 0.5, w: IW, h: IH };
+  // 900 px wide or more) the whole scene shows: the hero takes the full width at the scene's own ratio, nothing cut (on a
+  // window a little wider than 16:9, a browser maximised on a 16:9 screen, the road's foot goes under the fold, a little scroll
+  // away). On a screen wider than 2.3:1 (21:9, 32:9; the widest 16:9 window, a laptop's with its bookmarks bar, is 2.22) and on
+  // a phone on its side (a touch screen wider than the scene, whatever its width) the whole width too, the hero no taller than
+  // the window (its height without the browser's bars that come and go: the root's), the street framed from its foot and the
+  // sky cut at the top, the camera still (no drift: panRoomY); the sky's secrets in the cut stay out of the frame there (at
+  // 21:9 the sixteen stars and Mars). Upright phones keep the cover and the pan (index.html's view() the same) ----
+  const view = { cx: IW * 0.5, cy: IH * 0.5, w: IW, h: IH }, WIDE = 2.3;
   function resize() {
-    const whole = innerWidth >= 900 && innerWidth > innerHeight * 1.2;
+    const H0 = document.documentElement.clientHeight, side = innerWidth > H0 * IW / IH && matchMedia('(pointer: coarse)').matches;   // (a phone on its side)
+    const whole = side || (innerWidth >= 900 && innerWidth > innerHeight * 1.2), hw = Math.round(hero.clientWidth * IH / IW);
     hero.classList.toggle('whole', whole);
-    if (whole) hero.style.height = Math.min(Math.round(hero.clientWidth * IH / IW), document.documentElement.clientHeight) + 'px'; else hero.style.removeProperty('height');
+    if (whole) hero.style.height = (side || innerWidth > H0 * WIDE ? Math.min(hw, H0) : hw) + 'px'; else hero.style.removeProperty('height');
     const w = hero.clientWidth, h = hero.clientHeight;
     const s = Math.max(w / IW, h / IH);
     devBuffer(w, h, s);                            // (the canvas on the device's pixels: DEVPX)
     view.w = w / s; view.h = h / s;
-    view.cx = IW * 0.5; view.cy = whole ? IH - view.h / 2 : Math.min(IH - view.h / 2, view.h / 2 + 64);   // crop the sky before the road: the top quarter of the moon goes, more street shows (a computer's: all the cut at the top)
+    view.cx = IW * 0.5; view.cy = whole ? IH - view.h / 2 : Math.min(IH - view.h / 2, view.h / 2 + 64);   // crop the sky before the road: the top quarter of the moon goes, more street shows (the whole width's: all the cut at the top)
     view.whole = whole;
     view.l0 = view.cx - view.w / 2; view.t0 = view.cy - view.h / 2;   // (the view at rest: the camera's pixel grid goes through it, so the street at rest is as before)
     hero.style.backgroundSize = IW * s + 'px ' + IH * s + 'px';                    // the placeholder exactly where the scene will be
@@ -5949,7 +5952,7 @@
   // road first, 3 s after the start and 8 s after a gesture (the pan's wait), nothing under reduced motion. PAN.y is an offset
   // on view.cy, kept 20 px off the scene's edges, so the moon and the Battle Bus lane stay reachable and the road comes back ----
   PAN.y = 0; PAN.autoY = false;
-  const panRoomY = () => view.whole ? 0 : Math.max(0, (IH - view.h) / 2 - 20);   // (a computer's frame stays still: resize())
+  const panRoomY = () => view.whole ? 0 : Math.max(0, (IH - view.h) / 2 - 20);   // (the whole width's frame stays still: resize())
   function stepPanY(dt) {
     const m = panRoomY();
     if (m < 20 || reduced) { PAN.y = 0; PAN.autoY = false; return; }
