@@ -13716,6 +13716,192 @@
     N.g2.putImageData(N.id, 0, 0); N.tex.needsUpdate = true; N.mesh.visible = true;
   });
   // ==== end of NSW ====
+  // ==== feature: the street's diagnostic (DIAG, ?diag) — its own block ====
+  // For a visitor whose street stops (17/12, the owner: « le hero est freeze » after a few seconds, the page alive, on two
+  // Windows PCs and on Ubuntu; never seen here). index.html's first script, under ?diag (kept for the tab's session, ?nodiag
+  // ends it), keeps the page's errors from its first line, shows a box at the top left (its 'copy': the whole report, JSON; the
+  // same in the console every 5 s, '[street-diag]') and asks this block, every 500 ms on a timer of its own (alive when the
+  // street's loop is not), for the street's state from inside: the loop (rAF callbacks and frames a second, the last tick and
+  // frame, visible, raf, the pace, the load), the GL (its renderer, its losses), three's counts, the shaders compiled per frame,
+  // the long frames and gaps, the hero's observer's last 20 calls (the hero's own, read again by one of its own), the frames'
+  // exceptions, and a verdict. frame and tick wrapped: timed, an exception recorded and thrown on, the street as without it.
+  // Without ?diag, window.__diag is not there and nothing below runs: no listener, no timer, no draw, no Math.random ----
+  const DIAG = window.__diag && window.__diag.on ? window.__diag : null;
+  if (DIAG) try { (function () {             // (a fault of its own never stops the street: caught below)
+    const D = DIAG, now = () => performance.now(), s2 = (ms) => Math.round(ms / 10) / 100, r1 = (v) => Math.round(v * 10) / 10, dash = (v) => (v === null || v === undefined ? '-' : v);
+    const G = { uad: null, tk: [], fr: [], dur: [], gap: [], nT: 0, nF: 0, lastT: 0, endT: 0, lastF: 0, okF: 0, pend: false, hid: 0, err: null, io: [], lost: [], rest: [],
+      onT: 0, progs: 0, cmax: 0, cmaxT: null, clast: null, outside: 0, stalls: [], win: null, vh: [], vk: '', lt: { n: 0, max: 0, at: null } };
+    const prune = (a, keep, t) => { while (a.length && a[0][0] < t - keep) a.shift(); };
+    const progN = () => (renderer.info.programs || []).length;
+    const stall = (kind, ms, c, t) => { G.stalls.push({ t: s2(t), kind, ms: Math.round(ms), compiled: c, live: FADE.done }); if (G.stalls.length > 12) G.stalls.shift(); };
+    const gl = renderer.getContext(), cv = renderer.domElement;
+    const GL = { webgl2: renderer.capabilities.isWebGL2, maxTex: renderer.capabilities.maxTextureSize };
+    try {
+      const x = gl.getExtension('WEBGL_debug_renderer_info');
+      GL.renderer = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER); GL.vendor = gl.getParameter(x ? x.UNMASKED_VENDOR_WEBGL : gl.VENDOR);
+      GL.version = gl.getParameter(gl.VERSION); GL.attrs = gl.getContextAttributes();
+    } catch (e) { GL.err = String(e); }
+    GL.soft = /SwiftShader|llvmpipe|softpipe|Software|Basic Render|WARP/i.test(GL.renderer || '');   // (Chrome without the GPU: day22a's « lag à la mort »)
+    // the loop: each rAF callback (tick) and each frame, timed; a gap from the end of one callback to the next while one was asked
+    // and the tab stayed shown; an exception in a frame recorded, then thrown on as before (the loop stops as it would)
+    const T0 = tick, F0 = frame;
+    tick = function (ts) {
+      const a = now();
+      if (G.endT && G.pend && G.hid < G.lastT) { const g = a - G.endT; G.gap.push([a, g]); prune(G.gap, 10000, a); if (g >= 500) stall('no frame', g, 0, a); }
+      G.lastT = a; G.nT++; G.tk.push([a]); prune(G.tk, 2000, a);
+      const n0 = PACE.n, m0 = PACE.sum, l0 = PACE.last, th = PACE.slow ? 40 : 22;
+      try { return T0(ts); } finally {
+        G.endT = now(); G.pend = raf !== null;
+        if (n0 > 0 && PACE.n === 0 && PACE.last === ts) {   // (a window of the pace just judged: its mean, as paceSample took it)
+          const d = ts - l0, m = (m0 + d) / (n0 + 1);
+          if (d < 250 && (n0 + 1 >= 90 || m0 + d >= 3000)) G.win = { ms: r1(m), n: n0 + 1, slow: m > th, t: s2(a) };
+        }
+      }
+    };
+    frame = function () {
+      if (FIRST.on) return F0();                  // (preFrame: no frame yet)
+      const a = now(), p0 = progN(); let ok = false;
+      if (p0 > G.progs) G.outside += p0 - G.progs;   // (compiled between frames: preCompile)
+      try { const r = F0(); ok = true; return r; } catch (e) {
+        G.err = { t: s2(now()), msg: String(e && e.message || e) };
+        D.add({ kind: 'frame', msg: G.err.msg, stack: D.stk(e), note: 'thrown inside frame(): the loop stops here' });
+        throw e;
+      } finally {
+        const b = now(), ms = b - a, c = progN() - p0;
+        G.progs = p0 + c; G.lastF = b; if (ok) G.okF = b; G.nF++; G.fr.push([b]); prune(G.fr, 2000, b); G.dur.push([b, ms]); prune(G.dur, 10000, b);
+        if (c > 0) { G.clast = { t: s2(b), n: c, ms: Math.round(ms) }; if (c > G.cmax) { G.cmax = c; G.cmaxT = s2(b); } }
+        if (ms >= 250) stall('frame', ms, c, b);
+      }
+    };
+    for (const k of ['error', 'warn']) {          // (what the street logs: the opening's caught errors, three's shader errors, a frame's guard)
+      const f = console[k];
+      console[k] = function (...a) { try { D.add({ kind: 'console.' + k, msg: a.map((x) => (x && x.message ? x.message : String(x))).join(' ').slice(0, 300), stack: D.stk(a.find((x) => x && x.stack)) }); } catch (e) { } return f.apply(console, a); };
+    }
+    cv.addEventListener('webglcontextlost', () => { G.lost.push(s2(now())); D.add({ kind: 'gl', msg: 'webglcontextlost' }); });
+    cv.addEventListener('webglcontextrestored', () => { G.rest.push(s2(now())); D.add({ kind: 'gl', msg: 'webglcontextrestored' }); });
+    document.addEventListener('visibilitychange', () => { G.hid = now(); });
+    try {
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) { G.lt.n++; if (e.duration > G.lt.max) { G.lt.max = Math.round(e.duration); G.lt.at = s2(e.startTime); } } }).observe({ type: 'longtask', buffered: true });
+    } catch (e) { }
+    // the hero's observer (the street's own, at the end of the setup, sets visible from its entries): the same entries, read by
+    // one of its own; what the street's set, read just after (a task later: both have run)
+    new IntersectionObserver((e) => {
+      const r = { t: s2(now()), n: e.length, e: e.map((x) => [x.isIntersecting, Math.round(x.intersectionRatio * 1000) / 1000]) };
+      G.io.push(r); if (G.io.length > 20) G.io.shift();
+      setTimeout(() => { r.set = visible; r.raf = raf !== null; }, 0);
+    }).observe(hero);
+    const heroNow = () => {
+      const b = hero.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      return { on: b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < H && b.right > 0 && b.left < W, rect: [b.left, b.top, b.width, b.height].map(Math.round), vp: [W, H] };
+    };
+    const mark = (n) => { const m = performance.getEntriesByName(n)[0]; return m ? s2(m.startTime) : null; };
+    const top = (a) => a.reduce((m, x) => (x[1] > m[1] ? x : m), [0, 0]);
+    function verdict(R, t) {
+      const ago = (x) => (x ? r1((t - x) / 1000) : Infinity), st = G.stalls.filter((x) => x.ms >= 1000).pop();
+      if (reduced) return 'NO LOOP: reduced motion is on (by design: one frame on each change)';
+      if (!FIRST.asked) return D.errs.some((e) => e.kind === 'rejection') ? 'SETUP FAILED: street.js threw before its first frame (see errors)' : 'SETTING UP';
+      if (R.gl.lostNow) return 'CONTEXT LOST at ' + G.lost[G.lost.length - 1] + ' s (' + G.lost.length + 'x): the GPU or its driver reset, nothing is drawn';
+      if (document.visibilityState === 'hidden') return 'PAUSED: the tab is hidden (normal)';
+      if (!R.hero.on) return 'PAUSED: the hero is off screen (normal)';
+      if (FIRST.on) return 'LOADING: the first frame not drawn yet (' + R.up + ' s)';
+      const sf = ago(G.lastF);
+      if (sf > 1.5 && t - Math.max(G.onT, G.hid) < 1500) return 'RESUMING: the hero back in view';   // (its observer's call is on its way)
+      if (sf > 1.5) {
+        if (G.err && G.okF < G.lastF) return 'LOOP STOPPED: exception in frame at ' + G.err.t + ' s (see errors): ' + G.err.msg;
+        if (!visible) return 'LOOP STOPPED: visible=false while hero on screen (observer), ' + sf + ' s';
+        if (raf !== null) return 'rAF NOT FIRING for ' + sf + ' s: a frame is asked, the browser gives none (GPU process stuck? window covered?)';
+        if (ago(G.lastT) < 1) return 'TICKS BUT NO FRAMES: tick() returns early (' + sf + ' s)';
+        return 'LOOP STOPPED: no frame asked (raf=null, visible=true, no exception), ' + sf + ' s';
+      }
+      if (st && t / 1000 - st.t < 10) return st.kind === 'frame' ? 'GPU STALL: a frame took ' + r1(st.ms / 1000) + ' s at ' + st.t + ' s' + (st.compiled ? ' (' + st.compiled + ' shaders compiled in it)' : ' (no shader compiled in it)')
+        : 'STALL: no frame for ' + r1(st.ms / 1000) + ' s at ' + st.t + ' s (the page or the GPU busy)';
+      if (!FADE.done) return 'LOADING: ' + R.up + ' s, ' + (FADE.t0 < 0 ? 'the layers on their way' : 'the street fading in');
+      const fps = R.loop.framesPerS;
+      const ne = D.errs.filter((e) => /^(error|rejection|frame|console\.error)$/.test(e.kind)).length;   // (a frame's error caught and logged: the loop goes on)
+      return 'RUNNING ' + fps + ' fps' + (fps < 20 ? ' (slow' + (GL.soft ? ': software GL, the GPU is not used' : '') + ')' : '') + (G.lost.length ? ' · context lost ' + G.lost.length + 'x before' : '') + (ne ? ' · ' + ne + ' errors (below)' : '');
+    }
+    const probe = () => {
+      const t = now(), h = heroNow(), I = renderer.info, P = POSTER;
+      if (!h.on) G.onT = 0; else if (!G.onT) G.onT = t;
+      prune(G.dur, 10000, t); prune(G.gap, 10000, t); prune(G.tk, 1000, t); prune(G.fr, 1000, t);
+      const md = top(G.dur), mg = top(G.gap), sc = document.querySelector('script[src*="street"]'), pm = performance.memory;
+      const R = {
+        diag: 1, up: s2(t), street: sc ? sc.getAttribute('src') : null, verdict: '',
+        loop: { rafPerS: G.tk.length, framesPerS: G.fr.length, sinceTick: G.lastT ? s2(t - G.lastT) : null, sinceFrame: G.lastF ? s2(t - G.lastF) : null,
+          visible, raf: raf !== null, reduced, firstOn: FIRST.on, ticks: G.nT, frames: G.nF },
+        pace: { lvl: PACE.lvl, slow: PACE.slow, n: PACE.n, winMs: PACE.n ? r1(PACE.sum / PACE.n) : null, lastWin: G.win, bad: PACE.bad, lo: r1(PACE.lo),
+          from: isFinite(PACE.from) ? s2(PACE.from) : null, due: isFinite(PACE.due) ? s2(PACE.due) : null, half: DEVPX.half },
+        load: { poster: !P ? 'none' : P.done ? 'gone' : P.shown ? 'on' : P.on ? 'coming' : 'failed', first: mark('street:first-frame'), fade: mark('street:fade'), live: mark('street:live'),
+          fadeDone: FADE.done, lateStarted: LATE.started, latePending: LATE.pending },
+        hero: h,
+        env: { ua: navigator.userAgent, uad: G.uad, platform: navigator.platform, cores: navigator.hardwareConcurrency || null, memGB: navigator.deviceMemory || null, dpr: window.devicePixelRatio,
+          inner: [innerWidth, innerHeight], screen: [screen.width, screen.height], canvas: [cv.width, cv.height], canvasCss: [cv.clientWidth, cv.clientHeight],
+          fullscreen: !!document.fullscreenElement, visibility: document.visibilityState, focus: document.hasFocus(), heapMB: pm ? Math.round(pm.usedJSHeapSize / 1048576) : null },
+        gl: Object.assign({}, GL, { lostNow: gl.isContextLost(), lost: G.lost, restored: G.rest }),
+        three: { programs: progN(), geometries: I.memory.geometries, textures: I.memory.textures, calls: I.render.calls, triangles: I.render.triangles,
+          compiles: { max: G.cmax, maxAt: G.cmaxT, last: G.clast, outsideFrames: G.outside },
+          longest10s: { frameMs: Math.round(md[1]), frameAt: md[0] ? s2(md[0]) : null, gapMs: Math.round(mg[1]), gapAt: mg[0] ? s2(mg[0]) : null },
+          stalls: G.stalls, longTasks: G.lt },
+        io: G.io, verdicts: G.vh,
+      };
+      R.verdict = verdict(R, t);
+      const k = R.verdict.replace(/[\d.]+/g, '#');
+      if (k !== G.vk) { G.vk = k; G.vh.push([R.up, R.verdict]); if (G.vh.length > 20) G.vh.shift(); }
+      return R;
+    };
+    const lines = (R) => {
+      const L = R.loop, P = R.pace, l = R.load, h = R.hero, e = R.env, g = R.gl, T = R.three, io = R.io[R.io.length - 1], C = T.compiles, W = T.longest10s;
+      return [
+        'loop   rAF ' + L.rafPerS + '/s · frames ' + L.framesPerS + '/s · last tick ' + dash(L.sinceTick) + ' s ago · last frame ' + dash(L.sinceFrame) + ' s ago',
+        '       visible=' + L.visible + ' raf=' + (L.raf ? 'asked' : 'null') + ' reduced=' + L.reduced + ' · ' + L.ticks + ' ticks, ' + L.frames + ' frames',
+        'pace   lvl ' + P.lvl + ' slow=' + P.slow + ' · window ' + dash(P.winMs) + ' ms (n ' + P.n + ') · last window ' + (P.lastWin ? P.lastWin.ms + ' ms' : '-') + ' · bad ' + P.bad,
+        'load   poster ' + l.poster + ' · first frame ' + dash(l.first) + ' s · fade ' + dash(l.fade) + ' s · live ' + dash(l.live) + ' s · late ' + (l.lateStarted ? l.latePending + ' pending' : 'not started'),
+        'hero   ' + (h.on ? 'on screen ' : 'OFF screen ') + h.rect.join(',') + ' in ' + h.vp.join('×') + ' · tab ' + e.visibility + ' · fullscreen ' + (e.fullscreen ? 'yes' : 'no'),
+        'gl     ' + g.renderer + ' · WebGL' + (g.webgl2 ? 2 : 1) + ' · max tex ' + g.maxTex + ' · lost ' + g.lost.length + (g.lost.length ? ' (last ' + g.lost[g.lost.length - 1] + ' s)' : '') + ' · restored ' + g.restored.length,
+        'three  programs ' + T.programs + ' · geometries ' + T.geometries + ' · textures ' + T.textures + ' · calls ' + T.calls,
+        '       compiles max ' + C.max + ' in a frame' + (C.maxAt === null ? '' : ' (' + C.maxAt + ' s)') + ' · last ' + (C.last ? C.last.n + ' at ' + C.last.t + ' s' : '-') + ' · between frames ' + C.outsideFrames,
+        'long   frame max ' + W.frameMs + ' ms · gap max ' + W.gapMs + ' ms (last 10 s) · stalls ' + T.stalls.length + ' · long tasks ' + T.longTasks.n + ' (max ' + T.longTasks.max + ' ms)',
+        'io     ' + R.io.length + ' calls' + (io ? ' · last ' + io.t + ' s: ' + io.e.map((x) => x[0] + ' ' + x[1]).join(', ') + ' → visible=' + dash(io.set) : ''),
+        'env    ' + e.platform + ' · dpr ' + e.dpr + ' · window ' + e.inner.join('×') + ' · screen ' + e.screen.join('×') + ' · canvas ' + e.canvas.join('×'),
+      ];
+    };
+    // the box (index.html's own, shown if the street was late, goes), its copy, the console; a timer of its own
+    try { navigator.userAgentData.getHighEntropyValues(['platformVersion', 'architecture', 'model', 'fullVersionList']).then((v) => { G.uad = v; }, () => { }); } catch (e) { }
+    const report = () => {
+      let R; try { R = probe(); } catch (e) { R = { diag: 1, up: s2(now()), verdict: 'DIAG FAILED: ' + e.message, stack: D.stk(e) }; }
+      R.url = location.href; R.at = new Date().toISOString(); R.errs = D.errs; return R;
+    };
+    D.probe = report; if (D.box) D.box.remove();
+    const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt) e.textContent = txt; return e; };
+    const box = el('div', 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:min(780px, calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;padding:6px 8px;' +
+      'background:rgba(6,6,10,.92);color:#eee;border:1px solid #ffd75e;border-radius:4px;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;' +
+      'white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;cursor:auto;text-align:left;letter-spacing:0');
+    box.id = 'street-diag';
+    const hd = el('div'), clock = el('span'), vl = el('div', 'font-weight:bold;margin:3px 0'), tx = el('div'), U = { hold: false };
+    const btn = (label, f) => { const b = el('button', 'font:inherit;color:#111;background:#ffd75e;border:0;border-radius:3px;padding:1px 7px;margin-left:6px;cursor:pointer', label); b.type = 'button'; b.onclick = () => f(b); return b; };
+    const copy = (b) => {
+      const s = JSON.stringify(report(), null, 1), done = () => { b.textContent = 'copied'; setTimeout(() => { b.textContent = 'copy'; }, 1500); };
+      const old = () => { const a = el('textarea', 'position:fixed;top:0;left:0;opacity:0'); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) { } a.remove(); done(); };
+      try { navigator.clipboard.writeText(s).then(done, old); } catch (e) { old(); }
+    };
+    hd.append(clock, btn('copy', copy), btn('pause', (b) => { U.hold = !U.hold; b.textContent = U.hold ? 'go on' : 'pause'; }),
+      btn('hide', (b) => { const h = tx.style.display !== 'none'; tx.style.display = h ? 'none' : ''; b.textContent = h ? 'show' : 'hide'; }));
+    box.append(hd, vl, tx); document.body.appendChild(box);
+    const draw = () => {
+      const R = report();
+      clock.textContent = 'street-diag · ' + R.up + ' s · ' + R.street;   // (a clock that stops: the page's main thread held)
+      if (U.hold) return;                        // (paused: the text stays still, to be selected; the report goes on)
+      vl.textContent = 'VERDICT ' + R.verdict;
+      vl.style.color = /^RUNNING/.test(R.verdict) ? '#7dff9b' : /^(PAUSED|LOADING|SETTING|RESUMING|NO LOOP)/.test(R.verdict) ? '#ffd75e' : '#ff6b6b';
+      let L; try { L = lines(R); } catch (e) { L = ['(lines: ' + e.message + ')']; }
+      L.push('errors ' + D.errs.length + (D.errs.length ? ', the last:' : ''));
+      for (const e of D.errs.slice(-4)) L.push('  ' + e.t + ' s ' + e.kind + (e.x ? ' x' + e.x : '') + ': ' + String(e.msg).slice(0, 160) + (e.at ? ' @ ' + e.at : ''));
+      const s = L.join('\n'); if (tx.textContent !== s) tx.textContent = s;
+    };
+    setInterval(draw, 500); setTimeout(draw, 0);   // (its first, once the setup's last part is through)
+    setInterval(() => { try { console.log('[street-diag] ' + JSON.stringify(report())); } catch (e) { } }, 5000);
+  })(); } catch (e) { DIAG.add({ kind: 'diag', msg: 'the diagnostic failed: ' + e.message, stack: DIAG.stk(e) }); }
+  // ==== end of DIAG ====
   // ==== feature: near roofs at the street's end (NRF) — its own block ====
   // (tools/near_roofs.py) Just past the belvedere's railing, where the eye ends (the vanishing point at 700, 615), the far
   // city's nearest band was a purple smear with a few orange blocks; the nearest part of a town a few hundred metres off keeps
