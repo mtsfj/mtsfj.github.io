@@ -61,6 +61,7 @@
     }
     if (c.width === W && c.height === H && renderer.getPixelRatio() === 1) return;
     renderer.setDrawingBufferSize(W, H, 1);
+    DEVPX.f = renderer.info.render.frame;        // (the renders then: a buffer not drawn since, the ResizeObserver draws it)
   }
   // ---- a software WebGL (SwiftShader, llvmpipe, WARP: a browser not using its GPU, its acceleration off, its driver blocked, its GPU
   // process down) draws the street on the CPU, 2 frames a second on a 1920 screen: it starts at the pace's last step (DEVPX.half,
@@ -5854,7 +5855,10 @@
       if (DEVPX.ready) {
         resize();
         // (it comes after the frame's own tick: a new buffer, cleared, would be shown as it is, one blurry frame. Drawn again now,
-        // the loop's next tick taken back first: frame() asks for its own, one loop as before)
+        // the loop's next tick taken back first: frame() asks for its own, one loop as before. Only a buffer not drawn since it was
+        // made (DEVPX.f): one the window's resize made and the tick then drew is shown as it is (a window being resized drew two
+        // frames a refresh))
+        if (renderer.info.render.frame !== DEVPX.f) return;
         if (!FIRST.on && (reduced || visible)) { if (raf) { cancelAnimationFrame(raf); raf = null; } frame(); }
       }
     }).observe(canvas, { box: 'device-pixel-content-box' });
