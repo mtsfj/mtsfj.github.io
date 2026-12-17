@@ -11150,10 +11150,27 @@
     if (raf) return;
     if (visible && !reduced) raf = requestAnimationFrame(tick);
   }
+  // (the floor between two frames, 9.5 ms (26 at the pace's first step), against the refresh (TICK, 17/12): the rAF timestamps'
+  // last 31 intervals, the cluster of the shortest (within 30 % of their 15th percentile: not the refreshes a busy frame skipped),
+  // its median I and its spread. A floor within 15 % of I of a whole number of refreshes (9.5 ms at 100 Hz: a timestamp's jitter
+  // of half a millisecond skipped one frame in five), the refresh measured steadily (its spread under 15 %), goes halfway between
+  // two: (N - 1/2) I. Elsewhere, at 60 Hz always, the floor as it was. Measured every 8 callbacks)
+  const TICK = { q: new Float64Array(31), n: 0, i: 0, last: 0, k: 0, F: 0, f: 9.5 };
+  function tickFloor(now) {
+    const T = TICK, v = now - T.last, F = PACE.slow ? 26 : 9.5; T.last = now;
+    if (v > 0 && v < 100) { T.q[T.i] = v; T.i = (T.i + 1) % 31; if (T.n < 31) T.n++; }
+    if (T.n < 15) return F;
+    if (++T.k < 8 && T.F === F) return T.f;
+    T.k = 0; T.F = F; T.f = F;
+    const s = Array.from(T.q.subarray(0, T.n)).sort((a, b) => a - b), a = s[Math.floor(T.n * 0.15)], c = s.filter((x) => x > 0.7 * a && x < 1.3 * a);
+    const I = c[c.length >> 1], sp = (c[Math.floor(c.length * 0.75)] - c[Math.floor(c.length * 0.25)]) / I;
+    if (sp < 0.15 && Math.abs(F - Math.max(1, Math.round(F / I)) * I) < 0.15 * I) T.f = (Math.max(1, Math.ceil(F / I - 0.02)) - 0.5) * I;
+    return T.f;
+  }
   function tick(now) {
     raf = null;
     const d = now - PACE.last;
-    if (d < (PACE.slow ? 26 : 9.5)) { loopOn(); return; }
+    if (d < tickFloor(now)) { loopOn(); return; }
     PACE.last = now;
     if (now >= PACE.due) paceRes(); else if (PACE.lvl < 2 && PACE.due === Infinity) paceSample(now, d);
     frame();
