@@ -154,7 +154,8 @@
       try { renderer.compile(sc, camera); } catch (e) { } finally { o.material = m; sc.traverse = null; }
     }
     if (PREA.q.length) { (window.requestIdleCallback || setTimeout)(preAllStep, window.requestIdleCallback ? { timeout: 50 } : 0); return; }
-    PREA.on = false; THREE.DefaultLoadingManager.itemEnd('compile');
+    PREA.on = false;                             // (the water's first pass in a frame of its own, under the poster, before the fade's first)
+    requestAnimationFrame(() => requestAnimationFrame(() => THREE.DefaultLoadingManager.itemEnd('compile')));
   }
   // ---- the street's programs, compiled one at a time from the setup's end on (renderer.compile on one object; the rain's first,
   // what the first frame draws), each in a task of its own, while the layers load: the first frame, the water's pass and the fade
