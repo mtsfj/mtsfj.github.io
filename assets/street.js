@@ -10323,8 +10323,9 @@
   // what passes right of the nearer building's corner (CRD.clip) is behind it. Two layers: the night alone (the sky's and the
   // street's, always; his shadow on the coping under him and, soft, on the wall under his legs), and the Pokéball sign's red
   // and white light from his left and below, laid over it at the sign's level and its zone's power (the night light's dimmer
-  // from 1 h, a blackout; the red night takes both). He is here from 9:30 to 0:30 (CR_H), gone home (out of sight) the rest
-  // of the night. Quiet: he breathes, swings his legs now and then, tosses his Poké Ball and catches it, sets his cap right, turns to
+  // from 1 h, a blackout; the red night takes both). He is here from 8:30 to 0:30 (CR_H; 17/12: from 8:30, before the
+  // poster's first hour, which paints him), gone home (out of sight) the rest of the night.
+  // Quiet: he breathes, swings his legs now and then, tosses his Poké Ball and catches it, sets his cap right, turns to
   // Pikachu (who looks back), rarely waves; Pikachu on his rest twitches his ears, turns his head to him or to the street, and
   // now and then zaps a Team Rocket grunt sneaking out into the alley below (RJX: CR.ev, his alert, zapping, smug frames); from 23 h
   // he dozes, Pikachu asleep against his neck, waking a moment now and then (he rubs his eye); he comes and goes softly.
@@ -10348,7 +10349,7 @@
   const CRL = { night: crLayer(1.12, 'street'), lit: crLayer(1.1201, 'self'), fx: crLayer(1.1202, 'self') };   // (over the Center's comps and the sign's glow)
   const CREMB = comps.find((c) => c.userData.name === 'z4_emblem') || null;   // (the Pokéball sign: its level, the night light's dimmer in it)
   const crR = (a, b) => a + Math.random() * (b - a);
-  const CR_H = [9.5, 0.5, 23];                   // (here from, until (past midnight), dozing from)
+  const CR_H = [8.5, 0.5, 23];                   // (here from, until (past midnight), dozing from)
   const crHour = () => (((CLOCK.h + CLOCK.wake) % 24) + 24) % 24;
   function crIn() { const h = crHour(); return h >= CR_H[0] || h < CR_H[1]; }   // (Red on the Center's roof: not at home)
   const crNight = () => { const h = crHour(); return h >= CR_H[2] || h < CR_H[1]; };
@@ -13082,7 +13083,7 @@
   // further out, now and then bumping into it; the rain keeps them down to one, a lull brings them out (three or four), a strong
   // gust sends them off; behind B's corner they are hidden with the sign's other half.
   // Now and then (every few minutes at most in the evening, rarely by day, only while Red sits awake on the Center's roof right
-  // above, 9:30-23 h) a Team Rocket grunt sneaks out of it (the owner: "un sbire qui sort en douce, et Pikachu qui l'électrocute
+  // above, 8:30-23 h) a Team Rocket grunt sneaks out of it (the owner: "un sbire qui sort en douce, et Pikachu qui l'électrocute
   // juste au-dessus depuis le toit"; tools/roji_grunt.py: RJS, his cells, his feet, where his cigarette's tip is): the steel
   // door eases ajar (its leaf swinging out on its hinge behind B's corner, the layer's own door squeezed as it turns, the
   // Center's back corridor lit behind it, its light on the step and the floor), he peeks out left and right, sneaks out, lets it
