@@ -9233,6 +9233,37 @@
   // since by tools/road_water.py, the sidewalks' by tools/walk_water.py). Inside the painted puddles their painted light is taken down, so the live reflection
   // carries it; in the road's puddles G is the asphalt the water hides, and their mirror carries the dim things too.
   // WET_ON = false: the painted reflections alone, as before ----
+  // ---- (17/12) the layers that give one value per scene px (floor of their scene place + 0.5: the water's shader, the snow
+  // lying's) at the scene's px (SPX): run at each screen px, a screen with more px than the scene did that work 1.7 times
+  // (1920 wide) to 7 times (4K). There each is drawn first into a target of the scene's px (the part the camera sees), then
+  // laid on in the main render by its own mesh, its material swapped for one that reads the target back at each screen px
+  // (the scene px under it, NearestFilter), the same blend in the same place: the same pixels (the water's kept in floats; on
+  // a device that cannot draw into floats, 8 bits: at most a 1/255 rounding). The water from 1.3 screen px a scene px, the
+  // snow from 2.5 (L.k); the water's pass, the cameras' screen and a screen about the scene's size as before ----
+  const SPX = { on: true, list: [], cc: new THREE.Color() };
+  function spxDraw() {                           // the main render (frame()): the SPX layers at the scene's px first
+    const c = renderer.domElement, sw = [], k = c.width * c.height / Math.max(1, view.w * view.h);   // (screen px a scene px)
+    if (SPX.on && SPX.list.length && k >= 1.3) {
+      const x0 = Math.max(0, Math.floor(camera.left)), x1 = Math.min(IW, Math.ceil(camera.right)), y0 = Math.max(0, Math.floor(-camera.top)), y1 = Math.min(IH, Math.ceil(-camera.bottom));
+      const prev = renderer.getRenderTarget(), ca = renderer.getClearAlpha(); renderer.getClearColor(SPX.cc); renderer.setClearColor(0x000000, 0);
+      for (const L of SPX.list) if (k >= L.k && L.draw(x0, y0, x1, y1)) for (const [m, q] of L.swap) { sw.push(m, m.material); m.material = q; }
+      renderer.setRenderTarget(prev); renderer.setClearColor(SPX.cc, ca);
+    }
+    try { renderer.render(scene, camera); } finally { for (let i = 0; i < sw.length; i += 2) sw[i].material = sw[i + 1]; }
+  }
+  function spxPass(L, x0, y0, x1, y1) {          // L's layer into L.rt (scene rows L.y on), over the box x0-x1, y0-y1 (scene px)
+    const rt = L.rt, a = Math.max(y0, L.y), b = Math.min(y1, L.y + rt.height);
+    if (x1 <= x0 || b <= a) return false;
+    rt.scissor.set(x0, L.y + rt.height - b, x1 - x0, b - a); rt.scissorTest = true;
+    renderer.setRenderTarget(rt); renderer.render(L.sc, L.cam); return true;
+  }
+  function spxProbe(mats) {                      // compiled now (a broken program is caught here, the layer left as it was)
+    for (const k of mats) {
+      const pr = new THREE.Scene(), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), k); m.frustumCulled = false; pr.add(m); renderer.compile(pr, camera);
+      const prog = renderer.properties.get(k).currentProgram; m.geometry.dispose();
+      if (!prog || (prog.diagnostics && !prog.diagnostics.runnable)) throw new Error('lay shader');
+    }
+  }
   const WET_ON = true;
   const WET = { on: false, rt: null, mesh: null, hide: [], vis: [], q: 0.75, loaded: 0,
     skyLift: 0 };   // (meteo-08's hook: the lightning's flash in the water, 0..1; see uSkyLift below)
@@ -9345,6 +9376,21 @@
     scene.add(WET.mesh);
     WET.hide = [rain, rain2, lcRain, lcPool, flyer, spill, fogs[1], fogs[2], fadeQuad].concat(DRIP2.pools.map((q) => q.P));   // (the rain's rings: in the drips' pools)
     WET.on = true; wetResize(); window.addEventListener('resize', wetResize);
+    try {                                      // (SPX) its value per scene px (p below) into a target of rows 600-816, read back by WET.mesh
+      const f32 = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');   // (its very floats; else 8 bits: a 1/255 rounding)
+      const rt = new THREE.WebGLRenderTarget(IW, 216, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, type: f32 ? THREE.FloatType : THREE.UnsignedByteType });
+      rt.texture.generateMipmaps = false;
+      const lm = new THREE.ShaderMaterial({ uniforms: mat.uniforms, vertexShader: WET_VS,   // (its uniforms the water's own: what reads them off WET.mesh still finds them)
+        fragmentShader: 'uniform sampler2D tLay; varying vec2 vP;\nvoid main() { vec2 p = floor(vP); gl_FragColor = texture2D(tLay, vec2((p.x + 0.5) / 1456.0, (815.5 - p.y) / 216.0)); }',
+        transparent: true, depthWrite: false, blending: mat.blending, blendEquation: mat.blendEquation, blendSrc: mat.blendSrc, blendDst: mat.blendDst });
+      mat.uniforms.tLay = { value: rt.texture }; spxProbe([lm]);
+      const sc = new THREE.Scene(), m = new THREE.Mesh(WET.mesh.geometry, mat); m.position.copy(WET.mesh.position); m.frustumCulled = false; sc.add(m);
+      const L = { rt, sc, cam: new THREE.OrthographicCamera(0, IW, -600, -816, -10, 10), y: 600, k: 1.3, swap: [[WET.mesh, lm]],
+        draw: (x0, y0, x1, y1) => {            // (written as it is, no blend: its colour and its cover, laid on with the blend)
+          if (!WET.mesh.visible || WET.loaded < 2) return false;
+          const bl = mat.blending; mat.blending = THREE.NoBlending; try { return spxPass(L, x0, y0, x1, y1); } finally { mat.blending = bl; } } };
+      SPX.list.push(L); WET.spx = L;
+    } catch (e) { }
   }
   function wetResize() { WET.rt.setSize(Math.max(16, Math.round(view.w * WET.q)), Math.max(16, Math.round(view.h * WET.q))); }
   function wetPass(t) {                        // the street as the water sees it, into WET.rt
@@ -10200,6 +10246,23 @@
     // and slab nose stands in front of the glass, the room behind lights none of it (it read as a cream band on the front rail);
     // the glass and the rails off the snow keep it
     Object.assign(wlMesh.material, { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+    try {                                         // (SPX) the snow lit, per scene px, into a target (its cover in alpha: 255, 254, 253 or none); each
+      const rt = new THREE.WebGLRenderTarget(IW, IH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false });
+      rt.texture.generateMipmaps = false;         // draw reads back its own (8 bits: the colour written as the draw writes it)
+      const tm = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, NRU), vertexShader: SNOWL.m[0].material.vertexShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+        fragmentShader: HEAD + '\n          varying vec2 vQ;\n          void main() { float a; vec3 c = slAt(floor(vQ) + 0.5, a); gl_FragColor = vec4(c, a / 255.0); }' });
+      const sc = new THREE.Scene(), sw = SNOWL.m.map((m) => {
+        const q = new THREE.Mesh(m.geometry, tm); q.frustumCulled = false; sc.add(m.userData.spx = q); const o = m.material;
+        return [m, new THREE.ShaderMaterial({ uniforms: { tLay: { value: rt.texture }, uGr: o.uniforms.uGr }, vertexShader: o.vertexShader,
+          fragmentShader: 'uniform sampler2D tLay; uniform float uGr; varying vec2 vQ;\nvoid main() { vec2 p = floor(vQ); vec4 s = texture2D(tLay, vec2((p.x + 0.5) / 1456.0, (815.5 - p.y) / 816.0));\n  if (abs(floor(s.a * 255.0 + 0.5) - 255.0 + uGr) > 0.5) discard;\n  gl_FragColor = vec4(s.rgb, 1.0); }',
+          transparent: true, depthWrite: false, stencilWrite: o.stencilWrite, stencilRef: o.stencilRef, stencilZPass: o.stencilZPass })];
+      });
+      spxProbe([tm].concat(sw.map((x) => x[1])));
+      const L = { rt, sc, cam: new THREE.OrthographicCamera(0, IW, 0, -IH, -10, 10), y: 0, k: 2.5, swap: sw,   // (from 2.5 screen px a scene px: its pass and its
+        // laying on cost about what they save at 1.7, a 1920 screen)
+        draw: (x0, y0, x1, y1) => { let n = 0; for (const m of SNOWL.m) n += (m.userData.spx.visible = m.visible) ? 1 : 0; if (!n) return false; levels(); return spxPass(L, x0, y0, x1, y1); } };
+      SPX.list.push(L); SNOWL.spx = L;
+    } catch (e) { }
     if (WET.on && WET.mesh) {                     // the water: no sheen, no mirror, no puddle where the snow lies
       const wm = WET.mesh.material, fs0 = wm.fragmentShader;
       const fs = fs0.replace('uniform sampler2D tScene, tWet, tMirror;', 'uniform sampler2D tScene, tWet, tMirror, tSL;')
@@ -11371,7 +11434,7 @@
     for (const f of FEAT) f(dt, t);               // (the features' steps)
     } catch (err) { frameError(err); }
     try { if (WET.on) wetPass(t); } catch (err) { frameError(err); renderer.setRenderTarget(null); }
-    try { renderer.render(scene, camera); } catch (err) { frameError(err); }
+    try { spxDraw(); } catch (err) { frameError(err); }   // (the main render: SPX)
     if (visible && !reduced) raf = requestAnimationFrame(tick);
   }
 
