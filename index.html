@@ -141,7 +141,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       var both = { d: 1, e: 1, n1: 1, m3: 1 }, file = function (j) { return 'assets/poster_' + set + (j === 'd' ? '' : j + '_') + (open && both[j] ? 'open' : 'settled') + (m ? '_m' : ''); };   // (the others: the opening's first frame and the evening's under way alike by then, one)
       k = k.filter(function (p) { return p[1] >= 0.02; }); var keys = k.map(function (p) { return p[0]; }), t = top(k);
       var P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456, at: function (x) { return top(pick(x)) === t; },
-        still: 'assets/poster_' + set + (t === 'd' ? '' : t + '_') + 'settled.webp' + (t === 'd' ? '?v=26' : '?v=28') };   // (at, still: street.js, its WebGL context lost)
+        still: 'assets/poster_' + set + (t === 'd' ? '' : t + '_') + 'settled.webp' + (t === 'd' ? '?v=27' : '?v=28') };   // (at, still: street.js, its WebGL context lost)
       var get = function (j, ext) { return fetch(file(j) + '.' + ext + (j === 'd' ? '?v=27' : '?v=28'), { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = Promise.all(keys.map(function (j) { return get(j, 'avif').catch(function () { return get(j, 'webp'); }); })).then(function (bm) {
         if (bm[1]) { var c = document.createElement('canvas'), g, u = 0; c.width = bm[0].width; c.height = bm[0].height; g = c.getContext('2d');   // (two or more: one canvas, each over the ones before by its share)
