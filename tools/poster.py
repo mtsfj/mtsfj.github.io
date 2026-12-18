@@ -12,12 +12,13 @@ flakes left out as the rain is). index.html's head picks the day's set by the sa
 another kind of day gets its posters with one line in SETS and one there.
 
 The night's (NIGHT; index.html picks them by the hour, its pick()): the street outside the painted evening's hours, at a sky of
-its own, rendered on 18 December's sky (DEC: window.__season that day; the visitor's hour the one given): e the evening (its sky's
-21:17, the veil gone, the night not come), n1 the night with its places open (0:47), n2 the deep night, shut (2:37), m0 and m1 the
-dawn (5:40, 6:25), m3 the morning, open (7:40). Between two of them the street's look is the one over the other by the street's own
+its own, rendered on the sky of a day of its own (DEC, FEB, APR: window.__season on 18 December, 15 February, in April; the
+visitor's hour the one given): e the evening (its sky's 21:17, the veil gone, the night not come), n1 the night with its places
+open (0:47), n2 the deep night, shut (2:37), m0 and m1 the dawn (5:40, 6:25), a1, a2 and a3 the morning before the places open
+(7:10 the sun on Fuji, 7:29 the sun up, 8:27 the blue hour gone), m3 the morning, open (7:40). Between two of them the street's look is the one over the other by the street's own
 curve (its night's depth, its blue hour, its dawn), so index.html lays the second over the first by that curve's weight: within 6
 of the street (below) all night, in December as in February or April (the street's sky moves with the season, its places and its
-moon keep the visitor's hour: chosen so that what they change is small), but for the morning before the places open at 8:30.
+moon keep the visitor's hour: chosen so that what they change is small), the morning too (its places' opening, 8:30 in their 6 minutes, the shut morning's posters under the open one's).
 Files poster_<set><name>_{open,settled}[_m]: the opening's first frame and the evening's under way, where they differ (e, n1, m3);
 the others the settled one only (shut by then, the two are within 2: index.html takes it for both).
 
@@ -46,7 +47,10 @@ WEBP_QUALITY = 90
 HOUR = 14
 SETS = (('', 'nosnow'), ('snow_', 'snow'))         # (the posters' prefix, the street's query for that day)
 DEC = {'dawn': 1.083, 'duskA': 17.535, 'duskB': 18.209}   # window.__season on 18 December (index.html's head)
-NIGHT = (('e', 18.5, True), ('n1', 22.0, True), ('n2', 3.0, False), ('m0', 6.75, False), ('m1', 7.5, False), ('m3', 8.75, True))   # (name, the hour on DEC, open and settled or settled only)
+FEB = {'dawn': 0.514, 'duskA': 18.697, 'duskB': 19.314}   # (15 February)
+APR = {'dawn': 0, 'duskA': 20, 'duskB': 21}               # (April's, and any day on a clock other than Paris's)
+NIGHT = (('e', 18.5, True, DEC), ('n1', 22.0, True, DEC), ('n2', 3.0, False, DEC), ('m0', 6.75, False, DEC), ('m1', 7.5, False, DEC),
+         ('a1', 7.17, False, APR), ('a2', 8.0, False, FEB), ('a3', 8.45, False, APR), ('m3', 8.75, True, DEC))   # (name, the hour, open and settled or settled only, that day's sky)
 PRE = 0.5                                          # seconds of the street's own frames before its fade, at the soonest (above)
 
 CAPTURE = r"""
@@ -140,7 +144,7 @@ def main():
     ap.add_argument('--only', default='', help="ces affiches seulement : day (celles de 14 h), les noms de NIGHT (n1,m3...)")
     a = ap.parse_args()
     only = set(a.only.split(',')) if a.only else None
-    jobs = [('', HOUR, None, True)] + [(n + '_', h, DEC, two) for n, h, two in NIGHT]   # (the name's part, the hour, the season, open too)
+    jobs = [('', HOUR, None, True)] + [(n + '_', h, sea, two) for n, h, two, sea in NIGHT]   # (the name's part, the hour, the season, open too)
     jobs = [j for j in jobs if only is None or (j[0][:-1] or 'day') in only]
     srv, port = serve()
     report = {}

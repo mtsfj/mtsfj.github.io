@@ -111,37 +111,41 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
       h = h !== null && h !== '' && isFinite(+h) ? ((+h % 24) + 24) % 24 : d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
       var sea = window.__season || { dawn: 0, duskA: 20 }, at = function (h) { return h >= Math.max(8.75, 8.35 + sea.dawn) && h < Math.min(19.95, sea.duskA + 0.5); };
       // (street.js: its places open at 8:30 (NHOURS), its sky's morning gone by 8.35 + dawn, its evening veil from duskA, its night from duskB (SEASON, at least half an hour on): that poster never by night)
-      /* outside those hours, the night's posters (tools/poster.py NIGHT: the street at a sky of its own, on 18 December's): e the evening
-         (its sky's 21:17), n1 the night, its places open (0:47), n2 the deep night, shut (2:37), m0 and m1 the dawn (5:40, 6:25), m3 the
-         morning, open (7:40). The street's sky by the season as street.js has it (skyHour, nightState, skyHours: its hour; its night's
-         depth nt, its blue hour b, its dawn, the day's veil); between two posters the second laid over the first by the street's own
-         curve, as its look goes from one to the other (within 6 of it all night: tools/poster.py). None from its dawn's 6:55 to its
-         places' opening (8:30, and their 6 minutes): its look there is none of theirs */
+      /* outside those hours, the night's posters (tools/poster.py NIGHT: the street at a sky of its own, mostly 18 December's): e the
+         evening (its sky's 21:17), n1 the night, its places open (0:47), n2 the deep night, shut (2:37), m0 and m1 the dawn (5:40, 6:25),
+         a1, a2 and a3 the morning, shut (7:10, 7:29, 8:27), m3 the morning, open (7:40). The street's sky by the season as street.js has
+         it (skyHour, nightState, skyHours: its hour; its night's depth nt, its blue hour b, its dawn dp, the day's veil); between two
+         posters the second laid over the first by the street's own curve, as its look goes from one to the other (within 6 of it all
+         night, through the year: tools/poster.py); as its places open (8:30, in their 6 minutes), the open morning's over the shut one's.
+         The visitor's own clock (the study at 7:30, the moon 7:30-8:30) changes less than that */
       var sm = function (a, b, x) { var u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, D = sea.dawn, A = sea.duskA, B = sea.duskB || 21;
       var sky = function (h) { if (!(D > 0 || A < 20 || B < 21)) return h;
         var d = h - D * sm(2, 4.5, h) * (1 - sm(10, 11, h)), s = h < 11 ? Math.min(h + 21 - B, Math.max(2, d)) : h < A ? h + (20 - A) * sm(11, 13, h) : h < B ? 20 + (h - A) / (B - A) : Math.min(h + 21 - B, 26);
         return s >= 24 ? s - 24 : s; };
       var st = function (s) { var e = (s + 12) % 24, n = sm(9, 14, e) * (1 - sm(16.5, 18.5, e)), b = sm(16.5, 18.5, e) * (1 - sm(19.5, 20.5, e)), dp = s > 4 && s < 9 ? sm(5.5, 6.7, s) + sm(6.9, 7.5, s) : 0;
-        return { nt: sm(0, 0.42, n), b: b, day: s >= 12 ? 1 - sm(20, 21, s) : 0, x: (b + dp / 0.862) / 2 }; };   // (x: the dawn's way, 0 by night, 1 at m1)
-      var pick = function (h) {   // [a poster, the one over it, its weight] (d: the painted evening's), or none
-        if (at(h)) return ['d', '', 0];
-        var s = sky(h), S = st(s), x0 = st(5.667).x, x1 = st(6.417).x;
-        if (h >= 12 || h < 1) return S.day > 0 ? ['d', 'e', 1 - S.day] : ['e', 'n1', S.nt];   // the evening, the night (the places open until 1 h)
-        if (h < 8.5) return S.x < 1e-3 ? ['n2', '', 0] : s <= 5.667 ? ['n2', 'm0', S.x / x0] : s <= 6.417 ? ['m0', 'm1', (S.x - x0) / (x1 - x0)] : s <= 6.92 ? ['m1', '', 0] : null;
-        return h >= 8.6 ? ['m3', 'd', 1 - S.b / st(7.667).b] : null;   // the morning, the places open, to the painted evening
-      }, top = function (j) { return j[j[2] > 0.5 ? 1 : 0]; }, k = pick(h);
-      if (!k) return;
+        return { nt: sm(0, 0.42, n), b: b, dp: dp, day: s >= 12 ? 1 - sm(20, 21, s) : 0, x: (b + dp / 0.862) / 2 }; };   // (x: the dawn's way, 0 by night, 1 at m1)
+      var two = function (a, b, w) { w = Math.max(0, Math.min(1, w)); return [[a, 1 - w], [b, w]]; };   // (b laid over a by w)
+      var pick = function (h) {   // the posters and their weights (d: the painted evening's)
+        if (at(h)) return [['d', 1]];
+        var s = sky(h), S = st(s), x0 = st(5.667).x, x1 = st(6.417).x, dp = function (s) { return st(s).dp; }, r = sm(8.5, 8.6, h);
+        if (h >= 12 || h < 1) return S.day > 0 ? two('d', 'e', 1 - S.day) : two('e', 'n1', S.nt);   // the evening, the night (the places open until 1 h)
+        if (s < 6.417) return S.x < 1e-3 ? [['n2', 1]] : s <= 5.667 ? two('n2', 'm0', S.x / x0) : two('m0', 'm1', (S.x - x0) / (x1 - x0));   // the deep night, the dawn
+        var shut = s < 7.17 ? two('m1', 'a1', (S.dp - dp(6.417)) / (dp(7.17) - dp(6.417))) : s < 7.486 ? two('a1', 'a2', (S.dp - dp(7.17)) / (dp(7.486) - dp(7.17))) : two('a2', 'a3', (1 - S.b) / (1 - st(8.45).b));   // the morning, shut: the sun on Fuji, the blue hour going
+        var lit = two('m3', 'd', 1 - S.b / st(7.667).b);   // open, to the painted evening
+        return r <= 0 ? shut : r >= 1 ? lit : shut.map(function (p) { return [p[0], p[1] * (1 - r)]; }).concat(lit.map(function (p) { return [p[0], p[1] * r]; }));
+      }, top = function (k) { return k.reduce(function (a, p) { return p[1] > a[1] ? p : a; })[0]; }, k = pick(h);
       var open = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       try { if (sessionStorage.getItem('mtsfj-opened')) open = false; } catch (e) { }
       var w = innerWidth, hh = Math.min(Math.max(innerHeight, 540), Math.max(540, 2.6 * w)), vw = w / Math.max(w / 1456, hh / 816), m = !(w >= 900 && w > innerHeight * 1.2) && vw <= 560;   // (a phone: the middle columns only, x 448 to 1008)
       var set = window.__snowy ? 'snow_' : '';   // the day's set of posters (tools/poster.py SETS): a snow day's has its snow (the rule above)
-      var two = { d: 1, e: 1, n1: 1, m3: 1 }, file = function (j) { return 'assets/poster_' + set + (j === 'd' ? '' : j + '_') + (open && two[j] ? 'open' : 'settled') + (m ? '_m' : ''); };   // (the others: the opening's first frame and the evening's under way alike by then, one)
-      var a = Math.max(0, Math.min(1, k[2])), keys = a < 0.02 ? [k[0]] : a > 0.98 ? [k[1]] : [k[0], k[1]], t = top(k);
-      var P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456, at: function (x) { var j = pick(x); return !!j && top(j) === t; },
+      var both = { d: 1, e: 1, n1: 1, m3: 1 }, file = function (j) { return 'assets/poster_' + set + (j === 'd' ? '' : j + '_') + (open && both[j] ? 'open' : 'settled') + (m ? '_m' : ''); };   // (the others: the opening's first frame and the evening's under way alike by then, one)
+      k = k.filter(function (p) { return p[1] >= 0.02; }); var keys = k.map(function (p) { return p[0]; }), t = top(k);
+      var P = window.__poster = { on: true, open: open, bm: null, x0: m ? 448 : 0, xw: m ? 560 : 1456, at: function (x) { return top(pick(x)) === t; },
         still: 'assets/poster_' + set + (t === 'd' ? '' : t + '_') + 'settled.webp' + (t === 'd' ? '?v=26' : '?v=28') };   // (at, still: street.js, its WebGL context lost)
       var get = function (j, ext) { return fetch(file(j) + '.' + ext + (j === 'd' ? '?v=27' : '?v=28'), { priority: 'high' }).then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); }).then(function (b) { return createImageBitmap(b); }); };   // (the street's scripts wait for it: index.html's last script)
       P.ready = Promise.all(keys.map(function (j) { return get(j, 'avif').catch(function () { return get(j, 'webp'); }); })).then(function (bm) {
-        if (bm[1]) { var c = document.createElement('canvas'), g; c.width = bm[0].width; c.height = bm[0].height; g = c.getContext('2d'); g.drawImage(bm[0], 0, 0); g.globalAlpha = a; g.drawImage(bm[1], 0, 0); bm[0].close(); bm[1].close(); c.close = function () { c.width = 0; }; bm[0] = c; }   // (two: one canvas, the second over the first)
+        if (bm[1]) { var c = document.createElement('canvas'), g, u = 0; c.width = bm[0].width; c.height = bm[0].height; g = c.getContext('2d');   // (two or more: one canvas, each over the ones before by its share)
+          bm.forEach(function (b, i) { u += k[i][1]; g.globalAlpha = k[i][1] / u; g.drawImage(b, 0, 0); b.close(); }); c.close = function () { c.width = 0; }; bm[0] = c; }
         P.bm = bm[0]; if (P.draw) P.draw(); }, function () { P.on = false; });
     } catch (e) { }
   })();
