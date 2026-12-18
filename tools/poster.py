@@ -5,10 +5,21 @@
                                        (whole) and assets/poster_<set>{open,settled}_m.{avif,webp} (a phone's: the middle CROP columns)
     python3 tools/poster.py --check    render and compare with the posters there (nothing written): run it after any change to the
                                        street's look (a layer, a light, a grade); a poster that no longer matches is redone by the first form
+    python3 tools/poster.py --only n1,m3   only these posters (day: the 14 h ones; the names of NIGHT), either form
 
 The sets (SETS): the ordinary days' (no prefix) and the snow days' (snow_: the street at ?snow, its snow lying and its flurry, the
 flakes left out as the rain is). index.html's head picks the day's set by the same rule as the street (its prefix: one line there);
 another kind of day gets its posters with one line in SETS and one there.
+
+The night's (NIGHT; index.html picks them by the hour, its pick()): the street outside the painted evening's hours, at a sky of
+its own, rendered on 18 December's sky (DEC: window.__season that day; the visitor's hour the one given): e the evening (its sky's
+21:17, the veil gone, the night not come), n1 the night with its places open (0:47), n2 the deep night, shut (2:37), m0 and m1 the
+dawn (5:40, 6:25), m3 the morning, open (7:40). Between two of them the street's look is the one over the other by the street's own
+curve (its night's depth, its blue hour, its dawn), so index.html lays the second over the first by that curve's weight: within 6
+of the street (below) all night, in December as in February or April (the street's sky moves with the season, its places and its
+moon keep the visitor's hour: chosen so that what they change is small), but for the morning before the places open at 8:30.
+Files poster_<set><name>_{open,settled}[_m]: the opening's first frame and the evening's under way, where they differ (e, n1, m3);
+the others the settled one only (shut by then, the two are within 2: index.html takes it for both).
 
 The first frame is drawn by the street itself (Chromium headless through Playwright for Node: npm i -g playwright; the repository
 served on a free port), whole (1456 x 816, one pixel a scene pixel), at 14 h (the painted evening: everything open, no grade; the
@@ -34,23 +45,26 @@ CROP = (448, 1008)                                 # a phone's poster: these sce
 WEBP_QUALITY = 90
 HOUR = 14
 SETS = (('', 'nosnow'), ('snow_', 'snow'))         # (the posters' prefix, the street's query for that day)
+DEC = {'dawn': 1.083, 'duskA': 17.535, 'duskB': 18.209}   # window.__season on 18 December (index.html's head)
+NIGHT = (('e', 18.5, True), ('n1', 22.0, True), ('n2', 3.0, False), ('m0', 6.75, False), ('m1', 7.5, False), ('m3', 8.75, True))   # (name, the hour on DEC, open and settled or settled only)
 PRE = 0.5                                          # seconds of the street's own frames before its fade, at the soonest (above)
 
 CAPTURE = r"""
-// (written by tools/poster.py) the street at its fade's start, held: node capture.js <url> <out.png> <settled 0|1> <pre seconds>
+// (written by tools/poster.py) the street at its fade's start, held: node capture.js <url> <out.png> <settled 0|1> <pre seconds> [season JSON]
 const pw = require('playwright'), fs = require('fs');
-const [url, out, settled, pre] = process.argv.slice(2);
+const [url, out, settled, pre, season] = process.argv.slice(2);
 (async () => {
   const b = await pw.chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1456, height: 816 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
-  await ctx.addInitScript(() => {                  // seeded, the clock held (dt 0) until told
+  await ctx.addInitScript((season) => {            // seeded, the clock held (dt 0) until told
     // (each caller its own seeded sequence, by where it is called from: the same draws whatever runs between them)
     const sites = new Map(), h32 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
     const m32 = (a) => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     Math.random = function () { const st = new Error().stack.split('\n').slice(2, 4).map((l) => { const m = l.match(/at (?:(\S+) \()?.*:(\d+):(\d+)\)?$/); return m ? (m[1] || '') + ':' + m[3] : l; }).join('|'); const c = (sites.get(st) || 0) + 1; sites.set(st, c); return m32(h32(st) ^ Math.imul(c, 0x9E3779B1) ^ 4242); };
     window.__dt = 0;
     Object.defineProperty(window, '__poster', { value: { on: true }, writable: false });   // (street.js as under a poster; none drawn)
-  });
+    if (season) Object.defineProperty(window, '__season', { value: season, writable: false });   // (the night's: the street's sky on that day)
+  }, season ? JSON.parse(season) : null);
   if (settled === '1') await ctx.addInitScript(() => { try { sessionStorage.setItem('mtsfj-opened', '1'); } catch (e) {} });
   await ctx.route(/\/assets\/street(\.min)?\.js(\?.*)?$/, async (route) => {
     const r = await route.fetch(); let s = await r.text();
@@ -97,14 +111,14 @@ def serve():
     return srv, port
 
 
-def capture(port, settled, pre, tmp, q='nosnow'):
+def capture(port, settled, pre, tmp, q='nosnow', hour=HOUR, season=None):
     js = os.path.join(tmp, 'capture.js'); open(js, 'w').write(CAPTURE)
-    out = os.path.join(tmp, f'first_{q}_{settled}_{pre}.png')
+    out = os.path.join(tmp, f'first_{q}_{hour}_{settled}_{pre}.png')
     env = dict(os.environ, STREET_SRC=os.path.join(ROOT, 'assets', 'street.js'))
     if 'NODE_PATH' not in env:
         g = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
         if g: env['NODE_PATH'] = g
-    subprocess.run(['node', js, f'http://127.0.0.1:{port}/index.html?hour={HOUR}&{q}', out, '1' if settled else '0', str(pre)], check=True, env=env)
+    subprocess.run(['node', js, f'http://127.0.0.1:{port}/index.html?hour={hour}&{q}', out, '1' if settled else '0', str(pre)] + ([json.dumps(season)] if season else []), check=True, env=env)
     return np.asarray(Image.open(out).convert('RGB'))
 
 
@@ -123,15 +137,20 @@ def encode(rgb):
 def main():
     ap = argparse.ArgumentParser(description="le poster de la rue (voir la docstring)")
     ap.add_argument('--check', action='store_true', help="compare seulement, n'écrit rien")
+    ap.add_argument('--only', default='', help="ces affiches seulement : day (celles de 14 h), les noms de NIGHT (n1,m3...)")
     a = ap.parse_args()
+    only = set(a.only.split(',')) if a.only else None
+    jobs = [('', HOUR, None, True)] + [(n + '_', h, DEC, two) for n, h, two in NIGHT]   # (the name's part, the hour, the season, open too)
+    jobs = [j for j in jobs if only is None or (j[0][:-1] or 'day') in only]
     srv, port = serve()
     report = {}
     with tempfile.TemporaryDirectory() as tmp:
-        for (pfx, q), (name, settled) in ((s, n) for s in SETS for n in (('open', False), ('settled', True))):
-            ref = capture(port, settled, PRE, tmp, q)
-            later = capture(port, settled, PRE + 3, tmp, q)   # (the same frame after 3 s more of waiting for the layers: what moves by itself)
+        for (pfx, q), (key, hour, season, two), (name, settled) in ((s, j, n) for s in SETS for j in jobs for n in (('open', False), ('settled', True))):
+            if not (two or settled): continue
+            ref = capture(port, settled, PRE, tmp, q, hour, season)
+            later = capture(port, settled, PRE + 3, tmp, q, hour, season)   # (the same frame after 3 s more of waiting for the layers: what moves by itself)
             for sfx, sl in (('', slice(None)), ('_m', slice(*CROP))):
-                name_s = pfx + name + sfx
+                name_s = pfx + key + name + sfx
                 avif_p, webp_p = (os.path.join(ROOT, 'assets', f'poster_{name_s}.{x}') for x in ('avif', 'webp'))
                 r0, l0 = np.ascontiguousarray(ref[:, sl]), np.ascontiguousarray(later[:, sl])
                 if not a.check:
