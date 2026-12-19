@@ -453,12 +453,23 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
         var w = hero.clientWidth, h = hero.clientHeight, s = Math.max(w / IW, h / IH), vw = w / s, vh = h / s;
         return { w: w, h: h, l: IW / 2 - vw / 2, t: whole ? IH - vh : Math.min(IH - vh, 64), vw: vw, vh: vh };
       };
-      var title = function (v) {
-        var el = hero.querySelector('.hero-text'), on = v.vw >= 700, k = v.w / v.vw; if (!el) return;
+      var room = function (el) {   // (street.js's titleRoom: the nav's first link's left and the nav's bottom; the name's width and height, the subtitle's width, at k = 1)
+        var nav = hero.querySelector('.hero-nav'), a = nav && nav.firstElementChild, h1 = el.querySelector('h1'), p = null, ps = el.querySelectorAll('p'), i; if (!a || !h1) return null;
+        for (i = 0; i < ps.length; i++) if (ps[i].getClientRects().length > 0) { p = ps[i]; break; }
+        var em = function (e) { var r = document.createRange(); r.selectNodeContents(e); var b = r.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize) || 1; return [b.width / f, b.height / f]; };
+        var hr = hero.getBoundingClientRect(), n = em(h1), q = p ? em(p) : [0, 0];
+        return { x: a.getBoundingClientRect().left - hr.left, y: nav.getBoundingClientRect().bottom - hr.top, nw: 42 * n[0], nh: 42 * n[1] + 10, sw: 16 * q[0] };
+      };
+      var title = function (v) {   // (street.js's titleMode: on the wall where the view is wide enough and no link of the nav comes within 4 px of its text)
+        var el = hero.querySelector('.hero-text'); if (!el) return;
+        var k = v.w / v.vw, tx = Math.max(20, Math.round((44 - v.l) * k * 2) / 2), ty = Math.max(14, Math.round((36 - v.t) * k * 2) / 2), R = room(el);
+        var hit = R && ((tx + R.nw * k + 4 > R.x && ty < R.y) || (tx + R.sw * k + 4 > R.x && ty + R.nh * k < R.y));
+        var on = v.vw >= 700 && !hit;
         el.classList.toggle('anchored', on); hero.classList.toggle('title-narrow', !on);
-        if (on) { el.style.setProperty('--k', k.toFixed(4)); el.style.setProperty('--tx', Math.max(20, Math.round((44 - v.l) * k * 2) / 2) + 'px'); el.style.setProperty('--ty', Math.max(14, Math.round((36 - v.t) * k * 2) / 2) + 'px'); }
+        if (on) { el.style.setProperty('--k', k.toFixed(4)); el.style.setProperty('--tx', tx + 'px'); el.style.setProperty('--ty', ty + 'px'); }
       };
       var v0 = view(); title(v0);
+      document.addEventListener('DOMContentLoaded', function () { if (P && P.on ? P.taken : hero.style.backgroundSize) return; title(view()); });   // (the page's language applied by then: its nav and subtitle)
       addEventListener('resize', function () { if (P && P.on ? P.taken : hero.style.backgroundSize) return; var v = view(); title(v); if (P && P.draw) P.draw(v); });   // (until street.js follows it: its first frame under a poster, its resize() without one)
       var laid = function () { if (laid.done) return; laid.done = true; setTimeout(function () { document.documentElement.classList.remove('cv-boot'); }, 0); };   // (the page laid out whole, in a task of its own)
       setTimeout(laid, 1500);
@@ -720,7 +731,7 @@ window.__season = (function () { var A = { dawn: 0, duskA: 20, duskB: 21 }; try 
   (function () {
     var go = function () { if (go.done) return; go.done = true;
       var c = 'assets/layer_city_off.webp?v=167', E = window.__early = {}; if (window.fetch) E[c] = fetch(c, { priority: 'low' });   // (the street's biggest layer, behind them: street.js takes it, at the same address as its ASSETS.city)
-      ['assets/three.min.js', 'assets/street.min.js?v=404'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
+      ['assets/three.min.js', 'assets/street.min.js?v=414'].forEach(function (src) { var e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); }); };
     var P = window.__poster;
     if (P && P.on && P.ready) { P.ready.then(go, go); setTimeout(go, 4000); } else go();
   })();
