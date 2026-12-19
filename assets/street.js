@@ -5834,6 +5834,7 @@
     hero.classList.toggle('whole', whole);
     if (whole) hero.style.height = (side || innerWidth > H0 * WIDE ? Math.min(hw, H0) : hw) + 'px'; else hero.style.removeProperty('height');
     const w = hero.clientWidth, h = hero.clientHeight;
+    TITLE.hw = w; TITLE.room = titleRoom();       // (read with the hero's size, before this writes: no layout of its own)
     const s = Math.max(w / IW, h / IH);
     devBuffer(w, h, s);                            // (the canvas on the device's pixels: DEVPX)
     view.w = w / s; view.h = h / s;
@@ -5847,10 +5848,26 @@
   // ---- the title on the wall (direction-01+06): the title block, with no veil, sits on the dark wood of the top-left building, in scene px (44, 36),
   // placed and scaled through the render's camera each frame (it follows the pan, the drift and the parallax; it sticks to
   // the frame's margin when the wall leaves it). Narrow views (under 700 scene px wide: phones) keep a plain block at the
-  // bottom left instead. Nothing under the text to hide the street: his house, the coder, the oden and the machines show ----
-  const TITLE = { x: 44, y: 36, on: false, k: 0, lx: -1, ly: -1, el: document.querySelector('.hero-text') };
-  function titleMode() {
-    const on = view.w >= 700; if (on === TITLE.on && TITLE.k) return;
+  // bottom left instead, and so does a view whose nav would cover the title on the wall (a computer's window zoomed in, or
+  // a narrow one: the nav's links, on one row or wrapped, over the name). Nothing under the text to hide the street: his
+  // house, the coder, the oden and the machines show ----
+  const TITLE = { x: 44, y: 36, on: false, k: 0, lx: -1, ly: -1, el: document.querySelector('.hero-text'), nav: document.querySelector('.hero-nav'), hw: 0, room: null };
+  // the nav against the title on the wall, as index.html's title() reads them: the nav's first link's left edge and the nav's
+  // bottom (hero px); the title's text at k = 1, by its CSS (the name at 42 px, 10 px over the subtitle at 16 px): the name's
+  // width and height, the subtitle's widest line, each its text measured per px of its font now, whatever the mode. Read in
+  // resize() with the hero's size; again once the fonts are in and on a change of language (the subtitle and the nav change)
+  function titleRoom() {
+    const a = TITLE.nav && TITLE.nav.firstElementChild, h1 = TITLE.el.querySelector('h1'); if (!a || !h1) return null;
+    const hr = hero.getBoundingClientRect(), p = [...TITLE.el.querySelectorAll('p')].find((e) => e.getClientRects().length > 0);
+    const em = (e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize) || 1; return [b.width / f, b.height / f]; };
+    const n = em(h1), q = p ? em(p) : [0, 0];
+    return { x: a.getBoundingClientRect().left - hr.left, y: TITLE.nav.getBoundingClientRect().bottom - hr.top, nw: 42 * n[0], nh: 42 * n[1] + 10, sw: 16 * q[0] };
+  }
+  function titleMode() {                        // on the wall where the view is wide enough and no link of the nav comes within 4 px of its text
+    const R = TITLE.room, k = TITLE.hw / view.w;
+    const tx = Math.max(20, Math.round((TITLE.x - view.l0) * k * 2) / 2), ty = Math.max(14, Math.round((TITLE.y - view.t0) * k * 2) / 2);
+    const hit = R && ((tx + R.nw * k + 4 > R.x && ty < R.y) || (tx + R.sw * k + 4 > R.x && ty + R.nh * k < R.y));
+    const on = view.w >= 700 && !hit; if (on === TITLE.on && TITLE.k) return;   // (index.html's title(): the same rule)
     TITLE.on = on; TITLE.k = 0; TITLE.lx = TITLE.ly = -1; TITLE.el.classList.toggle('anchored', on); hero.classList.toggle('title-narrow', !on);
     if (!on) { TITLE.el.style.removeProperty('--k'); TITLE.el.style.removeProperty('--tx'); TITLE.el.style.removeProperty('--ty'); }
   }
@@ -5862,6 +5879,9 @@
     if (x !== TITLE.lx || y !== TITLE.ly) { TITLE.lx = x; TITLE.ly = y; TITLE.el.style.setProperty('--tx', x + 'px'); TITLE.el.style.setProperty('--ty', y + 'px'); }
   }
   window.addEventListener('resize', resize); resize();
+  { const again = () => { const was = TITLE.on; TITLE.room = titleRoom(); titleMode(); if (TITLE.on !== was && reduced && !FIRST.on) frame(); };   // (no loop: the title placed at once)
+    if (document.fonts) { document.fonts.addEventListener('loadingdone', again); document.fonts.ready.then(again); }
+    new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); }
   DEVPX.ready = true;
   try {                                          // (the browser's count of the canvas's device pixels: on a change of ratio too, no 'resize' then)
     new ResizeObserver((e) => {
