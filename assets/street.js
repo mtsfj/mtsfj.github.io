@@ -965,8 +965,8 @@
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }
     #else
-    uniform highp sampler2D tLight;
-    vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z))).rgb; }
+    uniform highp sampler2D tLight; uniform vec4 uLCam;   // (the wet pass's render, in its own frame uLCam: RAIN.U)
+    vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uLCam.x) / (uLCam.y - uLCam.x), (uLCam.w - p.y) / (uLCam.w - uLCam.z))).rgb; }
     #endif
     ` + DEVG + `
     void main() {
@@ -1112,7 +1112,7 @@
   const RAIN = { W: IW + 16, H: IH + 24, stretch: 0.4,
     c: [{ n: 300, len: [3, 6], taper: 2, v: 0.62, lo: 0.12, hi: 0.3, L: 9, z: 3 },          // far: thin, short, slow, dim
         { n: 220, len: [6, 10], taper: 3, v: 1.3, lo: 0.2, hi: 0.5, L: 14, z: 3.002 }],   // near: longer, faster, a bit brighter
-    U: { tLight: { value: null }, uLive: { value: 0 }, uCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uPow: { value: new THREE.Vector2(-1e4, 1) },
+    U: { tLight: { value: null }, uLive: { value: 0 }, uCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uLCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uPow: { value: new THREE.Vector2(-1e4, 1) },
       uWrap: { value: new THREE.Vector2(IW + 16, IH + 24) }, uSlope: { value: 0.08 }, uStretch: { value: 1 }, uGain: { value: 1 }, uK: { value: new THREE.Vector2(0.08, 0.85) },
       uGrid: { value: new THREE.Vector4(0, 0, 1, 1) } } };   // (the target's pixel grid, set just before each curtain draws: rainGrid)
   RAIN.vs = `
@@ -1122,8 +1122,8 @@
     #ifdef NOTEX
     vec3 lt(vec2 p) { return vec3(0.34); }                         // (no texture reads in the vertex stage on this device: a mid light everywhere)
     #else
-    uniform highp sampler2D tLight;                                // the live street (the wet pass's render), seen from uCam: left, right, top, bottom (y down)
-    vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - p.y) / (uCam.w - uCam.z))).rgb; }
+    uniform highp sampler2D tLight; uniform vec4 uLCam;            // the live street (the wet pass's render), its frame uLCam (the wet pass's own): left, right, top, bottom (y down)
+    vec3 lt(vec2 p) { return texture2D(tLight, vec2((p.x - uLCam.x) / (uLCam.y - uLCam.x), (uLCam.w - p.y) / (uLCam.w - uLCam.z))).rgb; }
     #endif
     void main() {
       float len = floor(aD.w * uStretch + 0.5);
@@ -9285,7 +9285,7 @@
 
   // ---- live water reflections: the puddles and the wet road mirror the street as it is right now (a neon that
   // sputters, a window going dark, the ramen shop closing, the bus). Each frame the scene, minus
-  // what must not be mirrored (rain, drop rings, road mists, steam, the flyer), is rendered small into a texture; a
+  // what must not be mirrored (rain, drop rings, road mists, steam, the flyer), is rendered into a texture (a texel a scene px); a
   // sheet over the wet ground shows it mirrored about the line where the ground meets the wall above it
   // (assets/wet_mirror.webp), rippled by the rain, streaked on the rough asphalt, nearly still in the puddles
   // (assets/wet.webp: R wetness, G the painted reflection's share, B still water; both made by make_wet.py, the road's water
@@ -9324,7 +9324,7 @@
     }
   }
   const WET_ON = true;
-  const WET = { on: false, rt: null, mesh: null, hide: [], vis: [], q: 0.75, loaded: 0,
+  const WET = { on: false, rt: null, cam: null, mesh: null, hide: [], vis: [], loaded: 0,
     skyLift: 0 };   // (meteo-08's hook: the lightning's flash in the water, 0..1; see uSkyLift below)
   const WET_VS = 'varying vec2 vP;\n'
     + 'void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = vec2(w.x, -w.y); gl_Position = projectionMatrix * viewMatrix * w; }';
@@ -9337,8 +9337,12 @@
     uniform float uRedK, uRedFront;            // the red night here: its level, and the eleventh's wave front (scene x)
     varying vec2 vP;
     float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.103)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-    vec2 gP; float gRough, gRip, gHw, gYm, gD, gSpread, gJit, gGate, gHide;     // this pixel's parameters, set in main()
+    vec2 gP; float gRough, gRip, gHw, gYm, gD, gSpread, gJit, gGate, gHide, gSm;     // this pixel's parameters, set in main()
     vec3 tap(vec2 q) {
+      // (20/12) tScene is on the scene's grid, a texel a scene px (wetPass): the still water (gSm 0) reads the scene px its mirror
+      // point falls in, at that texel's centre (the painting's own px, sharp; the target stays linear for the rain, the drips and
+      // the rest, which read it between its texels); the rough asphalt's streaks (gSm 1) read between them, linear, as before
+      q = mix(floor(q) + 0.5, q, gSm);
       vec2 uv = vec2((q.x - uCam.x) / (uCam.y - uCam.x), (uCam.w - q.y) / (uCam.w - uCam.z));
       vec2 e = step(0.0, uv) * step(uv, vec2(1.0));
       vec3 c = texture2D(tScene, clamp(uv, 0.0, 1.0)).rgb * e.x * e.y;
@@ -9388,14 +9392,16 @@
       float on = step(0.002, w.r) * step(0.5, d);    // ground only (no early exit: texture reads stay in uniform flow)
       float rough = 1.0 - w.b, wet = w.r * 2.0;      // wetness is stored halved (up to 2: the dojo's and the shop's spots)
       // rain on the water: each row slides sideways a little (the painted strips), calmer right by the walls; on the
-      // rough asphalt slow wide waves too, so a streak meanders
-      float row = floor(p.y);
-      float rip = sin(row * 1.9 + uTime * 2.2) * 0.6 + sin(row * 0.43 - uTime * 1.25 + p.x * 0.013) * 1.1;
+      // rough asphalt slow wide waves too, so a streak meanders. (20/12) In the still water (sm 0) the mirror reads whole scene px
+      // (tap): its rows slide by whole px, in bands a few rows tall (the slow wave alone; the quick one, row against row, made a
+      // checker of the mirrored window's mullions); on the rough asphalt (sm 1) as before
+      float row = floor(p.y), sm = smoothstep(0.12, 0.3, rough);
+      float rip = sin(row * 1.9 + uTime * 2.2) * 0.6 * sm + sin(row * 0.43 - uTime * 1.25 + p.x * 0.013) * 1.1;
       rip = (rip * (0.7 + 0.6 * rough) + sin(row * 0.21 + uTime * 0.7 + p.x * 0.004) * 2.2 * rough) * uRain * (0.5 + 0.5 * min(d / 50.0, 1.0));
       // on the rough asphalt the reflection stretches along the view (a light leaves a streak toward the viewer,
-      // strongest where its mirror image falls); in the puddles it stays nearly a mirror. The taps' jitter is shared
-      // by short horizontal dashes (3 px, a random phase per row): the streaks break into strokes, not into noise
-      gP = p; gRough = rough; gHide = w.g; gRip = rip; gHw = 1.0 + 4.0 * rough; gYm = ym; gD = d; gSpread = mix(0.02, uSpread, rough);
+      // strongest where its mirror image falls); in the puddles it is a mirror (sm 0: the eight taps on its point, no spread). The
+      // taps' jitter is shared by short horizontal dashes (3 px, a random phase per row): the streaks break into strokes, not into noise
+      gP = p; gRough = rough; gSm = sm; gHide = w.g; gRip = rip; gHw = (1.0 + 4.0 * rough) * sm; gYm = ym; gD = d; gSpread = mix(0.02, uSpread, rough) * sm;
       gGate = 1.0 - 0.1 * max(uRedK, smoothstep(uRedFront - 30.0, uRedFront + 30.0, p.x));
       gJit = hash(vec2(floor(p.x / 3.0 + hash(vec2(row, 7.0)) * 3.0), row)) - 0.5;
       vec4 a = streak(0.0) + streak(1.0) + streak(2.0) + streak(3.0) + streak(4.0) + streak(5.0) + streak(6.0) + streak(7.0);
@@ -9418,6 +9424,7 @@
   function wetInit() {                         // the water shows nothing until both data textures are in
     const tex = (src) => { const tx = loader.load(src, () => { if (++WET.loaded === 2 && reduced) frame(); }); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; return tx; };
     WET.rt = new THREE.WebGLRenderTarget(16, 16, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false });
+    WET.cam = new THREE.OrthographicCamera(0, 16, 0, -16, -10, 10);   // (its own frame, on the scene's grid: wetPass)
     const mat = new THREE.ShaderMaterial({
       uniforms: { tScene: { value: WET.rt.texture }, tWet: { value: tex('assets/wet.webp?v=40') }, tMirror: { value: tex('assets/wet_mirror.webp?v=26') },
         uCam: { value: new THREE.Vector4(0, IW, 0, IH) }, uTime: { value: 0 }, uGain: { value: 1 }, uDim: { value: 1 }, uRain: { value: 1 },
@@ -9434,7 +9441,8 @@
     if (!prog || (prog.diagnostics && !prog.diagnostics.runnable)) throw new Error('wet shader');
     scene.add(WET.mesh);
     WET.hide = [rain, rain2, lcRain, lcPool, flyer, spill, fogs[1], fogs[2], fadeQuad].concat(DRIP2.pools.map((q) => q.P));   // (the rain's rings: in the drips' pools)
-    WET.on = true; wetResize(); window.addEventListener('resize', wetResize);
+    RAIN.U.uLCam.value = mat.uniforms.uCam.value;   // (the rain's and the flakes' reads of it: in its frame)
+    WET.on = true; wetResize();
     try {                                      // (SPX) its value per scene px (p below) into a target of rows 600-816, read back by WET.mesh
       const f32 = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');   // (its very floats; else 8 bits: a 1/255 rounding)
       const rt = new THREE.WebGLRenderTarget(IW, 216, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, type: f32 ? THREE.FloatType : THREE.UnsignedByteType });
@@ -9451,18 +9459,23 @@
       SPX.list.push(L); WET.spx = L;
     } catch (e) { }
   }
-  function wetResize() { WET.rt.setSize(Math.max(16, Math.round(view.w * WET.q)), Math.max(16, Math.round(view.h * WET.q))); }
+  // (20/12) the target on the scene's grid, a texel a scene px (it was 0.75 of the view, linear: the still water's mirror soft
+  // against the painting's px), its frame on whole scene px round the camera's, 2 px out (the camera steps by screen px: the
+  // water's picture of the street stays put against the street as the view drifts)
+  function wetResize() { const w = Math.ceil(view.w - 1e-6) + 5, h = Math.ceil(view.h - 1e-6) + 5; if (WET.rt.width !== w || WET.rt.height !== h) WET.rt.setSize(w, h); }
   function wetPass(t) {                        // the street as the water sees it, into WET.rt
     if (WET.loaded < 2 || (PREA.on && FADE.t0 < 0)) return;   // (before the fade, not while the programs are made: PREA)
     const u = WET.mesh.material.uniforms;
     if (PACE.lvl < 2 || (PACE.odd = !PACE.odd)) {   // (a slow device, the pace's last step: every other frame, the view and its camera kept together)
       const H = WET.hide, V = WET.vis;
       for (let i = 0; i < H.length; i++) { V[i] = H[i].visible; H[i].visible = false; }
-      WET.mesh.visible = false;
-      renderer.setRenderTarget(WET.rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+      WET.mesh.visible = false; wetResize();
+      const C = WET.cam, l = Math.floor(camera.left) - 2, tp = Math.floor(-camera.top) - 2;
+      C.left = l; C.right = l + WET.rt.width; C.top = -tp; C.bottom = -(tp + WET.rt.height); C.updateProjectionMatrix();
+      renderer.setRenderTarget(WET.rt); renderer.render(scene, C); renderer.setRenderTarget(null);
       for (let i = 0; i < H.length; i++) H[i].visible = V[i];
       WET.mesh.visible = true;
-      u.uCam.value.set(camera.left, camera.right, -camera.top, -camera.bottom);
+      u.uCam.value.set(C.left, C.right, -C.top, -C.bottom);
     }
     u.uRain.value = (1 + 0.8 * gust.k) * (SNOW.on ? 0.12 : 0.12 + 0.88 * LULL.k);   // (a lull: the water nearly still, the neons mirrored sharp) (SNOW: as in a lull)
     u.uRedK.value = REDN.k; u.uRedFront.value = REDN.wave ? 1456 - Math.max(0, REDN.wu - REDN.W0) * REDN.V : 1e5;   // (sol-02: the gate follows the red night)
