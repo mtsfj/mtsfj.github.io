@@ -7991,17 +7991,18 @@
     odenDn.material.opacity = odenUp.material.opacity = o; odenDn.visible = odenUp.visible = o > 0.004;
   }
   // the lantern: a damped pendulum about its hook (period ~1.2 s), pushed by the wind that slants the rain (from the
-  // right): a gust leans it toward the wall, eddies rock it; one pre-rendered frame per half degree (the rest frame is
-  // empty: the street holds the lantern at rest)
+  // right): a gust leans it toward the wall, eddies rock it; one frame per half degree, each the painter's lantern at rest
+  // moved as one block, its rows by whole scene pixels (tools/oden_lantern_swing.py: only what differs from the street; the
+  // rest frame empty: the street holds the lantern at rest), graded as the street is, as the lantern at rest in it
   const LAN = ODEN.lantern, LAN_N = LAN.angles.length, LAN_0 = LAN.angles.indexOf(0);
-  const lanTex = odenTex('assets/oden_lantern.webp?v=5'); lanTex.repeat.set(1 / LAN_N, 1);
+  const lanTex = odenTex('assets/oden_lantern.webp?v=6'); lanTex.repeat.set(1 / LAN_N, 1);
   const lanMesh = new THREE.Mesh(new THREE.PlaneGeometry(LAN.box[2], LAN.box[3]), new THREE.MeshBasicMaterial({ map: lanTex, transparent: true, depthWrite: false }));
   lanMesh.position.set(LAN.box[0] + LAN.box[2] / 2, -(LAN.box[1] + LAN.box[3] / 2), 0.03); lanMesh.visible = false; scene.add(lanMesh);
   // the lantern without its light (the power cut, the oden shut by its hours, or lanDark(k)): the same swing, unlit
   // (oden_lantern_off.webp: its paper a dark crimson, its ribs and rings, the dusk on it, and the wall where it hangs at
   // rest; every frame, the rest one too, as the oden unlit has them), over the lit one as much as that one has no light;
   // lit by the street, so the street's grade. lanDark(k): k 0..1 toward unlit, on top of its power and the oden's hours
-  const lanOffTex = odenTex('assets/oden_lantern_off.webp?v=2'); lanOffTex.repeat.set(1 / LAN_N, 1);
+  const lanOffTex = odenTex('assets/oden_lantern_off.webp?v=3'); lanOffTex.repeat.set(1 / LAN_N, 1);
   const lanOff = new THREE.Mesh(new THREE.PlaneGeometry(LAN.box[2], LAN.box[3]), new THREE.MeshBasicMaterial({ map: lanOffTex, transparent: true, depthWrite: false, opacity: 0 }));
   lanOff.position.set(LAN.box[0] + LAN.box[2] / 2, -(LAN.box[1] + LAN.box[3] / 2), 0.031); lanOff.visible = false; scene.add(lanOff);
   let lanPw = null, lanDk = 0;                 // the lit lantern's entry in the power cut's list (its power then); lanDark's k
@@ -8016,6 +8017,7 @@
     const f = Math.round((LS.a - lo) / 0.5);
     lanTex.offset.x = lanOffTex.offset.x = f / LAN_N; lanMesh.visible = f !== LAN_0;
     if (!lanOff.material.userData.nrk) gradeSprite(lanOff.material, 'street');
+    if (!lanMesh.material.userData.nrk) gradeSprite(lanMesh.material, 'street');
     if (PW.on && PW.list && !lanPw) lanPw = PW.list.find((e) => e.o === lanMesh) || null;
     const lit = lanMesh.material.opacity * (PW.on && lanPw ? lanPw.p : 1) * openK('oden') * (1 - lanDk);   // its light: its level, its power, the oden's hours
     lanOff.material.opacity = 1 - lit; lanOff.visible = lit < 0.996;
@@ -10245,7 +10247,7 @@
         vec3 c = s.rgb * uNRcity; float L = dot(c, NRW), m = clamp(uDP - 1.0, 0.0, 1.0);   // (lit by the sky: the hours from its own lightness, a
         vec3 g = vec3(L) + (c - vec3(L)) * 0.3;                              // third of its dusk colour kept; by night 0.6 of it in the night's
         vec3 b = mix(c, g * 0.62 * vec3(0.9, 0.96, 1.18), uNT);              // violet (no moon after 22 h: nothing lights it blue; as dim as
-        b = mix(b, g * (mix(0.62, 0.7, clamp(uDP, 0.0, 1.0)) + 0.3 * m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7 up to the sun on Fuji, 1 by the morning;
+        b = mix(b, g * (mix(0.62, 0.7, clamp(uDP, 0.0, 1.0)) + 0.6 * m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7 up to the sun on Fuji, 1.3 by the morning (22/12: up with the clear sky to its day's light, not brighter as that sky goes to the day's);
         b = mix(b, nrFar(min(1.4 * b, vec3(1.0)), q), uNR);                  // the red night: as his snow on Fuji)
         vec3 add = uUG * (l.g * L1 + l.b * L2);                              // its lights now; where one dominates, its colour sets the snow's
         float la = dot(add, NRW), lb = dot(b, NRW), w = clamp(la / (la + lb + 1e-3), 0.0, 1.0);   // (snow takes the colour of the light on it:
@@ -10286,8 +10288,8 @@
       if (OMR.m) {                              // the flyer lying on the road under reduced motion: painted for the wet asphalt at dusk, on the
         const P = SNOWL.paper, nt = NRU.uNT.value, dw = NRU.uDW.value, q = Math.min(1, Math.max(0, NRU.uDP.value - 1));   // snow a dark slab;
         let r = P * (1 - 0.442 * nt), g = P * (1 - 0.405 * nt), b = P * (1 - 0.268 * nt);   // so lit as the snow round it is (the hours as its
-        const f = P * (0.62 + 0.08 * Math.min(1, Math.max(0, NRU.uDP.value)) + 0.3 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
-        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7 then 1), a paper's tone a little under
+        const f = P * (0.62 + 0.08 * Math.min(1, Math.max(0, NRU.uDP.value)) + 0.6 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
+        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7 then 1.3), a paper's tone a little under
       }                                         // the snow's (x1.2 its painted one: 96 against the snow's 105-115 at 14 h)
     }
     const mk = (runs, z, gr) => {               // one draw: the tiles that hold its snow

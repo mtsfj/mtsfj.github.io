@@ -72,7 +72,8 @@ ODEN_KEEP = [ODEN_LANTERN, dict(rect=(409, 536, 412, 542)),          # and its h
 ODEN_BOARD = [(475, 482), (510, 482), (510, 540), (475, 528)]       # its roof light box (oden_sign_*: the light it loses, exact)
 # what street.js lays over the oden (R10) and copies its wall into: the lantern's frames (the wall behind it where it
 # hung at rest) and the door's sliding leaf (its painted wooden bottom, resampled at each step: tools/oden_interior.py);
-# their pixels that are the painter's wall take the same change as the layer under them
+# their pixels that are the painter's wall take the same change as the layer under them (the lantern's frames: rebuilt
+# from the baked layers, rigid, by tools/oden_lantern_swing.py; run it after this)
 ODEN_OVL = dict(lantern=[('oden_lantern', 'city'), ('oden_lantern_off', 'unlit')], lantern_box=(390, 528, 46, 56), lantern_n=23,
                 lantern_hook=(410.31, 537.0), lantern_angles=[-7.5 + 0.5 * i for i in range(23)],   # (street.js ODEN.lantern)
                 door='oden_door', pan_box=(421, 580, 40, 91), pan_wood=621,   # (its wood: below the glass, y 621)
