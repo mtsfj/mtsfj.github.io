@@ -1,7 +1,7 @@
 /* mtsfj.github.io · the street (the home's hero): its scene, its systems and its events, in three.js. Loaded by index.html
    after three.min.js, at the end of the body (the page above it already parsed). */
 (async function () {                             // (async: its setup in parts, SETUP below)
-  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=167", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=2", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
+  const ASSETS = {"sky": "assets/layer_sky.webp", "city": "assets/layer_city_off.webp?v=168", "rest": "assets/lights_rest.webp?v=4", "comps": {"lamp": {"src": "assets/lamp.webp?v=4", "x": 843, "y": 134, "w": 78, "h": 54}, "win_z1_top": {"src": "assets/win_z1_top.webp?v=7", "x": 963, "y": 222, "w": 43, "h": 141}, "win_dojo": {"src": "assets/win_dojo.webp?v=2", "x": 51, "y": 65, "w": 34, "h": 35}, "win_z1_warm": {"src": "assets/win_z1_warm.webp?v=4", "x": 1081, "y": 288, "w": 30, "h": 138}, "win_c_top": {"src": "assets/win_c_top.webp?v=1", "x": 1075, "y": 124, "w": 36, "h": 130}, "win_b_mid": {"src": "assets/win_b_mid.webp?v=1", "x": 960, "y": 366, "w": 48, "h": 124}, "z4_emblem": {"src": "assets/z4_emblem.webp?v=4", "x": 849, "y": 450, "w": 50, "h": 49}, "win_z4_shop": {"src": "assets/win_z4_shop.webp?v=6", "x": 800, "y": 538, "w": 128, "h": 138}, "win_z7_shop": {"src": "assets/win_z7_shop.webp?v=10", "x": 142, "y": 537, "w": 85, "h": 201}, "z7_dagsign": {"src": "assets/z7_dagsign.webp?v=3", "x": 134, "y": 470, "w": 97, "h": 74}, "z7_vending": {"src": "assets/z7_vending.webp?v=24", "x": 285, "y": 543, "w": 65, "h": 188}, "win_z7_up": {"src": "assets/win_z7_up.webp?v=7", "x": 216, "y": 191, "w": 95, "h": 184}, "win_z9_window": {"src": "assets/win_z9_window.webp?v=2", "x": 804, "y": 497, "w": 57, "h": 35}, "win_z9_lantern": {"src": "assets/win_z9_lantern.webp?v=10", "x": 775, "y": 559, "w": 57, "h": 87}, "z5_spill": {"src": "assets/z5_spill.webp", "x": 505, "y": 491, "w": 95, "h": 76}, "z5_alley": {"src": "assets/z5_alley.webp?v=6", "x": 908, "y": 441, "w": 33, "h": 237}, "z7_adscreen": {"src": "assets/z7_adscreen.webp?v=7", "x": 227, "y": 579, "w": 60, "h": 138}, "z7_bigscreen": {"src": "assets/z7_bigscreen_naruto.webp?v=89dc56a9", "x": 241, "y": 418, "w": 86, "h": 122}, "win_b_shop": {"src": "assets/win_b_shop.webp?v=1", "x": 949, "y": 549, "w": 55, "h": 115}, "win_z9_hall": {"src": "assets/win_z9_hall.webp?v=1", "x": 808, "y": 578, "w": 53, "h": 56}, "win_z9_room": {"src": "assets/win_z9_room.webp?v=1", "x": 777, "y": 580, "w": 25, "h": 24}}};   // { sky, city, rest, comps: { name: {src, x, y, w, h} } }
   const IW = 1456, IH = 816;
   const canvas = document.getElementById('street');
   const hero = document.querySelector('.hero');
@@ -11,7 +11,7 @@
   // for them, its painting stands still in the hero; the page's text is the same for everyone. A whole three.js street in a
   // crawler's software GL costs far more than its render budget (Google's tools gave up on the home, not on the blog) ----
   if (/Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google|Google-Read-Aloud|bingbot|BingPreview|DuckDuckBot|YandexBot|Applebot|Baiduspider|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot/i.test(navigator.userAgent)) {
-    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=167') 50% 70% / cover no-repeat"; return;
+    hero.style.background = "var(--night-deep) url('assets/layer_city_off.webp?v=168') 50% 70% / cover no-repeat"; return;
   }
   // ---- no zoom on the home (the owner's wish: the street is pixel art drawn for whole device pixels, and a pinch or a ctrl +
   // wheel would blur it): the viewport says so (index.html: maximum-scale=1, user-scalable=no); iOS Safari ignores that, so its
@@ -4869,7 +4869,7 @@
   const NRH = farMat.uniforms.uNRh;            // the red's hue (max channel 1), shared with the far city's shader
   const NRC = { tex: { value: city.material.map }, col: { value: city.material.color }, mode: { value: 3 } };   // the street unlit, its night multiply
   function pwUnlit(then) {                     // the street with its power out (street_unlit.webp, build_zzzsec_unlit.py): loaded once
-    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=150', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
+    if (!PW.unlit) PW.unlit = crisp('assets/street_unlit.webp?v=151', () => { PW.ready = true; pwShade.material.uniforms.tUnlit.value = PW.unlit; (PW.onUnlit || []).forEach((f) => f()); PW.onUnlit = []; });
     if (then) { if (PW.ready) then(); else (PW.onUnlit = PW.onUnlit || []).push(then); }
   }
   function nrSetHue(rgb) { const m = Math.max(rgb[0], rgb[1], rgb[2], 1e-3); NRH.value.set(rgb[0] / m, rgb[1] / m, rgb[2] / m); }
@@ -7964,7 +7964,8 @@
   const odenTex = (src) => { const t = loader.load(src); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
   // the light box: the street keeps it lit; what tells its lit and off states apart is kept as two textures, the light it
   // loses (taken away: reverse subtract) and the little the dark board adds (its violet night: added). At opacity o the
-  // street shows lit + o (off - lit), exact in every pixel, its soft edge against the sky included
+  // street shows lit + o (off - lit), exact in every pixel, its soft edge against the sky included (its kana re-inked
+  // by tools/oden_sign.py, which writes the layers' face and these two)
   function odenDiff(src, eq) {
     const [x, y, w, h] = ODEN.sign;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: odenTex(src), transparent: true, opacity: 0, depthWrite: false,
@@ -7972,7 +7973,7 @@
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));   // (the colour only: the canvas's alpha is left whole, else the box reads white in any un-premultiplied capture)
     m.position.set(x + w / 2, -(y + h / 2), 0.03); m.visible = false; scene.add(m); return m;
   }
-  const odenDn = odenDiff('assets/oden_sign_dn.webp?v=4', THREE.ReverseSubtractEquation), odenUp = odenDiff('assets/oden_sign_up.webp?v=2', THREE.AddEquation);
+  const odenDn = odenDiff('assets/oden_sign_dn.webp?v=5', THREE.ReverseSubtractEquation), odenUp = odenDiff('assets/oden_sign_up.webp?v=2', THREE.AddEquation);
   // one of its two tubes struggles once in a while: for a second or less the box drops to about half its light and
   // back, a few times; the other tube keeps it lit (never out)
   const OBOX = { lvl: 1, cur: 1, next: 45 + Math.random() * 75, ev: 0, dip: 0, burst: 0, force: null };
@@ -9371,19 +9372,21 @@
     // one tap k of 8 along the streak (written out below, not looped: no texture read inside a loop)
     vec4 streak(float k) {
       float f = (k + 0.5 + gJit) / 4.0 - 1.0, wk = exp(-2.2 * f * f), e = exp(gSpread * f * 1.1);
-      // (sol-06) in the gap at the street's end (x 600-743, between zone 5's house and zone 9's), past the guard pipe and the
+      // (sol-06) in the gap at the street's end (x 610-760, between zone 5's house and zone 9's), past the guard pipe and the
       // lookout (above row 618), all is far (the far city, Fuji, the sky): mirrored about the horizon, 2 px of parallax; on the
       // pipe and the lookout, the near mirror (the far curb). Decided at the tap's own column, ripples included, so the houses'
-      // edges waver in the water as the rest of the reflection does
+      // edges waver in the water as the rest of the reflection does. (21/12) The gap as the street is painted now: zone 5's wall
+      // to 609, zone 9's from 761 (it was 600-743: the sharp mirror showed the sky beside the wall's reflection, the near
+      // mirror's far city beside the sky's)
       float sx = gP.x + gRip + (mod(k, 4.0) / 3.0 - 0.5) * gHw, yN = gYm - gD * e, yF = 615.0 - (gP.y - 615.0) * e + 2.0;
-      float far = step(600.0, sx) * step(sx, 743.0) * step(yN, 618.0);
+      float far = step(610.0, sx) * step(sx, 761.0) * step(yN, 618.0);
       // (the far end: tools/far_end.py) the cross street before the belvedere, in the street's camera: a ray that clears the
       // far kerb's top (its foot at 43.5 m, the mirror line 646.1; its top 0.15 m up: row 642.8 in that mirror) meets the
       // railing's plane, 9 m further (52.6 m: its low wall's foot on the plaza at row 638, the road's row under it 640.74),
       // mirrored about that line: on a rail, a post (rail_dark.webp's shape) or the low wall under them it gives back that
       // rail as it is drawn now (lit by the city, dimmed with it late, red in the red night); between the rails and over them
       // the far city, mirrored about the horizon. Under the railing's mirror the near mirror is the kerb's face, as before
-      float fe = step(609.0, sx) * step(sx, 760.0) * step(646.0, gP.y) * step(gP.y, 679.5) * step(yN, 642.8);
+      float fe = step(610.0, sx) * step(sx, 761.0) * step(646.0, gP.y) * step(gP.y, 679.5) * step(yN, 642.8);
       float yR = 640.74 - (gP.y - 640.74) * e;
       float rl = max(step(635.5, yR), step(621.5, yR) * texture2D(tRail, vec2(clamp((sx - 604.0) / 164.0, 0.0, 1.0), clamp((640.0 - yR) / 22.0, 0.0, 1.0))).a);
       return vec4(tap(vec2(sx, mix(mix(yN, yF, far), mix(yF, yR, step(0.5, rl)), fe))) * wk, wk);
@@ -9424,7 +9427,7 @@
       // finds it: the gap's far mirror included) lies on no street (the street layer transparent: the sky, Fuji, the tree),
       // cold light, scaled by the water's own mirror: wet, still more than rough, more at a grazing angle; the dry road none
       float sx0 = p.x + rip, yS0 = ym - d, yS1 = 1232.0 - p.y;
-      float yS = mix(yS0, yS1, step(600.0, sx0) * step(sx0, 743.0) * step(yS0, 618.0));
+      float yS = mix(yS0, yS1, step(610.0, sx0) * step(sx0, 761.0) * step(yS0, 618.0));
       float sky = yS < 1.0 ? 1.0 : 1.0 - texture2D(tStreet, vec2(clamp(sx0, 0.5, 1455.5) / 1456.0, 1.0 - yS / 816.0)).a;
       o += uSkyLift * 0.6 * vec3(0.85, 0.9, 1.0) * sky * min(wet, 1.0) * fres * mix(0.35, 1.0, w.b) * on;
       // added over the street, whose painted reflection is taken down by w.g; a bright reflection also covers a little
