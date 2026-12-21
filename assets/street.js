@@ -10237,7 +10237,7 @@
         vec3 c = s.rgb * uNRcity; float L = dot(c, NRW), m = clamp(uDP - 1.0, 0.0, 1.0);   // (lit by the sky: the hours from its own lightness, a
         vec3 g = vec3(L) + (c - vec3(L)) * 0.3;                              // third of its dusk colour kept; by night 0.6 of it in the night's
         vec3 b = mix(c, g * 0.62 * vec3(0.9, 0.96, 1.18), uNT);              // violet (no moon after 22 h: nothing lights it blue; as dim as
-        b = mix(b, g * (mix(0.62, 0.7, clamp(uDP, 0.0, 1.0)) + 0.3 * m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7 up to the sun on Fuji, 1 by the morning;
+        b = mix(b, g * (mix(0.62, 0.7, clamp(uDP, 0.0, 1.0)) + 0.6 * m) * mix(vec3(0.9, 0.97, 1.3), vec3(0.94, 0.98, 1.12), m), uDW);   // Fuji's snow under the same sky), at dawn 0.62-0.7 up to the sun on Fuji, 1.3 by the morning (22/12: up with the clear sky to its day's light, not brighter as that sky goes to the day's);
         b = mix(b, nrFar(min(1.4 * b, vec3(1.0)), q), uNR);                  // the red night: as his snow on Fuji)
         vec3 add = uUG * (l.g * L1 + l.b * L2);                              // its lights now; where one dominates, its colour sets the snow's
         float la = dot(add, NRW), lb = dot(b, NRW), w = clamp(la / (la + lb + 1e-3), 0.0, 1.0);   // (snow takes the colour of the light on it:
@@ -10278,8 +10278,8 @@
       if (OMR.m) {                              // the flyer lying on the road under reduced motion: painted for the wet asphalt at dusk, on the
         const P = SNOWL.paper, nt = NRU.uNT.value, dw = NRU.uDW.value, q = Math.min(1, Math.max(0, NRU.uDP.value - 1));   // snow a dark slab;
         let r = P * (1 - 0.442 * nt), g = P * (1 - 0.405 * nt), b = P * (1 - 0.268 * nt);   // so lit as the snow round it is (the hours as its
-        const f = P * (0.62 + 0.08 * Math.min(1, Math.max(0, NRU.uDP.value)) + 0.3 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
-        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7 then 1), a paper's tone a little under
+        const f = P * (0.62 + 0.08 * Math.min(1, Math.max(0, NRU.uDP.value)) + 0.6 * q); r += (f * (0.9 + 0.04 * q) - r) * dw; g += (f * (0.97 + 0.01 * q) - g) * dw; b += (f * (1.3 - 0.18 * q) - b) * dw;
+        OMR.m.material.color.setRGB(r, g, b);   // grey's: x0.62 in the night's violet, the dawn's 0.62-0.7 then 1.3), a paper's tone a little under
       }                                         // the snow's (x1.2 its painted one: 96 against the snow's 105-115 at 14 h)
     }
     const mk = (runs, z, gr) => {               // one draw: the tiles that hold its snow
