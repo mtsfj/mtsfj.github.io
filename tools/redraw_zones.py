@@ -164,6 +164,9 @@ ZONES = {
              keep=[dict(warm=(436, 519, 457, 540))]),                                           # (the lamp over the noren)
         dict(poly=[(420, 537), (463, 537), (463, 580), (420, 580)], method='hist', unlit='lf_ratio',
              keep=ODEN_KEEP + [dict(warm=(436, 519, 457, 540))])]),                              # the noren
+    # the oden's light box: its おでん re-inked by hand on its own glow, the old ink filled with the face's light, in both
+    # layers and in its lit - off diffs (oden_sign_*: tools/oden_sign.py); after oden, whose box holds it (its cut)
+    'odensign': dict(box=(479, 488, 504, 530), tool='oden_sign'),
     # the ground floors on either side of the right pole, drawn whole behind it (the owner: "fais un truc global
     # derrière le poteau et après tu repasses le poteau devant"): the draft asked of the street with the pole taken
     # out (its crop 9:16, not stretched), the pole laid back over it as painted (`front`, its trace in street.js), so

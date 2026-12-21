@@ -73,6 +73,9 @@ for _layer, _tag in (('layer_city_off.webp', 'city'), ('street_unlit.webp', 'unl
 # its light the comp z7_dagsign
 for _layer, _tag in (('layer_city_off.webp', 'city'), ('street_unlit.webp', 'unlit')):
     LAYERS[_layer].append((f'dagsign_{_tag}.webp', 138, 470))
+# the oden's light box, its おでん re-inked (tools/oden_sign.py, by tools/redraw_zones.py's zone odensign); after oden's patch
+for _layer, _tag in (('layer_city_off.webp', 'city'), ('street_unlit.webp', 'unlit')):
+    LAYERS[_layer].append((f'odensign_{_tag}.webp', 479, 488))
 
 # the grey building's door at the street's end, under the study: a red steel door in its recess where a smear was
 # (tools/grey_door.py, by tools/redraw_zones.py's zone greydoor); after footO, whose box its foot shares
