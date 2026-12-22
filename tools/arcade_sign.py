@@ -41,6 +41,8 @@ layer: the atlas assets/arcade_sign.webp (the box's zone; rows: the face backlit
 others at a third); and its glow, assets/arcade_sign_glow.webp: that light (the face's at 0.6, the bulbs' at 0.45) on the
 wall round it, the eave's underside and its gutter, the shutter's box (a wide soft pool, no halo hugging the box), a
 little on the box itself, never past the eave's tiles nor on the doorway's room.
+Its band's ゲームセンター is re-inked by hand on the three pictures before they are written (tools/arcade_kana.py: the atlas's
+face rows and the layers there; the glow as the drawing's face gives it).
 """
 import os
 import sys
@@ -257,9 +259,10 @@ def rgba(a):
     return np.dstack([q, ((q.max(-1) > 0) * 255).astype(np.uint8)])
 
 
-def textures(D, off):
-    """assets/arcade_sign.webp (the board's box, five rows) and assets/arcade_sign_glow.webp (the glow's box)."""
-    rows = [rgba(a) for a in lights(D, off)]
+def textures(D, off, rows=None):
+    """assets/arcade_sign.webp (the board's box, five rows: rows, else lights()) and assets/arcade_sign_glow.webp (the glow's
+    box: from the drawing's face as lights() gives it)."""
+    rows = [rgba(a) for a in (rows if rows is not None else lights(D, off))]
     Image.fromarray(np.concatenate(rows, 0), 'RGBA').save(os.path.join(ASSETS, 'arcade_sign.webp'), 'WEBP', lossless=True,
                                                            quality=100, method=6, exact=True)
     Image.fromarray(rgba(glow(D, off)), 'RGBA').save(os.path.join(ASSETS, 'arcade_sign_glow.webp'), 'WEBP', lossless=True,
@@ -276,8 +279,15 @@ def draw(city, unlit, box):
     mask = np.abs(new - O).max(-1) > 0
     dark = np.stack([(gaussian_filter(U[..., c], 4.0) + 1.0) / (gaussian_filter(O[..., c], 4.0) + 1.0) for c in range(3)], -1)
     unew = np.clip(new * np.clip(dark, 0, 1.5), 0, 255)
+    rows = lights(D, new)                      # (its ゲームセンター re-inked by hand: tools/arcade_kana.py, on the face lit,
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # unlit and in the power cut; its light the new lit less
+    import arcade_kana as K                    # the new unlit there, in the face's two rows; the glow as the drawing gives it)
+    kn, kch = K.reink(box, dict(lit=np.clip(new + rows[0], 0, 255), off=new, unlit=unew))
+    assert not (D['panel'] & kch).any() and not any((r[kch] > 0).any() for r in rows[2:])
+    rows[0] = np.where(kch[..., None], np.maximum(kn['lit'] - kn['off'], 0), rows[0]); rows[1] = np.where(kch[..., None], rows[0], rows[1])
+    textures(D, new, rows)
+    new = np.where(kch[..., None], kn['off'], new); unew = np.where(kch[..., None], kn['unlit'], unew); mask |= kch
     city[y0:y1, x0:x1, :3][mask] = new[mask]; unlit[y0:y1, x0:x1, :3][mask] = unew[mask]
-    textures(D, new)
     return mask
 
 

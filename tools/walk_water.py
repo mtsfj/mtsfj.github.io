@@ -30,7 +30,10 @@ at |X| 2.80 m to its back at 2.97 m, tools/kerb_stones.py), in millimetres of wa
   stands on it): within EAVE of a foot the paving is under the eaves and holds no new water (its wetness left as it was,
   drier than the open paving now), at EAVE the drip line (DRIP: a wetter line, a small pool where it is patchy-low);
 - a few settled patches (DIPS: before the dojo, the dagashi-ya, the drinks machines, the bench and the oden on the left;
-  by the pole's foot, before Ichiraku's step, by the bikes and the Center on the right), warped so no two are alike;
+  by the pole's foot, before Ichiraku's step, by the bikes and the Center on the right), warped so no two are alike; the
+  two at Ichiraku's step one puddle along it, lobed by its flags' own unevenness (LOBE), its ends round and short of the
+  pole's foot and of the last columns the wet pass mirrors (it was two offset slabs, ending in stair steps and cut
+  square: 22/12);
 - over all of it the paving's own unevenness (a fractal value noise, ROUGH mm, its mean LEVEL under the water line), so
   the shores are ragged, lobed, with islands: no ellipse anywhere.
 Each pixel takes SUB x SUB points of the ground it covers and is water when half of them are under water: crisp on the
@@ -66,17 +69,18 @@ DRIP = dict(w=0.07, depth=4.5, cell=0.8, cut=0.4)   # the drip line: its half-wi
 ROUGH = ((0.6, 0.9, 1.8), (0.25, 0.3, 1.1), (0.10, 0.12, 0.6), (0.045, 0.05, 0.35))   # the paving's unevenness: cells
                                                  # across, along (m), amplitude (mm)
 LEVEL = 3.0                                      # (mm) the unevenness's mean under the water line
-# the settled patches: X, Z (m), half-width across, half-length along (m), depth (mm)
+# the settled patches: X, Z (m), half-width across, half-length along (m), depth (mm)[, lobes (mm): LOBE]
 DIPS = [(-3.75, 7.0, 0.5, 0.85, 8.0),           # before the dagashi-ya and the red machine
         (-3.4, 8.4, 0.45, 0.9, 8.0),            # before the drinks machines
         (-4.45, 6.5, 0.6, 0.6, 7.5),            # before the dojo (the frame's corner)
         (-3.75, 14.0, 0.55, 1.3, 7.0),          # before the bench
         (-3.9, 19.0, 0.5, 1.6, 6.5),            # before the oden
-        (3.3, 8.0, 0.35, 0.55, 8.0),            # by the pole's foot (its patched paving)
-        (3.45, 7.1, 0.36, 0.7, 7.5),            # before Ichiraku's step
+        (3.4, 7.8, 0.3, 0.8, 6.5, 2.2),         # by the pole's foot (its patched paving), on along Ichiraku's step
+        (3.45, 7.28, 0.31, 0.4, 6.5, 2.2),      # before Ichiraku's step (with the one above: one puddle)
         (3.3, 11.0, 0.3, 0.9, 6.5),             # by the bikes
         (3.35, 13.8, 0.3, 1.4, 6.5),            # before the Center's side
         (3.45, 19.5, 0.35, 1.6, 6.0)]           # before the Center's corner
+LOBE = (0.2, 0.25)                               # (the lobes' cells across, along, m: a flag's own unevenness under a patch)
 EDGE = (24.0, 0.4)                               # (px from a column with no foot, mm lower a px nearer: no cut shore)
 SUB = 4                                          # points a pixel, each way
 FILM, SHEEN = 70.0, 64.0                         # the film on the open paving: R at least, B at least (the road's)
@@ -124,12 +128,16 @@ def water(X, Z, dist, edge):
     n = vnoise(Z / DRIP['cell'] + 7.7, np.sign(X) * 3.0 + 0.5, SEED + 10)
     d = DRIP['depth'] * np.clip((n - DRIP['cut']) / (1 - DRIP['cut']), 0, 1)
     D = np.maximum(D, d * np.exp(-0.5 * ((dist - EAVE) / DRIP['w']) ** 2))
-    # the settled patches, warped
-    for k, (dx, dz, a, b, dd) in enumerate(DIPS):
+    # the settled patches, warped (lobed: their shores in bays and lobes, as the flags under them settle unevenly)
+    for k, dip in enumerate(DIPS):
+        dx, dz, a, b, dd = dip[:5]
         wu = (vnoise(X / 0.3 + 5.3 * k, Z / 0.4, SEED + 40 + k) - 0.5) * 0.8 * a
         wv = (vnoise(X / 0.3 + 9.1 * k, Z / 0.4, SEED + 70 + k) - 0.5) * 0.8 * b
         r2 = ((X + wu - dx) / a) ** 2 + ((Z + wv - dz) / b) ** 2
-        D = np.maximum(D, dd * (1 - r2))
+        p = dd * (1 - r2)
+        if len(dip) > 5:
+            p = p + dip[5] * (vnoise(X / LOBE[0] + 2.9 * k, Z / LOBE[1], SEED + 200 + k) * 2 - 1) * np.clip(1.5 - r2, 0, 1)
+        D = np.maximum(D, p)
     D = D - rough - EDGE[1] * np.clip(EDGE[0] - edge, 0, None)
     return np.where(dist < EAVE - DRIP['w'], np.minimum(D, -5.0), D)   # (under the eaves: no standing water)
 
