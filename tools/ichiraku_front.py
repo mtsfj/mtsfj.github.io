@@ -242,11 +242,14 @@ WET_BOX = (1108, 734, 1264, 816)     # the wet ground before the front (x0, scen
 WET = dict(near=150.0, far=70.0, reach=1.8, puddle=110.0, step=36.0)   # (wetness at the step's foot, 1.8 m out; a shallow
                                      # puddle's stillness; the step's own faces: as the pavement was)
 GL = dict(box=(820, 716, 536, 100), fade=(830, 900), warm=(255.0, 178.0, 104.0), peak=46.0, n=6, rough=0.12, gloss=190.0,
-          sheen=(255.0, 156.0, 72.0))
+          sheen=(255.0, 156.0, 72.0), calm=0.8, grain=(0.4, 1.25, 0.7), kerb=1100)
                                      # the shop's light on the wet ground (assets/gl_ramen_wet.webp, street.js GL 'ramen_wet': its
                                      # box, faded in over these columns on its left, short of the road marking's; its tone, at
                                      # most so much at the step's foot; the panes sampled n x n; the wet paving's sheen: its
-                                     # roughness (Beckmann), at most so much, its tone)
+                                     # roughness (Beckmann), at most so much, its tone; its level (what its old random dashes
+                                     # averaged), carried by the painter's paving (each pixel's own light over its neighbours',
+                                     # clipped, to a power); right of this column no zone between this one and the kerb's
+                                     # touches this light: there the kerb zone's before copy of it follows it)
 
 
 LUM = np.array([0.299, 0.587, 0.114])
@@ -318,9 +321,11 @@ def ground_light():
     """the shop's warm light on the wet paving before it (assets/gl_ramen_wet.webp, all its own, beside the shop's older ground
     light gl_ramen.webp): the two panes as an area light (sampled n x n) on the ground in front of the step, falling off with
     distance and the angles; and their sheen in the wet paving (a rough mirror: the panes' reflection toward the eye, a streak
-    under the doorway down to the frame's edge, broken into short dashes as the wet pass breaks its own); nothing on the step's
-    own faces (their picture has its light), nor on the street lamp's pole standing in it (its foot, as tools/pole_foot.py
-    plants it: its pole_mask, which also cuts the pole out of the lamp's pool; the paving round it keeps its light)"""
+    under the doorway down to the frame's edge, carried by the paving as the painter painted it: his slabs, their joints and
+    their grain, sharp to the pixel, calm (it was broken into random 3 px dashes: a gravel the paving has not, 22/12));
+    nothing on the step's own faces (their picture has its light), nor on the street lamp's pole standing in it (its foot, as
+    tools/pole_foot.py plants it: its pole_mask, which also cuts the pole out of the lamp's pool; the paving round it keeps
+    its light)"""
     x0, y0, w, h = GL['box']
     out = np.zeros((h, w, 4))
     ys, xs = np.mgrid[y0:y0 + h, x0:x0 + w] + 0.5
@@ -344,16 +349,36 @@ def ground_light():
     sx0, sy0 = x0, y0; st = step_faces((sx0, sy0, sx0 + w, sy0 + h))
     I = np.where(st, 0, I); S = np.where(st, 0, S)
     S = S / S.max() * GL['gloss']
-    rng = np.random.default_rng(23); ph_ = rng.random(h) * 3                     # (the dashes: 3 px, a phase per row)
-    dash = rng.random((h, w // 3 + 2))[np.arange(h)[:, None], ((np.arange(w)[None] + ph_[:, None]) // 3).astype(int)]
-    S = S * (0.6 + 0.4 * dash)
+    S = S * GL['calm'] * paving_grain((x0, y0, x0 + w, y0 + h))
     import pole_foot as PF
     pole = PF.pole_mask((x0, y0, x0 + w, y0 + h))                                 # (after the scaling: the rest as it was)
     I = np.where(pole, 0, I); S = np.where(pole, 0, S)
     fade = np.clip((xs - GL['fade'][0]) / (GL['fade'][1] - GL['fade'][0]), 0, 1)
     rgb = (np.array(GL['warm'])[None, None] * np.clip(I, 0, GL['peak'])[..., None] + np.array(GL['sheen'])[None, None] * S[..., None]) / 255.0 * fade[..., None]
     out[..., :3] = np.clip(rgb, 0, 255); out[..., 3] = np.where(np.round(out[..., :3]).max(-1) > 0, 255, 0)
-    Image.fromarray(np.round(out).astype(np.uint8), 'RGBA').save(os.path.join(ROOT, 'assets', 'gl_ramen_wet.webp'), 'WEBP', lossless=True, quality=100, method=6, exact=True)
+    out = np.round(out).astype(np.uint8)
+    Image.fromarray(out, 'RGBA').save(os.path.join(ROOT, 'assets', 'gl_ramen_wet.webp'), 'WEBP', lossless=True, quality=100, method=6, exact=True)
+    # the kerb zone (redraw_zones.py 'kerbR', tools/kerb_stones.py) lays this light on its stones from its before copy (its box
+    # x 800-1176): right of the road zones' boxes (lanes, asphalt: x < GL['kerb']) nothing touches it between this zone and
+    # that one, so there its copy is this light as it is now
+    pk = os.path.join(EDITS, 'kerbR_before_gl_ramen_wet.webp')
+    kb = np.asarray(Image.open(pk).convert('RGBA')).copy(); c = GL['kerb'] - x0
+    if not np.array_equal(kb[:, c:], out[:, c:kb.shape[1]]):
+        kb[:, c:] = out[:, c:kb.shape[1]]
+        Image.fromarray(kb, 'RGBA').save(pk, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+
+
+def paving_grain(box):
+    """the painter's paving under the shop's light, each pixel's luminance over its neighbours' (gaussian, 2 px), clipped and
+    to a power (GL['grain']): his slabs, their joints and their grain, which the sheen follows; from his own pixels
+    (tools/src/edits/walkwater_before_city.webp: the near sidewalks as he painted them, which the zones before this one leave
+    as they are under the sheen)"""
+    from scipy.ndimage import gaussian_filter
+    x0, y0, x1, y1 = box
+    B = np.asarray(Image.open(os.path.join(EDITS, 'walkwater_before_city.webp')).convert('RGB')).astype(float)
+    L = B[y0 - 646:y1 - 646, x0:x1] @ np.array([0.299, 0.587, 0.114])
+    lo, hi, k = GL['grain']
+    return np.clip(L / np.maximum(gaussian_filter(L, 2.0, mode='nearest'), 1e-3), lo, hi) ** k
 
 
 def shut_pixels(city, box=BOX):
