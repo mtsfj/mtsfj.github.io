@@ -167,6 +167,9 @@ ZONES = {
     # the oden's light box: its おでん re-inked by hand on its own glow, the old ink filled with the face's light, in both
     # layers and in its lit - off diffs (oden_sign_*: tools/oden_sign.py); after oden, whose box holds it (its cut)
     'odensign': dict(box=(479, 488, 504, 530), tool='oden_sign'),
+    # the oden's noren: its おでん re-inked by hand in the cloth's cream, the old kana filled with its own red, in both
+    # layers (tools/oden_noren.py); after oden, whose box holds it
+    'odennoren': dict(box=(431, 538, 460, 577), tool='oden_noren'),
     # the ground floors on either side of the right pole, drawn whole behind it (the owner: "fais un truc global
     # derrière le poteau et après tu repasses le poteau devant"): the draft asked of the street with the pole taken
     # out (its crop 9:16, not stretched), the pole laid back over it as painted (`front`, its trace in street.js), so
