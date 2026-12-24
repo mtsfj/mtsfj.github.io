@@ -1627,6 +1627,10 @@ FILL = [(930, 745, 1100, 816)]      # the right lane line's gash: a draft's bare
 # an object standing in front of a snowy surface, in the painting itself: its pixels (by their colours, in a box) take no snow
 # but on their top row (its own cap); the surface's snow behind it stops at its edges (the lamp's arm before B's coping, D2)
 FRONT = [((960, 150, 1012, 185), [(50, 54, 90), (60, 59, 91), (74, 73, 110), (84, 78, 111), (50, 45, 75)])]
+# the ground's own snow cut after its tones, whole boxes (scene px): a ground draft's piece where the walk holds none (24/12:
+# at the road's far end, the walk's lone top row x 753-762 under the rail's end: a step up on the band just before its
+# stairs down to the building's corner, read as a bump on the phone; the band's top now level up to them)
+GCUT = [(753, 637, 763, 638)]
 # a sprite drawn over the street's faces (z 1.1) that the snow passes in front of: the snow there drawn over it (alpha 253, with
 # the snow on the comps' rails): the wall camera under the arcade's gutter, behind the lip hanging over the eave (R6C, D7)
 OVER = [(1308, 384, 1323, 401)]
@@ -1953,6 +1957,7 @@ def build(names=None, verbose=True):
                 a0, b0, a1, b1 = bx; z[b0:b1, a0:a1] = True
             cut |= z & raw[n][0] & M & ~G
     infos['cut'] = int(cut.sum()); M &= ~cut
+    for a0, b0, a1, b1 in GCUT: M[b0:b1, a0:a1] &= ~G[b0:b1, a0:a1]; G &= M   # (GCUT: the ground's, after its tones)
     H = M & (hi | (ov & lo)) & ~G
     for a0, b0, a1, b1 in OVER:                                         # (the snow in front of a sprite drawn over the street's faces;
         z = np.zeros((IH, IW), bool); z[b0:b1, a0:a1] = True            # a 1 px gap in a row of it closed: no light of the sprite's
