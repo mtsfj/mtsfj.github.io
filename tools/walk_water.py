@@ -33,7 +33,8 @@ at |X| 2.80 m to its back at 2.97 m, tools/kerb_stones.py), in millimetres of wa
   by the pole's foot, before Ichiraku's step, by the bikes and the Center on the right), warped so no two are alike; the
   two at Ichiraku's step one puddle along it, lobed by its flags' own unevenness (LOBE), its ends round and short of the
   pole's foot and of the last columns the wet pass mirrors (it was two offset slabs, ending in stair steps and cut
-  square: 22/12);
+  square: 22/12), no lobe of it alone past its far end; the drip line thins out before Ichiraku's corner, where its
+  eave ends (DRIP's end: its fringe ended square at the last columns the wet pass mirrors, 25/12);
 - over all of it the paving's own unevenness (a fractal value noise, ROUGH mm, its mean LEVEL under the water line), so
   the shores are ragged, lobed, with islands: no ellipse anywhere.
 Each pixel takes SUB x SUB points of the ground it covers and is water when half of them are under water: crisp on the
@@ -65,7 +66,9 @@ ZMAX = 25.5                                      # (the straight run: the corner
 FALL = 20.0                                      # the cross-fall toward the road (mm a metre: 2 %)
 KERBSIDE = dict(mean=0.5, amp=4.5, cell=2.4, seed=(31, 32))   # the water's level at the kerb's back (mm), its wander (m)
 EAVE = 0.5                                       # (m from a front's foot: under the eaves, the noren, the machines' canopy)
-DRIP = dict(w=0.07, depth=4.5, cell=0.8, cut=0.4)   # the drip line: its half-width (m), its pools' depth (mm), patches
+DRIP = dict(w=0.07, depth=4.5, cell=0.8, cut=0.4, end=60.0)   # the drip line: its half-width (m), its pools' depth (mm), patches;
+                                                 # (end: px over which it thins out before EDGE's ramp at a front's near
+                                                 # corner, where its eave ends: Ichiraku's, no square end to its fringe)
 ROUGH = ((0.6, 0.9, 1.8), (0.25, 0.3, 1.1), (0.10, 0.12, 0.6), (0.045, 0.05, 0.35))   # the paving's unevenness: cells
                                                  # across, along (m), amplitude (mm)
 LEVEL = 3.0                                      # (mm) the unevenness's mean under the water line
@@ -75,7 +78,8 @@ DIPS = [(-3.75, 7.0, 0.5, 0.85, 8.0),           # before the dagashi-ya and the 
         (-4.45, 6.5, 0.6, 0.6, 7.5),            # before the dojo (the frame's corner)
         (-3.75, 14.0, 0.55, 1.3, 7.0),          # before the bench
         (-3.9, 19.0, 0.5, 1.6, 6.5),            # before the oden
-        (3.4, 7.8, 0.3, 0.8, 6.5, 2.2),         # by the pole's foot (its patched paving), on along Ichiraku's step
+        (3.4, 7.8, 0.3, 0.75, 6.5, 2.2),        # by the pole's foot (its patched paving), on along Ichiraku's step (0.75:
+                                                 # no lobe of it left alone past its far end, a dash by the pole: 25/12)
         (3.45, 7.28, 0.31, 0.4, 6.5, 2.2),      # before Ichiraku's step (with the one above: one puddle)
         (3.3, 11.0, 0.3, 0.9, 6.5),             # by the bikes
         (3.35, 13.8, 0.3, 1.4, 6.5),            # before the Center's side
@@ -113,9 +117,10 @@ def ground(box=BOX):
     return split(X), split(Zg)
 
 
-def water(X, Z, dist, edge):
+def water(X, Z, dist, edge, corner=None):
     """the water's depth (mm; under 0: that far over the water line) at ground points X, Z (m), dist (m) from the front,
-    edge (px) from the nearest column with no front's foot (the wet pass mirrors nothing there: the water ends short of it)"""
+    edge (px) from the nearest column with no front's foot (the wet pass mirrors nothing there: the water ends short of it),
+    corner (px) from the next one on the near side (away from the VP: a front's near corner; None: none)"""
     rough = np.zeros_like(X)
     for k, (cx, cz, a) in enumerate(ROUGH):
         rough += a * (vnoise(X / cx + 41.7, Z / cz, SEED + k) * 2 - 1)
@@ -127,6 +132,7 @@ def water(X, Z, dist, edge):
     # the drip line, just past the eaves
     n = vnoise(Z / DRIP['cell'] + 7.7, np.sign(X) * 3.0 + 0.5, SEED + 10)
     d = DRIP['depth'] * np.clip((n - DRIP['cut']) / (1 - DRIP['cut']), 0, 1)
+    if corner is not None: d = d * np.clip((corner - EDGE[0]) / DRIP['end'], 0, 1)   # (thinning out as its eave ends)
     D = np.maximum(D, d * np.exp(-0.5 * ((dist - EAVE) / DRIP['w']) ** 2))
     # the settled patches, warped (lobed: their shores in bays and lobes, as the flags under them settle unevenly)
     for k, dip in enumerate(DIPS):
@@ -168,7 +174,11 @@ def plan(wet, box=BOX):
     X, Z = ground(box)
     dist = np.where(np.isfinite(dist_c), dist_c, -1.0)[..., None] + 0 * X
     edge = nd.distance_transform_edt(np.isfinite(xf))[x0:x1][None, :, None] + 0 * X
-    Wd = water(X, Z, dist, edge)
+    # (a front's near corner: the next column with no foot away from the VP; on the left none, the frame's edge)
+    c = np.arange(len(xf)); gap = np.where(np.isfinite(xf), np.inf, c)
+    right = np.minimum.accumulate(gap[::-1])[::-1] - c; left = c - np.maximum.accumulate(np.where(np.isfinite(gap), gap, -np.inf))
+    corner = np.where(c + 0.5 >= VPX, right, left)[x0:x1][None, :, None] + 0 * X
+    Wd = water(X, Z, dist, edge, corner)
     cov = (Wd > 0).mean(-1)
     depth = np.where(Wd > 0, Wd, 0).sum(-1) / np.maximum((Wd > 0).sum(-1), 1)
     top = Wd.max(-1)
