@@ -69,16 +69,16 @@ def hexc(h):
 
 MATS = {
     # the walls
-    'boards':     ('184550', 0.72, 0.0, 'wood', dict(grime=0.45, wear='4c7c97')),
-    'boards_c':   ('26486c', 0.72, 0.0, 'wood', dict(grime=0.45, wear='5a86b0')),
-    'boards_k':   ('142e34', 0.7, 0.0, 'wood', dict(grime=0.4, wear='33474e')),
-    'panel':      ('20434c', 0.72, 0.0, 'plaster', dict(grime=0.5, wear='3f5668')),
+    'boards':     ('0c4048', 0.72, 0.0, 'wood', dict(grime=0.45, wear='4c7c97')),
+    'boards_c':   ('124468', 0.72, 0.0, 'wood', dict(grime=0.45, wear='5a86b0')),
+    'boards_k':   ('0c2427', 0.7, 0.0, 'wood', dict(grime=0.4, wear='33474e')),
+    'panel':      ('1a3f47', 0.72, 0.0, 'plaster', dict(grime=0.5, wear='3f5668')),
     'backing':    ('141a26', 0.9, 0.0, 'plaster', dict(grime=0.2)),
     'concrete':   ('5d6370', 0.85, 0.0, 'plaster', dict(grime=0.6, wear='9298a4')),
     'concrete_d': ('38525c', 0.85, 0.0, 'plaster', dict(grime=0.6, wear='6f7c8c')),
-    'trim':       ('465e88', 0.45, 0.2, 'metal', dict(grime=0.35, wear='8f9cc4')),
+    'trim':       ('2a62a0', 0.40, 0.0, 'metal', dict(grime=0.35, wear='8f9cc4')),
     'coping':     ('426080', 0.35, 0.6, 'metal', dict(grime=0.3, wear='93abca')),
-    'roofmetal':  ('3a4a63', 0.38, 0.6, 'metal', dict(grime=0.4, wear='8093b0')),
+    'roofmetal':  ('3a4a63', 0.38, 0.6, 'metal', dict(grime=0.75, wear='8093b0')),
     'shopwood':   ('2a3440', 0.75, 0.0, 'wood', dict(grime=0.3, wear='4c5866')),
     'soffit':     ('4a3a2c', 0.6, 0.0, 'wood', dict(grime=0.3, wear='7a6248')),
     # joinery and metal
@@ -89,12 +89,12 @@ MATS = {
     'rust':       ('7a5140', 0.7, 0.4, 'metal', dict(grime=0.6, wear='b98a6a')),
     'pvc':        ('8b91a0', 0.5, 0.0, 'plain', dict(grime=0.5, wear='b4bac8')),
     'black':      ('15161c', 0.5, 0.2, 'metal', dict(grime=0.1, wear='50535e')),
-    'doorleaf':   ('20404a', 0.42, 0.3, 'metal', dict(grime=0.3, wear='71808c')),
-    'reveal':     ('a06a3c', 0.6, 0.0, 'wood', dict(grime=0.2, wear='d29a60')),
-    'woodframe':  ('a8642c', 0.5, 0.0, 'wood', dict(grime=0.15, wear='d99a58')),
+    'doorleaf':   ('0c3c38', 0.45, 0.0, 'metal', dict(grime=0.3, wear='71808c')),
+    'reveal':     ('8a5a34', 0.6, 0.0, 'wood', dict(grime=0.2, wear='b98450', selfl=0.03)),
+    'woodframe':  ('b06428', 0.5, 0.0, 'wood', dict(grime=0.1, wear='d99a58', selfl=0.16)),
     'acwhite':    ('a9adb8', 0.45, 0.1, 'plain', dict(grime=0.5, wear='d5d8e0')),
     # the rooms
-    'plaster_in': ('d6b27c', 0.9, 0.0, 'plaster', dict(grime=0.1)),
+    'plaster_in': ('d2b48c', 0.9, 0.0, 'plaster', dict(grime=0.1)),
     'plaster_or': ('d09a5c', 0.9, 0.0, 'plaster', dict(grime=0.1)),
     'floor':      ('8a5a34', 0.45, 0.0, 'wood', dict(grime=0.15, wear='b98050')),
     'redwood':    ('5c2a1e', 0.4, 0.0, 'wood', dict(grime=0.15, wear='9a5a40')),
@@ -121,26 +121,37 @@ MATS = {
     'glass_solar': ('10203c', 0.12, 0.3, 'plain', dict(grime=0.1)),
     'soil':       ('2e221c', 0.95, 0.0, 'plaster', dict(grime=0.3)),
     'bark':       ('4c342a', 0.85, 0.0, 'wood', dict(grime=0.3, wear='7a5a48')),
-    'leaf_red':   ('c4303c', 0.55, 0.0, 'leaf', dict()),
-    'leaf_red2':  ('ea5c64', 0.55, 0.0, 'leaf', dict()),
-    'leaf_core':  ('3c1420', 0.9, 0.0, 'plain', dict(grime=0.0)),
+    'leaf_red':   ('d23a48', 0.55, 0.0, 'leaf', dict()),
+    'leaf_red2':  ('f4727c', 0.55, 0.0, 'leaf', dict()),
+    'leaf_core':  ('5c1c2a', 0.9, 0.0, 'plain', dict(grime=0.0)),
     'leaf_green': ('33543c', 0.55, 0.0, 'leaf', dict()),
     'leaf_green2': ('55704a', 0.55, 0.0, 'leaf', dict()),
     'leaf_corg':  ('14241c', 0.9, 0.0, 'plain', dict(grime=0.0)),
-    'leaf_tree':  ('3cc864', 0.5, 0.0, 'leaf', dict()),
+    'leaf_tree':  ('4aa860', 0.5, 0.0, 'leaf', dict()),
     'pink':       ('e0708c', 0.6, 0.0, 'leaf', dict()),
     'parasol':    ('6c7c56', 0.85, 0.0, 'fabric', dict(grime=0.25, wear='8aa582')),
     'pebble':     ('6e7078', 0.8, 0.0, 'plaster', dict(grime=0.4)),
+    'ceil_dark':  ('1c0a06', 0.8, 0.0, 'wood', dict(grime=0.0)),
+    'night':      ('0a1216', 0.8, 0.0, 'wood', dict(grime=0.1)),
+    'frameor':    ('8e5630', 0.5, 0.0, 'wood', dict(grime=0.1, wear='b98050')),
+    'canvas':     ('8f8078', 0.9, 0.0, 'plain', dict(grime=0.0)),
+    'chestwood':  ('a8703f', 0.5, 0.0, 'wood', dict(grime=0.1, wear='c89a6c')),
+    'sofa':       ('b4644a', 0.9, 0.0, 'fabric', dict(grime=0.1)),
+    'mauve':      ('6a5460', 0.9, 0.0, 'fabric', dict(grime=0.1)),
+    'jarglass':   ('c4a27a', 0.15, 0.0, 'plain', dict(grime=0.0)),
+    'slate':      ('4a4a58', 0.9, 0.0, 'fabric', dict(grime=0.1)),
+    'rustplate':  ('6e4430', 0.75, 0.3, 'plaster', dict(grime=0.7, wear='b07a58')),
+    'signface':   ('8e8a78', 0.6, 0.0, 'plaster', dict(grime=0.8, wear='5a3a2a')),
     # light
     'glass':      ('a8c4d8', 0.03, 0.0, 'glass', dict()),
     'glass_d':    ('26384c', 0.06, 0.0, 'glass', dict(dark=True)),
-    'frost':      ('ffe9cc', 0.4, 0.0, 'pane', dict(emit='f6e0c6', low='bb9468', power=0.85)),
+    'frost':      ('ffe9cc', 0.4, 0.0, 'pane', dict(emit='ecd0ac', low='a4886a', power=1.0)),
     'frost_sh':   ('6a4a30', 0.6, 0.0, 'lit', dict(emit='9a6e40', power=0.8)),
-    'stain':      ('0c0d10', 0.95, 0.0, 'stain', dict(power=0.5)),
-    'stain_r':    ('4a2414', 0.95, 0.0, 'stain', dict(power=0.42)),
+    'stain':      ('0c0d10', 0.95, 0.0, 'stain', dict(power=0.9)),
+    'stain_r':    ('6a3218', 0.95, 0.0, 'stain', dict(power=0.8)),
     'frost_dim':  ('3c4850', 0.35, 0.0, 'lit', dict(emit='3a4048', power=0.5)),
     'bulb':       ('fff0d8', 0.5, 0.0, 'lit', dict(emit='ffdcb8', power=2.0)),
-    'shade':      ('fff2e0', 0.5, 0.0, 'lit', dict(emit='f4e4cc', power=0.8)),
+    'shade':      ('fff2e0', 0.5, 0.0, 'lit', dict(emit='b8a698', power=1.0)),
     'glow_warm':  ('ffb060', 0.5, 0.0, 'lit', dict(emit='ffb860', power=1.6)),
     'screen':     ('6ac0d0', 0.4, 0.0, 'lit', dict(emit='58b8d0', power=0.8)),
 }
@@ -242,14 +253,14 @@ def material(key):
         d = _node(nt, 'ShaderNodeVectorMath', operation='DISTANCE')
         L(uv, d.inputs[0])
         d.inputs[1].default_value = (0.55, 0.78, 0)
-        lx = _ramp(nt, d.outputs['Value'], 0.05, 0.95, 1.0, 0.0)
+        lx = _ramp(nt, d.outputs['Value'], 0.05, 0.85, 1.0, 0.0)
         w = _node(nt, 'ShaderNodeTexWave', i_Scale=9.0, i_Distortion=1.5)
         L(uv, w.inputs['Vector'])
         c = _mix(nt, lx, kit.emit_colour(o['low']), kit.emit_colour(o['emit']))
         c = _mix(nt, _ramp(nt, w.outputs['Fac'], 0, 1, 0.16, 0.0), c, (0.10, 0.05, 0.02))
         c = _mix(nt, _ramp(nt, noise(uv, 3.0, detail=2.0), 0.35, 0.65, 0.22, 0.0), c, (0.15, 0.08, 0.04))
         L(c, bs.inputs['Emission Color'])
-        bs.inputs['Emission Strength'].default_value = o['power'] * LIT
+        L(_ramp(nt, tint, 0, 1, 0.62 * o['power'], 1.0 * o['power']), bs.inputs['Emission Strength'])
         return m
     if kind == 'stain':                                   # a run of dirt under a fitting, fading down
         out = nt.nodes['Material Output']
@@ -290,8 +301,8 @@ def material(key):
     bump = None
     if kind == 'wood':
         g = noise(uv, 1.0, (3.0, 70.0, 1), 5.0, 0.6)
-        c = _mix(nt, _ramp(nt, g, 0.35, 0.7, 0.55, 0.0), c, tuple(v * 0.35 for v in col))
-        bump = (g, 0.35)
+        c = _mix(nt, _ramp(nt, g, 0.36, 0.62, 0.8 if wall else 0.55, 0.0), c, tuple(v * 0.35 for v in col))
+        bump = (g, 0.75 if wall else 0.35)
     elif kind == 'plaster':
         g = noise(pos, 26.0, detail=6.0, w=0.65)
         inside = key.endswith(('_in', '_or'))
@@ -338,8 +349,11 @@ def material(key):
         L(_ramp(nt, n, 0.42, 0.66, 0.0, 0.85), k.inputs[1])
         c = _mix(nt, k.outputs[0], c, hexc(o['wear']))
     L(c, bs.inputs['Base Color'])
+    if o.get('selfl'):                                    # (lit by the room behind it)
+        bs.inputs['Emission Color'].default_value = (*col, 1)
+        bs.inputs['Emission Strength'].default_value = o['selfl']
     if bump:
-        b = _node(nt, 'ShaderNodeBump', i_Strength=bump[1], i_Distance=0.004)
+        b = _node(nt, 'ShaderNodeBump', i_Strength=bump[1], i_Distance=0.008 if wall else 0.004)
         L(bump[0], b.inputs['Height'])
         L(b.outputs[0], bs.inputs['Normal'])
     return m
@@ -584,18 +598,20 @@ class Mesher:
         if thick:
             self.add(name, (P - N * thick).reshape(-1, 3), [f[::-1] for f in F], -N.reshape(-1, 3), UV, mat, t)
 
-    def leaves(self, name, at, r, n, size, mats, up=0.0, flat=1.0, shape=1.7):
+    def leaves(self, name, at, r, n, size, mats, up=0.0, rough=0.55, shape=1.7, base=None):
         """n folded leaves on an ellipsoid's shell, more on its top; mats: [(material, share)]"""
         rng = np.random.default_rng(self.rng.randrange(1 << 30))
         d = rng.normal(size=(n, 3))
         d[:, 2] += up
         d /= np.linalg.norm(d, axis=1)[:, None]
         r = np.array([r, r, r] if np.isscalar(r) else r, float)
+        if base is not None:                              # (a cloud pad: flat under)
+            d[:, 2] = np.maximum(d[:, 2], -base)
         lump = 1 + 0.10 * np.sin(d[:, 0] * 7 + d[:, 1] * 5) * np.cos(d[:, 1] * 6 - d[:, 2] * 4)
         P = np.array(at) + d * r * (rng.uniform(0.86, 1.08, n) * lump)[:, None]
         nn = d / r
         nn /= np.linalg.norm(nn, axis=1)[:, None]
-        nn = nn + rng.normal(size=(n, 3)) * 0.55
+        nn = nn + rng.normal(size=(n, 3)) * rough
         nn /= np.linalg.norm(nn, axis=1)[:, None]
         t = np.cross(nn, rng.normal(size=(n, 3)))
         t /= np.linalg.norm(t, axis=1)[:, None]
@@ -680,13 +696,13 @@ class Face:
         a, b = self.p(u0, o0, z0), self.p(u1, o1, z1)
         self.K.box(name, a[0], b[0], a[1], b[1], a[2], b[2], mat, c, tint=tint)
 
-    def quad(self, name, u0, u1, o, z0, z1, mat):
+    def quad(self, name, u0, u1, o, z0, z1, mat, tint=None):
         """one flat pane facing out, its uv from 0 to 1 (v from the foot up)"""
         P = [self.p(u0, o, z0), self.p(u1, o, z0), self.p(u1, o, z1), self.p(u0, o, z1)]
         n = np.array(self.p(0, 1, 0), float) - np.array(self.p(0, 0, 0), float)
         g = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))
         f = [0, 1, 2, 3] if np.dot(g, n) > 0 else [3, 2, 1, 0]
-        self.K.add(name, P, [f], [n] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], mat, 0.5)
+        self.K.add(name, P, [f], [n] * 4, [(0, 0), (1, 0), (1, 1), (0, 1)], mat, tint)
 
     def stain(self, u0, u1, z, L, mat='stain', o=0.0235):
         """what runs down the wall from z, L long"""
@@ -740,12 +756,14 @@ def clad(F, name, u0, u1, z0, z1, holes, mat, width, back=0.12, gap=0.007, proud
             else:
                 F.box(name, a, b, -back, 0, p, q, backing, 0.0005)
     n = max(1, round((u1 - u0) / width))
-    w = (u1 - u0) / n
+    ed = np.cumsum([0] + [1 + (K.rng.uniform(-0.28, 0.28) if n > 4 else 0) for _ in range(n)])
+    ed = u0 + ed / ed[-1] * (u1 - u0)
     for i in range(n):
-        a, b = u0 + i * w + gap / 2, u0 + (i + 1) * w - gap / 2
+        a, b = ed[i] + gap / 2, ed[i + 1] - gap / 2
         inner = [h for h in holes if h[0] < b and h[1] > a]
         parts = sorted({a, b, *[h[k] for h in inner for k in (0, 1) if a < h[k] < b]})
         t = K.rng.random()
+        t = 0.5 + (t - 0.5) * 0.8 if K.rng.random() < 0.9 else K.rng.choice((0.0, 1.0))
         o = proud + K.rng.uniform(-jitter, jitter)
         for p, q in zip(parts, parts[1:]):
             m = (p + q) / 2
@@ -782,7 +800,7 @@ def clad(F, name, u0, u1, z0, z1, holes, mat, width, back=0.12, gap=0.007, proud
 
 
 def window(F, u0, u1, z0, z1, recess=0.10, sashes=2, frame='frame', reveal='trim', glass='glass', sill=True, fw=0.028,
-           name='windows', wall=0.12, bars=0, hood=False, sill_ext=0.04, lock=True, d=0.035):
+           name='windows', wall=0.12, bars=0, hood=False, sill_ext=0.04, lock=True, d=0.035, split=None):
     """a window in its hole: the lining, the frame, sliding sashes on two tracks, their glass, the sill, a drip hood"""
     K = F.K
     lt = 0.012
@@ -800,6 +818,9 @@ def window(F, u0, u1, z0, z1, recess=0.10, sashes=2, frame='frame', reveal='trim
     w = (b - a) / sashes
     for i in range(sashes):
         s0, s1 = a + i * w - (sw / 2 if i else 0), a + (i + 1) * w + (sw / 2 if i < sashes - 1 else 0)
+        if split:
+            m = a + (b - a) * split
+            s0, s1 = (a, m + sw / 2) if i == 0 else (m - sw / 2, b)
         k = o0 + 0.004 + (d * 0.45 if i % 2 else 0)
         for r in ((s0, s0 + sw, p, q), (s1 - sw, s1, p, q), (s0 + sw, s1 - sw, q - sw, q),
                   (s0 + sw, s1 - sw, p, p + sw * 1.3)):
@@ -807,7 +828,8 @@ def window(F, u0, u1, z0, z1, recess=0.10, sashes=2, frame='frame', reveal='trim
         if glass == 'frost':
             F.quad('panes', s0 + sw, s1 - sw, k + d * 0.2, p + sw, q - sw, glass)
             if w > 0.2 and q - p > 0.3 and (i + int(u0 * 10)) % 2 == 0:           # things on the sill behind it
-                for t, h, r in ((0.3, 0.30, 0.07), (0.52, 0.2, 0.1), (0.72, 0.36, 0.06)):
+                for t, h, r in [(0.16 + 0.68 * j / 3 + K.rng.uniform(-0.05, 0.05), K.rng.uniform(0.10, 0.36), K.rng.uniform(0.04, 0.10))
+                                for j in range(K.rng.choice((2, 3, 4)))]:
                     uu = s0 + (s1 - s0) * t
                     F.box('panes', uu - w * r, uu + w * r, k + d * 0.2, k + d * 0.2 + 0.001, p + sw, p + sw + (q - p) * h,
                           'frost_sh', 0.0004)
@@ -816,6 +838,7 @@ def window(F, u0, u1, z0, z1, recess=0.10, sashes=2, frame='frame', reveal='trim
         else:
             F.box('glass', s0 + sw, s1 - sw, k + d * 0.2, k + d * 0.2 + 0.003, p + sw, q - sw, glass, 0.0005)
     if lock and sashes > 1:
+        w = (b - a) * split if split else w
         F.box(name, a + w - 0.008, a + w + 0.008, o1 - 0.004, o1 + 0.008, (p + q) / 2 - 0.02, (p + q) / 2 + 0.02, 'steel',
               0.002)
     if sill:
@@ -1001,7 +1024,37 @@ def end_wall_things(K):
     steel_door(FN, *D_YARD)
     lamp_wall(FN, D_YARD[0] - 0.22, 2.05)
     pipe(FN, 'pipes', [(10.72, 0.07, ZR - 0.1), (10.72, 0.07, G)], 0.034)
-    pipe(FN, 'pipes', [(6.86, 0.055, ZR - 0.1), (6.86, 0.055, BAY_Z + 0.02)], 0.022, 'coping')
+    pipe(FN, 'pipes', [(6.86, 0.065, ZR - 0.2), (6.86, 0.065, G + 0.12), (6.86, 0.13, G + 0.04)], 0.028, 'coping')
+    FN.box('pipes', 6.78, 6.94, 0.02, 0.14, ZR - 0.22, ZR - 0.1, 'coping', 0.012)
+    FN.box('pipes', 6.80, 6.92, 0.03, 0.13, ZR - 0.27, ZR - 0.22, 'coping', 0.012)
+    # a cable run and its boxes, a louvre, a patch of ribbed sheet, an old enamel sign and its lamp
+    FN.tube('pipes', [(7.2, 0.035, 5.95), (7.2, 0.035, 4.05), (7.36, 0.035, 3.9), (8.9, 0.035, 3.9), (9.0, 0.035, 3.8), (9.0, 0.035, 2.75)], 0.010, 'black', 6)
+    FN.box('fittings', 7.12, 7.28, 0.018, 0.09, 4.12, 4.36, 'steel', 0.008)
+    FN.box('fittings', 8.92, 9.08, 0.018, 0.08, 2.55, 2.76, 'acwhite', 0.008)
+    FN.stain(7.12, 7.28, 4.12, 0.7, 'stain_r')
+    for k in range(7):
+        FN.box('fittings', 9.95, 10.35, 0.02, 0.05 - 0.002 * (k % 2), 5.10 + k * 0.045, 5.135 + k * 0.045, 'alu', 0.004)
+    for r in ((9.93, 9.955, 5.07, 5.44), (10.345, 10.37, 5.07, 5.44), (9.93, 10.37, 5.07, 5.095), (9.93, 10.37, 5.415, 5.44)):
+        FN.box('fittings', r[0], r[1], 0.015, 0.062, r[2], r[3], 'alu', 0.004)
+    FN.stain(9.95, 10.35, 5.07, 0.6)
+    for i in range(18):
+        u = 5.55 + i * 0.056
+        FN.tube('patch', [(u, 0.022, 2.25), (u, 0.022, 3.35)], 0.016, 'rustplate', 6, tint=0.3 + 0.4 * (i % 3) / 2)
+    FN.box('patch', 5.52, 6.54, 0.012, 0.024, 2.24, 3.36, 'rustplate', 0.003)
+    for z in (2.32, 2.8, 3.28):
+        for i in range(0, 18, 3):
+            FN.disc('patch', 5.578 + i * 0.056, 0.030, z, [(0.010, 0), (0.006, 0.006), (0, 0.007)], 'steel', 8)
+    FN.stain(5.6, 6.5, 2.25, 0.9, 'stain_r')
+    FN.box('fittings', 7.75, 8.75, 0.03, 0.055, 2.78, 3.42, 'signface', 0.008)
+    for r in ((7.73, 8.77, 2.76, 2.79), (7.73, 8.77, 3.41, 3.44), (7.73, 7.76, 2.76, 3.44), (8.74, 8.77, 2.76, 3.44)):
+        FN.box('fittings', r[0], r[1], 0.02, 0.07, r[2], r[3], 'rust', 0.004)
+    M = lambda x, z: Matrix.Translation((x, DN - 0.056, z)) @ Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))).to_4x4()
+    K.text('fittings', '桜荘', 0.30, 'cloth_blue', M(8.25, 3.19), 0.001, FONT())
+    K.text('fittings', '空室あり', 0.15, 'cloth_red', M(8.25, 2.90), 0.001, FONT())
+    FN.tube('fittings', [(8.25, 0.02, 3.62), (8.25, 0.16, 3.72), (8.25, 0.30, 3.66)], 0.010, 'black', 8)
+    K.lathe('fittings', (8.25, DN - 0.30, 3.56), [(0.085, 0), (0.08, 0.02), (0.02, 0.09), (0, 0.10)], 'black', 18)
+    K.ball('fittings', (8.25, DN - 0.30, 3.575), 0.035, 'bulb', 12, 8)
+    FN.stain(7.76, 8.74, 2.76, 0.6, 'stain_r')
     pipe(FN, 'pipes', [(9.1, 0.05, 4.66), (9.1, 0.05, 2.6), (8.9, 0.05, 2.5), (8.9, 0.05, G + 0.02)], 0.018, 'pvc')
     for i, (u, h) in enumerate(((7.42, 0.34), (7.42 + 0.02, 0.34), (7.4, 0.34))):
         crate(K, u, DN - 0.34, G + i * 0.26, ('cloth_blue', 'rust', 'cloth_green')[i], 0.03 * (i - 1))
@@ -1103,24 +1156,25 @@ def loggia(K):
         x = XR + 0.035 + i * 0.06
         K.box(n, x, x + 0.054, DN + 0.02, LOG_D, ZL - 0.012, ZL + 0.002, 'soffit', 0.003)
     # the far wall and the near return, in boards
-    clad(Face(K, 'Y-', LOG_D), n, XR + 0.02, 5.06, ZL, ZC, [], 'boards', 0.076, proud=0.012, back=0.06)
+    clad(Face(K, 'Y-', LOG_D), n, XR + 0.02, 5.06, ZL, ZC, [], 'boards_k', 0.076, proud=0.012, back=0.06)
     clad(Face(K, 'X-', GX - 0.03), n, DN + 0.01, 8.424, ZL, ZC, [], 'boards', 0.07, proud=0.012, back=0.08)
     clad(Face(K, 'Y-', DN), n, 4.99, 5.04, ZL, ZC, [], 'panel', 0.1, back=0.1)
     # the ceiling: thin boards, a cove light along the glass (the painting's warm edge)
     K.box('structure', XR + 0.1, 5.1, DN + 0.05, DM, ZC + 0.012, ROOM_Z + 0.02, 'concrete_d', 0.004)
     for i in range(7):
         x = XR + 0.012 + i * 0.054
-        K.box(n, x, x + 0.049, DN + 0.004, LOG_D, ZC, ZC + 0.014, 'boards_k', 0.003, tint=0.5)
+        K.box(n, x, x + 0.049, DN + 0.004, LOG_D, ZC, ZC + 0.014, 'night', 0.003, tint=0.5)
     K.box(n, GX - 0.075, GX - 0.05, 8.52, LOG_D - 0.03, ZC - 0.012, ZC, 'black', 0.002)
     K.box(n, GX - 0.058, GX - 0.05, 8.54, LOG_D - 0.05, ZC - 0.004, ZC - 0.0005, 'glow_warm', 0.0005)
     # the glazed wall: wood posts at its ends, a dark head and track, three dark mullions (columns 1207, 1226, 1246)
     F = Face(K, 'X-', GX)
-    a, b, zb = 8.455, LOG_D - 0.002, ZL + 0.0
-    K.box(n, GX - 0.03, GX + 0.05, a - 0.012, b + 0.0, ZH, ZC, 'frame', 0.004)
-    F.box(n, a, b, -0.04, 0.012, ZH - 0.026, ZH, 'frame', 0.003)
+    a, b, zb = 8.472, LOG_D - 0.002, ZL + 0.0
+    K.box(n, GX - 0.03, GX + 0.02, a - 0.04, b + 0.0, ZH, ZC, 'night', 0.004)
+    F.box(n, a, b, -0.02, 0.012, ZH - 0.026, ZH, 'night', 0.003)
+    K.box(n, GX + 0.02, GX + 0.056, a - 0.02, b, ZH - 0.004, ROOM_Z + 0.02, 'ceil_dark', 0.002)
     F.box(n, a, b, -0.05, 0.02, zb, zb + 0.022, 'frame', 0.003)
-    F.box(n, a, a + 0.052, -0.045, 0.014, zb + 0.022, ZH - 0.026, 'woodframe', 0.004, tint=0.7)
-    F.box(n, b - 0.056, b, -0.045, 0.014, zb + 0.022, ZH - 0.026, 'woodframe', 0.004, tint=0.7)
+    F.box(n, a, a + 0.055, -0.012, 0.014, zb + 0.022, ZH - 0.026, 'woodframe', 0.004, tint=0.7)
+    F.box(n, b - 0.050, b, -0.012, 0.014, zb + 0.022, ZH - 0.026, 'woodframe', 0.004, tint=0.7)
     mul = [dcol(c, GX) for c in (1245.8, 1225.8, 1206.7)]
     for i, m in enumerate(mul):
         F.box(n, m - 0.0085, m + 0.0085, -0.016 + 0.002 * (i % 2), 0.004, zb + 0.022, ZH - 0.026, 'frame', 0.003, tint=0.1)
@@ -1162,9 +1216,15 @@ def railing(K):
         K.box(n, 4.90, 4.96, 8.62 + k * 0.05, 8.655 + k * 0.05, ZL, ZL + 0.014, 'cloth_blue', 0.006)
 
 
+def FONT():
+    f = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans CJK Regular.woff2')
+    return f if os.path.exists(f) else None
+
+
 def rooms_tower(K):
     n = 'room_living'
-    x0, x1, y0, y1, z0, zc = GX + 0.05, 8.3, 8.42, 10.35, ZL, ROOM_Z
+    x0, x1, y0, y1, z0, zc = GX + 0.05, 8.3, 8.42, 10.22, ZL, ROOM_Z
+    YE = 9.615                                          # where the dark boards of the ceiling end (row 130)
     for i in range(24):                                 # the floorboards
         y = y0 + i * (y1 - y0) / 24
         K.box(n, x0 - 0.04, x1, y + 0.001, y + (y1 - y0) / 24 - 0.001, z0 - 0.02, z0, 'floor', 0.002)
@@ -1173,17 +1233,17 @@ def rooms_tower(K):
     skin(Face(K, 'Y+', y0), n, x0 - 0.05, x1, z0, zc, [W_END, W_BATH, W_SIDE], -0.03, 0, 'plaster_in')
     skin(Face(K, 'X+', x0 - 0.02), n, LOG_D, y1, z0, zc, [], -0.03, 0, 'plaster_in')
     skin(Face(K, 'X+', x0 - 0.01), n, y0, LOG_D, ZH + 0.0, zc, [], -0.03, 0, 'plaster_in')
-    K.box(n, x0 - 0.05, x1, 9.5, y1, zc, zc + 0.02, 'plaster_in', 0.001, tint=0.6)
+    K.box(n, x0 - 0.05, x1, YE, y1, zc, zc + 0.02, 'plaster_in', 0.001, tint=0.6)
     for i in range(12):                                 # the wood ceiling by the window (the painting's brown corner)
-        y = y0 + i * (9.5 - y0) / 12
-        K.box(n, x0 - 0.05, x1, y + 0.002, y + (9.5 - y0) / 12 - 0.002, zc, zc + 0.02, 'darkwood', 0.002)
-    K.box(n, x0 - 0.05, x1, 9.485, 9.515, zc - 0.018, zc + 0.01, 'wood', 0.003)
-    K.box(n, x0 - 0.05, x1, y1 - 0.016, y1, zc - 0.03, zc - 0.008, 'wood', 0.003)       # the moulding
+        y = y0 + i * (YE - y0) / 12
+        K.box(n, x0 - 0.05, x1, y + 0.002, y + (YE - y0) / 12 - 0.002, zc, zc + 0.02, 'ceil_dark', 0.002)
+    K.box(n, x0 - 0.05, x1, YE - 0.015, YE + 0.015, zc - 0.018, zc + 0.01, 'wood', 0.003)
+    K.box(n, x0 - 0.05, x1, y1 - 0.016, y1, zc - 0.026, zc - 0.006, 'frameor', 0.003)       # the moulding
     # the round ceiling lamp (columns 1222..1247, row 142)
     d = 9.87
     lx = xcol(1234.5, d)
     K.lathe(n, (lx, d, zc - 0.05), [(0.0, 0.0), (0.09, 0.004), (0.13, 0.02), (0.135, 0.045)], 'shade', 32, 0.5)
-    K.lathe(n, (lx, d, zc - 0.012), [(0.137, -0.006), (0.146, 0.0), (0.146, 0.012), (0.137, 0.012)], 'wood', 32)
+    K.lathe(n, (lx, d, zc - 0.012), [(0.137, -0.006), (0.146, 0.0), (0.146, 0.012), (0.137, 0.012)], 'frameor', 32)
 
     def X(c):
         return xcol(c, y1)
@@ -1192,75 +1252,116 @@ def rooms_tower(K):
         return hrow(r, y1)
     w = y1
     # the picture (columns 1205..1238, rows 174..201) and its frame
-    a, b, p, q = X(1205), X(1237.6), Z(200.6), min(Z(174.4), zc - 0.04)
-    for r in ((a, b, p, p + 0.02), (a, b, q - 0.02, q), (a, a + 0.02, p, q), (b - 0.02, b, p, q)):
-        K.box(n, r[0], r[1], w - 0.03, w, r[2], r[3], 'darkwood', 0.004, tint=0.8)
-    K.box(n, a, b, w - 0.008, w, p, q, 'paper', 0.001)
-    for u, v, r, m in ((0.40, 0.70, 0.042, 'brown'), (0.72, 0.76, 0.04, 'darkwood'), (0.22, 0.42, 0.055, 'darkwood'),
-                       (0.52, 0.38, 0.05, 'skin1'), (0.78, 0.45, 0.055, 'peach'), (0.90, 0.24, 0.03, 'orange')):
-        cx, cz = a + 0.02 + u * (b - a - 0.04), p + 0.02 + v * (q - p - 0.04)      # (a still life of round tea jars)
-        K.ball(n, (cx, w - 0.010, cz), (r * 0.92, 0.012, r * 0.92), m, 18, 8)
-        K.ball(n, (cx, w - 0.014, cz - r * 0.12), (r * 0.62, 0.012, r * 0.30), 'paper' if m != 'peach' else 'brown', 16, 6)
-        K.box(n, cx - r * 0.42, cx + r * 0.42, w - 0.016, w - 0.008, cz + r * 0.72, min(q - 0.022, cz + r * 1.08), m, 0.004)
-        K.box(n, cx - r * 0.8, cx + r * 0.8, w - 0.014, w - 0.008, max(p + 0.021, cz - r * 1.7), cz - r * 0.8,
-              ('wood', 'brown', 'clay', 'darkwood', 'brown', 'clay')[int(u * 60) % 6], 0.005)
-    # the shelf with three jars, the clover ornament on its stem
-    z = Z(217.4)
-    K.box(n, X(1198), X(1246), w - 0.085, w, z - 0.026, z, 'wood', 0.004, tint=0.4)
-    for c in (1202, 1238):
-        K.box(n, X(c) - 0.008, X(c) + 0.008, w - 0.06, w, z - 0.07, z - 0.026, 'darkwood', 0.003)
-    for c in (1204.5, 1215, 1224.5):
-        K.lathe(n, (X(c), w - 0.045, z), [(0, 0), (0.030, 0), (0.034, 0.008), (0.034, 0.075), (0.028, 0.085)], 'jar', 18, 0.4)
-        K.lathe(n, (X(c), w - 0.045, z + 0.083), [(0.034, 0), (0.034, 0.016), (0.012, 0.022), (0.01, 0.034), (0, 0.034)],
-                'wood', 18)
-        K.box(n, X(c) - 0.018, X(c) + 0.018, w - 0.081, w - 0.077, z + 0.022, z + 0.055, 'paper', 0.002)
-    cx, cz = X(1238.7), Z(207)
-    for dx, dz in ((0, 0.022), (-0.024, -0.008), (0.024, -0.008)):
-        K.ball(n, (cx + dx, w - 0.045, cz + dz), (0.022, 0.016, 0.022), 'brown', 12, 8)
-    K.box(n, cx - 0.006, cx + 0.006, w - 0.052, w - 0.040, z, cz, 'brown', 0.002)
-    K.lathe(n, (cx, w - 0.045, z), [(0, 0), (0.022, 0), (0.028, 0.03), (0, 0.03)], 'clay', 14)
-    K.box(n, cx - 0.018, cx + 0.018, w - 0.03, w, Z(228), z - 0.03, 'orange', 0.004)
-    # the shell clock: a wooden spiral on its foot (columns 1251..1264, rows 193..209)
-    cx, cz = X(1259.5), Z(200.5)
-    K.ball(n, (cx, w - 0.02, cz), (0.082, 0.03, 0.082), 'orange', 28, 10, tint=0.3)
-    sp = [(cx + (0.076 - 0.0036 * i) * math.cos(0.42 * i + 2.6), w - 0.045 - 0.0004 * i,
-           cz + (0.076 - 0.0036 * i) * math.sin(0.42 * i + 2.6)) for i in range(20)]
-    K.tube(n, sp, 0.0075, 'darkwood', 6, tint=0.9)
-    K.box(n, cx - 0.10, cx + 0.09, w - 0.05, w, Z(209.5), Z(207.6), 'wood', 0.004)
-    # the long red chest, on it the orange quilt, the little green tree, bowls and trays
-    zt = Z(253.5)
-    K.box(n, X(1190), X(1300), w - 0.32, w, z0 + 0.03, zt - 0.02, 'redwood', 0.006, tint=0.5)
-    K.box(n, X(1189), X(1301), w - 0.335, w, zt - 0.02, zt, 'wood', 0.005, tint=0.3)
+    a, b, p, q = X(1205.2), X(1238), Z(200.6), Z(174.4)
+    for r in ((a, b, p, p + 0.022), (a, b, q - 0.022, q), (a, a + 0.022, p, q), (b - 0.022, b, p, q)):
+        K.box(n, r[0], r[1], w - 0.03, w, r[2], r[3], 'frameor', 0.004, tint=0.7)
+        K.box(n, r[0] + 0.006, r[1] - 0.006, w - 0.034, w - 0.02, r[2] + 0.006, r[3] - 0.006, 'darkwood', 0.003, tint=0.9)
+    K.box(n, a, b, w - 0.008, w, p, q, 'canvas', 0.001)
+    # (a still life of round tea jars, where the painting groups its round shapes; columns, rows, radius in pixels)
+    for k, (cc, rr, rp, m, m2) in enumerate(((1216.2, 180.2, 3.0, 'brown', 'peach'), (1229.4, 181.6, 3.0, 'mauve', 'canvas'),
+                                             (1212.2, 189.2, 4.4, 'darkwood', 'peach'), (1230.8, 190.6, 4.0, 'peach', 'jarglass'),
+                                             (1221.2, 191.0, 3.7, 'jar', 'jarglass'), (1236.0, 193.5, 2.4, 'brown', 'canvas'))):
+        cx, cz, r = X(cc), Z(rr), rp * y1 / PX
+        yy = w - 0.008 - 0.0025 * k
+        K.ball(n, (cx, yy, cz), (r, 0.012, r * 1.02), m, 20, 10, tint=0.5)
+        K.ball(n, (cx + r * 0.1, yy - 0.005, cz - r * 0.05), (r * 0.6, 0.0105, r * 0.55), m2, 16, 8, tint=0.4)
+        K.box(n, cx - r * 0.5, cx + r * 0.5, yy - 0.010, yy, cz + r * 0.78, cz + r * 1.08, m, 0.004)
+        K.box(n, cx - r * 0.95, cx + r * 0.95, yy - 0.009, yy, max(p + 0.022, cz - r * 2.0), cz - r * 0.82,
+              ('clay', 'mauve', 'darkwood', 'clay', 'brown', 'peach')[k], 0.005)
+    # the shelf (columns 1198..1237, rows 217..220) and its three glass jars, the clover ornament on its stem
+    z = Z(217.2)
+    K.box(n, X(1198), X(1237), w - 0.085, w, z - 0.032, z, 'frameor', 0.004, tint=0.5)
+    for c in (1201, 1234):
+        K.box(n, X(c) - 0.006, X(c) + 0.006, w - 0.06, w, z - 0.075, z - 0.032, 'frameor', 0.003)
+    for c in (1204.8, 1214.8, 1224.4):
+        h = (217.2 - 208.4) * y1 / PX
+        K.lathe(n, (X(c), w - 0.044, z), [(0, 0), (0.034, 0), (0.036, 0.006), (0.036, h * 0.62), (0.031, h * 0.72)], 'jarglass', 20, 0.75)
+        K.lathe(n, (X(c), w - 0.044, z + h * 0.70), [(0.036, 0), (0.038, 0.004), (0.038, h * 0.24), (0.034, h * 0.30), (0, h * 0.30)], 'peach', 20, 0.35)
+        K.lathe(n, (X(c), w - 0.044, z + 0.001), [(0.0365, 0), (0.0365, h * 0.26)], 'frameor', 20, 0.9)
+        K.box(n, X(c) - 0.017, X(c) + 0.017, w - 0.083, w - 0.078, z + h * 0.34, z + h * 0.58, 'paper', 0.002)
+    cx, cz = X(1238.3), Z(206.8)
+    for dx, dz, r in ((0, 0.021, 0.022), (-0.025, -0.006, 0.021), (0.025, -0.006, 0.021), (0, -0.012, 0.014)):
+        K.ball(n, (cx + dx, w - 0.045, cz + dz), (r, 0.016, r), 'brown', 14, 8, tint=0.6)
+    K.box(n, cx - 0.007, cx + 0.007, w - 0.052, w - 0.040, Z(213), cz, 'brown', 0.002)
+    K.lathe(n, (cx, w - 0.045, Z(226)), [(0, 0), (0.014, 0), (0.026, 0.02), (0.026, 0.05), (0.018, 0.09), (0.022, 0.13), (0.010, 0.14),
+                                         (0, 0.14)], 'clay', 16)                                   # its tall vase
+    K.box(n, cx - 0.05, cx + 0.05, w - 0.09, w, Z(227.5), Z(226), 'frameor', 0.004)
+    # the shell on the pale cupboard (columns 1251..1264, rows 183..199)
+    zc0 = Z(199)
+    K.box(n, X(1249), X(1292), w - 0.16, w, Z(242.6), zc0 - 0.01, 'plaster_in', 0.004, tint=0.75)
+    K.box(n, X(1248.6), X(1292.5), w - 0.168, w, zc0 - 0.012, zc0, 'frameor', 0.003, tint=0.9)
+    for r in (206, 212, 228):
+        K.box(n, X(1249.6), X(1291), w - 0.163, w - 0.158, Z(r) - 0.003, Z(r) + 0.003, 'plaster_or', 0.001, tint=0.4)
+    for c in (1263.5, 1278):
+        K.box(n, X(c) - 0.003, X(c) + 0.003, w - 0.163, w - 0.158, Z(242), Z(206), 'plaster_or', 0.001, tint=0.4)
+        K.ball(n, (X(c) + 0.02, w - 0.168, Z(220)), 0.007, 'steel', 8, 6)
+    cx, cz, R0, yy = X(1260.3), Z(191.2), 7.6 * y1 / PX, w - 0.06
+    K.ball(n, (cx, yy, cz), (R0, 0.035, R0), 'clay', 30, 12, tint=0.85)
+    sp = []
+    for i in range(44):
+        t = i / 43
+        a_, r = 2.9 + t * 11.5, R0 * (0.97 - 0.80 * t)
+        sp.append((cx + r * math.cos(a_), yy - 0.030 - 0.010 * t, cz + r * math.sin(a_)))
+    K.tube(n, sp, [0.0085 * (1 - 0.45 * i / 43) for i in range(44)], 'brown', 7, tint=0.7)
+    K.prism(n, [(cx - R0 * 1.24, zc0), (cx + R0 * 1.05, zc0), (cx + R0 * 0.8, zc0 + 0.035), (cx - R0 * 0.75, zc0 + 0.055)], 1, w - 0.09, w - 0.03, 'clay', 0.7)
+    # the long low chest (its pale top at row 242.5, brown to row 253, dark red under it)
+    zt, zm = Z(242.6), Z(253.4)
+    xa, xb = X(1190), X(1300)
+    K.box(n, xa, xb, w - 0.30, w, z0 + 0.02, zm, 'redwood', 0.006, tint=0.4)
+    K.box(n, xa, xb, w - 0.31, w, zm, zt - 0.018, 'chestwood', 0.005, tint=0.4)
+    K.box(n, xa - 0.01, xb + 0.01, w - 0.325, w, zt - 0.018, zt, 'jarglass', 0.005, tint=0.7)
+    K.box(n, xa, xb, w - 0.322, w - 0.30, zm - 0.008, zm + 0.008, 'darkwood', 0.003)
     for i in range(6):
-        xx = X(1190) + 0.012 + i * (X(1300) - X(1190) - 0.012) / 6
-        for j in range(3):
-            zz = z0 + 0.05 + j * (zt - z0 - 0.08) / 3
-            K.box(n, xx, xx + (X(1300) - X(1190)) / 6 - 0.012, w - 0.335, w - 0.32, zz, zz + (zt - z0 - 0.08) / 3 - 0.012,
-                  'redwood', 0.004)
-            dw, dh = (X(1300) - X(1190)) / 6 - 0.012, (zt - z0 - 0.08) / 3 - 0.012
-            for r in ((0.012, dw - 0.012, dh - 0.022, dh - 0.012), (0.012, dw - 0.012, 0.012, 0.022), (0.012, 0.022, 0.012, dh - 0.012),
-                      (dw - 0.022, dw - 0.012, 0.012, dh - 0.012)):
-                K.box(n, xx + r[0], xx + r[1], w - 0.340, w - 0.333, zz + r[2], zz + r[3], 'redwood', 0.003, tint=0.95)
-            K.box(n, xx + dw / 2 - 0.026, xx + dw / 2 + 0.026, w - 0.339, w - 0.335, zz + dh * 0.5 - 0.014, zz + dh * 0.5 + 0.016, 'black', 0.003)
-            K.tube(n, [(xx + dw / 2 - 0.02, w - 0.338, zz + dh * 0.5), (xx + dw / 2 - 0.016, w - 0.356, zz + dh * 0.5 - 0.008),
-                       (xx + dw / 2 + 0.016, w - 0.356, zz + dh * 0.5 - 0.008), (xx + dw / 2 + 0.02, w - 0.338, zz + dh * 0.5)], 0.0045,
-                   'steel', 6)
-    qa, qb = X(1194), X(1240)
-    for j, (h, m) in enumerate(((0.07, 'orange'), (0.065, 'cloth_red'), (0.06, 'orange'))):
+        dw = (xb - xa) / 6
+        xx = xa + i * dw + 0.006
+        for lo, hi, m in ((zm + 0.012, zt - 0.024, 'chestwood'), (z0 + 0.04, z0 + 0.04 + (zm - z0 - 0.06) / 2 - 0.006, 'redwood'),
+                          (z0 + 0.04 + (zm - z0 - 0.06) / 2, zm - 0.014, 'redwood')):
+            K.box(n, xx, xx + dw - 0.012, w - 0.322, w - 0.308, lo, hi, m, 0.005)
+            for r in ((0.012, dw - 0.024, hi - 0.022, hi - 0.012), (0.012, dw - 0.024, lo + 0.012, lo + 0.022)):
+                K.box(n, xx + r[0], xx + r[1], w - 0.327, w - 0.320, r[2], r[3], m, 0.003, tint=0.95)
+            zz = (lo + hi) / 2
+            K.box(n, xx + dw / 2 - 0.03, xx + dw / 2 + 0.018, w - 0.326, w - 0.321, zz - 0.012, zz + 0.014, 'black', 0.003)
+            K.tube(n, [(xx + dw / 2 - 0.024, w - 0.325, zz), (xx + dw / 2 - 0.02, w - 0.342, zz - 0.008), (xx + dw / 2 + 0.008, w - 0.342, zz - 0.008),
+                       (xx + dw / 2 + 0.012, w - 0.325, zz)], 0.0042, 'steel', 6)
+    # on it, at its far end, the pale box with the little stepped green tree (columns 1196..1207, rows 222..232)
+    ty = w - 0.10
+    tx = xcol(1201.3, ty)
+    tz = lambda r: hrow(r, ty)
+    K.box(n, xcol(1191.5, ty), xcol(1206, ty), ty - 0.07, ty + 0.07, zt, tz(233.6), 'peach', 0.006, tint=0.8)
+    K.box(n, xcol(1192, ty), xcol(1205.5, ty), ty - 0.073, ty - 0.06, tz(235.4), tz(234.6), 'cloth_red', 0.002)
+    K.lathe(n, (tx, ty, tz(233.6)), [(0, 0), (0.02, 0), (0.024, 0.016), (0, 0.016)], 'clay', 14)
+    for lo, hi, r in ((232.4, 227.2, 5.6), (229.0, 224.6, 4.5), (226.0, 221.4, 2.9)):
+        r = r * ty / PX
+        h = tz(hi) - tz(lo)
+        K.lathe(n, (tx, ty, tz(lo)), [(0, 0), (r * 0.94, 0), (r, h * 0.12), (r * 0.42, h * 0.92), (0, h)], 'leaf_tree', 20, 0.42)
+        K.leaves('garden_leaves', (tx, ty, tz(lo) + h * 0.18), (r * 0.94, r * 0.94, h * 0.30), 150, 0.010, [('leaf_tree', 1)], 0.2)
+    # before it the russet sofa and its mauve cushion (columns 1194..1236, rows 239..253), the low stool with its trays
+    sy = 9.86
+    c2, r2 = lambda c: xcol(c, sy), lambda r: hrow(r, sy)
+    K.box(n, c2(1190), c2(1223), sy, sy + 0.09, z0 + 0.10, r2(241), 'sofa', 0.020, tint=0.6)
+    K.box(n, c2(1190), c2(1206.4), sy - 0.03, sy + 0.01, r2(253), r2(243.4), 'sofa', 0.016, tint=0.85)
+    K.box(n, c2(1207), c2(1222.6), sy - 0.03, sy + 0.01, r2(253), r2(243.4), 'sofa', 0.016, tint=0.7)
+    K.box(n, c2(1223.4), c2(1236), sy - 0.035, sy + 0.05, r2(253.5), r2(239.4), 'mauve', 0.022, tint=0.7)
+    K.box(n, c2(1189), c2(1237), sy - 0.20, sy + 0.02, z0 + 0.06, r2(254), 'redwood', 0.016, tint=0.3)
+    K.box(n, c2(1190), c2(1236), sy - 0.19, sy - 0.01, r2(254), r2(254) + 0.02, 'sofa', 0.012, tint=0.3)
+    for cc in (1192, 1234):
+        K.box(n, c2(cc) - 0.012, c2(cc) + 0.012, sy - 0.18, sy - 0.15, z0, z0 + 0.07, 'darkwood', 0.004)
+    hy = 9.87
+    c3, r3 = lambda c: xcol(c, hy), lambda r: hrow(r, hy)
+    K.box(n, c3(1253.5), c3(1268), hy - 0.06, hy + 0.06, r3(262.5), r3(256.6), 'chestwood', 0.005, tint=0.9)
+    for cc in (1255, 1266.5):
+        K.box(n, c3(cc) - 0.01, c3(cc) + 0.01, hy - 0.04, hy + 0.04, z0, r3(262.5), 'darkwood', 0.003)
+    for lo, hi, c0, c1, m in ((256.6, 253.6, 1252.5, 1268, 'darkwood'), (253.0, 250.4, 1251.8, 1267, 'jarglass'), (250.2, 248.6, 1253.6, 1268, 'brown'),
+                              (248.0, 246.0, 1254.4, 1267, 'jarglass'), (245.8, 244.6, 1255.6, 1266, 'darkwood')):
+        K.box(n, c3(c0), c3(c1), hy - 0.05, hy + 0.05, r3(lo), r3(hi), m, 0.006)
+    bw = xcol(1260.5, w - 0.16)
+    for j, (r, h) in enumerate(((0.082, 0.026), (0.066, 0.024), (0.050, 0.026))):           # bowls stacked on the chest (rows 236..242)
+        K.lathe(n, (bw, w - 0.24, zt + 0.021 * j), [(r * 0.4, 0), (r * 0.94, h * 0.7), (r, h), (r * 0.9, h * 0.9), (0, h * 0.3)],
+                ('chestwood', 'jarglass', 'brown')[j], 22)
+    # further along: folded quilts
+    for j, (h, m) in enumerate(((0.07, 'orange'), (0.065, 'cloth_red'), (0.06, 'cloth_white'))):
         zz = zt + sum((0.07, 0.065, 0.06)[:j])
-        K.box(n, qa + 0.012 * j, qb - 0.015 * j, w - 0.29 + 0.01 * j, w - 0.03, zz + 0.002, zz + h, m, 0.018, tint=0.8)
-    tx, tz = X(1201.5), Z(233)
-    K.lathe(n, (tx, w - 0.14, tz - 0.035), [(0, 0), (0.03, 0), (0.038, 0.04), (0, 0.04)], 'ceramic', 14)
-    for k in range(3):
-        r = 0.056 - 0.015 * k
-        K.lathe(n, (tx, w - 0.14, tz + 0.004 + 0.032 * k), [(0, 0), (r, 0.004), (r * 0.45, 0.04), (0, 0.045)], 'leaf_tree', 14, 0.4)
-        K.leaves('garden_leaves', (tx, w - 0.14, tz + 0.02 + 0.032 * k), (r, r, 0.022), 60, 0.016, [('leaf_tree', 1)], 0.3)
-    bx = X(1262)
-    for j in range(4):
-        K.lathe(n, (bx, w - 0.15, zt + 0.012 + 0.030 * j), [(0.02, 0), (0.06 - 0.004 * j, 0.022), (0.064 - 0.004 * j, 0.03),
-                                                           (0.05, 0.028), (0.0, 0.01)], ('clay', 'ceramic', 'wood', 'clay')[j], 18)
-    K.box(n, X(1246), X(1254), w - 0.2, w - 0.06, zt, zt + 0.10, 'wood', 0.005)
-    K.box(n, X(1272), X(1292), w - 0.24, w - 0.04, zt, zt + 0.16, 'wood', 0.006)
+        K.box(n, 6.55 + 0.012 * j, 6.98 - 0.015 * j, w - 0.29 + 0.01 * j, w - 0.03, zz + 0.002, zz + h, m, 0.018, tint=0.8)
     # the rest of the room: a low table on its rug, cushions, a bookcase, a door, a bed
     cx, cy = 6.35, 9.75
     K.box(n, cx - 0.55, cx + 0.55, cy - 0.38, cy + 0.38, z0, z0 + 0.008, 'cloth_red', 0.003)
@@ -1293,20 +1394,36 @@ def rooms_tower(K):
         F.tube(n, [(9.005, 0.01, z), (9.215, 0.01, z)], 0.008, 'darkwood', 8)
     F.tube(n, [(9.02, 0.01, 5.875), (9.11, 0.004, 5.95), (9.20, 0.01, 5.875)], 0.0018, 'darkwood', 5)
     F.disc(n, 9.11, 0.0095, 5.58, [(0.045, 0), (0.045, 0.001), (0, 0.0015)], 'cloth_red', 24)
-    for k in range(5):
-        F.box(n, 9.10 - 0.002 * k, 9.115 + 0.003 * (k % 2), 0.0092, 0.0105, 5.30 + k * 0.038, 5.328 + k * 0.038, 'black', 0.002)
+    for k, ch in enumerate('一期一会'):
+        K.text(n, ch, 0.072, 'black', Matrix.Translation((5.86 - 0.010, 9.11, 5.485 - k * 0.062)) @ Matrix(((0, 0, -1), (-1, 0, 0), (0, 1, 0))).to_4x4(),
+               0.0006, FONT())
     F.box(n, 8.50, 8.94, 0, 0.014, 5.52, 5.56, 'wood', 0.004)
     for k in range(4):
         F.tube(n, [(8.56 + k * 0.105, 0.012, 5.54), (8.56 + k * 0.105, 0.045, 5.53), (8.56 + k * 0.105, 0.05, 5.55)], 0.005, 'steel', 6)
-    F.K.sheet(n, lambda u, v: (5.86 - 0.035 - 0.022 * math.sin(math.pi * u) - 0.006 * math.sin(9 * u), 8.60 + (0.13 + 0.05 * v) * (u - 0.35),
-                               5.54 - 0.36 * v), 12, 6, 'cloth_blue', 0.6, thick=0.004)
-    F.K.sheet(n, lambda u, v: (5.86 - 0.03 - 0.03 * math.sin(math.pi * u), 8.82 + (0.05 + 0.05 * v) * (u - 0.5), 5.53 - 0.2 * v), 8, 5,
-              'cloth_white', 0.4, thick=0.004)
+    def coat(u, v, c, hh, ww, ph):                        # a hung cloth: gathered at the hook, folds opening downwards
+        f = math.sin(5.2 * math.pi * u + ph) * 0.012 * (0.3 + v) + 0.006 * math.sin(11 * math.pi * u + 2 * ph)
+        half = ww * (0.30 + 0.70 * min(1, (v * 5) ** 0.7)) * (1 + 0.10 * v)
+        return (5.86 - 0.030 - 0.026 * math.sin(math.pi * u) ** 0.6 - f, c + half * (u - 0.5), 5.545 - hh * v - 0.012 * math.cos(math.pi * (2 * u - 1)) * v)
+    F.K.sheet(n, lambda u, v: coat(u, v, 8.60, 0.34, 0.19, 0.4), 30, 14, 'cloth_blue', 0.6, thick=0.004)
+    for sx in (-1, 1):
+        F.tube(n, [(8.60 + sx * 0.075, 0.03, 5.50), (8.60 + sx * 0.105, 0.045, 5.42), (8.60 + sx * 0.112, 0.04, 5.30), (8.60 + sx * 0.105, 0.045, 5.23)],
+               [0.020, 0.024, 0.021, 0.019], 'cloth_blue', 10, tint=0.5)
+        F.tube(n, [(8.60, 0.05, 5.53), (8.60 + sx * 0.03, 0.062, 5.50), (8.60 + sx * 0.012, 0.066, 5.42)], [0.008, 0.012, 0.004], 'mauve', 8)
+    for k in range(4):
+        F.disc(n, 8.602, 0.064, 5.38 - 0.045 * k, [(0.004, 0), (0.004, 0.003), (0, 0.004)], 'ceramic', 8)
+    F.K.sheet(n, lambda u, v: coat(u, v, 8.815, 0.24, 0.10, 2.0), 24, 10, 'cloth_white', 0.4, thick=0.004)
+    F.K.sheet(n, lambda u, v: coat(u, v * 0.12 + 0.80, 8.815, 0.24, 0.104, 2.0), 24, 3, 'cloth_red', 0.6, thick=0.006)
     F.box(n, 8.60, 9.16, 0, 0.11, 4.80, 4.82, 'wood', 0.004)
     F.box(n, 8.66, 8.80, 0.015, 0.085, 4.82, 4.90, 'redwood', 0.006)
-    F.disc(n, 8.70, 0.086, 4.86, [(0.024, 0), (0.024, 0.003), (0, 0.004)], 'black', 16)
+    F.disc(n, 8.70, 0.086, 4.86, [(0.026, 0), (0.026, 0.003), (0.022, 0.005), (0, 0.004)], 'black', 18)
+    for k in range(4):
+        F.box(n, 8.735, 8.79, 0.085, 0.088, 4.835 + k * 0.008, 4.839 + k * 0.008, 'black', 0.001)
+    F.box(n, 8.735, 8.79, 0.085, 0.089, 4.872, 4.89, 'jar', 0.002)
+    F.tube(n, [(8.79, 0.03, 4.90), (8.82, 0.03, 5.02)], 0.0016, 'steel', 5)
     for k in range(5):
-        F.box(n, 8.88 + k * 0.03, 8.904 + k * 0.03, 0.01, 0.09, 4.82, 4.93 + 0.012 * (k % 3), ('paper', 'cloth_blue', 'clay')[k % 3], 0.002)
+        F.box(n, 8.88 + k * 0.03, 8.904 + k * 0.03, 0.01, 0.09, 4.82, 4.93 + 0.012 * (k % 3), ('sofa', 'cloth_blue', 'clay')[k % 3], 0.002)
+        F.box(n, 8.883 + k * 0.03, 8.901 + k * 0.03, 0.012, 0.088, 4.823, 4.932 + 0.012 * (k % 3), 'paper', 0.0005)
+        F.box(n, 8.882 + k * 0.03, 8.902 + k * 0.03, 0.0895, 0.0912, 4.89, 4.898, 'jar', 0.0004)
     F.box(n, 9.23, 9.26, 0, 0.008, 5.02, 5.08, 'ceramic', 0.003)
     for i, (dx, dy, r) in enumerate(((0.10, 0.18, 0.05), (0.10, 0.42, 0.04))):               # a floor plant, a basket
         K.lathe(n, (5.86 - dx, 8.44 + dy, z0), [(0, 0), (r * 0.8, 0), (r, r * 2), (r * 0.9, r * 2), (0, r * 1.7)], ('ceramic', 'wood')[i], 16)
@@ -1377,11 +1494,11 @@ def at_px(gx, gy, d):
 
 def pad(K, c, r, kind, dens=1.0):
     red = kind == 'red'
-    K.ball('garden', (c[0], c[1], c[2] - r[2] * 0.12), (r[0] * 0.80, r[1] * 0.80, r[2] * 0.62), 'leaf_core' if red else
+    K.ball('garden', (c[0], c[1], c[2] + r[2] * 0.02), (r[0] * 0.88, r[1] * 0.88, r[2] * 0.62), 'leaf_core' if red else
            'leaf_corg', 14, 8, noise=0.12)
     mats = [('leaf_red', 0.62), ('leaf_red2', 0.38)] if red else [('leaf_green', 0.62), ('leaf_green2', 0.38)]
     n = int(dens * 5200 * (r[0] * r[1] + r[0] * r[2] + r[1] * r[2]) / 0.042 * 0.12) + 60
-    K.leaves('garden_leaves', c, r, min(int(n * 1.7), 1300), 0.0112, mats, 0.6)
+    K.leaves('garden_leaves', c, r, min(int(n * 2.4), 1900), 0.0094, mats, 0.55, 0.40, 1.5, 0.45)
 
 
 def branchy(K, base, tips, r0, mat='bark'):
@@ -1724,8 +1841,8 @@ def house(K):
                             (FN, XR - 0.032, XR + 0.03, ZR, roofline(DM) - 0.06)):
         F.box(n, a, b, 0.0, 0.034, z0, zt, 'trim', 0.004, tint=0.5)
     # its windows
-    window(FS, *W_TOP, recess=0.10, sashes=2, frame='frame', reveal='reveal', fw=0.034, wall=0.14, sill_ext=0.07)
-    window(FS, *W_LOW, recess=0.10, sashes=1, frame='frame', reveal='reveal', fw=0.05, wall=0.14, sill_ext=0.07)
+    window(FS, *W_TOP, recess=0.066, sashes=2, frame='frame', reveal='reveal', fw=0.030, wall=0.16, sill_ext=0.07, d=0.066, split=0.69)
+    window(FS, *W_LOW, recess=0.066, sashes=1, frame='frame', reveal='reveal', fw=0.034, wall=0.16, sill_ext=0.07, d=0.066)
     F = Face(K, 'X-', XR + 0.185)
     F.box('blind', W_LOW[0] - 0.02, W_LOW[1] + 0.02, -0.004, 0, W_LOW[2], W_LOW[3] + 0.02, 'blind', 0.0005)
     window(FN, 6.5, 7.2, 6.62, 7.05, recess=0.04, frame='alu', glass='frost_dim', wall=0.12, fw=0.02)
@@ -1847,7 +1964,7 @@ def entrance(K):
     f(a, a + 0.07, zb, zt)
     # the frosted panes: over the door, beside it (two), each with a bead
     for u0, u1, z0, z1 in ((a + 0.07, p1, z_head, zt - 0.03), (p2, p1, 0.335, 1.20), (p2, p1, 1.264, z_rail)):
-        F.quad(n, u0 + 0.004, u1 - 0.004, -0.006, z0 + 0.004, z1 - 0.004, 'frost')
+        F.quad(n, u0 + 0.004, u1 - 0.004, -0.006, z0 + 0.004, z1 - 0.004, 'frost', 0.95)
         for r in ((u0, u0 + 0.01, z0, z1), (u1 - 0.01, u1, z0, z1), (u0, u1, z0, z0 + 0.01), (u0, u1, z1 - 0.01, z1)):
             F.box(n, *r[:2], -0.006, 0.006, *r[2:], 'black', 0.002)
     # the leaf: steel, a tall narrow pane, a lever, hinges, a letter slot, a kick plate, a closer
@@ -1855,7 +1972,7 @@ def entrance(K):
     F.box(n, d0 + 0.004, d1 - 0.004, -0.03, 0.012, zb + 0.012, z_rail - 0.004, 'doorleaf', 0.005, tint=0.6)
     g0, g1 = dc(1106.3), dc(1100.0)
     F.box(n, g0 - 0.018, g1 + 0.018, 0.010, 0.018, 1.417, 2.018, 'black', 0.003)
-    F.quad(n, g0, g1, 0.0195, 1.435, 2.0, 'frost')
+    F.quad(n, g0, g1, 0.0195, 1.435, 2.0, 'frost', 0.7)
     hu = dc(1094.2)
     F.box(n, hu - 0.022, hu + 0.022, 0.012, 0.018, 1.13, 1.30, 'steel', 0.003)
     F.tube(n, [(hu, 0.016, 1.225), (hu, 0.06, 1.225), (hu - 0.11, 0.062, 1.222)], 0.0085, 'steel', 8)
@@ -1897,27 +2014,25 @@ def rooms_house(K):
         skin(Face(K, 'Y+', y0), n, x0 - 0.05, x1, z0, z1, [], -0.03, 0, m)
         skin(Face(K, 'X-', xm), n, y0, y1, z0, z1, [], -0.06, 0, m)
         K.box(n, x0 - 0.05, x1, y0, y1, z1, z1 + 0.02, 'plaster_in', 0.001)
-    # the top room (seen from under: its far wall over the sill): a shelf of books and boxes, blue bedding, a lamp
+    # the top room (its far wall over the sill, columns 1092..1109): a rail, a shelf with small things, the desk's board, the
+    # slate bedding under it and a chair's back
     w = y1
-    zz = 6.60
-    K.box(n, 4.98, 5.75, w - 0.14, w, zz - 0.02, zz, 'wood', 0.004)
-    x = 5.0
-    for i in range(16):
-        t = K.rng.uniform(0.018, 0.034)
-        h = K.rng.uniform(0.10, 0.17)
-        K.box(n, x, x + t, w - 0.12, w - 0.01, zz, zz + h, K.rng.choice(('cloth_blue', 'orange', 'paper', 'cloth_red', 'cloth_green',
-                                                                         'darkwood')), 0.002)
-        x += t + 0.002
-    K.box(n, 5.5, 5.7, w - 0.12, w - 0.01, zz, zz + 0.13, 'cloth_white', 0.004)
-    K.box(n, 4.86, 5.7, w - 0.5, w - 0.02, 5.48, 6.28, 'wood', 0.008)
-    for j in range(3):
-        K.box(n, 4.9 + 0.02 * j, 5.6 - 0.03 * j, w - 0.46, w - 0.05, 6.28 + 0.075 * j, 6.35 + 0.075 * j,
-              ('cloth_blue', 'cloth_white', 'cloth_blue')[j], 0.02)
-    K.box(n, 4.86, 5.1, w - 0.012, w, 6.86, 7.06, 'paper', 0.002)
-    pendant(K, n, (5.55, 11.35), 7.2, 6.75, 0.13, 'orange')
-    curtain(K, 'curtains', XR + 0.17, W_TOP[1] - 0.10, W_TOP[1] + 0.05, W_TOP[2] - 0.04, W_TOP[3] + 0.03, 'curtain', 'y', 4)
-    K.bar('curtains', (XR + 0.17, W_TOP[0] - 0.08, W_TOP[3] + 0.035), (XR + 0.17, W_TOP[1] + 0.08, W_TOP[3] + 0.035), 0.007,
-          'darkwood', 8)
+    X, Z = (lambda c: xcol(c, w)), (lambda r: hrow(r, w))
+    K.box(n, x0, 6.2, w - 0.02, w, Z(194.9), Z(193.9), 'frameor', 0.002)
+    K.box(n, X(1100.5), 5.9, w - 0.12, w, Z(199.8), Z(198.8), 'frameor', 0.003)
+    K.box(n, X(1105), X(1109.5), w - 0.10, w - 0.02, Z(206.4), Z(203.6), 'darkwood', 0.004)
+    K.box(n, X(1103), 5.75, w - 0.16, w, Z(207.8), Z(206.6), 'jar', 0.003)
+    K.box(n, X(1100.5), 5.8, w - 0.34, w, Z(209.9), Z(208.2), 'orange', 0.005)
+    for i in range(9):
+        t = 0.03 + 0.01 * (i % 3)
+        K.box(n, 5.36 + i * 0.042, 5.36 + i * 0.042 + t, w - 0.11, w - 0.01, Z(198.8), Z(198.8) + 0.10 + 0.02 * (i % 4),
+              ('cloth_blue', 'orange', 'paper', 'cloth_red', 'cloth_green')[i % 5], 0.002)
+    K.box(n, X(1098.5), 5.9, w - 0.9, w - 0.36, 5.48, hrow(210.4, w - 0.36), 'slate', 0.03, tint=0.7)
+    K.box(n, X(1100), 5.9, w - 0.32, w - 0.02, 5.48, Z(210), 'chestwood', 0.006)
+    K.lathe(n, (X(1095.5), w - 0.22, 5.48), [(0, 0), (0.02, 0), (0.02, 0.8), (0, 0.8)], 'darkwood', 10)
+    K.box(n, X(1093.8), X(1097.6), w - 0.26, w - 0.21, Z(222), Z(204.5), 'slate', 0.02, tint=0.4)
+    K.box(n, X(1093.4), X(1099), w - 0.40, w - 0.20, Z(222) - 0.03, Z(222), 'slate', 0.012, tint=0.5)
+    pendant(K, n, (5.9, 11.0), 7.2, 6.75, 0.13, 'orange')
     # the hall: its stair, a shoe chest, umbrellas
     for i in range(12):
         K.box(n, 5.6 + i * 0.19, 5.82 + i * 0.19, 11.6, y1 - 0.02, zb0 + i * 0.235, zb0 + 0.235 * (i + 1), 'wood', 0.006)
@@ -2040,7 +2155,7 @@ def yard(K):
     K.bar('yard', (10.62, 10.9, G + 0.02), (10.45, 10.86, G + 1.3), 0.011, 'wood', 7)
 
 
-MATS['blind'] = ('d0a070', 0.9, 0.0, 'blind', dict(z=(W_LOW[2], W_LOW[3]), low='a85c2e', high='dcb68c', power=1.0))
+MATS['blind'] = ('d0a070', 0.9, 0.0, 'blind', dict(z=(W_LOW[2], W_LOW[3]), low='6c3c22', high='a08258', power=1.05))
 
 
 def lamps(coll):
@@ -2052,19 +2167,20 @@ def lamps(coll):
         o.location = at
         coll.objects.link(o)
     warm = (1.0, 0.70, 0.40)
-    pt('l_living', (5.45, 9.60, ROOM_Z - 0.42), 15, (1.0, 0.76, 0.48), 0.1)
+    pt('l_living', (5.45, 9.60, ROOM_Z - 0.42), 15, (1.0, 0.84, 0.64), 0.1)
     pt('l_living2', (6.9, 9.4, ROOM_Z - 0.3), 14, warm, 0.1)
     pt('l_back', (9.25, 9.28, ZL + 0.88), 6, warm)
-    pt('l_top', (5.35, 11.45, 6.72), 26, (1.0, 0.68, 0.34))
+    pt('l_top', (5.55, 11.7, 7.0), 15, (1.0, 0.68, 0.34))
     l = bpy.data.lights.new('tower_l_cove', 'AREA')        # the loggia's cove: a thin strip lighting the ceiling by the glass
-    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 0.03, 1.2, 0.8, (1.0, 0.62, 0.24)
+    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 0.02, 1.2, 0.9, (1.0, 0.66, 0.26)
     o = bpy.data.objects.new('tower_l_cove', l)
-    o.location, o.rotation_euler = (GX - 0.085, 9.13, ZC - 0.05), (math.pi, 0, 0)
+    o.location, o.rotation_euler = (GX - 0.055, 9.13, ZC - 0.022), (math.pi, 0, 0)
     o.visible_camera = o.visible_glossy = False
     coll.objects.link(o)
     pt('l_door', (XR + 0.05, 11.35, 2.44), 1.3, (1.0, 0.70, 0.46), 0.04)
     pt('l_hut', (8.45, 9.32, 7.0), 1.2, warm, 0.04)
     pt('l_stair', (XBC + 0.2, 11.45, 4.65), 5, warm, 0.05)
+    pt('l_sign', (8.25, DN - 0.30, 3.52), 6, warm, 0.04)
     pt('l_far', (7.35, DF + 0.16, 2.18), 6, warm, 0.05)
     pt('l_yard', (XBC + 0.25, 11.2, 1.8), 6, warm, 0.05)
     pt('l_side', (D_YARD[0] - 0.22, DN - 0.2, 1.85), 5, warm, 0.05)
