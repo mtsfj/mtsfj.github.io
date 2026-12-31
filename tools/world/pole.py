@@ -396,8 +396,8 @@ def build(collection):
     arm(g, M); head(g, M); back(g, M)
     light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 196, 160), .10, to=(XL, ZC, 0), spot=125)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 4, (255, 170, 140), .10)
-    q = around(60, 1.0, 5.15)
-    light(collection, 'p_edge', 'AREA', q, 42, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge
+    q = around(52, 1.0, 5.15)
+    light(collection, 'p_edge', 'AREA', q, 60, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge
     light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 1.6, (255, 150, 96), .05)
     return g.lay(collection)
 

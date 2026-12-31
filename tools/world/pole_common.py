@@ -91,7 +91,7 @@ class Net:
 def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, grain=55, grain_amt=.16, bump=.12,
         wear=None, wear_amt=.75, grime=.45, grime_col=(12, 12, 18), streak=.35, tone=.22, wood=None, emit=0.0,
         emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0, mottle=1.0,
-        stucco=0.0, soot=None, broad=0.0, dirt_scale=4):
+        stucco=0.0, soot=None, broad=0.0, dirt_scale=4, flecks=.45, rise=None):
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -135,11 +135,16 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     if dirt is not None:
         dirt = N.math('MINIMUM', dirt, .85)
         col = N.mix(dirt, col, lin(grime_col))
+    if rise:                                                 # darker near the street, paler up by the sky: (z0, k0, z1, k1)
+        q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); mr = N.n('MapRange'); N.put(mr.inputs[0], q.outputs[2])
+        for i, v in enumerate(rise):
+            mr.inputs[(1, 3, 2, 4)[i]].default_value = v
+        hv = N.n('HueSaturation'); N.put(hv.inputs['Value'], mr.outputs[0]); N.put(hv.inputs['Color'], col); col = hv.outputs[0]
     if soot:                                                 # one side of a post darkened by the years: (x, y, side x, side y, how much)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .16))
-        col = N.mix(N.math('MULTIPLY', N.step(d, -.075, -.030), soot[4]), col, lin((30, 32, 48)))
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.075, -.030), N.math('SUBTRACT', 1.0, N.step(d, .150, .175))), soot[4]), col, lin((30, 32, 48)))
     if cracks:
         v = N.n('TexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = .55
         d = N.n('VectorMath', operation='ADD')
@@ -148,10 +153,10 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         c = N.math('MULTIPLY', N.step(v.outputs[0], .006, .0015), N.step(N.noise(.7, 2), .5, .58))
         col = N.mix(N.math('MULTIPLY', c, cracks), col, lin((8, 9, 14)))
     if wear is not None:
-        w = N.math('MULTIPLY', N.math('MULTIPLY', edge, N.step(N.noise(9, 5, .75), .36, .62)), wear_amt)
+        w = N.math('MULTIPLY', N.math('MULTIPLY', edge, N.step(N.noise(9 if dirt_scale < 9 else 130, 5, .75), .36 if dirt_scale < 9 else .50, .62)), wear_amt)
         col = N.mix(w, col, lin(wear))
         if not metal:
-            fl = N.math('MULTIPLY', N.step(N.noise(6.5, 8, .8), .7, .73), wear_amt * .45)
+            fl = N.math('MULTIPLY', N.step(N.noise(6.5 if dirt_scale < 9 else 60, 8, .8), .7, .73), wear_amt * flecks)
             col = N.mix(fl, col, lin(wear))
     p = N.n('BsdfPrincipled')
     N.put(p.inputs['Base Color'], col); N.put(p.inputs['Metallic'], metal)
@@ -226,7 +231,7 @@ def stain(name, col=(14, 15, 24), k=.7):
         return bpy.data.materials[name]
     N = Net(name); a = N.attr('edge')
     th = N.noise(5.5, 5, .7, (1, 1, .05)); br = N.noise(24, 4, .65, (1, 1, .035))
-    f = N.math('MULTIPLY', N.math('MULTIPLY', a, a), N.step(N.math('ADD', N.math('MULTIPLY', th, .62), N.math('MULTIPLY', br, .38)), .36, .72))
+    f = N.math('MULTIPLY', N.math('MULTIPLY', a, a), N.step(N.math('ADD', N.math('MULTIPLY', th, .5), N.math('MULTIPLY', br, .5)), .40, .66))
     d = N.n('BsdfDiffuse'); N.put(d.inputs[0], lin(col)); t = N.n('BsdfTransparent')
     mx = N.n('MixShader'); N.put(mx.inputs[0], N.math('MULTIPLY', f, k)); N.put(mx.inputs[1], t.outputs[0]); N.put(mx.inputs[2], d.outputs[0])
     N.put(N.out.inputs[0], mx.outputs[0]); N.m['base'] = list(lin(col)); N.m['skip'] = 1
@@ -399,7 +404,7 @@ class Geo:
         st = [(max(a, 0 if abs(a) > 1e-6 else 0), b) for a, b in st]
         self.lathe(mat, [st], Matrix.Translation(c), seg, pv)
 
-    def tube(self, mat, pts, r, seg=10, closed=False, pv=None, caps=True, flat=1.0):
+    def tube(self, mat, pts, r, seg=10, closed=False, pv=None, caps=True, flat=1.0, ends=0.0):
         """A pipe along points (r: one radius or one a point)."""
         P = [Vector(p) for p in pts]; n = len(P)
         R = r if isinstance(r, (list, tuple)) else [r] * n
@@ -420,11 +425,17 @@ class Geo:
             for k in range(seg):
                 k2 = (k + 1) % seg
                 fs.append((i * seg + k, i * seg + k2, j * seg + k2, j * seg + k))
+        ed = [0.0] * len(vs)
+        if ends:                                             # paint knocked off near its joints
+            run_ = [0.0]
+            for a, b in zip(P, P[1:]):
+                run_.append(run_[-1] + (b - a).length)
+            ed = [max(0.0, 1 - min(d, run_[-1] - d) / ends) for d in run_ for _ in range(seg)]
         sm = [True] * len(fs)
         if caps and not closed:
-            o = len(vs); vs += vs[:seg] + vs[(n - 1) * seg:n * seg]
+            ed += ed[:seg] + ed[-seg:]; o = len(vs); vs += vs[:seg] + vs[(n - 1) * seg:n * seg]
             fs += [tuple(range(o + seg - 1, o - 1, -1)), tuple(range(o + seg, o + 2 * seg))]; sm += [False, False]
-        self.add(mat, vs, fs, None, sm, pv)
+        self.add(mat, vs, fs, ed, sm, pv)
 
     def prism(self, mat, poly, h0, h1, bev=.003, pv=None, smooth=False):
         """A plate cut to poly (x, y), from h0 to h1 along z; its rims chamfered (convex or gently hollow outlines)."""
@@ -569,7 +580,7 @@ def shoot(path, cam=None, box=None, zoom=2, size=(960, 720), samples=24, preview
     bpy.ops.render.render(write_still=True); r.use_border = False
 
 
-def views(coll, table, box, size, others=(), off=(), sky=(1.75, 2.6)):
+def views(coll, table, box, size, others=(), off=(), sky=(2.0, 4.0)):
     """What `--render DIR` does: the asked pictures (or the orbit's frames a..b, so that it can be cut in pieces).
     others: the pieces that stand by this one in the street, built for the painting's view only; off: lamps put out there."""
     out = opt('--render', '.'); os.makedirs(out, exist_ok=True); n = int(opt('--samples', 24)); fin = '--final' in args()
