@@ -138,9 +138,10 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         col = N.mix(dirt, col, lin(grime_col))
     if soot:                                                 # one side of a post darkened by the years: (x, y, side x, side y, how much)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
+        fr_ = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), -soot[3]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[2]))      # (its near half only)
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
-        d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .16))
-        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.075, -.030), N.math('SUBTRACT', 1.0, N.step(d, .150, .175))), soot[4]), col, lin((30, 32, 48)))
+        d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .05))
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.075, -.030), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), soot[4]), col, lin((15, 15, 21)))
     if rise:                                                 # darker near the street, paler up by the sky: (z0, k0, z1, k1)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); mr = N.n('MapRange'); N.put(mr.inputs[0], q.outputs[2])
         for i, v in enumerate(rise):
@@ -587,7 +588,7 @@ def shoot(path, cam=None, box=None, zoom=2, size=(960, 720), samples=24, preview
     bpy.ops.render.render(write_still=True); r.use_border = False
 
 
-def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), street=None, vsize=(640, 480)):
+def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), street=None, vsize=(640, 480), zoom=3):
     """What `--render DIR` does. DIR gets front.png (the painting's camera, 1456 x 816), compare.png (box of it by the same box
     of the poster), interior.png (each opening of the painting by the same crop, x4), close.png, back.png, views.png (eight
     angles, one from above), details.png (the part's own close views). --only a,b renders those of the table alone;
@@ -631,7 +632,7 @@ def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), str
                 __import__(o).build(co)
             for o in off:
                 o.hide_render = True
-            x0, y0, x1, y1 = box; z = int(opt('--zoom', 3)); shoot(tmp, box=box, zoom=z, samples=n, preview=True)
+            x0, y0, x1, y1 = box; z = int(opt('--zoom', zoom)); shoot(tmp, box=box, zoom=z, samples=n, preview=True)
             a, b = kit.read_png(tmp), kit.poster()[y0:y1, x0:x1].repeat(z, 0).repeat(z, 1); os.remove(tmp)
             kit.write_png(at('compare'), np.concatenate([b, np.ones((len(b), 4 * z, 3), np.float32), a], 1))
             if openings:

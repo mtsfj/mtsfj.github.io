@@ -50,7 +50,7 @@ def mats():
     P('white', (228, 226, 220), rough=.4, bump=.01, ao=False); P('ink', (38, 40, 60), rough=.6, bump=0, ao=False)
     P('paper', (86, 84, 96), (68, 67, 80), rough=.9, bump=.15, ao=False); P('leek', (120, 158, 84), (78, 122, 66), rough=.5, bump=.05, ao=False)
     P('leekw', (230, 228, 206), rough=.45, bump=.03, ao=False); P('yellow', (226, 178, 70), rough=.5, bump=.02, ao=False)
-    m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (62, 74, 116), (46, 56, 94), .05)
+    m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (56, 62, 88), (42, 47, 70), .05)
     m['bulb'] = glow('k_bulb', (150, 140, 136), .4)
     return m
 
@@ -445,7 +445,7 @@ def main():
              light(c, 'sky', 'AREA', (2.6, 16.6, 3.0), 45, (176, 190, 255), 2.2, to=(4.17, 15.2, .5))]
     for o in lamps:
         o.visible_glossy = True
-    pc.proofs(coll, VIEWS, (935, 630, 995, 705), ('building_b', 'pole'), lamps, (1.6, .45), street=(2.65, 13.6, 7.5, 21.4))
+    pc.proofs(coll, VIEWS, (935, 630, 995, 705), ('building_b', 'pole'), lamps, (1.6, .45), street=(2.65, 13.6, 7.5, 21.4), zoom=10)
 
 
 if __name__ == '__main__':

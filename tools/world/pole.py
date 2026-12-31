@@ -34,7 +34,7 @@ def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
     P('concrete', (118, 110, 146), (84, 80, 108), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(150, 140, 156), wear_amt=.7,
-      cracks=.22, spec=.2, tone=.04, stucco=.07, rise=(1.0, .95, 6.5, 1.55), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88),
+      cracks=.22, spec=.2, tone=.04, stucco=.03, rise=(.6, .62, 6.5, 1.6), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88),
       kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .160, .182, 4.25, 6.30, (214, 104, 82), .9))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (100, 106, 140), (78, 84, 116), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
@@ -42,9 +42,10 @@ def mats():
     P('galv', (160, 162, 184), (126, 130, 154), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
     P('arm', (168, 158, 196), (134, 128, 166), wear=(156, 156, 176), rough=.42, metal=.35, streak=.4, bump=.04)
     P('hood', (124, 120, 154), (94, 92, 124), wear=(170, 160, 180), rough=.5, metal=.2, streak=.8, grime=.7, bump=.06)
-    P('pvc', (104, 106, 124), (80, 84, 102), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
-    P('box', (150, 152, 158), (120, 124, 134), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
+    P('pvc', (132, 136, 142), (104, 108, 116), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
+    P('box', (188, 178, 156), (160, 150, 132), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
+    P('cover', (128, 130, 154), (96, 98, 122), wear=(150, 110, 92), rough=.5, metal=.4, streak=.6); P('dim', (58, 58, 72), (44, 44, 58), rough=.6, streak=.3)
     P('joint', (56, 50, 56), rough=.95, bump=.4, streak=0); P('shoe', (92, 92, 120), (68, 68, 94), wear=(150, 98, 74), wear_amt=.9, rough=.55, metal=.3, streak=.5, grime=1.0, damp=1, bump=.12)
     P('rust', (138, 82, 60), (92, 54, 46), rough=.85, metal=.2, bump=.35)
     P('porcelain', (222, 218, 214), (190, 188, 192), rough=.18, streak=.4, bump=.02)
@@ -57,11 +58,11 @@ def mats():
     P('brass', (190, 146, 84), (150, 110, 62), rough=.35, metal=.9, streak=0)
     N = Net('p_lens'); e = N.n('Emission'); t = N.attr('edge')
     r = N.n('ValToRGB'); N.put(r.inputs[0], t); el = r.color_ramp.elements
-    el[0].position, el[0].color = 0, (*pc.seen((255, 243, 222)), 1); el[1].position, el[1].color = 1, (*pc.seen((234, 112, 92)), 1)
-    for q, c in ((.30, (255, 232, 204)), (.52, (255, 204, 166)), (.74, (250, 160, 122))):
+    el[0].position, el[0].color = 0, (*pc.seen((255, 251, 240)), 1); el[1].position, el[1].color = 1, (*pc.seen((234, 112, 92)), 1)
+    for q, c in ((.28, (255, 240, 214)), (.50, (255, 214, 172)), (.72, (252, 168, 120))):
         k = el.new(q); k.color = (*pc.seen(c), 1)
     N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.0; N.put(N.out.inputs[0], e.outputs[0])
-    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .85); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = pc.glow('p_rim', (232, 108, 100), 1.0)
+    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .85); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .55); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = pc.glow('p_rim', (232, 108, 100), 1.0)
     return m
 
 
@@ -114,6 +115,8 @@ def weather(g, M):
         g.lathe(M['mortar'], [[(R + .0002, z - .006), (R + .0022, z - .002), (R + .0022, z + .003), (R + .0002, z + .007)]], Matrix.Translation((PX, D, 0)), 90, .5)
         for a in range(0, 360, 40):
             q = a + r.uniform(-15, 15); run(g, M['stain'], q, q + r.uniform(14, 40), z - .006, r.uniform(.2, .6))
+    for a, z, w, h in ((206, 1.55, 20, .16), (222, 1.22, 14, .22), (196, .92, 26, .12), (238, .72, 16, .10), (188, 1.95, 18, .20), (330, 1.4, 16, .15), (20, 1.1, 22, .14), (60, .8, 26, .12), (214, 3.3, 22, .3), (228, 4.9, 16, .35)):
+        run(g, M['pale'], a, a + w, z, h, .0014)             # rubbed places, what is left of old bills
     n = 40; vs, ed = [], []                                  # the wet ring round its foot
     for t, k in ((.205, 1), (.30, .8), (.52, 0)):
         for i in range(n):
@@ -247,7 +250,7 @@ def head(g, M):
     for j in range(k + 1):
         p = max(j / k, 1e-3)
         for i in range(n):
-            x, y = plan(i / n, p, XL, AL, BL); rib = math.sin((x - XL) * 2 * math.pi / .020); vs.append((x, y, YB - BULGE * math.sqrt(max(0, 1 - p * p)) - .0012 * rib)); ed.append(min(1, max(0, p ** 1.5 + .05 * rib + .05 * (abs(y - ZC) < .012))))
+            x, y = plan(i / n, p, XL, AL, BL); rib = math.sin((x - XL) * 2 * math.pi / .020); vs.append((x, y, YB - BULGE * math.sqrt(max(0, 1 - p * p)) - .0006 * rib * (1 - p ** 4))); ed.append(min(1, max(0, p ** 1.35 + .035 * rib * (1 - p ** 4))))
     for j in range(k):
         for i in range(n):
             a, b = j * n + i, j * n + (i + 1) % n; fs.append((a, a + n, b + n, b))
@@ -272,16 +275,16 @@ def head(g, M):
 
 def lines(g, M):
     """What runs up the shaft: the two thin wire covers on the eye's side, the riser on the right, the lamp's riser behind."""
-    for c, w, r0, m in ((1038.4, .0075, 83, 'galv'), (1052, .0055, 83, 'pvc')):
+    for c, w, r0, m in ((1038.4, .0048, 83, 'cover'), (1052, .0030, 83, 'dim')):
         off = sx(c) - PX; a = 360 - math.degrees(math.acos(off * math.cos(math.radians(TURN)) / R)); on(g, a, 0)
         z = FOOT + .02
         while z < sz(r0) - .05:                                # lengths of cover, butted
-            e = min(z + 1.6, sz(r0)); g.box(M[m], (-w, z + .001, -.004), (w, e - .001, .0065), .003, jit=.0003); z = e
-        for zz in [FOOT + .25 + .55 * i for i in range(11)]:
-            if zz < sz(90):
-                g.box(M[m], (-w - .008, zz - .006, -.003), (w + .008, zz + .006, .0078), .002)
+            e = min(z + 1.6, sz(r0)); g.box(M[m], (-w, z + .001, -.004), (w, e - .001, .0045), .0018, jit=.0003); z = e
+        for zz in [FOOT + .25 + .55 * i + g.rnd.uniform(-.11, .11) for i in range(11)]:
+            if zz < sz(90) and g.rnd.random() < .8:
+                g.box(M[m], (-w - .008, zz - .006, -.003), (w + .008, zz + .006, .0056), .0015)
                 for s in (-1, 1):
-                    g.cyl(M['band'], (s * (w + .005), zz, .0068), (s * (w + .005), zz, .0092), .0025, seg=8, bev=.0008)
+                    g.cyl(M['band'], (s * (w + .005), zz, .0050), (s * (w + .005), zz, .0070), .0025, seg=8, bev=.0008)
         g.pop()
     # the riser: a plastic pipe on the right, from the ground box to 2.9 m, its bends going round behind
     r = .0205; off = R + r + .002
@@ -294,6 +297,11 @@ def lines(g, M):
         g.pop()
     for z in (1.05, 2.2):
         p = around(8, off, z); g.cyl(M['pvc'], (p[0], p[1], z - .035), (p[0], p[1], z + .035), r + .003, seg=20, bev=.003)
+    e = around(80, R, sz(436)); on(g, 80, sz(436)); g.box(M['pvc'], (-.045, -.045, 0), (.045, .045, .050), .008); g.box(M['pvc'], (-.038, -.038, .050), (.038, .038, .054), .003)      # the box it goes into
+    for u in (-.028, .028):
+        for v in (-.028, .028):
+            g.cyl(M['band'], (u, v, .053), (u, v, .057), .005, seg=10, bev=.001)
+    g.cyl(M['rubber'], (0, .045, .025), (0, .075, .025), .010, .007, 12); g.tube(M['rubber'], bend([(0, .07, .025), (0, .30, .014), (-.03, .9, .010), (-.03, 1.85, .010)], .1), .005, 8); g.pop()
     # behind: the switch box's riser up to the arm
     g.cyl(M['pvc'], around(118, R + .016, 1.955), around(118, R + .016, 2.03), .0165, seg=18, bev=.003)
     p = [around(118, R + .016, 1.98), around(118, R + .016, sz(238))]; g.tube(M['pvc'], p, .013, 14)
@@ -393,9 +401,9 @@ def build(collection):
     M = mats(); g = Geo('pole', 11)
     shaft(g, M); weather(g, M); cap(g, M); lines(g, M)
     for r, b in zip(BANDS, (100, 60, 60, 140, 75, 110)):
-        strap(g, M, BZ[r], buckle=b)
+        k = 0 if r in (183, 215) else g.rnd.uniform(-.012, .012); g.push(Matrix.Translation((PX, D, BZ[r])) @ Matrix.Rotation(k, 4, Vector((math.cos(r), math.sin(r), 0))) @ Matrix.Translation((-PX, -D, -BZ[r]))); strap(g, M, BZ[r], buckle=b); g.pop()
     arm(g, M); head(g, M); back(g, M)
-    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 196, 160), .10, to=(XL, ZC, 0), spot=96)
+    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 230, (255, 196, 160), .10, to=(XL, ZC, 0), spot=96)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 4, (255, 170, 140), .10)
     q = around(52, 1.0, 5.15)
     light(collection, 'p_edge', 'AREA', q, 16, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge

@@ -49,7 +49,7 @@ def mats():
     P('frame', (38, 47, 54), (28, 35, 41), wear=(104, 104, 116), wear_amt=.5, rough=.7, spec=.05, grain_amt=.08, bump=.03)
     P('alu', (150, 152, 164), (118, 120, 134), wear=(196, 196, 204), rough=.36, metal=.75, grain_amt=.07, bump=.03)
     P('galv', (136, 142, 156), (100, 106, 122), wear=(180, 182, 190), rough=.42, metal=.65, streak=.45)
-    P('pipe', (166, 172, 170), (136, 142, 142), wear=(156, 156, 166), rough=.5, metal=.1, streak=.5)
+    P('pipe', (134, 140, 142), (108, 114, 118), wear=(156, 156, 166), rough=.5, metal=.1, streak=.5)
     P('white', (206, 204, 198), (178, 178, 178), wear=(226, 224, 218), rough=.5, streak=.35, grime=.6, bump=.05)
     P('rust', (128, 78, 58), (84, 52, 44), rough=.8, metal=.2, bump=.3)
     P('beige', (164, 160, 152), (142, 140, 136), wear=(196, 186, 172), rough=.6, streak=.25, bump=.08)
@@ -521,7 +521,7 @@ def front(g, M):
     g.box(M['tin'], (a - .10, d + .07, 0), (b + .10, d + .09, .075), .004)
     window(g, M, a, c, b, d, set_=.0, sill=False, w=.038, pane='pane_shop', k=.75)
     # the drain pipe at the corner, its hopper, its clamps, its shoe
-    u, w, r = U(18.14), .062, .036
+    u, w, r = U(18.14), .052, .028
     g.tube(M['pipe'], [(u, 7.80, w), (u, .52, w)], r, 18)
     g.tube(M['pipe'], bend([(u, .53, w), (u, .30, w), (u - .02, .21, w + .10)], .08), r * .98, 18)
     g.box(M['pipe'], (u - .075, 7.62, .004), (u + .075, 7.82, .13), .012); g.box(M['pipe'], (u - .09, 7.80, .0), (u + .09, 7.84, .145), .006)
