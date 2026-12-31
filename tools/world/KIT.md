@@ -39,7 +39,7 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | signs, lamps | `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` `utility_pole` `cable`; `on_wall(wall, u, z)` hangs any of them, or a lamp or a sign, flush on a wall |
 | small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
-| proofs | `render_proofs` `check_exposure` `shot` `view_camera` `export_glb` |
+| proofs | `render_proofs` `interior` `check_exposure` `shot` `view_camera` `export_glb` |
 
 `proofs/kit/catalogue_small.png` and `catalogue_wall.png` show them.
 
@@ -60,6 +60,7 @@ Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothi
 - A lit window (`lit=`) is a box `room` metres deep behind the wall: give `room=.04` where an interior stands behind.
 - One colour is never enough: give neighbouring boards, posts and trims two or three close tones, and put a lamp near
   anything that must be looked at.
-- `preview=True` is under 30 s a still on four cores; the full proofs take several minutes, the orbit most of it.
+- `preview=True` is under 30 s a still on four cores; the full proofs stay under five minutes. The orbit is made only when
+  asked for (`only={'orbit'}`). `openings=[poster boxes]` adds `interior.png`: each opening x4 beside the painted one.
 - The materials are procedural and glTF has no such thing: `export_glb(part, path)` writes a light web version (shapes, lamps,
   plain colours, roughness, glow, the boards' tones), not the grain and the dirt.

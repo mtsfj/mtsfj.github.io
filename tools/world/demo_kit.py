@@ -183,5 +183,5 @@ if __name__ == '__main__':
         sys.exit()
     part = build()
     only = val('--only')
-    kit.render_proofs(part, out, BOX, preview='--preview' in a,
+    kit.render_proofs(part, out, BOX, openings=[(1160, 520, 1230, 745)], preview='--preview' in a,
                       only=only.split(',') if only else None)
