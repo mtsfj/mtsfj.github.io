@@ -410,7 +410,7 @@ def plain(objects, unlit=(), fade=None):
         a = me.color_attributes.get('Col')
         if a:
             me.color_attributes.active_color = a; me.color_attributes.render_color_index = list(me.color_attributes).index(a)
-        for x in [x.name for x in me.attributes if x.name in ('snow', 'lit', 'rim', 'wood', 'lake', 'shore')]:
+        for x in [x.name for x in me.attributes if x.name in ('snow', 'lit', 'rim', 'wood', 'lake', 'shore', 'road')]:
             me.attributes.remove(me.attributes[x])
     for k, (z0, z1) in (fade or {}).items():
         for o in objects:

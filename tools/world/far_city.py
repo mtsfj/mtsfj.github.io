@@ -460,6 +460,29 @@ def props(seed):
     return B
 
 
+def garden(seed):
+    """a small kitchen garden between two houses: beds, stakes, stones, a low fence"""
+    rng = np.random.default_rng(seed); B = Build(); W, L = rng.uniform(3.2, 5.2), rng.uniform(3, 4.6); earth = lin((96, 66, 74)); leaf = lin((116, 100, 104))
+    B.box(-W / 2, W / 2, -L / 2, L / 2, -1.5, .05, WALL, earth * .8, 'd')
+    for i in range(int(L / .75)):
+        y = -L / 2 + .45 + i * .75; B.box(-W / 2 + .2, W / 2 - .2, y - .2, y + .2, .04, .16, WALL, earth * rng.uniform(.9, 1.3), 'd'); tall = rng.random() < .35
+        for _ in range(int(W * 11)):
+            x = rng.uniform(-W / 2 + .25, W / 2 - .25); z = .16 + rng.uniform(0, 1.2 if tall else .34); d = rng.normal(size=(2, 3)) * rng.uniform(.05, .11); o = np.array([x, y + rng.uniform(-.2, .2), z])
+            B.face([o - d[0], o + d[1], o + d[0], o - d[1]], WALL, leaf * rng.uniform(.6, 1.8))
+        if tall:
+            for x in np.arange(-W / 2 + .4, W / 2 - .3, .7):
+                B.box(x - .02, x + .02, y - .02, y + .02, 0, 1.5, WALL, lin((166, 128, 118)), 'd')
+    for x0, y0, x1, y1 in ((-W / 2, -L / 2, W / 2, -L / 2), (-W / 2, -L / 2, -W / 2, L / 2), (W / 2, -L / 2, W / 2, L / 2)):
+        n = int(math.hypot(x1 - x0, y1 - y0) / .28)
+        for i in range(n + 1):
+            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n; B.box(x - .05, x + .05, y - .05, y + .05, 0, rng.uniform(.62, .78), WALL, lin((150, 112, 112)) * rng.uniform(.6, 1.1), 'd')
+        for z in (.25, .55):
+            B.box(min(x0, x1) - .02, max(x0, x1) + .02, min(y0, y1) - .02, max(y0, y1) + .02, z, z + .06, WALL, lin((130, 94, 98)))
+    for _ in range(5):
+        x, y, r = rng.uniform(-W / 2, W / 2), L / 2 + rng.uniform(.1, .5), rng.uniform(.15, .4); B.box(x - r, x + r, y - r * .7, y + r * .7, -.2, r * .9, WALL, lin((140, 118, 134)) * rng.uniform(.7, 1.1))
+    return B
+
+
 def grove(seed):
     """a dozen trees of the woods in one"""
     rng = np.random.default_rng(seed + 60); B = Build(); T = [tree(70 + seed * 3 + i, 'round' if i else 'cypress') for i in range(3)]
@@ -636,13 +659,13 @@ def ground(col, L, lamps):
         c = c + warm[..., None] * lin((214, 92, 74)) * 0.8
     v = np.stack([X, Y, Z], -1).reshape(-1, 3); nx, ny = X.shape
     i = (np.arange(nx - 1)[:, None] * ny + np.arange(ny - 1)[None]).ravel(); f = np.stack([i, i + ny, i + ny + 1, i + 1], 1)
-    ob = fc.mesh('town_ground', v, f, col); fc.set_colour(ob, c.reshape(-1, 3)); fc.set_value(ob, warm.ravel(), 'lit')
+    ob = fc.mesh('town_ground', v, f, col); fc.set_colour(ob, c.reshape(-1, 3)); fc.set_value(ob, warm.ravel(), 'lit'); fc.set_value(ob, road.ravel(), 'road')
     m, n = fc.material('town_ground'); p = n.pos(); q = n.noise(p, 0.8, 5, 0.65)
     b = n.new('ShaderNodeBsdfPrincipled')
     v = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); n.put(v.inputs['Vector'], p); v.inputs['Scale'].default_value = 3.4      # setts and cracks
     k = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.09, v.outputs[0]), 0.26, 0.74)
     n.put(b.inputs['Base Color'], n.mix(1.0, n.mix(1.0, n.attr('Col'), n.comb(k, k, k), 'MULTIPLY'), n.ramp(q, [(0.3, (170, 164, 180)), (0.7, (255, 255, 255))]), 'MULTIPLY'))
-    wet = n.noise(p, 0.16, 4, 0.6); n.put(b.inputs['Roughness'], n.mix(n.smooth(0.50, 0.60, wet), (0.62, 0.62, 0.62, 1), (0.10, 0.10, 0.10, 1)))        # still wet in the hollows
+    wet = n.noise(p, 0.16, 4, 0.6); n.put(b.inputs['Roughness'], n.mix(n.math('MULTIPLY', n.smooth(0.50, 0.60, wet), n.attr('road', 'Fac')), (0.70, 0.70, 0.70, 1), (0.20, 0.20, 0.20, 1)))        # still wet in the hollows
     b.inputs['Specular IOR Level'].default_value = 0.6
     u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = 0.35; u.inputs['Distance'].default_value = 0.05; n.put(u.inputs['Height'], n.math('MULTIPLY', n.math('ADD', k, n.noise(p, 9.0, 4, 0.7)), n.smooth(0.60, 0.48, wet))); n.put(b.inputs['Normal'], u.outputs[0])
     lampl = n.new('ShaderNodeAddShader'); n.t.links.new(b.outputs[0], lampl.inputs[0])
@@ -699,7 +722,7 @@ def build(collection):
         o = bpy.data.objects.new(name, me); col.objects.link(o)
         o.location = (x, y, float(hill(x, y)) if z is None else z); o.rotation_euler = (0, 0, yaw); o.scale = (s, s, sz or s)
         o['kind'] = 'solid'; objs.append(o); return o
-    taken = []
+    taken, trees, houses = [], [], []
     # -- the painted ones
     for i, (c, D, yaw, er, a) in enumerate(HERO):                          # (er: the row of its front eave)
         me = to_mesh('hero_%02d' % i, house(**{'fine': True, **a}), mats); x = (c - fc.CX) * D / fc.F
@@ -795,7 +818,7 @@ def build(collection):
     near, far = catalogue(mats)
     tr = [to_mesh('tree_%d' % i, tree(i, 'round' if i % 3 else 'cypress'), mats) for i in range(7)]
     T = lambda x, y, r: any((x - a) ** 2 + (y - b) ** 2 < (r + c) ** 2 for a, b, c in taken)
-    laneP = np.concatenate(L); count = 0; trees = []
+    laneP = np.concatenate(L); count = 0
     clear = lambda x, y, r: np.min((laneP[:, 0] - x) ** 2 + (laneP[:, 1] - y) ** 2) > (r + 1.8) ** 2
     rows = [(terrace(k), k) for k in range(82) if terrace(k) < 1195] + [(186.0, -1), (202.0, -2), (218.0, -3), (234.0, -4)]
     for D, k in rows:
@@ -823,12 +846,23 @@ def build(collection):
             if rng.random() < 0.025:
                 trees += [(cx, cy), (cx + 4, cy + 2)]; x += 8; continue
             yaw = rng.choice([0, 0, 0, 0.0, math.pi, math.pi / 2 if abs(w - l) < 2.2 else 0]) + rng.normal() * (0.17 if k >= 0 else 0.05) + (rng.choice([-.6, .6]) if k >= 0 and rng.random() < .10 else 0) - math.atan(5.5 / 46 * math.cos(cx / 46 + max(k, 0) * 0.9)) * -1
-            hs = rng.uniform(0.90, 1.10) * sc; put('town_house', me, cx, cy, yaw=yaw, s=hs, sz=sc * rng.uniform(0.92, 1.22)); count += 1
+            hs = rng.uniform(0.90, 1.10) * sc; houses.append((cx, cy, r * .95)); put('town_house', me, cx, cy, yaw=yaw, s=hs, sz=sc * rng.uniform(0.92, 1.22)); count += 1
             if yd:
                 put('town_yard', yd, cx, cy, yaw=yaw, s=hs)
             if rng.random() < 0.16:
                 trees.append((cx + w / 2 + rng.uniform(-1, 1.5), cy + rng.choice([-1, 1]) * (l / 2 + 1.8)))
             x += w + rng.choice([0.5, 0.8, 1.2, 2.0, 4.0], p=[.3, .3, .2, .12, .08])
+    # -- the open plots by the fence and along the near lanes: gardens
+    taken += [q for q in houses if q[1] < 440]
+    ga = [to_mesh('garden_%d' % i, garden(30 + i), mats) for i in range(7)]; g_ = 0
+    for _ in range(5000):
+        x, y = rng.uniform(-75, 75), rng.uniform(172, 420)
+        if T(x, y, 2.1) or not clear(x, y, 2.6) or noise2(x / 14, y / 14, 92) < .30:
+            continue
+        put('town_garden', ga[rng.integers(7)], x, y, yaw=rng.choice([0, math.pi / 2, math.pi]) + rng.normal() * .1, s=rng.uniform(.75, 1.05)); taken.append((x, y, 1.9)); g_ += 1
+        if rng.random() < .3:
+            trees.append((x + 2, y + 2.2))
+    print('gardens', g_)
     # -- trees: gardens, the crest, the woods on the flanks and under the fence
     GR = [to_mesh('grove_%d' % i, grove(i), mats) for i in range(4)]; groves = 0       # the woods round the town, in groves
     for _ in range(5200):
@@ -890,10 +924,14 @@ def main():
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True); only = g('--only', 'front,close,a1,a2,a3,a4').split(',')
         fc.dome(col); fc.ambient(); fc.setup(int(g('--samples', 24))); cam = fc.camera(); free = fc.camera('free'); j = lambda n: os.path.join(d, n + '.png')
-        veil = backdrop(col)
+        if '--alone' in a:
+            veil = backdrop(col)
+        else:                                                             # the land behind it, as it stands in the world
+            import fuji; fuji.build(col); veil = None
         if 'front' in only:
             fc.shoot(cam, j('front'), (fc.W, fc.H), CROP, scale=int(g('--scale', 600))); fc.compare(j('front'), CROP, j('compare'))
-        veil.hide_render = True
+        if veil:
+            veil.hide_render = True
         V = dict(close=((12, 151, 7.5), (-3, 205, 2), 30), a1=((-190, 120, 90), (0, 420, 20), 30), a2=((330, 260, 130), (0, 600, 40), 30),
                  a3=((250, 1330, 250), (0, 600, 40), 30), a4=((-330, 760, 190), (0, 480, 20), 30))
         for k, (e, t, l) in V.items():

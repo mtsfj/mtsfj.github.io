@@ -26,13 +26,13 @@ ZM = lambda row: fc.EYE + (fc.CY - row) * MX
 
 
 # ---------------------------------------------------------------- the moon, the stars
-GLOW = em((121, 70, 100)) - em((103, 60, 96))    # what the crescent adds to the sky behind it
+GLOW = em((119, 72, 107)) - em((103, 60, 96))    # what the crescent adds to the sky behind it
 
 
 def moon(col):
     """a whole sphere; only the crescent the painter left is lit"""
     c = Vector(fc.at(577.0, 87.0, 1.0)) - Vector((0, 0, fc.EYE)); c = c.normalized() * D_MOON
-    r = 45.0 / fc.F * c.y
+    r = 44.0 / fc.F * c.y
     bm_v, bm_f = sphere(96, 48); n = c.normalized()
     ob = fc.mesh('far_moon', bm_v * r + np.array(c) + (0, 0, fc.EYE), bm_f, col)
     side = Vector((1, 0, 0)); side = (side - n * side.dot(n)).normalized(); up = side.cross(n) * -1
@@ -43,7 +43,7 @@ def moon(col):
     m, q = fc.material('far_moon')
     g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
     lit = q.vmath('DOT_PRODUCT', nn, tuple(s), out=1)
-    seas = q.noise(p, 2.6, 5, 0.6); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.34, lit)
+    seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.55, lit))      # (craters along its edge of shade)
     k = q.math('MULTIPLY', q.smooth(0.0, 0.16, lit), q.math('MULTIPLY_ADD', q.smooth(0.38, 0.62, seas), 0.45, 0.62))
     k = q.math('MULTIPLY', k, q.math('SUBTRACT', 1.0, g.outputs['Backfacing']))
     k = q.math('MULTIPLY', k, q.smooth(0.92, 0.45, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))       # the upper horn melts into the sky
@@ -106,15 +106,18 @@ def dissolve(n, s, z0, z1, tint, dusk, c):
     """a veil of the sky's own colour with the distance; and below z1 the thing is lost in the haze (gone at z0)"""
     g = n.new('ShaderNodeNewGeometry'); z = n.sep(g.outputs['Position'])[2]; d = fc.distance(n)
     far = n.smooth(2000.0, 2850.0, d); sky = fc.sky_of(n, fc.view_dir(n))
+    here = n.smooth(900.0, 300.0, n.math('ABSOLUTE', n.math('SUBTRACT', n.sep(g.outputs['Position'])[1], n.math('MULTIPLY', n.sep(fc.view_dir(n))[1], d))))
+    air = far; far = n.math('MULTIPLY', far, here)                         # (that thick veil is what the painting's eye sees; elsewhere, plain air)
     lost = n.math('MULTIPLY', n.math('SUBTRACT', 1.0, n.math('DIVIDE', n.math('SUBTRACT', z, z0), z1 - z0), clamp=True), far)
     grey = n.new('ShaderNodeRGBToBW'); n.put(grey.inputs[0], c); w = n.math('MULTIPLY_ADD', n.math('POWER', n.math('MINIMUM', grey.outputs[0], 0.6), 0.6), 2.1, 0.30)
     dark = n.mix(1.0, glow(dusk), n.comb(w, w, w), 'MULTIPLY')                    # (its stones and boards still show through the air)
-    here = n.smooth(900.0, 300.0, n.math('ABSOLUTE', n.math('SUBTRACT', n.sep(g.outputs['Position'])[1], n.math('MULTIPLY', n.sep(fc.view_dir(n))[1], d))))
+    lost = n.math('MULTIPLY', n.math('ADD', lost, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g.outputs['Position'], 0.13, 2, 0.6), 0.5), n.math('MULTIPLY', n.smooth(0.02, 0.35, lost), n.smooth(1.0, 0.75, lost)))), far, clamp=True)      # it goes in grains, as painted
     # the painter's own steps from the dark wood to the sky
     veil = n.mix(n.smooth(0.0, 0.5, lost), dark, n.mix(here, n.mix(0.5, dark, sky), glow((192, 74, 82)))); veil = n.mix(n.smooth(0.42, 1.0, lost), veil, sky)
     f = n.math('MAXIMUM', n.math('MULTIPLY', far, tint), n.smooth(-0.35, 0.62, lost)); f = n.math('MULTIPLY', f, far)
+    s = n.mixs(n.math('MULTIPLY', n.math('SUBTRACT', 1.0, here), n.math('MULTIPLY', air, 0.42)), s, n.emit(glow((108, 74, 94))))
     s = n.mixs(f, s, n.emit(veil))
-    under = n.math('MULTIPLY', n.math('LESS_THAN', z, z0), n.math('GREATER_THAN', far, 0.98))       # wholly in the haze: what is behind shows
+    under = n.math('MULTIPLY', n.smooth(z0 + (z1 - z0) * 0.40, z0 + (z1 - z0) * 0.12, z), n.math('GREATER_THAN', far, 0.98))       # lost in the haze: what is behind shows (Fuji's ridge)
     rim = n.attr('rim', 'Fac'); under = n.math('MAXIMUM', under, rim)                              # and the skirt's edge melts into the mist
     return n.mixs(under, s, n.new('ShaderNodeBsdfTransparent').outputs[0])
 
@@ -124,11 +127,15 @@ def materials(z0, z1, tint, name, dusk):
     for k in ('wall', 'tile', 'lit'):
         m, n = fc.material('%s_%s' % (name, k)); c = n.attr('Col'); p = n.new('ShaderNodeTexCoord').outputs['Object']
         if k == 'lit':
-            s = n.emit(c)
+            s = n.emit(c, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', n.smooth(1500.0, 2700.0, fc.distance(n)), 0.85)))
         else:
             g = n.noise(p, 0.16, 6, 0.68); g2 = n.noise(p, 0.9, 3, 0.6)
             c = n.mix(1.0, c, n.ramp(g, [(0.32, (150, 140, 156)), (0.68, (255, 250, 250))]), 'MULTIPLY')
             c = n.mix(1.0, c, n.ramp(g2, [(0.35, (190, 186, 196)), (0.6, (255, 255, 255))]), 'MULTIPLY')
+            if k == 'tile':                                               # tile over tile, down the slope
+                f = n.math('FRACT', n.math('MULTIPLY', n.sep(p)[2], 1 / (PX * 0.62))); f = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, f), 0.65, 0.42); c = n.mix(1.0, c, n.comb(f, f, f), 'MULTIPLY')
+            else:                                                         # the grain, streaks of weather
+                f = n.noise(n.vmath('MULTIPLY', p, (1.1, 1.1, 0.12)), 0.9, 5, 0.72); c = n.mix(1.0, c, n.ramp(f, [(0.30, (138, 126, 140)), (0.66, (255, 252, 250))]), 'MULTIPLY')
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.5
             u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = 0.5; u.inputs['Distance'].default_value = 1.2; n.put(u.inputs['Height'], g); n.put(b.inputs['Normal'], u.outputs[0])
             s = b.outputs[0]
@@ -156,6 +163,7 @@ def pagoda(col):
             x, y = u * a * flare, -a * (1 + 0.02 * abs(u) ** 4 * (1 - v)); c, s = [(1, 0), (0, 1), (-1, 0), (0, -1)][side]
             return np.array([x * c - y * s, x * s + y * c, zz]) * S
         nu, nv = 14, 7; us = np.linspace(-1, 1, nu + 1); vs = np.linspace(0, 1, nv + 1)
+        wear = rng.uniform(.82, 1.16); tile_, wood_, red_ = tile, wood, red; tile, wood, red = tile * rng.uniform(.82, 1.2), wood * wear, red * rng.uniform(.8, 1.15)     # (each storey has its own weather)
         for sd in range(4):
             for a in range(nu):
                 for b in range(nv):
@@ -168,6 +176,8 @@ def pagoda(col):
             nr = 34                                                       # rows of round tiles, running down
             for a in range(nr + 1):
                 u0 = -0.985 + 1.97 * a / nr; prev = None
+                e0 = pt(sd, u0, 0.0); od = np.array([[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][sd], float); td = np.array([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]][sd], float)
+                B.face([e0 + od * .16 * S + td * .36 * S * math.cos(q) + np.array([0, 0, .08 * S + .36 * S * math.sin(q)]) for q in np.linspace(0, 2 * math.pi, 9)[:-1]], TILE, tile * 1.7)      # its round end
                 for b in np.linspace(0, 1, 7):
                     c = pt(sd, u0, b); w = 0.24 * S * (1 - 0.35 * b); t = np.array([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]][sd], float)
                     cur = (c - t * w, c + (0, 0, 0.34 * S), c + t * w)
@@ -177,7 +187,7 @@ def pagoda(col):
                     prev = cur
             for a in range(23):                                           # two rows of rafters under the eave
                 u0 = -0.94 + 1.88 * a / 22
-                B.beam(pt(sd, u0, 0.03, -1.0), pt(sd, u0, 0.62, -3.4), 0.42 * S, 0.40 * S, WALL, wood * 0.8)
+                B.beam(pt(sd, u0, 0.03, -1.0), pt(sd, u0, 0.50, -3.7), 0.42 * S, 0.40 * S, WALL, wood * 0.8)
             prev = None                                                   # the hip's ridge, its demon tile and its little horn
             for b in np.linspace(-0.03, 1, 9):
                 c = pt(sd, 1.0, max(b, 0)) + (0, 0, 0.15 * S)
@@ -186,7 +196,11 @@ def pagoda(col):
                 if prev is not None:
                     B.beam(prev, c, 0.95 * S, 0.85 * S, TILE, tile * 1.35)
                 prev = c
-            c = pt(sd, 1.0, 0.16); o = np.array([*(c[:2] / np.linalg.norm(c[:2])), 0.0]); B.beam(c + (0, 0, 0.6 * S), c + (o * 1.6 + (0, 0, 3.0)) * S, 0.55 * S, 0.5 * S, TILE, tile * 1.4)
+            c = pt(sd, 1.0, 0.16); o = np.array([*(c[:2] / np.linalg.norm(c[:2])), 0.0]); q0 = c + (0, 0, .5 * S)      # the demon tile and its horn, curling up
+            for (r0, h0, w0), (r1, h1, w1) in zip(((0, 0, 1.0), (.55, .75, .85), (1.0, 1.6, .55), (1.15, 2.5, .28)), ((.55, .75, .85), (1.0, 1.6, .55), (1.15, 2.5, .28), (1.0, 3.2, .08))):
+                B.beam(q0 + (o * r0 + (0, 0, h0)) * S, q0 + (o * r1 + (0, 0, h1)) * S, w0 * S, w0 * .7 * S, TILE, tile * 1.45, up=o)
+            c = pt(sd, 1.0, 0.0) + o * 1.05 * S; t_ = np.cross(o, (0, 0, 1)); m_ = [c + (t_ * .85 * math.cos(q) + np.array([0, 0, .55 + .85 * math.sin(q)])) * S for q in np.linspace(0, 2 * math.pi, 11)[:-1]]
+            B.face(m_, TILE, tile * 1.8); B.face([c + o * .12 * S + (v_ - c) * .55 + np.array([0, 0, .25]) * S for v_ in m_], TILE, tile * .9)
             c = pt(sd, 1.0, 0.0); B.beam(c - (0, 0, 0.6 * S), c - (0, 0, 1.6 * S), 0.16 * S, 0.16 * S, WALL, dark, up=(1, 0, 0))     # the wind bell
             bell(B, c - (0, 0, 3.0 * S), 0.62 * S, 1.5 * S, lin((132, 96, 88)))
         # the body: posts, beams, lattices, doors, brackets in three steps, a balcony
@@ -196,7 +210,7 @@ def pagoda(col):
             R = lambda x, y, zz: rot(sd, x, y, zz, S)
             for x in np.linspace(-h, h, 5):
                 pr(B, R, x - 0.55, x + 0.55, -h - 0.5, -h + 0.2, b0, b1, red * 1.05)
-            for zz, t in ((b0 + 0.6, 0.7), (b0 + 6.6, 0.55), (b1 - 1.6, 0.8), (b1 - 3.1, 0.5)):
+            for zz, t in ((b0 + 0.6, 0.7), (b0 + 6.6, 0.55), (b1 - 3.6, 0.5)):
                 pr(B, R, -h - 0.7, h + 0.7, -h - 0.62, -h, zz, zz + t, red * 0.85)
             for k in range(4):
                 x0 = -h + h / 2 * k + 0.9; x1 = x0 + h / 2 - 1.8; door = k in (1, 2)
@@ -207,7 +221,12 @@ def pagoda(col):
                     pr(B, R, x0, x1, -h - 0.30, -h - 0.08, b0 + 3.6, b0 + 4.0, red)
                 if (i * 5 + sd * 3 + k) % 7 == 0:                         # a lantern's light behind a few lattices
                     pr(B, R, x0 + 0.1, x1 - 0.1, -h - 0.16, -h - 0.10, b0 + 1.6, b0 + 6.2, em((255, 150, 96)) * 0.55, LIT)
-            for st, (o, zz) in enumerate(((1.2, b1 - 0.6), (2.6, b1 + 0.5), (4.0, b1 + 1.5))):
+            for k in range(4):                                            # the upper panels: plaster, a strut like a frog's legs
+                x0 = -h + h / 2 * k + 0.9; x1 = x0 + h / 2 - 1.8; mid = (x0 + x1) / 2; zp = b0 + 7.3
+                pr(B, R, x0, x1, -h - 0.12, -h, zp, b1 - 3.8, lin((206, 164, 150)) * wear * rng.uniform(.6, .9))
+                for sg in (-1, 1):
+                    B.beam(R(mid + sg * .2, -h - .3, b1 - 3.8), R(mid + sg * 1.7, -h - .3, zp + .1), .45 * S, .5 * S, WALL, wood * 1.1)
+            for st, (o, zz) in enumerate(((1.2, b1 - 2.7), (2.5, b1 - 1.75), (3.7, b1 - 0.85))):
                 pr(B, R, -h - o, h + o, -h - o, -h - o + 0.7, zz, zz + 0.6, wood * (0.9 + 0.12 * st))
                 for x in np.linspace(-h - o * 0.6, h + o * 0.6, 9):
                     pr(B, R, x - 0.42, x + 0.42, -h - o - 0.5, -h + 0.2, zz - 0.75, zz, wood * (1.1 - 0.1 * st))
@@ -219,6 +238,7 @@ def pagoda(col):
                 pr(B, R, -h - o - 0.8, h + o + 0.8, -h - o, -h - o + 0.28, b0 + zz, b0 + zz + 0.26, red * 1.2)
             for s in (-1, 1):
                 B.beam(R(s * (h + o + 0.7), -h - o + 0.14, b0 + 2.4), R(s * (h + o + 2.3), -h - o + 0.14, b0 + 3.3), 0.3 * S, 0.3 * S, WALL, red * 1.2)
+        tile, wood, red = tile_, wood_, red_
     # the spire: its dew basin, the bowl, the lotus, nine rings, the water flame, the jewel
     zt = ZP(186) / S - 2.6 + 13.5; rings = lambda rad, z0, z1, c, k=12, r1=None: ring(B, rad * S, (rad if r1 is None else r1) * S, z0 * S, z1 * S, c, k)
     bronze = lin((122, 76, 92))
@@ -256,7 +276,7 @@ def pagoda(col):
                 pr(B, R, s * 6.4 - 0.7, s * 6.4 + 0.7, -h + 1, -h + 2.4, zb, zb + 2.6, st); pr(B, R, s * 6.4 - 0.9, s * 6.4 + 0.9, -h + 0.8, -h + 2.6, zb + 2.6, zb + 3.8, em((255, 160, 100)), LIT)
                 pr(B, R, s * 6.4 - 1.4, s * 6.4 + 1.4, -h + 0.3, -h + 3.1, zb + 3.8, zb + 4.5, st * 0.8)
         zb -= t
-    ob = finish(col, 'far_pagoda', B, materials(ZP(334), ZP(250), 0.62, 'pagoda', (120, 56, 80)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
+    ob = finish(col, 'far_pagoda', B, materials(ZP(334), ZP(250), 0.70, 'pagoda', (126, 61, 83)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
     return [ob, crag(col, 'far_pagoda_crag', PAG_X, D_PAG, zb * S, 38 * S, 330, 5, ob.data.materials[0])]
 
 
@@ -305,7 +325,7 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
     r = r1 + (r0 - r1) * (0.30 * T + 0.70 * T ** 3.0) + (st - T) * -130 * smooth(0.02, 0.1, T)
     but = 1 - np.abs(2 * noise2(u * 9, T * 1.2, seed + 1, 9) - 1); r = r * (1 + 0.50 * (but - 0.5) * smooth(0, 0.18, T)) + (fbm2(u * 24, T * 14, seed + 2, 24, 5) - 0.5) * 60 * smooth(0, 0.08, T)
     z = z1 * (1 - T) - 8 * T
-    r = r + 1500 * smooth(0.90, 1.0, T) ** 2; z = z + 40 * smooth(0.86, 0.93, T) * (1 - smooth(0.93, 1.0, T))      # its skirt of scree and woods
+    r = r + 260 * smooth(0.80, 1.0, T) ** 2                                # its skirt of scree (it stands on the long foot of Fuji)
     r[:, 0] = 0.5; z[:, 1] = z1                                             # its flat top
     v = np.stack([x + r * np.cos(A), y + r * np.sin(A), z], -1).reshape(-1, 3)
     i = np.arange(na)[:, None] * nz + np.arange(nz - 1)[None]; j = ((np.arange(na) + 1) % na)[:, None] * nz + np.arange(nz - 1)[None]
@@ -313,7 +333,7 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
     g = fbm2(u * 40, T * 40, seed + 3, 40, 4); ledge = np.clip(np.gradient(r, axis=1) / np.maximum(np.abs(np.gradient(z, axis=1)), 0.5) * 0.55, 0, 1)
     c = lin((116, 78, 92)) * (0.55 + 0.9 * g[..., None]) * (0.75 + 0.4 * noise2(T * 60, 0 * T, seed + 4)[..., None]); moss = np.maximum(0.8 * smooth(0.55, 0.9, ledge) * smooth(0.45, 0.65, g), smooth(0.88, 0.95, T))[..., None]
     c = c * (1 - moss) + lin((70, 52, 72)) * (0.4 + 1.2 * fbm2(v[:, 0].reshape(T.shape) / 60, v[:, 1].reshape(T.shape) / 60, seed + 9, 0, 3))[..., None] * moss
-    ob = fc.mesh(name, v, f, col); fc.set_colour(ob, c.reshape(-1, 3)); fc.set_value(ob, smooth(r0 * 1.15, r0 + 1250, r + 260 * (g - .5)).reshape(-1), 'rim'); ob.data.materials.append(mat); ob['kind'] = 'solid'
+    ob = fc.mesh(name, v, f, col); fc.set_colour(ob, c.reshape(-1, 3)); fc.set_value(ob, smooth(r0 * 3, r0 * 4, r).reshape(-1), 'rim'); ob.data.materials.append(mat); ob['kind'] = 'solid'
     # pines on its ledges
     rng = np.random.default_rng(seed); B = Build(); k = 0
     for _ in range(40000):
@@ -375,7 +395,7 @@ def monolith(col):
     def stone(x, y, row, w, d, h, loose, c):
         """one block, its corners knocked off (a box cut at four of its corners)"""
         q = Build(); hw, hd, hh = w / 2, d / 2, h / 2; j = min(w, d, h) * 0.16
-        k = [rng.uniform(0.10, 0.34) * min(hw, hd) for _ in range(4)]
+        k = [rng.choice([rng.uniform(.06, .25), rng.uniform(.4, .9)], p=[.75, .25]) * min(hw, hd) for _ in range(4)]
         out = [(-hw + k[0], -hd), (hw - k[1], -hd), (hw, -hd + k[1]), (hw, hd - k[2]), (hw - k[2], hd), (-hw + k[3], hd), (-hw, hd - k[3]), (-hw, -hd + k[0])]
         lo_, hi_ = [np.array([a + rng.normal() * j * .4, b + rng.normal() * j * .4, -hh + rng.normal() * j * .5]) for a, b in out], [np.array([a * rng.uniform(.84, .99), b * rng.uniform(.84, .99), hh + rng.normal() * j]) for a, b in out]
         mid = [np.array([a * 1.03, b * 1.03, hh * rng.uniform(.45, .75)]) for a, b in out]
@@ -386,7 +406,7 @@ def monolith(col):
         t = loose ** 1.5; B.add(q, (x - cx + rng.normal() * (.12 + 1.5 * t)) * S, (y + rng.normal() * (.15 + 2.0 * t)) * S, ZM(row) + rng.normal() * (.05 + 1.2 * t) * S, rng.normal() * (.03 + .7 * t))
     row = 280.6
     while row < 392:
-        h = rng.choice([1.3, 1.9, 2.6, 3.4], p=[.3, .3, .25, .15]); a, b = lo(row + h / 2); loose = float(smooth(330, 386, row)); sh = max(a, 773 if row > 306 else a)
+        h = rng.choice([1.1, 1.9, 3.2, 5.2], p=[.28, .30, .26, .16]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 if row > 306 else a)
         for x0, x1, dp in ((sh, b, 15.0 if row > 306 else max(5.0, (b - a) * .92)), (a, sh, 10.0)):
             if x1 - x0 < 1:
                 continue
@@ -395,23 +415,23 @@ def monolith(col):
             for side in range(4):
                 L0, L1 = (x0, x1) if side % 2 == 0 else (-dp / 2, dp / 2); u = L0
                 while u < L1 - .4:
-                    w = min(rng.choice([1.4, 2.2, 3.2, 4.6]), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
+                    w = min(rng.choice([1.1, 2.0, 3.4, 5.4, 8.0], p=[.22, .26, .24, .18, .10]) * (.7 if h < 1.5 else 1), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
                     flute = 1.1 * (noise2(t * 0.55, row * 0.05, 3 + side) > 0.60)                                # vertical flutes, worn in
-                    if rng.random() < .03 + .60 * loose + .10 * (noise2(t * .4, row * .16, 13) > .7):
+                    if rng.random() < -.02 + .10 * worn + .12 * (noise2(t * .4, row * .16, 13) > .7):
                         continue
                     d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(0, .35); k = 1 - .45 * loose
                     x, y = [(t, -dp / 2 + e), (x1 - e, t), (t, dp / 2 - e), (x0 + e, t)][side]; W_, D_ = (w * .97, d) if side % 2 == 0 else (d, w * .97)
-                    c = col0[rng.integers(4)] * rng.uniform(.6, 1.5) * (.75 + .6 * noise2(t * .3, row * .2, 9)); stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
+                    c = col0[rng.integers(4)] * rng.uniform(.75, 1.25) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((104, 90, 96)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
             if row < 283 or 306 < row < 311:                              # broken tops
                 for _ in range(16):
                     c = col0[rng.integers(4)]; stone(rng.uniform(x0 + 1, x1 - 1), rng.uniform(-dp / 2 + 1, dp / 2 - 1), row + rng.uniform(-.6, 1.5), rng.uniform(1, 2.6), rng.uniform(1, 2.6), rng.uniform(1, 2.4), 0, c); n += 1
         row += h
     for _ in range(330):                                                  # the fallen blocks, heaped on the rock
         a, r = rng.uniform(0, 2 * math.pi), 24 * math.sqrt(rng.random()); w = rng.uniform(1.2, 3.8)
-        stone(cx + r * math.cos(a), r * math.sin(a), 389 - max(0, 6.5 - r * .36) * rng.random() - w * .3, w, w * rng.uniform(.6, 1), w * rng.uniform(.5, .9), 0.45, col0[rng.integers(4)] * rng.uniform(.6, 1.4))
+        stone(cx + r * math.cos(a), r * math.sin(a), 389 - max(0, 6.5 - r * .36) * rng.random() - w * .3, w, w * rng.uniform(.6, 1), w * rng.uniform(.5, .9), 0.12, col0[rng.integers(4)] * rng.uniform(.6, 1.4))
     # its core, seen between the blocks: dark, with the painted gold in its cracks
     core = Build()
-    for r0 in np.arange(283, 350, 3.0):
+    for r0 in np.arange(283, 392, 3.0):
         a, b = lo(r0 + 1.5); spire = max(a, 773 if r0 > 306 else a); dp = 5.5 if r0 > 306 else max(2, (b - a) * 0.3)
         core.box((spire + 2.4 - cx) * S, (b - 2.4 - cx) * S, -dp * S, dp * S, ZM(r0 + 3.2), ZM(r0), WALL, lin((108, 50, 64)))
         if r0 > 309:
@@ -422,7 +442,7 @@ def monolith(col):
             core.box((x - cx) * S, (x + w - cx) * S, *sorted((s * (5.6 if x > 773 else 4.0) * S, s * (5.9 if x > 773 else 4.3) * S)), ZM(r0 + rng.uniform(0.6, 2.0)), ZM(r0), LIT, em((236, 142, 96)) * rng.uniform(0.6, 1.0))
     B.add(core)
     yaw = -math.atan2(MONO_X, D_MONO)
-    ob = finish(col, 'far_monolith', B, materials(ZM(356), ZM(318), 0.74, 'monolith', (192, 78, 86)), (MONO_X, D_MONO, 0), yaw)
+    ob = finish(col, 'far_monolith', B, materials(ZM(356), ZM(318), 0.80, 'monolith', (204, 90, 95)), (MONO_X, D_MONO, 0), yaw)
     print('monolith blocks', n)
     return [ob, crag(col, 'far_monolith_crag', MONO_X, D_MONO, ZM(389), 27 * S, 420, 15, ob.data.materials[0])]
 
@@ -452,7 +472,7 @@ def main():
         fc.export(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb')); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True); only = g('--only', 'front,close,a1,a2,a3,a4').split(',')
-        if '--with-fuji' in a:                                            # for the comparison: Fuji in its place
+        if '--alone' not in a:                                            # the proofs show the land they rise from: Fuji and its foot
             import fuji; fuji.build(col)
         fc.ambient(); fc.setup(int(g('--samples', 24))); cam = fc.camera(); free = fc.camera('free'); j = lambda n: os.path.join(d, n + '.png')
         if 'front' in only:
