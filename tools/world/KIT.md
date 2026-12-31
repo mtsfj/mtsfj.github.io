@@ -37,9 +37,9 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `washi` `fabric` `neon` `lightbox` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
 | building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `marking` |
 | signs, lamps | `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
-| fittings | `ac_unit` `electric_meter` `pipes` `vent` |
-| small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` |
-| proofs | `render_proofs` `shot` `view_camera` `export_glb` |
+| fittings | `ac_unit` `electric_meter` `pipes` `vent` `utility_pole` `cable`; `on_wall(wall, u, z)` hangs any of them, or a lamp or a sign, flush on a wall |
+| small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
+| proofs | `render_proofs` `check_exposure` `shot` `view_camera` `export_glb` |
 
 `proofs/kit/catalogue_small.png` and `catalogue_wall.png` show them.
 
@@ -48,6 +48,13 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 material, and `b.done(at, face)`. Each solid gets its rounded edges, its grain along its length, its own tone and the
 distance to its edges: the materials wear and dirty them. `smooth_path` and `bend_path` make curves for tubes. A mesh of
 yours made without `Build` still takes the materials (without edge wear).
+
+## Matching the painting
+The light is calibrated: the sky comes out within 4 % of the poster's, row by row, and a wall whose colour is a poster box
+comes out as that box, in the shade (about 10 %). Check each main surface after `front.png`:
+`kit.check_exposure('.../front.png', (1330, 200, 1440, 300))`, aim at x0.8 to x1.2. When it is off, change the surface's
+colour (`kit.albedo(box, .8)`) or the lamp next to it, never the light of the evening.
+Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothing may float.
 
 ## Good to know
 - A lit window (`lit=`) is a box `room` metres deep behind the wall: give `room=.04` where an interior stands behind.

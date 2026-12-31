@@ -21,7 +21,7 @@ def build():
     # in the front's frame: u to the right as one faces it, z up, out: towards the road
     P = lambda u, z, out=0.0: (X - out, Y - u, Z + z)
     f, s, b = dict(coll=c, face='-X'), dict(coll=c, face='-Y'), dict(coll=c, face='+X')
-    boards = kit.painted_wood(kit.albedo((1125, 520, 1148, 690), .75), under='#6a4a38', flakes=.10, wear=.4)
+    boards = kit.painted_wood((1125, 520, 1148, 690), under='#6a4a38', flakes=.10, wear=.4)
     navy = kit.painted_wood((1290, 480, 1320, 700), under='#4a4a58', flakes=.15, wear=.4)
     trim = kit.varnished_wood('#4e2c1e')
     y0, xb = Y - w / 2, X + d
@@ -106,6 +106,10 @@ def build():
     kit.potted_plant(.66, .12, kind='bonsai', pot='#3a4a5a', at=P(-.44, 0, .26), coll=c, seed=2)
     kit.stool(at=P(-1.02, 0, .40), coll=c)
     kit.bowl(food='ramen', chopsticks=True, at=P(-1.02, .46, .40), coll=c)
+    kit.menu_board(at=P(-.02, 0, .95), coll=c, face=-72)
+    pole = kit.utility_pole(6.6, .15, lamp=1.1, at=(kit.KERB + .55, Y + 2.75, Z), face='-X', coll=c)
+    for q, z in ((.7, 6.25), (.4, 6.25), (-.4, 5.63)):
+        kit.cable((kit.KERB + .55 - .15, Y + 2.75 - q, Z + z + .15), (X + .1, Y + 1.2 - q * .2, Z + 5.0), .16, coll=c)
     # the ground, cut like a cake (not of the part)
     kit.paving(7.4, 5.8, at=(kit.KERB, 8.7, 0), face='-X')
     kit.road(3.4, 7.4, at=(1.1, 8.7, .0))
