@@ -16,7 +16,8 @@ What is here (three.js axes in the file: y up, the eye at (0, 1.41, 0) looking a
   46.5 m (its foot on the plaza, row 641: tools/far_end.py), 7 m deep; end_house_study_tanks: the four roof tanks (rows
   449-467) set 1 m back on its roof; end_house_study_bonsai: the little red maple on the roof (traced from its red: no layer
   holds it), a card.
-- end_house_right: the dark wooden house right of the end (columns 748-853, its roof's slope carried on behind the
+- end_house_right: the dark wooden house right of the end, its gable end to us (wall from column 761, the eave over
+  the far town from 749 down to its underside; columns to 853, its roof's slope carried on behind the
   Pokemon Center's sign to column 885), front at 46.5 m, 7 m deep.
 - end_railing_wall, end_railing_posts, end_railing_rails: the belvedere's guard fence at 52.6 m (its posts at columns 609,
   646.5, 684, 722.5, 760; its rails on rows 623, 627.5, 632.5; its low wall 636-638) and end_plaza between the houses'
@@ -249,7 +250,8 @@ def masks():
     caps[641:] = False
     maple = np.zeros((H, W), bool)                   # the roof's red maple: in no layer's alpha; its red against Fuji's flank
     maple[424:450, 552:598] = (p[424:450, 552:598, 0] - p[424:450, 552:598, 2]) > 25
-    return dict(maple=maple, unlit=unlit, night=night, tree=tree | (front & (np.arange(W)[None] >= 600)), tower=tower, mono=mono,
+    lum = p @ np.array([0.299, 0.587, 0.114])
+    return dict(lum=lum, maple=maple, unlit=unlit, night=night, tree=tree | (front & (np.arange(W)[None] >= 600)), tower=tower, mono=mono,
                 caps=caps)
 
 
@@ -285,13 +287,28 @@ def build():
     study = fill_down(cols(U, 488, 610), 642)
     study = with_caps(study, caps)
     block = study.copy(); block[:467] = False
-    tanks = study.copy(); tanks[:449] = False; tanks[467:] = False
+    tanks = with_caps(fill_down(cols(U, 488, 610, 449, 467), 467), caps)   # (their own pixels only: the gaps between them open)
     bonsai = cols(U, 488, 610, 0, 449) | M['maple']   # (as painted: not filled down, Fuji's flank shows under its crown)
     solid('end_house_study', trace(block), D_HOUSE, 7.0)
     solid('end_house_study_tanks', trace(tanks), D_HOUSE + 1.0, 1.4)
     card('end_house_study_bonsai', trace(bonsai), D_HOUSE + 1.6)
 
-    right = fill_down(cols(U, 748, 853), 642)
+    # its front is a gable (the ridge runs away from us), so its outline extruded back is its two roof slopes; its wall's
+    # left edge is column 761, and left of it only the eave overhangs: down to its underside, the far town under it
+    right = fill_down(cols(U, 761, 853), 642)
+    lum = M['lum']
+    for c in range(744, 761):                        # the eave's tip: its dark run (the town around it is lighter)
+        dark = lum[470:530, c] < 45
+        best, run = (0, 0), None
+        for i, d in enumerate(list(dark) + [False]):
+            if d and run is None:
+                run = i
+            elif not d and run is not None:
+                if i - run > best[1] - best[0]:
+                    best = (run, i)
+                run = None
+        if best[1] - best[0] >= 3:
+            right[470 + best[0]:470 + best[1], c] = True
     for c in range(854, 886):                        # its roof's slope carried on behind the Pokemon Center's sign
         right[int(round(453 + (c - 852) * 0.58)):642, c] = True
     right = with_caps(right, caps)

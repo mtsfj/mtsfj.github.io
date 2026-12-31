@@ -6,7 +6,7 @@ Camera B (tools/zombie_sol.py), not pitched: principal point (700, 615), f 959.5
 | mesh | kind | depth | from |
 |---|---|---|---|
 | end_house_study (+ _tanks, _bonsai) | solid / card | front 46.5 m, 7 m deep | street_unlit alpha, columns 488-610; the maple from its red |
-| end_house_right | solid | front 46.5 m, 6 m deep | street_unlit alpha, columns 748-853; roof slope carried on to 885 behind the sign |
+| end_house_right | solid | front 46.5 m, 6 m deep | gable end to us: street_unlit alpha from column 761, the eave tip (749-760) from its dark run; roof slope carried on to 885 behind the sign |
 | end_plaza | solid | 46.5-52.85 m, y 0.15 | between the houses' line and the fence |
 | end_railing_wall / _posts / _rails | solid / card | 52.6 m | tools/far_end.py (rows 623, 627.5, 632.5, 636-638; posts 37.5 px apart) |
 | end_city_slope | solid | 170 m (row 650) to 1050 m (row 520) | sheet; depth by row from the roofs' painted size |
