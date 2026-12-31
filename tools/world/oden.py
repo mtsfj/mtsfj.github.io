@@ -220,6 +220,13 @@ def box(fr, a0, a1, b0, b1, c0, c1, mat, bev=0.006, t=1.0, var=0.10, wear=1.8, r
         put(mat, V, NN, U, C, np.concatenate([BT0, BT1]))
 
 
+def drips(fr, a0, a1, z, c, n, L=.35, mat='rust'):
+    """runs of rust under something, tapering down"""
+    for _ in range(n):
+        a, l, w = R.uniform(a0, a1), R.uniform(.3, 1) * L, R.uniform(.004, .013)
+        grid(fr, [[(a - w * .15, z - l, c), (a + w * .15, z - l, c)], [(a - w * .6, z - l * .45, c), (a + w * .6, z - l * .45, c)], [(a - w, z, c), (a + w, z, c)]], mat, R.uniform(.55, 1.1), 0)
+
+
 def lathe(fr, c, prof, mat, axis='v', seg=20, t=1.0, var=0.06, tz=None, sharp=30, sx=1.0, sy=1.0):
     """a turned piece: prof = [(radius, height)] from bottom to top, about the axis v, n or u through c. tz: a tint per point"""
     A = {'v': (0, 2, 1), 'n': (0, 1, 2), 'u': (1, 2, 0)}[axis]      # (which local axes the circle and the height take)
@@ -505,9 +512,9 @@ def weather(fr, a, z):
     c = np.stack([.52 + 1.05 * n] * 3, -1)
     bare = np.clip((vnoise(a * 14 + s, z * 1.7 + 9) - .66) * 5, 0, 1)[..., None]
     c = c * (1 - bare) + np.array([1.95, 1.62, 1.35]) * bare * (.7 + .5 * n[..., None])
-    h = .20 + .42 * vnoise(a * 3.1 + s, 3.3) + .12 * vnoise(a * 17, 8.1)
-    m = (np.clip(1 - (z - PL) / h, 0, 1) ** .8 * (.55 + .6 * vnoise(a * 11, z * 9)))[..., None]
-    c = c * (1 - m) + np.array([1.95, 1.50, 1.12]) * m
+    h = .32 + .50 * vnoise(a * 3.1 + s, 3.3) + .14 * vnoise(a * 17, 8.1)
+    m = (np.clip(1 - (z - PL) / h, 0, 1) ** .8 * (.75 + .5 * vnoise(a * 11, z * 9)))[..., None]
+    c = c * (1 - m) + np.array([2.1, 1.55, 1.10]) * m
     for f, a0, a1, z0 in STREAK:
         if f is fr:
             k = np.clip((z0 - z) / .06, 0, 1) * np.clip(1 - (z0 - z) / (.35 + .9 * vnoise(a * 21, 1.7)), 0, 1)
@@ -527,7 +534,9 @@ def planks(fr, a0, a1, b0, b1, holes, mat, w=0.15, c0=0.0, c1=0.028, t=1.0, var=
         z = R.uniform(-0.002, 0.004) if gap < .006 else R.choice((-.004, .002, .008)) + R.uniform(-.002, .002)
         tt = tone(t, var)
         if fr in WALLS and c1 > .02:                            # (no two boards aged alike: greyer, browner, a newer one)
-            tt = tt * np.array(R.choice([(1, 1, 1), (1, 1, 1), (1.20, 1.06, .90), (.80, .84, .90), (1.15, 1.12, 1.05), (1.34, 1.14, .94), (.72, .74, .80)]))
+            tt = tt * np.array(R.choice([(1, 1, 1), (1, 1, 1), (1.20, 1.06, .90), (.80, .84, .90), (1.15, 1.12, 1.05), (1.55, 1.25, .95), (.62, .64, .72)]))
+            if R.random() < .08:                                # (one warped, standing off its neighbours)
+                z += .010
         for r in cells(x, x1, b0, 99 if top else b1, holes):
             e, sh = r[3], 0.0
             if e >= 98:
@@ -607,22 +616,22 @@ MATS = {
     'steel': ('metal', '#9a9aa2', .32, {}), 'steel_br': ('metal', '#b4b2b0', .24, {}), 'copper': ('metal', '#b56a3c', .3, {}),
     'brass': ('metal', '#c79a4a', .3, {}), 'iron': ('metal', '#3c3a42', .5, {}),
     'pmetal': ('pmetal', '#8a8794', .5, {}), 'pdark': ('pmetal', '#40405a', .5, {}), 'pnavy': ('pmetal', '#3a3c6e', .48, {}),
-    'pred': ('pmetal', '#b8332a', .4, {}), 'pgreen': ('pmetal', '#3f6a58', .5, {'rust': .61}), 'pcream': ('pmetal', '#b3a68e', .5, {'rust': .60}),
-    'pviolet': ('pmetal', '#5a4678', .5, {}), 'gutter': ('pmetal', '#5d6a6c', .5, {'rust': .60}), 'rust': ('plaster', '#6b3a22', .9, {}), 'moss': ('plaster', '#5a6b38', .95, {}), 'pgrey': ('pmetal', '#72726f', .55, {'rust': .61}),
+    'pred': ('pmetal', '#b8332a', .4, {}), 'pgreen': ('pmetal', '#3f6a58', .5, {'rust': .58}), 'pcream': ('pmetal', '#aa9c84', .55, {'rust': .575}),
+    'pviolet': ('pmetal', '#5a4678', .5, {}), 'gutter': ('pmetal', '#5d6a6c', .5, {'rust': .575}), 'rust': ('plaster', '#6b3a22', .9, {}), 'moss': ('plaster', '#5a6b38', .95, {}), 'pgrey': ('pmetal', '#72726f', .55, {'rust': .58}),
     'ink': ('plain', '#1c0f16', .7, {}), 'inkred': ('plain', '#5c1214', .7, {}), 'white': ('plain', '#e9ddc8', .6, {}),
     'pink': ('cloth', '#eeb0a4', .8, {'emit': .32}),
     'noren': ('cloth', '#c80c10', .85, {'emit': 1.0}), 'noren_in': ('cloth', '#34407c', .85, {}), 'cloth': ('cloth', '#d8c8a8', .9, {}),
     'cushion': ('cloth', '#a8322c', .85, {}), 'rope': ('cloth', '#b99a68', .9, {}),
-    'ceramic': ('plain', '#e6dccb', .18, {}), 'cer_blue': ('plain', '#3e4f9a', .2, {}), 'cer_red': ('plain', '#a13224', .25, {}),
+    'ceramic': ('plain', '#e6dccb', .18, {}), 'cer_blue': ('plain', '#3a466e', .2, {}), 'cer_red': ('plain', '#a13224', .25, {}),
     'cer_dark': ('plain', '#3a2a28', .22, {}), 'pot': ('plain', '#3c3f78', .3, {}), 'plastic': ('plain', '#d6d0c4', .4, {}),
-    'pl_red': ('plain', '#c0392b', .4, {}), 'pl_yel': ('plain', '#d9a22e', .4, {}), 'pl_blue': ('plain', '#33559a', .4, {}),
+    'pl_red': ('plain', '#a8392c', .45, {'rust': .5}), 'pl_yel': ('plain', '#c0902e', .45, {'rust': .5}), 'pl_blue': ('plain', '#3a5684', .45, {'rust': .5}), 'bin_g': ('plain', '#44634e', .5, {'rust': .5}),
     'rubber': ('plain', '#22212a', .7, {}), 'soil': ('concrete', '#3a2a24', .95, {}),
     'leaf': ('plain', '#3f6a40', .6, {}), 'petal': ('plain', '#c4525e', .7, {}), 'petal2': ('plain', '#e08a8c', .7, {}),
-    'gl_brown': ('glassy', '#5e2a10', .08, {}), 'gl_green': ('glassy', '#2f6a3a', .08, {}), 'gl_clear': ('glassy', '#9fb8b0', .06, {}),
-    'gl_blue': ('glassy', '#2f5686', .08, {}),
+    'gl_brown': ('glassy', '#8a4a20', .08, {}), 'gl_green': ('glassy', '#3c6a44', .08, {}), 'gl_clear': ('glassy', '#cfd8d0', .06, {}),
+    'gl_blue': ('glassy', '#5a7a94', .08, {}),
     'glass': ('glass', '#dfe8ff', .05, {}),
-    'broth': ('plain', '#d08a38', .12, {}), 'daikon': ('plain', '#ecd49a', .35, {}), 'egg': ('plain', '#c98f52', .3, {}),
-    'chikuwa': ('plain', '#c98a4a', .5, {}), 'hanpen': ('plain', '#f4ead4', .6, {}), 'konnyaku': ('plain', '#6f625c', .3, {}),
+    'broth': ('plain', '#c07a2a', .10, {}), 'soup': ('liquid', '#c8761e', .03, {}), 'potbed': ('metal', '#6a3d1e', .4, {}), 'daikon': ('plain', '#dcb870', .2, {}), 'egg': ('plain', '#c0803e', .18, {}),
+    'chikuwa': ('plain', '#c98a4a', .5, {}), 'hanpen': ('plain', '#ecdcb8', .3, {}), 'konnyaku': ('plain', '#6f5f54', .16, {}),
     'kombu': ('plain', '#2c3a22', .3, {}), 'ganmo': ('plain', '#a5682c', .6, {}),
     'paper': ('paper', '#e8c894', .85, {}), 'paper_w': ('paper', '#eadfca', .85, {}), 'paper_r': ('paper', '#c23a2a', .85, {}),
     'paper_o': ('paper', '#e58a3c', .85, {'emit': .5}),
@@ -721,7 +730,7 @@ def pattern(t, kind, col, rough, rust=.655):
         st = t.noise(p, 3, 5, .7, 4, .35)                       # (runs of water down the piece)
         a = {'plaster': (.8, 1.16), 'concrete': (.68, 1.28), 'tile': (.68, 1.34), 'pmetal': (.82, 1.14), 'metal': (.8, 1.15)}[kind]
         k = t.math('MULTIPLY', t.span(m, .3, .7, a[0], a[1]), t.span(big, .3, .7, .82, 1.12))
-        k = t.math('MULTIPLY', k, t.span(st, .35, .7, 1.05, .82))
+        k = t.math('MULTIPLY', k, t.span(st, .35, .7, 1.08, .58 if kind == 'pmetal' else .80))
         k = t.math('MULTIPLY', k, t.span(f, .25, .75, .86, 1.12))
         r = t.math('ADD', t.span(m, .3, .7, -.14, .14), rough)
         h = t.math('ADD', t.math('MULTIPLY', f, .7), m)
@@ -757,6 +766,10 @@ def pattern(t, kind, col, rough, rust=.655):
         r = t.math('ADD', t.span(f, .3, .7, -.05, .08), rough)
         h = f
     c = t.mix(1.0, col, t.grey(k), 'MULTIPLY')
+    if kind == 'plain' and rust < .6:                           # (plastic out of doors: chalky, scuffed, dusty)
+        e = t.span(t.noise(p, 6, 7, .8, .5, 2), .48, .70, 0, .75)
+        c = t.mix(e, c, hexc('#8d8478'))
+        r = t.math('ADD', r, t.math('MULTIPLY', e, .4))
     if kind == 'pmetal':                                        # chips of rust
         e = t.span(t.noise(p, 7, 7, .78), rust, rust + .045, 0, 1)
         c = t.mix(e, c, hexc('#6a3a2a'))
@@ -785,14 +798,25 @@ def material(name):
     if kind == 'glow' and ex['emit'] < 2:                       # (what must be emitted to look so through the kit's view)
         col = tuple(v / ex['emit'] for v in kit.display_to_scene([int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]))
     at = t.n('VertexColor', layer_name='Col')
-    if kind in ('glass', 'glassy'):
+    if kind in ('glass', 'glassy', 'liquid'):
         b.inputs['Base Color'].default_value = (*col, 1)
         b.inputs['Roughness'].default_value = rough
-        if kind == 'glassy':                                    # (a bottle: a tinted translucent body, no refraction to trace)
-            b.inputs['Alpha'].default_value = .72
-            b.inputs['Coat Weight'].default_value = .6
+        if kind == 'glassy':                                    # (a bottle: tinted glass)
+            b.inputs['Transmission Weight'].default_value = .82
+            b.inputs['IOR'].default_value = 1.22
+            b.inputs['Coat Weight'].default_value = .5
             b.inputs['Emission Color'].default_value = (*col, 1)
-            b.inputs['Emission Strength'].default_value = .10
+            b.inputs['Emission Strength'].default_value = .06
+        elif kind == 'liquid':                                  # (broth: clear amber over what lies in it, glossy, a slight swell)
+            b.inputs['Alpha'].default_value = .46
+            b.inputs['Coat Weight'].default_value = 1
+            b.inputs['Coat Roughness'].default_value = .03
+            uv = t.n('UVMap', uv_map='UVMap')
+            bp = t.n('Bump')
+            bp.inputs['Strength'].default_value, bp.inputs['Distance'].default_value = .5, .004
+            t.l(t.noise(uv.outputs[0], 34, 3, .5), bp.inputs['Height'])
+            t.l(bp.outputs[0], b.inputs['Normal'])
+            t.l(bp.outputs[0], b.inputs['Coat Normal'])
         else:                                                   # a pane: clear, the evening's sheen on it at a slant, dust and smears
             t.t.links.clear()
             uv = t.n('UVMap', uv_map='UVMap')
@@ -804,10 +828,10 @@ def material(name):
             gl.inputs['Roughness'].default_value = .06
             df.inputs[0].default_value = (.42, .40, .42, 1)
             m1, m2 = t.n('MixShader'), t.n('MixShader')
-            t.l(t.math('MULTIPLY', fr_.outputs[0], .75), m1.inputs[0])
+            t.l(t.math('MULTIPLY', fr_.outputs[0], 1.1), m1.inputs[0])
             t.l(tr.outputs[0], m1.inputs[1])
             t.l(gl.outputs[0], m1.inputs[2])
-            t.l(t.span(sm, .42, .8, .01, .16), m2.inputs[0])
+            t.l(t.span(sm, .40, .78, .03, .24), m2.inputs[0])
             t.l(m1.outputs[0], m2.inputs[1])
             t.l(df.outputs[0], m2.inputs[2])
             t.l(m2.outputs[0], out.inputs[0])
@@ -957,16 +981,18 @@ def shell():
         g = g * (1 - .42 * u_)
         q_ = np.clip((vnoise(A * 2.9 + 11, B_ * 3.3) - .80) * 9, 0, 1)[..., None]                    # patches of a later repair
         g = g * (1 - q_) + np.array([1.45, 1.36, 1.25]) * q_
+        q_ = np.clip((vnoise(A * 7 + 3, B_ * 8) - .84) * 12, 0, 1)[..., None]                       # chips down to the earth coat
+        g = g * (1 - q_) + np.array([.55, .42, .32]) * q_
         grid(NEAR, np.stack([A, B_, np.full_like(A, .0128)], -1), 'plaster', 1, 0, C=g)
         if r[1] - r[0] > .3:
-            for _ in range(5):                                  # cracks
+            for _ in range(2):                                  # cracks
                 p = np.array([R.uniform(r[0] + .06, r[1] - .06), R.uniform(r[2] + .2, r[3] - .05)])
                 th, pts = R.uniform(0, 6.28), []
                 for _ in range(R.randint(6, 13)):
                     pts.append((min(max(p[0], r[0] + .02), r[1] - .02), min(max(p[1], r[2] + .02), r[3] - .02), .0128))
                     th += R.gauss(0, .55)
                     p = p + np.array([math.cos(th), math.sin(th)]) * R.uniform(.03, .06)
-                tube(NEAR, pts, [.0004 + .0022 * math.sin(math.pi * (i + .5) / len(pts)) for i in range(len(pts))], 'ink', 4, 1.5)
+                tube(NEAR, pts, [.0002 + .0011 * math.sin(math.pi * (i + .5) / len(pts)) for i in range(len(pts))], 'ink', 4, 1.5)
     planks(NEAR, XB + .05, xw, PL, PL + .9, gn, 'board', .13, -.015, .022, .95, .2, foot=fo)
     box(NEAR, XB + .05, xw, PL + .88, PL + .94, -.01, .045, 'timber', .006, 1.2)
     box(NEAR, xw, XF - .05, PL, PL + .14, -.01, .034, 'timber', .006, 1.1)
@@ -1311,6 +1337,11 @@ def painted_side():
             text(k, tx, 0, 0, .004, min(w_ * .8, h_ * .9 / len(tx) / 1.08), 'inkred' if i % 2 else 'ink', 1, .02, .001, True)
         else:
             text(k, tx, 0, 0, .004, w_ * .42, 'white' if m == 'paper_r' else 'inkred', 1, .02, .001)
+    # warm tubes hidden behind the shelves' lips: the panes' hot core
+    for l0, l1, zz in ((a0 + .2, a1 - .3, 1.695), (a0 + .5, a1 - .15, 2.16)):
+        box(f, l0, l1, zz - .022, zz, -.285, -.262, 'tube_w', .004, (.42, .22, .08), 0)
+    for i, y in enumerate((a0 + .7, a1 - .8)):
+        light('oden_l_shelf%d' % i, 'POINT', tuple(f.w((y, 2.05, -.42))), 9, (1, .55, .24), .06)
     # the side tablets
     for x, s, z, h in ((a0 - .02, '酒と肴', 2.36, .62), (a1 + .06, '営業中', 2.24, .48)):
         box(f, x - .065, x + .065, z - h / 2, z + h / 2, .062, .085, 'door_d', .006, 1.2)
@@ -1341,7 +1372,7 @@ def painted_side():
         for r_ in range(16):
             for q in range(26):
                 fold = (surf(aa[q], bb[r_]) - c0) / .02
-                C[r_, q] = np.array([1.0, .95, .95]) * (.86 + .62 * fold) * (.40 + 1.15 * math.exp(-(((aa[q] - 18.55) / .62) ** 2 + ((bb[r_] - 2.80) / .50) ** 2)))
+                C[r_, q] = np.array([1.0, .95, .95]) * (.86 + .62 * fold) * (.20 + 1.55 * math.exp(-(((aa[q] - 18.55) / .52) ** 2 + ((bb[r_] - 2.80) / .50) ** 2)))
                 if r_ in (0, 1) or q in (0, 1, 24, 25):         # (hems: the cloth is double there)
                     C[r_, q] *= .66
         grid(f, P, 'noren', 1, 0, two=.003, C=C)
@@ -1362,10 +1393,11 @@ def painted_side():
     lathe(g, (0, 0, 0), [(.092, -.055), (.095, -.05), (.07, 0), (.032, .035), (.028, .07), (0, .075)], 'brass', 'v', 22)
     lathe(g, (0, 0, 0), [(.0, .02), (.05, .0), (.088, -.052)], 'bulb', 'v', 22, .25)
     ball(g, (0, -.035, 0), .042, 'bulb', 14)
-    light('oden_l_noren', 'SPOT', tuple(f.w((18.33, 2.90, .30))), 9, (1, .55, .32), .05, aim=tuple(f.w((18.6, 2.2, .10))), spot=130, blend=.9)
+    light('oden_l_noren', 'SPOT', tuple(f.w((18.33, 2.90, .30))), 15, (1, .55, .32), .05, aim=tuple(f.w((18.6, 2.2, .10))), spot=130, blend=.9)
 
-    light('oden_l_spill', 'AREA', tuple(f.w((19.2, 2.3, .55))), 40, (1, .24, .14), 2.6, .5, aim=tuple(f.w((19.6, 0, 1.3))))
-    light('oden_l_door', 'AREA', tuple(f.w((19.0, 2.02, .42))), 15, (1, .32, .26), 2.4, .15, aim=tuple(f.w((19.0, .8, -.2))))
+    light('oden_l_cool', 'AREA', tuple(f.w((19.6, 1.5, 3.2))), 8, (.42, .46, 1), 5, 1.6, aim=tuple(f.w((19.8, .8, 0))))
+    light('oden_l_spill', 'AREA', tuple(f.w((19.2, 2.3, .55))), 22, (1, .24, .14), 2.6, .5, aim=tuple(f.w((19.6, 0, 1.3))))
+    light('oden_l_door', 'AREA', tuple(f.w((19.0, 2.02, .42))), 5, (1, .32, .26), 2.4, .15, aim=tuple(f.w((19.0, .8, -.2))))
     # -- the two windows and their red lamps
     group('oden_windows')
     for h, nx in ((WIN1, 2), (WIN2, 2)):
@@ -1481,7 +1513,7 @@ def painted_side():
     q = .045
     frame(f, s0 + q, s1 - q, z0 + q, z1 - q, q, c0 - .004, c1, 'pviolet', 1.25)
     lit_panel(f, s0 + q, s1 - q, z0 + q, z1 - q, c1 - .008, (.27, .73))
-    kana(f, 'おでん', s0 + .13, z0 + .115, .76, .54, .07, 'inkred', .30, 1.15, None, c1 - .006)
+    kana(f, 'おでん', s0 + .13, z0 + .115, .76, .54, .07, 'ink', .5, 1.15, None, c1 - .006)
     screws(f, [(x, z) for x in np.linspace(s0 + .1, s1 - .1, 6) for z in (z0 + .022, z1 - .022)], c1, .008)
     for i in range(7):
         x = s0 + .25 + i * .36
@@ -1878,7 +1910,7 @@ def sides():
     box(G, -23.55, -22.65, -.02, .06, .06, .50, 'concrete', .01, 1.2)
     for i in range(2):
         a = -23.32 + i * .42
-        lathe(G, (a, .06, .28), [(0, 0), (.15, 0), (.165, .02), (.165, .06), (.18, .08), (.18, .92), (.15, 1.02), (.06, 1.07), (.05, 1.12), (0, 1.12)], 'pcream', 'v', 26, .9)
+        lathe(G, (a, .06, .28), [(0, 0), (.15, 0), (.165, .02), (.165, .06), (.18, .08), (.18, .92), (.15, 1.02), (.06, 1.07), (.05, 1.12), (0, 1.12)], 'pcream', 'v', 26, .95, tz=[np.array(q) for q in [(.5, .34, .25)] * 4 + [(.62, .45, .34), (1, .98, .95), (.95, .85, .75), (.6, .42, .3), (.6, .42, .3), (.6, .42, .3)]])
         lathe(G, (a, .06, .28), [(.182, .52), (.182, .62)], 'pgreen', 'v', 26, 1)
         lathe(G, (a, .06, .28), [(.10, 1.02), (.105, 1.03), (.105, 1.17), (.095, 1.17), (.09, 1.03)], 'pcream', 'v', 22, .8)
         cyl(G, (a, .06, .28), .022, 1.10, 1.20, 'brass', 'v', 10)
@@ -1927,10 +1959,17 @@ def sides():
     box(q, -.06, .06, .12, .20, .236, .243, 'pdark', .002)
     for x in (-.12, 0, .12):
         tube(q, [(x, 0, .13), (x, -.25, .13), (x, -.32, .05), (x, -.33, -.02)], .012, 'copper', 7, smooth=4)
+    for a0, a1, z, c, n in ((-24.3, -23.75, 1.60, .032, 9), (-22.62, -22.22, 1.54, .032, 6), (-17.95, -17.15, .94, .032, 9), (-20.2, -19.8, 2.52, .032, 8), (-22.05, -20.35, 1.47, .032, 9)):
+        drips(b, a0, a1, z, c, n)
+    drips(b, -24.26, -23.8, 1.72, .1692, 5, .08)
+    drips(a, -.38, .38, .10, .3105, 7, .09)
+    drips(a, -.38, .38, .555, .3105, 8, .22)
+    drips(q, -.19, .19, .10, .2408, 5, .09)
+    drips(q, -.12, .12, .455, .2408, 6, .16)
     # pipes, bins, crates, broom, a tap over a stone basin, a stepladder leaning
     pipe_down(b, -Y0 - .28, .10, 3.25, TR, kick=-1, top=(-Y0 - .28, 3.30, .20))
     pipe_down(b, -Y1 + .28, .10, 3.25, TR, top=(-Y1 + .28, 3.30, .20))
-    for i, (x, m) in enumerate(((-19.55, 'pl_blue'), (-20.12, 'pgreen'))):
+    for i, (x, m) in enumerate(((-19.55, 'pl_blue'), (-20.12, 'bin_g'))):
         lathe(G, (x, 0, .36), [(0, .0), (.19, 0), (.20, .01), (.235, .52), (.25, .53), (.25, .56), (.23, .56)], m, 'v', 24, .85)
         lathe(G, (x, 0, .36), [(.262, .55), (.265, .565), (.25, .59), (.10, .625), (.10, .635), (0, .64)], m, 'v', 24, 1.0)
         tube(G, [(x - .06, .635, .36), (x - .05, .675, .36), (x + .05, .675, .36), (x + .06, .635, .36)], .011, m, 7)
@@ -1977,19 +2016,26 @@ def oden_pot(p, a, b, c):
     for x in (-w / 3, w / 3):
         box(k, x - .005, x + .005, .02, h + .005, -d, d, 'steel_br', .002)
     box(k, -w, w, .02, h + .005, -.005, .005, 'steel_br', .002)
-    box(k, -w + .01, w - .01, h - .06, h - .035, -d + .01, d - .01, 'broth', 0, 1, 0)
-    z = h - .03
+    box(k, -w + .01, w - .01, .03, h - .085, -d + .01, d - .01, 'potbed', 0, .8, 0)
+    zs = h - .034                                               # the broth's face; the pieces two thirds under it
+    A, B_ = np.meshgrid(np.linspace(-w + .011, w - .011, 40), np.linspace(d - .011, -d + .011, 22))
+    grid(k, np.stack([A, np.full_like(A, zs) + .0012 * vnoise(A * 50, B_ * 50), B_], -1), 'soup', 1, 0)
+    for _ in range(90):                                         # beads of fat, crumbs, rings of scallion
+        x, y = R.uniform(-w + .02, w - .02), R.uniform(-d + .02, d - .02)
+        lathe(k, (x, zs + .0016, y), [(R.uniform(.002, .008), 0), (0, .0008)], R.choice(['broth', 'broth', 'egg', 'leaf']), 'v', 8, 1.3, .2)
+    z = zs - .003
     kinds = ['daikon', 'egg', 'chikuwa', 'hanpen', 'konnyaku', 'ganmo']
     R.shuffle(kinds)
     for i in range(3):
         for j in range(2):
             x, y = -w + (i + .5) * 2 * w / 3, -d + (j + .5) * d
             q = kinds[i * 2 + j]
-            for n in range(6):
-                u, v = x + ((n % 3) - 1) * .09 + R.uniform(-.012, .012), y + (n // 3 - .5) * .11 + R.uniform(-.01, .01)
-                e = k.at(u, z + R.uniform(-.008, .008), v, R.uniform(0, 180), R.uniform(-9, 9), R.uniform(-9, 9))
+            for n in range(R.randint(6, 8)):
+                u, v = x + ((n % 3) - 1) * .088 + R.uniform(-.018, .018), y + (n // 3 - .6) * .095 + R.uniform(-.014, .014)
+                u, v = min(max(u, x - .105), x + .105), min(max(v, y - .075), y + .075)
+                e = k.at(u, z + R.uniform(-.014, .004) - .004 * (n > 5), v, R.uniform(0, 180), R.uniform(-16, 16), R.uniform(-16, 16))
                 if q == 'daikon':
-                    cyl(e, (0, 0, 0), .043, -.02, .022, q, 'v', 18, .006, var=.15)
+                    lathe(e, (0, 0, 0), [(0, -.02), (.036, -.02), (.043, -.012), (.043, .012), (.036, .020), (.020, .021), (0, .020)], q, 'v', 20, (1, .86, .62), .2, tz=[1, 1, .8, .72, .8, 1.05, 1.1])
                 elif q == 'egg':
                     ball(e, (0, 0, 0), .029, q, 14, 1.0, var=.2, sx=1.3)
                 elif q == 'chikuwa':
@@ -1997,7 +2043,7 @@ def oden_pot(p, a, b, c):
                           tz=[.9, 1.4, 1.2, 1.2, 1.4, .9, .5])
                 elif q in ('hanpen', 'konnyaku'):
                     P = [(-.045, 0, .035), (.045, 0, .035), (0, 0, -.045), (-.045, .025, .035), (.045, .025, .035), (0, .025, -.045)]
-                    flat(e, P, [(3, 4, 5), (0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (2, 0, 3), (2, 3, 5)], q, 1, .1)
+                    flat(e, P, [(3, 4, 5), (0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (2, 0, 3), (2, 3, 5)], q, (1, .90, .74) if q == 'hanpen' else 1.2, .18)
                 else:
                     ball(e, (0, 0, 0), .036, q, 12, .6, var=.25)
                 if q in ('konnyaku', 'chikuwa') and n % 2:
@@ -2467,7 +2513,7 @@ def render(path, sc, cam, size, spp, border=None, scale=1):
         r.border_min_y, r.border_max_y = 1 - border[3] / size[1], 1 - border[1] / size[1]
     kit.quality(samples=spp)
     sc.cycles.adaptive_threshold = .05
-    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transmission_bounces = 5, 3, 2, 2
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transmission_bounces = 7, 3, 2, 4
     r.image_settings.file_format = 'JPEG' if path.endswith('.jpg') else 'PNG'
     r.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -2639,7 +2685,7 @@ def bake(names, px=384):
 def export(obs, path):
     """the glb: metres, y up; plain image materials, the tints as vertex colours; no lights (they are in build())"""
     names = sorted({m.name for o in obs if o.type == 'MESH' for m in o.data.materials})
-    pat = [n for n in names if MATS[n][0] not in ('glass', 'glassy')]
+    pat = [n for n in names if MATS[n][0] not in ('glass', 'glassy', 'liquid')]
     B = bake(pat)
     px = 384
     main = bpy.context.window.scene
@@ -2664,7 +2710,7 @@ def export(obs, path):
         if n not in B:
             b.inputs['Base Color'].default_value = (*hexc(hx), 1)
             b.inputs['Roughness'].default_value = rough
-            b.inputs['Alpha'].default_value = .10 if kind == 'glass' else .78
+            b.inputs['Alpha'].default_value = .10 if kind == 'glass' else .6 if kind == 'liquid' else .78
             m.surface_render_method = 'BLENDED'
         else:
             tx = t.n('TexImage', image=image(n + '_c', B[n]['c'] * TINT, True))
