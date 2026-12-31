@@ -568,8 +568,8 @@ def palette():
     s('wainscot', '#33285c', .5, col2='#2a204e', var=.25, grime=.3, wear='#7a68a8', dirt=.3)
     s('ceil', '#5a4680', .85, col2='#4e3c70', var=.15, grime=.4, scale=5)
     s('duct', '#744c8c', .42, .4, col2='#643f7a', var=.15, grime=.35, wear='#c8b4e0')
-    s('floor', '#46203a', .2, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.16, bump=.05, scale=16)
-    s('floor2', '#3a1c34', .2, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.16, bump=.05, scale=16)
+    s('floor', '#3a1a2e', .2, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.16, bump=.05, scale=16)
+    s('floor2', '#301628', .2, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.16, bump=.05, scale=16)
     s('cab', '#28357a', .42, col2='#222d68', var=.15, grime=.25, wear='#6f7ec0', scale=12, dirt=.15, coat=.2)
     s('cab2', '#5a2a80', .42, col2='#4c226e', var=.15, grime=.25, wear='#a070c8', scale=12, dirt=.15, coat=.2)
     s('cabin', '#12142a', .55, var=.2, grime=.2, wear='#4a4d78')
@@ -1376,7 +1376,7 @@ def lights(col):
     for i, (x, y, c, w) in enumerate(((5.7, 5.7, '#e088ff', 18), (7.9, 5.6, '#c080ff', 30), (6.3, 8.6, '#b080ff', 18), (8.2, 8.9, '#a478ff', 18))): A('room%d' % i, 'AREA', (x, y, 3.05), c, w, .9, sy=1.6)
     A('up1', 'AREA', (6.6, 6.0, 2.55), '#c070ff', 16, 2.6, rot=(180, 0, 0), sy=2.4); A('up2', 'AREA', (7.6, 8.7, 2.55), '#ff58c8', 32, 3.6, rot=(180, 0, 0), sy=1.8)
     A('cabfill', 'AREA', (8.1, 9.0, .9), '#8a78ff', 4, 1.8, rot=(90, 0, 0), sy=.8)
-    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff58b8', 34, 3.6, sy=.5).data.spread = math.radians(50); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 9, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ffd8ea', 11, .1); A('clawin2', 'POINT', (5.75, 10.3, 1.68), '#ffd8ea', 11, .1)
+    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 78, 3.6, sy=.5).data.spread = math.radians(50); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 9, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ffd8ea', 11, .1); A('clawin2', 'POINT', (5.75, 10.3, 1.68), '#ffd8ea', 11, .1)
     A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#e8f4e0', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('lampw', 'POINT', (4.7, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
@@ -1434,7 +1434,7 @@ def context(col, block=True):
 
 def dusk(front):
     """The kit's evening; the painted view adds the last red on the big unit's edge and keeps the doorway's spill low."""
-    kit.evening_light(1.15, 1, 1.5) if front else kit.evening_light(1.35, 2.7, 2.1); c = bpy.context.scene.collection
+    kit.evening_light(.95, 1, 1.1) if front else kit.evening_light(1.35, 2.7, 2.1); c = bpy.context.scene.collection
     if not front:
         for n, k in (('sign', 5), ('signup', 3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 1.5), ('room1', 1.5), ('room2', 1.4), ('room3', 1.4), ('flank', 1.5), ('farend', 1.6), ('lampw', 1.5), ('backdoor', 1.4)): bpy.data.lights['arc_' + n].energy *= k
         o = lamp('low_sun', 'SUN', (0, 0, 9), '#ff7a4a', 2.6, .05, collection=c); o.rotation_euler = Vector((-.42, 1, .33)).to_track_quat('Z', 'Y').to_euler(); o.data.angle = .05      # the last sun down the street, where the painting has it
@@ -1528,11 +1528,45 @@ def orbit(out, n, spp, part=None, size=(960, 540)):
         c = Vector((7.35, 7.0, 0)); cam = kit.view_camera(c + Vector((math.cos(a) * rr, math.sin(a) * rr, hh)), c + Vector((0, 0, 2.55)), 27); kit.shot(os.path.join(out, 'o%04d.png' % i), cam, size, 1, spp, True)
 
 
+VIEWS = [((-3.9, 1.6, 2.5), (6.9, 7.0, 2.75), 31), ((-.2, -2.6, 3.0), (6.8, 6.2, 2.8), 31), ((4.6, -6.6, 4.2), (7.3, 6.0, 2.9), 34), ((17.9, -1.0, 5.6), (7.9, 7.2, 3.3), 32),
+         ((18.4, 9.6, 3.6), (7.7, 7.4, 2.9), 32), ((14.6, 18.6, 7.2), (7.4, 7.6, 2.8), 32), ((-1.6, 15.6, 5.2), (7.2, 7.4, 2.7), 32), ((6.6, 5.6, 20.5), (7.5, 7.6, 0), 32)]
+TARGET, DOOR = (1230, 180, 1456, 816), (1356, 430, 1456, 816)       # the poster's box of the part, and of its doorway
+
+
+def proofs(out, only=None):
+    """Stills only: front, compare (x4), interior (the doorway x4 beside the painted one), close, back, views (eight angles, the last from above)."""
+    sc = bpy.context.scene; os.makedirs(out, exist_ok=True); P_ = lambda n: os.path.join(out, n); want = set(only or ('front', 'close', 'back', 'inside', 'inside2', 'sign', 'views')); base = {l.name: l.energy for l in bpy.data.lights}
+    def stage(front):
+        for o in list(sc.collection.objects): bpy.data.objects.remove(o)
+        for n, e in base.items(): bpy.data.lights[n].energy = e
+        c = bpy.data.collections.new('ctx'); sc.collection.children.link(c); context(c, front); dusk(front); return c
+    if 'front' in want:
+        c = stage(True); kit.shot(P_('front.png'), kit.painting_camera(), None, 1, 32)
+        x0, y0, x1, y1 = TARGET; sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = x0 / 1456, x1 / 1456, 1 - y1 / 816, 1 - y0 / 816
+        kit.shot(P_('_x4.png'), kit.painting_camera(), None, 4, 12); sc.render.use_border = False; a = kit.read_png(P_('_x4.png')); os.remove(P_('_x4.png')); p = kit.poster()
+        def beside(name, box, k):
+            X0, Y0, X1, Y1 = box; m = a[(Y0 - y0) * 4:(Y1 - y0) * 4, (X0 - x0) * 4:(X1 - x0) * 4]; q = p[Y0:Y1, X0:X1].repeat(4, 0).repeat(4, 1); h = min(len(m), len(q)); w = min(m.shape[1], q.shape[1]); b = np.concatenate([m[:h, :w], np.ones((h, 12, 3), np.float32), q[:h, :w]], 1)
+            if k == 2: b = b[:h // 2 * 2, :b.shape[1] // 2 * 2]; b = (b[::2, ::2] + b[1::2, ::2] + b[::2, 1::2] + b[1::2, 1::2]) / 4
+            kit.write_png(P_(name), b)
+        beside('compare.png', TARGET, 2); beside('interior.png', DOOR, 1)
+        for n, b in (('roof', (1345, 330, 1385, 342)), ('gutter', (1380, 350, 1400, 354)), ('fascia', (1335, 382, 1350, 392)), ('plaster', (1307, 460, 1318, 640)), ('tiles', (1322, 500, 1352, 740)), ('unit front', (1392, 235, 1402, 290)), ('unit side', (1412, 225, 1420, 260)), ('room wall', (1395, 500, 1455, 580)), ('screens', (1378, 622, 1455, 651)), ('marquees', (1378, 599, 1455, 609)), ('cabinets', (1378, 684, 1435, 722)), ('claw', (1364, 557, 1374, 725)), ('floor far', (1370, 734, 1450, 745)), ('floor near', (1370, 752, 1450, 790)), ('sidewalk', (1310, 790, 1360, 812))): print(n, end=' '); kit.check_exposure(P_('front.png'), b)
+        [bpy.data.objects.remove(o) for o in list(c.objects)]
+    if want - {'front'}:
+        stage(False)
+        for n in ('close', 'back', 'inside', 'inside2', 'sign'):
+            if n in want: e, t, l, z = SHOTS[n]; kit.shot(P_(n + '.png'), kit.view_camera(e, t, l), z, 1, 26, True)
+        if 'views' in want:
+            t = []
+            for e, g, l in VIEWS: kit.shot(P_('_v.png'), kit.view_camera(e, g, l), (720, 540), 1, 22, True); t.append(kit.read_png(P_('_v.png')))
+            os.remove(P_('_v.png')); kit.write_png(P_('views.png'), np.concatenate([np.concatenate(t[:4], 1), np.concatenate(t[4:], 1)], 0))
+
+
 def main(argv):
     opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
     kit.new_scene(); sc = bpy.context.scene; col = bpy.data.collections.new('arcade'); sc.collection.children.link(col); build(col)
     print('faces', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'))
     if opt('--glb'): export_glb(col, opt('--glb')); return
+    if opt('--proofs'): proofs(opt('--proofs'), opt('--shots').split(',') if opt('--shots') else None); return
     out = opt('--render')
     if not out: return
     os.makedirs(out, exist_ok=True); k, spp = float(opt('--scale', 1)), int(opt('--spp', 64)); shots = opt('--shots', 'front,close,back').split(',')
