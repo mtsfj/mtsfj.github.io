@@ -36,27 +36,27 @@ def U(y):
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('b_' + k, *a, **kw))
-    P('plaster', (50, 60, 88), (42, 51, 78), wear=(100, 108, 136), wear_amt=.6, streak=.25, bump=.34, stucco=1.3, mottle=.6, cracks=.35, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05)
-    P('plaster2', (54, 63, 90), (46, 54, 80), wear=(104, 110, 136), wear_amt=.5, streak=.25, bump=.34, stucco=1.3, mottle=.6, cracks=.3, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05)
-    P('trim', (62, 71, 102), (52, 60, 90), wear=(128, 134, 164), streak=.3, bump=.2, stucco=.6, rough=.82, spec=.12, grain=90, tone=.08)
+    P('plaster', (84, 94, 136), (72, 82, 122), wear=(100, 108, 136), wear_amt=.6, streak=.25, bump=.34, stucco=1.3, mottle=.6, cracks=.35, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05)
+    P('plaster2', (88, 97, 137), (76, 85, 122), wear=(104, 110, 136), wear_amt=.5, streak=.25, bump=.34, stucco=1.3, mottle=.6, cracks=.3, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05)
+    P('trim', (98, 106, 144), (84, 92, 130), wear=(128, 134, 164), streak=.3, bump=.2, stucco=.6, rough=.82, spec=.12, grain=90, tone=.08)
     P('concrete', (112, 112, 122), (84, 86, 98), wear=(156, 154, 156), grime=.6, streak=.4, bump=.3, rough=.85, cracks=.5)
-    P('party', (112, 112, 126), (90, 92, 110), wear=(146, 144, 150), streak=.4, bump=.4, stucco=1.8, rough=.92, cracks=.4, grain=90, grain_amt=.24, tone=.05)
+    P('party', (134, 134, 150), (112, 114, 132), wear=(146, 144, 150), streak=.4, bump=.4, stucco=1.8, rough=.92, cracks=.4, grain=90, grain_amt=.24, tone=.05)
     P('party2', (108, 106, 118), (84, 84, 102), wear=(140, 136, 140), streak=.5, bump=.5, stucco=1.2, rough=.92, cracks=.5, grain=90, grain_amt=.3)
     P('block', (124, 122, 128), (98, 98, 108), wear=(150, 146, 148), streak=.4, bump=.6, stucco=1.5, rough=.95, grain=120, grain_amt=.3, tone=.3)
-    P('siding', (66, 78, 110), (54, 66, 96), wear=(136, 138, 158), tone=.20, streak=.35, rough=.6, wood='x')
-    P('corr', (74, 88, 122), (56, 68, 100), wear=(150, 100, 74), wear_amt=.8, tone=.2, streak=.5, rough=.45, metal=.35)
-    P('iron', (28, 31, 42), (20, 23, 32), wear=(96, 84, 86), wear_amt=.4, rough=.6, spec=.18, grain_amt=.1, bump=.05)
-    P('frame', (30, 34, 46), (22, 25, 34), wear=(104, 104, 116), wear_amt=.5, rough=.6, spec=.15, grain_amt=.08, bump=.03)
+    P('siding', (100, 112, 150), (84, 96, 134), wear=(136, 138, 158), tone=.20, streak=.35, rough=.6, wood='x')
+    P('corr', (104, 120, 154), (84, 98, 132), wear=(150, 100, 74), wear_amt=.8, tone=.2, streak=.5, rough=.45, metal=.35)
+    P('iron', (48, 52, 66), (36, 40, 52), wear=(96, 84, 86), wear_amt=.4, rough=.7, spec=.05, grain_amt=.1, bump=.05)
+    P('frame', (48, 53, 68), (36, 40, 52), wear=(104, 104, 116), wear_amt=.5, rough=.7, spec=.05, grain_amt=.08, bump=.03)
     P('alu', (150, 152, 164), (118, 120, 134), wear=(196, 196, 204), rough=.36, metal=.75, grain_amt=.07, bump=.03)
     P('galv', (136, 142, 156), (100, 106, 122), wear=(180, 182, 190), rough=.42, metal=.65, streak=.45)
-    P('pipe', (104, 110, 126), (78, 84, 100), wear=(156, 156, 166), rough=.5, metal=.1, streak=.5)
+    P('pipe', (130, 136, 148), (104, 110, 124), wear=(156, 156, 166), rough=.5, metal=.1, streak=.5)
     P('white', (206, 204, 198), (178, 178, 178), wear=(226, 224, 218), rough=.5, streak=.35, grime=.6, bump=.05)
     P('rust', (128, 78, 58), (84, 52, 44), rough=.8, metal=.2, bump=.3)
     P('beige', (168, 156, 142), (146, 136, 126), wear=(196, 186, 172), rough=.6, streak=.25, bump=.08)
     P('beigedoor', (142, 136, 132), (124, 120, 120), wear=(190, 186, 180), rough=.42, streak=.2, bump=.03, metal=.15)
     P('rubber', (22, 22, 26), rough=.8, bump=.05, streak=0)
-    P('roofing', (84, 92, 110), (62, 68, 88), rough=.85, bump=.3, streak=0, grime=.6, cracks=.5)
-    P('tin', (66, 80, 118), (50, 62, 98), wear=(144, 104, 88), rough=.42, metal=.4, streak=.4)
+    P('roofing', (116, 122, 140), (92, 98, 118), rough=.85, bump=.3, streak=0, grime=.6, cracks=.5)
+    P('tin', (94, 108, 146), (76, 88, 124), wear=(144, 104, 88), rough=.42, metal=.4, streak=.4)
     for k, c, a in (('oak', (150, 104, 66), (122, 80, 50)), ('dark', (92, 58, 42), (66, 40, 30)),
                     ('pale', (194, 158, 114), (168, 132, 92))):
         for ax in 'xyz':
@@ -85,7 +85,7 @@ def mats():
         P(f'book{i}', c, rough=.7, streak=0, grime=.1, tone=.4, bump=.03, ao=False)
     m['bed'] = cloth('b_bed', (96, 108, 160), (78, 88, 140), .1)
     m['sheet'] = cloth('b_sheet', (222, 218, 214), (204, 200, 204), .35)
-    m['curtain'] = cloth('b_curtain', (238, 208, 160), (226, 190, 138), .5)
+    m['curtain'] = cloth('b_curtain', (236, 196, 140), (224, 176, 116), .5)
     m['curtain2'] = cloth('b_curtain2', (186, 184, 214), (160, 158, 196), .4)
     m['towel'] = cloth('b_towel', (222, 132, 126), (206, 108, 108), .35)
     m['towel2'] = cloth('b_towel2', (126, 158, 200), (104, 138, 184), .35)
@@ -97,11 +97,11 @@ def mats():
     m['pane_shop'] = glass('b_pane_shop', slant=.07, slant_col=(150, 130, 140))
     m['stain'] = pc.stain('b_stain'); m['ruststain'] = pc.stain('b_ruststain', (92, 54, 42), .6); m['pale'] = pc.stain('b_palestain', (150, 150, 164), .35)
     m['frost'] = glass('b_frost', frost=.72, reflect=.7)
-    m['lit'] = glow('b_lit', (232, 186, 118), 1.15, (214, 150, 86))
-    m['warm'] = glow('b_warm', (255, 214, 150), 5.5, (255, 172, 98))
-    m['lampwhite'] = glow('b_lampwhite', (255, 236, 200), 7, (255, 206, 150))
-    m['greenlight'] = glow('b_greenlight', (90, 236, 160), 3)
-    m['screen'] = glow('b_screen', (120, 180, 220), 1.4)
+    m['lit'] = glow('b_lit', (236, 178, 104), 1.0, (206, 134, 70))
+    m['warm'] = glow('b_warm', (255, 222, 164), 2.0, (255, 178, 104))
+    m['lampwhite'] = glow('b_lampwhite', (255, 232, 190), 1.0, (250, 186, 118))
+    m['greenlight'] = glow('b_greenlight', (90, 236, 160), 1)
+    m['screen'] = glow('b_screen', (120, 180, 220), .8)
     return m
 
 
@@ -546,7 +546,7 @@ def entrance(g, M, L):
         g.box(M['frame'], (u, 1.55, .027), (u + .028, 1.63, .036), .003)
     g.box(M['iron'], (.15, 1.485, .027), (.21, 1.50, .030), .001)
     g.tube(M['chrome'], bend([(.86, 1.12, .018), (.86, 1.12, .06), (.77, 1.12, .06)], .02), .009, 10); g.box(M['chrome'], (.838, 1.03, .018), (.882, 1.2, .024), .002)
-    g.box(M['warm'], (.04, 2.37, .028), (1.1, 2.41, .058), .004)
+    g.box(M['lit'], (.04, 2.37, .028), (1.1, 2.41, .058), .004)
     g.box(M['alu'], (.03, 2.40, 0), (1.12, 2.45, .066), .004)
     g.pop()
     # the front door on the street, behind it the stairs: wood, a tall pane, a transom
@@ -564,7 +564,7 @@ def entrance(g, M, L):
     for k in range(1, 5):
         u = a0 + .1 + (a1 - a0 - .2) * k / 5; g.box(M['darkz'], (u - .009, 1.07, -.056), (u + .009, 1.93, -.036), .003)
     g.tube(M['brass'], bend([(a1 - .05, .95, -.025), (a1 - .05, .95, .03), (a1 - .05, 1.35, .03), (a1 - .05, 1.35, -.025)], .03), .010, 10)
-    g.box(M['paper'], (.52, 1.42, -.036), (.84, 1.62, -.030), .003); g.at(.68, 1.52, -.030); g.text(M['red'], '営業中', .17, .003); g.pop()
+    g.box(M['paper'], (.52, 1.42, -.036), (.84, 1.62, -.030), .003); g.at(.68, 1.52, -.030); g.text(M['red'], '営業中', .092, .003); g.pop()
     g.tube(M['rubber'], [(.55, 1.62, -.03), (.68, 1.78, -.028), (.81, 1.62, -.03)], .002, 5)
     g.pop()
     g.wall(xb - .0, y0, 0, '+y')                           # on the near side wall (it faces the far end): letter boxes
@@ -878,7 +878,7 @@ def party(g, M):
         g.box(M['darkz'], (u, v, -.01), (u + .11, v + .14, .022), .004); g.run(M['ruststain'], u - .02, u + .13, v, .5)
     # a cable run on clips, a riser with its box, the courses, the pipe, damp at the foot
     pts = [(.12, 7.6), (.12, 5.30), (1.05, 5.22), (2.6, 5.75), (3.0, 5.35), (5.7, 5.28), (5.7, 1.2)]
-    g.tube(M['rubber'], bend([(u, v, .010) for u, v in pts], .06), .007, 8); g.tube(M['rubber'], bend([(u + .022, v - .022, .010) for u, v in pts], .06), .005, 8)
+    g.tube(M['pipe'], bend([(u, v, .010) for u, v in pts], .06), .008, 8); g.tube(M['galv'], bend([(u + .022, v - .022, .010) for u, v in pts], .06), .005, 8)
     for (a0, b0), (a1, b1) in zip(pts, pts[1:]):
         L = math.hypot(a1 - a0, b1 - b0)
         for k in range(1, int(L / .4)):
@@ -1138,7 +1138,7 @@ def living(g, M, L):
     # the lamp: a paper shade under the ceiling
     lx, ly = 5.21, 16.95
     g.cyl(M['darkz'], (lx, ly, CE[2] - .02), (lx, ly, CE[2]), .06, seg=18); g.tube(M['rubber'], [(lx, ly, CE[2]), (lx, ly, 7.62)], .005, 6)
-    g.ball(M['lampwhite'], (lx, ly, 7.53), .20, 32, 14, .5); g.cyl(M['darkz'], (lx, ly, 7.62), (lx, ly, 7.65), .05, seg=18)
+    g.ball(M['lampwhite'], (lx, ly, 7.53), .16, 32, 14, .5); g.cyl(M['darkz'], (lx, ly, 7.62), (lx, ly, 7.65), .05, seg=18)
     lx2, ly2 = 6.8, 15.0
     g.tube(M['rubber'], [(lx2, ly2, CE[2]), (lx2, ly2, 7.6)], .005, 6); g.ball(M['lampwhite'], (lx2, ly2, 7.48), .20, 32, 14, .7)
     # the sofa, cushions, table, rug, a picture
@@ -1157,7 +1157,7 @@ def living(g, M, L):
     g.box(M['towel'], (5.9, 14.3, z), (7.7, 15.6, z + .012), .005)
     g.wall(PX, yw, 0, '-x'); picture(g, M, 3.3, 6.75, 3.95, 7.25, 0); picture(g, M, .6, 6.7, 1.1, 7.35, 2); g.pop()
     pot(g, M, (5.12, 14.2, z), .15, .3, 'leaf', 170, 'terracotta')
-    light(L, 'b_living', 'POINT', (lx + .05, ly - .1, 7.32), 170, (255, 198, 124), .15); light(L, 'b_living2', 'POINT', (lx2, ly2, 7.2), 130, (255, 198, 124), .15)
+    light(L, 'b_living', 'POINT', (lx + .05, ly - .1, 7.32), 105, (255, 172, 88), .15); light(L, 'b_living2', 'POINT', (lx2, ly2, 7.2), 85, (255, 172, 88), .15)
 
 
 def bedroom(g, M, L):
@@ -1217,47 +1217,17 @@ def build(collection):
 
 
 # ----------------------------------------------------------------------------------------------------------------- renders
-VIEWS = {'front': None, 'close': ((-1.2, 13.2, 4.6), (4.7, 16.0, 4.9), 34), 'shop': ((1.4, 14.2, 1.7), (4.8, 15.7, 1.7), 26),
+VIEWS = {'orbit': ((7.6, 15.6, 4.7), 17.5, (6.5, 12.5), 34, 60), 'close': ((-1.2, 13.2, 4.6), (4.7, 16.0, 4.9), 34), 'shop': ((1.4, 14.2, 1.7), (4.8, 15.7, 1.7), 26),
          'left': ((-5.5, 27.5, 8.5), (7.4, 15.8, 4.2), 36), 'right': ((-5.0, 3.5, 9.5), (7.4, 15.4, 4.3), 36),
          'back': ((21.5, 22.5, 9.0), (8.0, 15.6, 4.3), 36), 'party': ((17.5, 3.0, 10.5), (7.8, 15.4, 4.3), 36), 'top': ((3.0, 9.5, 17.5), (7.6, 15.6, 8.0), 34)}
-
-
-def stage():
-    """Only for the pictures: the pavement, the road, the alley's ground."""
-    c = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(c); g = Geo('stage', 5)
-    s = pbr('s_slab', (96, 92, 100), (74, 72, 84), rough=.55, rough_var=.4, streak=0, grime=.2, damp=.2, bump=.25, wear=(130, 126, 130), tone=.3)
-    a = pbr('s_road', (52, 52, 64), (40, 40, 52), rough=.38, rough_var=.45, streak=0, grime=0, bump=.4, grain=90)
-    e = pbr('s_earth', (58, 52, 66), (44, 40, 54), rough=.95, streak=.3, grime=.3, bump=.5, wear=(96, 90, 100))
-    g.box(e, (-.6, 10.2, -.75), (13.6, 21.6, -.10), .03); g.box(a, (-.62, 10.18, -.12), (13.62, 21.62, 0), .012)
-    for i in range(4):
-        for j in range(22):
-            x, y = 2.62 + i * .5, 10.25 + j * .5
-            g.box(s, (x + .002, y + .002, .02), (x + .498, y + .498, .15), .005, jit=.0012)
-    for i in range(18):
-        for j in range(6):
-            x, y = 4.62 + i * .5, 18.44 + j * .5
-            if y < 21.2:
-                g.box(s, (x + .002, y + .002, .0), (min(x + .498, 13.55), y + .498, .145), .005, jit=.0012)
-    for j in range(11):
-        g.box(s, (2.44, 10.25 + j, 0), (2.615, 11.243 + j, .155), .012, jit=.001)
-    g.box(s, (10.6, 12.6, 0), (13.55, 18.43, .145), .01)
-    for j in range(3):
-        g.box(pbr('s_line', (176, 172, 180), rough=.7, streak=0, wear=(60, 60, 70)), (1.5, 10.4 + j * 4, 0), (1.62, 13.2 + j * 4, .004), .001)
-    g.lay(c)
 
 
 def main():
     a = pc.args(); coll = pc.fresh(); build(coll)
     if '--glb' in a:
         import pole_export; pole_export.write(coll, pc.opt('--glb')); return
-    out = pc.opt('--render', '.'); os.makedirs(out, exist_ok=True); pc.dusk(); stage()
-    n = int(pc.opt('--samples', 32)); pc.setup(n, tuple(int(v) for v in pc.opt('--size', '960x720').split('x'))); only = (pc.opt('--only') or 'front,close,left,right,back,party,top').split(',')
-    pc.lamps()
-    print('verts', sum(len(o.data.vertices) for o in coll.objects if o.type == 'MESH'))
-    for v in only:
-        cam = pc.painting_camera() if v == 'front' else pc.camera(*VIEWS[v])
-        bpy.context.scene.view_settings.exposure = 0 if v == 'front' else .5
-        pc.shoot(cam, os.path.join(out, v + '.png'), (930, 40, 1070, 720) if v == 'front' else None, 2)
+    pc.kit.evening_light(); pc.ground((2.65, 13.6, 9.5, 21.4))
+    pc.views(coll, VIEWS, (930, 40, 1070, 720), (960, 720), ('pole', 'bicycle'))
 
 
 if __name__ == '__main__':

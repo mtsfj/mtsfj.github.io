@@ -32,14 +32,14 @@ COLLAR = (1.95, 2.02, .032, .05)
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (118, 114, 138), (84, 82, 106), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=.75, grime=.8,
-      cracks=.22, spec=.2, tone=.04, stucco=.22)
+    P('concrete', (150, 142, 184), (112, 110, 144), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=.75, grime=.8,
+      cracks=.22, spec=.2, tone=.04, stucco=.22, soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .8))
     P('mortar', (112, 106, 112), (82, 78, 88), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
-    P('cap', (66, 74, 104), (48, 54, 82), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
-    P('band', (160, 160, 178), (122, 124, 146), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
-    P('galv', (128, 134, 156), (96, 102, 126), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
-    P('arm', (128, 134, 172), (98, 106, 146), wear=(156, 156, 176), rough=.42, metal=.35, streak=.4, bump=.04)
-    P('hood', (122, 126, 164), (94, 98, 136), wear=(150, 150, 172), rough=.4, metal=.3, streak=.35, bump=.04)
+    P('cap', (100, 106, 140), (78, 84, 116), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
+    P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
+    P('galv', (160, 162, 184), (126, 130, 154), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
+    P('arm', (168, 158, 196), (134, 128, 166), wear=(156, 156, 176), rough=.42, metal=.35, streak=.4, bump=.04)
+    P('hood', (166, 156, 196), (132, 126, 166), wear=(150, 150, 172), rough=.4, metal=.3, streak=.35, bump=.04)
     P('pvc', (104, 106, 124), (80, 84, 102), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
     P('box', (150, 152, 158), (120, 124, 134), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
@@ -54,11 +54,11 @@ def mats():
     P('brass', (190, 146, 84), (150, 110, 62), rough=.35, metal=.9, streak=0)
     N = Net('p_lens'); e = N.n('Emission'); t = N.attr('edge')
     r = N.n('ValToRGB'); N.put(r.inputs[0], t); el = r.color_ramp.elements
-    el[0].position, el[0].color = 0, (*lin((255, 246, 240)), 1); el[1].position, el[1].color = 1, (*lin((236, 104, 98)), 1)
+    el[0].position, el[0].color = 0, (*pc.seen((255, 248, 244)), 1); el[1].position, el[1].color = 1, (*pc.seen((236, 104, 98)), 1)
     for q, c in ((.42, (255, 240, 232)), (.56, (255, 206, 184)), (.74, (248, 150, 130))):
-        k = el.new(q); k.color = (*lin(c), 1)
-    N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.25; N.put(N.out.inputs[0], e.outputs[0])
-    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['rim'] = pc.glow('p_rim', (232, 108, 100), .85)
+        k = el.new(q); k.color = (*pc.seen(c), 1)
+    N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.0; N.put(N.out.inputs[0], e.outputs[0])
+    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['rim'] = pc.glow('p_rim', (232, 108, 100), 1.0)
     return m
 
 
@@ -331,10 +331,11 @@ def build(collection):
     arm(g, M); head(g, M); back(g, M)
     light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 196, 160), .10, to=(XL, ZC, 0), spot=150)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 9, (255, 170, 140), .10)
+    light(collection, 'p_edge', 'AREA', (PX + .95, D + .10, 5.3), 10, (255, 96, 62), .10, to=(PX, D, 5.3), size_y=1.9, spread=50)     # the painted warm edge
     return g.lay(collection)
 
 
-VIEWS = {'close': ((.55, 6.9, 5.0), (2.42, 8.95, 5.62), 34), 'left': ((-1.6, 4.4, 4.3), (2.75, 8.9, 3.35), 30), 'right': ((7.9, 5.2, 4.6), (2.9, 8.9, 3.4), 30),
+VIEWS = {'orbit': ((2.75, 8.9, 3.75), 8.4, (3.2, 6.2), 34, 170), 'close': ((.55, 6.9, 5.0), (2.42, 8.95, 5.62), 34), 'left': ((-1.6, 4.4, 4.3), (2.75, 8.9, 3.35), 30), 'right': ((7.9, 5.2, 4.6), (2.9, 8.9, 3.4), 30),
          'back': ((5.2, 13.9, 4.3), (2.85, 8.9, 3.4), 30), 'base': ((2.1, 6.9, 1.15), (3.2, 8.9, .75), 32), 'behind': ((4.2, 10.7, 2.3), (3.2, 8.95, 1.75), 34),
          'top': ((4.6, 10.6, 7.2), (3.0, 8.9, 5.75), 34)}
 BOX = (845, 30, 1085, 770)
@@ -342,14 +343,9 @@ BOX = (845, 30, 1085, 770)
 
 def main():
     a = pc.args(); coll = pc.fresh(); build(coll)
-    out = pc.opt('--render', '.'); os.makedirs(out, exist_ok=True); pc.dusk(); pc.plinth((.7, 4.6, 7.1, 10.7), 2.44)
-    pc.setup(int(pc.opt('--samples', 24)), tuple(int(v) for v in pc.opt('--size', '720x900').split('x')))
-    c = bpy.context.scene.collection
-    light(c, 'key', 'AREA', (-7, 11, 8), 2100, (186, 172, 240), 3.5, to=(3, 9, 4)); light(c, 'rim', 'AREA', (8.4, 9.0, 6.2), 420, (255, 116, 84), 1.4, to=(3.2, 9, 5))
-    light(c, 'behind', 'AREA', (7, 14, 8), 1100, (176, 182, 240), 4, to=(3, 9, 3.5))
-    print('verts', sum(len(o.data.vertices) for o in coll.objects if o.type == 'MESH'))
-    for v in (pc.opt('--only') or 'front,close,left,right,back,base,behind,top').split(','):
-        pc.shoot(pc.painting_camera() if v == 'front' else pc.camera(*VIEWS[v]), os.path.join(out, v + '.png'), BOX if v == 'front' else None, 2)
+    if '--glb' in a:
+        import pole_export; pole_export.write(coll, pc.opt('--glb')); return
+    pc.kit.evening_light(); pc.ground((2.65, 5.6, 5.5, 19) if (pc.opt('--only') or 'front') == 'front' else (2.65, 5.0, 6.5, 11.5)); pc.views(coll, VIEWS, BOX, (720, 900), ('building_b', 'bicycle'))
 
 
 if __name__ == '__main__':

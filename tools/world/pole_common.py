@@ -12,6 +12,9 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit  # noqa: E402  (the street's shared camera, dusk and view)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 POSTER = os.path.join(ROOT, 'assets', 'poster_settled.webp')
 F, CX, CY, EYE, W, H = 959.5, 700.0, 615.0, 1.41, 1456, 816
@@ -88,7 +91,7 @@ class Net:
 def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, grain=55, grain_amt=.16, bump=.12,
         wear=None, wear_amt=.75, grime=.45, grime_col=(12, 12, 18), streak=.35, tone=.22, wood=None, emit=0.0,
         emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0, mottle=1.0,
-        stucco=0.0):
+        stucco=0.0, soot=None):
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -128,6 +131,11 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     if dirt is not None:
         dirt = N.math('MINIMUM', dirt, .85)
         col = N.mix(dirt, col, lin(grime_col))
+    if soot:                                                 # one side of a post darkened by the years: (x, y, side x, side y, how much)
+        q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
+        d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
+        d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .16))
+        col = N.mix(N.math('MULTIPLY', N.step(d, -.085, .03), soot[4]), col, lin((26, 27, 40)))
     if cracks:
         v = N.n('TexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = .55
         d = N.n('VectorMath', operation='ADD')
@@ -163,15 +171,20 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     return m
 
 
-def glow(name, col, strength, edge_col=None):
+def seen(c, k=1.0):
+    """The radiance the screen shows as this sRGB colour (0..255), k times."""
+    return tuple(v * k for v in kit.display_to_scene([q / 255 for q in c]))
+
+
+def glow(name, col, k=1.0, edge_col=None):
+    """A lit thing that looks this colour on the screen (k: more or less of it)."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
-    N = Net(name)
-    e = N.n('Emission'); N.put(e.inputs[0], lin(col)); N.put(e.inputs[1], strength)
+    N = Net(name); e = N.n('Emission'); N.put(e.inputs[0], seen(col)); N.put(e.inputs[1], k)
     if edge_col:
         lw = N.n('LayerWeight'); lw.inputs[0].default_value = .35
-        N.put(e.inputs[0], N.mix(N.step(lw.outputs[1], .1, .75), lin(col), lin(edge_col)))
-    N.put(N.out.inputs[0], e.outputs[0]); N.m['base'] = list(lin(col)); N.m['emit'] = strength
+        N.put(e.inputs[0], N.mix(N.step(lw.outputs[1], .1, .75), seen(col), seen(edge_col)))
+    N.put(N.out.inputs[0], e.outputs[0]); N.m['base'] = list(lin(col)); N.m['emit'] = 1.0
     return N.m
 
 
@@ -481,10 +494,12 @@ def font_of(name):
     return bpy.data.fonts.load(p)
 
 
-def light(coll, name, kind, loc, energy, col, size=.1, to=None, spot=None, size_y=None):
+def light(coll, name, kind, loc, energy, col, size=.1, to=None, spot=None, size_y=None, spread=None):
     li = bpy.data.lights.new(name, kind); li.energy = energy; li.color = lin(col)
     if kind == 'AREA':
         li.size = size
+        if spread:
+            li.spread = math.radians(spread)
         if size_y:
             li.shape = 'RECTANGLE'; li.size_y = size_y
     else:
@@ -526,84 +541,55 @@ def bend(pts, r, n=5):
 
 # ------------------------------------------------------------------------------------------------------------- renders
 def fresh():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    kit.new_scene()
     c = bpy.data.collections.new('part'); bpy.context.scene.collection.children.link(c)
     return c
 
 
-def dusk(strength=1.0):
-    """The painting's sky: mauve above, rose and coral low beyond the street's end; a soft cool fill from the open sky."""
-    sc = bpy.context.scene; w = bpy.data.worlds.new('dusk'); sc.world = w; w.use_nodes = True
-    t = w.node_tree; t.nodes.clear()
-    new = t.nodes.new; link = t.links.new
-    co = new('ShaderNodeTexCoord'); sep = new('ShaderNodeSeparateXYZ'); link(co.outputs['Generated'], sep.inputs[0])
-    ramp = new('ShaderNodeValToRGB'); up = new('ShaderNodeMapRange'); link(sep.outputs[2], up.inputs[0]); up.inputs[1].default_value = -1; link(up.outputs[0], ramp.inputs[0])
-    el = ramp.color_ramp.elements
-    for i, (p, c) in enumerate([(0, (30, 26, 50)), (.44, (66, 44, 78)), (.50, (196, 84, 96)), (.53, (235, 98, 100)), (.62, (186, 80, 104)),
-                                (.71, (120, 66, 104)), (.81, (78, 58, 104)), (1, (50, 48, 96))]):
-        e = el[i] if i < 2 else el.new(p)
-        e.position = p; e.color = (*lin(c), 1)
-    cool = new('ShaderNodeValToRGB'); link(sep.outputs[2], cool.inputs[0])
-    ce = cool.color_ramp.elements
-    ce[0].color = (*lin((52, 48, 82)), 1); ce[1].color = (*lin((66, 68, 128)), 1)
-    mr = new('ShaderNodeMapRange'); link(sep.outputs[1], mr.inputs[0]); mr.inputs[1].default_value = -.5; mr.inputs[2].default_value = .7
-    mx = new('ShaderNodeMix'); mx.data_type = 'RGBA'; link(mr.outputs[0], mx.inputs[0])
-    link(cool.outputs[0], mx.inputs[6]); link(ramp.outputs[0], mx.inputs[7])
-    lp = new('ShaderNodeLightPath'); soft = new('ShaderNodeMix'); soft.data_type = 'RGBA'     # what the street gets of it
-    away = new('ShaderNodeMath'); away.operation = 'SUBTRACT'; away.inputs[0].default_value = 1; link(lp.outputs['Is Camera Ray'], away.inputs[1])
-    link(away.outputs[0], soft.inputs[0]); link(mx.outputs[2], soft.inputs[6])
-    cl = new('ShaderNodeMix'); cl.data_type = 'RGBA'; cl.inputs[0].default_value = .22
-    link(cool.outputs[0], cl.inputs[6]); link(mx.outputs[2], cl.inputs[7]); link(cl.outputs[2], soft.inputs[7])
-    bg = new('ShaderNodeBackground'); link(soft.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = strength
-    out = new('ShaderNodeOutputWorld'); link(bg.outputs[0], out.inputs[0])
-
-
-def lamps():
-    """The pictures' own lamps: a cool key from the open sky over the street, a rose rim from its far end, a fill behind."""
-    c = bpy.context.scene.collection
-    light(c, 'key', 'AREA', (-10, 8, 15), 3300, (170, 186, 236), 6, to=(6, 15, 4))
-    light(c, 'sunset', 'AREA', (4.5, 44, 9), 17000, (255, 140, 118), 5, to=(6.5, 16, 5))
-    light(c, 'behind', 'AREA', (25, 9, 17), 5200, (166, 176, 238), 6, to=(8, 15, 4))
-
-
-def setup(samples=48, size=(960, 540), exposure=0.0):
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = sc.cycles
-    c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04
-    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 7; c.diffuse_bounces = 3
-    c.glossy_bounces = 3; c.transparent_max_bounces = 10; c.sample_clamp_indirect = 4; c.caustics_reflective = False
-    c.caustics_refractive = False
-    sc.render.use_persistent_data = True
-    sc.render.resolution_x, sc.render.resolution_y = size; sc.render.resolution_percentage = 100
-    sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; sc.view_settings.exposure = exposure
-    sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'
-
-
-def painting_camera():
-    cd = bpy.data.cameras.new('eye'); cd.sensor_width = 36; cd.lens = F / W * 36
-    cd.shift_x = (W / 2 - CX) / W; cd.shift_y = (CY - H / 2) / W; cd.clip_end = 300
-    ob = bpy.data.objects.new('eye', cd); ob.location = (0, 0, EYE); ob.rotation_euler = (math.pi / 2, 0, 0)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
-
-
-def camera(loc, to, lens=35):
-    cd = bpy.data.cameras.new('cam'); cd.lens = lens; cd.clip_end = 300
-    ob = bpy.data.objects.new('cam', cd); ob.location = loc
-    ob.rotation_euler = (Vector(to) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
-
-
-def shoot(cam, path, box=None, zoom=1):
-    """One picture. box: the painting's crop (x0, y0, x1, y1), zoom times its size."""
-    sc = bpy.context.scene; sc.camera = cam; r = sc.render; keep = (r.resolution_x, r.resolution_y)
+def shoot(path, cam=None, box=None, zoom=2, size=(960, 720), samples=24, preview=True):
+    """One picture under the kit's settings. box: the painting's camera, that crop of it, zoom times its size."""
+    sc = bpy.context.scene; kit.quality(preview, samples); r = sc.render
     if box:
-        r.resolution_x, r.resolution_y = W * zoom, H * zoom
+        cam = kit.painting_camera(); r.resolution_x, r.resolution_y = W * zoom, H * zoom
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x = box[0] / W, box[2] / W
         r.border_min_y, r.border_max_y = 1 - box[3] / H, 1 - box[1] / H
-    r.filepath = path; bpy.ops.render.render(write_still=True)
-    r.use_border = False; r.resolution_x, r.resolution_y = keep
+    else:
+        r.resolution_x, r.resolution_y = size
+    sc.camera = cam; r.resolution_percentage = 100; r.image_settings.file_format = 'PNG'; r.filepath = os.path.abspath(path)
+    bpy.ops.render.render(write_still=True); r.use_border = False
+
+
+def views(coll, table, box, size, others=(), off=()):
+    """What `--render DIR` does: the asked pictures (or the orbit's frames a..b, so that it can be cut in pieces).
+    others: the pieces that stand by this one in the street, built for the painting's view only; off: lamps put out there."""
+    out = opt('--render', '.'); os.makedirs(out, exist_ok=True); n = int(opt('--samples', 24)); fin = '--final' in args()
+    size = tuple(int(v) for v in opt('--size', '%dx%d' % size).split('x'))
+    print('verts', sum(len(o.data.vertices) for o in coll.objects if o.type == 'MESH'))
+    if '--orbit' in args():
+        kit.evening_light(2.1)
+        a, b = (int(v) for v in opt('--orbit').split(':')); c, R, up, lens, a0 = table['orbit']; N = int(opt('--frames', 120))
+        for i in range(a, b):
+            t = i / (N - 1); q = math.radians(a0 + 300 * t); z = up[0] + (up[1] - up[0]) * math.sin(math.pi * t)
+            f = os.path.join(out, 'f%04d.png' % i)
+            if not os.path.exists(f):
+                shoot(f, kit.view_camera((c[0] + R * math.cos(q), c[1] + R * math.sin(q), z), c, lens), None, 1, (960, 540), n, True)
+        return
+    for v in (opt('--only') or ','.join(['front'] + [k for k in table if k != 'orbit'])).split(','):
+        f = os.path.join(out, v + '.png')
+        kit.evening_light(1.0 if v == 'front' else 2.1)      # (off the painting's axis nothing else lights it: a little more sky)
+        if v == 'front':
+            c = bpy.data.collections.new('others'); bpy.context.scene.collection.children.link(c)
+            for o in others:
+                __import__(o).build(c)
+            for o in off:
+                o.hide_render = True
+            shoot(f, box=box, samples=n, preview=not fin)
+            for o in off:
+                o.hide_render = False
+            c.hide_render = True
+        else:
+            shoot(f, kit.view_camera(*table[v]), None, 1, size, n, not fin)
 
 
 def args():
@@ -615,26 +601,15 @@ def opt(name, default=None):
     return a[a.index(name) + 1] if name in a else default
 
 
-def plinth(box, curb=None, joint=.5):
-    """The ground a piece stands on in its pictures: a cut block of the street, slabs, a curb stone, the road by it."""
+def ground(box, near=-2.8):
+    """The street round the piece in its pictures: a length of wet road with its line, the kit's pavement, dry ground beyond."""
     x0, x1, y0, y1 = box
-    c = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(c); g = Geo('stage', 5)
-    s = pbr('s_slab', (96, 92, 100), (74, 72, 84), rough=.55, rough_var=.4, streak=0, grime=.2, damp=.2, bump=.25,
-            wear=(130, 126, 130), tone=.3)
-    a = pbr('s_road', (52, 52, 64), (40, 40, 52), rough=.38, rough_var=.45, streak=0, grime=0, bump=.4, grain=90)
-    e = pbr('s_earth', (58, 52, 66), (44, 40, 54), rough=.95, streak=.3, grime=.3, bump=.5, wear=(96, 90, 100))
-    g.box(e, (x0 + .02, y0 + .02, -.42), (x1 - .02, y1 - .02, -.08), .02)
-    cx = curb if curb is not None else x0
-    if curb is not None:
-        g.box(a, (x0, y0, -.10), (cx, y1, 0), .012)
-        n = max(1, round(y1 - y0))
-        for j in range(n):
-            g.box(s, (cx, y0 + (y1 - y0) * j / n + .003, -.08), (cx + .17, y0 + (y1 - y0) * (j + 1) / n - .003, .155), .012, jit=.001)
-        cx += .172
-    g.box(e, (cx, y0 + .004, -.10), (x1 - .004, y1 - .004, .10), .004)
-    nx, ny = max(1, round((x1 - cx) / joint)), max(1, round((y1 - y0) / joint))
-    for i in range(nx):
-        for j in range(ny):
-            g.box(s, (cx + (x1 - cx) * i / nx + .002, y0 + (y1 - y0) * j / ny + .002, .09), (cx + (x1 - cx) * (i + 1) / nx - .002, y0 + (y1 - y0) * (j + 1) / ny - .002, .15), .005, jit=.001)
+    c = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(c)
+    kit.paving(y1 - y0, x1 - x0, at=(x0, (y0 + y1) / 2, 0), face='-X', coll=c, name='paving')
+    g = Geo('road', 5)
+    g.box(pbr('s_earth', (84, 76, 90), (64, 58, 72), rough=.95, streak=.4, grime=.3, bump=.5, wear=(120, 112, 120)), (near, y0 + .01, -.34), (x1 - .01, y1 - .01, -.03), .02)
+    g.box(kit.asphalt(wet=.45, puddles=.25), (near, y0, -.05), (x0 + .02, y1, 0), .006)
+    ln = pbr('s_line', (186, 182, 188), (150, 146, 156), rough=.7, streak=0, grime=.5, damp=1, wear=(70, 68, 78), wear_amt=1)
+    g.box(ln, (x0 - .62, y0 + .02, -.01), (x0 - .50, y1 - .02, .003), .001)
+    g.box(pbr('s_far', (62, 54, 70), (50, 44, 60), scale=.12, rough=1, spec=0, streak=0, grime=0, bump=.1, ao=False), (-150, -80, -.40), (150, 220, -.34), 0)
     g.lay(c)
-    return c
