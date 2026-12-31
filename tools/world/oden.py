@@ -502,7 +502,7 @@ def weather(fr, a, z):
     """the tint of a wall's boards at (a, z): splashed earth low down, rain streaks under what drips, bleached and dark patches"""
     s = fr.o.sum() * 3.1
     n = vnoise(a * 2.3 + s, z * 1.1) * .6 + vnoise(a * 9 + s, z * 2.3) * .4
-    c = np.stack([.70 + .75 * n] * 3, -1)
+    c = np.stack([.52 + 1.05 * n] * 3, -1)
     bare = np.clip((vnoise(a * 14 + s, z * 1.7 + 9) - .66) * 5, 0, 1)[..., None]
     c = c * (1 - bare) + np.array([1.95, 1.62, 1.35]) * bare * (.7 + .5 * n[..., None])
     h = .20 + .42 * vnoise(a * 3.1 + s, 3.3) + .12 * vnoise(a * 17, 8.1)
@@ -585,8 +585,8 @@ def light(name, kind, loc, e, col, size=0.1, size_y=None, aim=None, spot=None, b
 # ================================================================ materials: (kind, colour, roughness, extra)
 MATS = {
     # wood: the painted dark purple boards, the redder doors, light wood inside
-    'board': ('wood', '#40455c', .72, {}), 'board_d': ('wood', '#363a4e', .74, {}), 'timber': ('wood', '#4e3e42', .68, {}),
-    'door': ('wood', '#6a3a40', .60, {}), 'door_d': ('wood', '#4f2c36', .62, {}), 'eave': ('wood', '#675a86', .66, {}),
+    'board': ('wood', '#4c547a', .72, {}), 'board_d': ('wood', '#424a6a', .74, {}), 'board_b': ('wood', '#6a5b52', .8, {}), 'timber': ('wood', '#4e3e42', .68, {}),
+    'door': ('wood', '#6e3844', .60, {}), 'door_d': ('wood', '#56303e', .62, {}), 'eave': ('wood', '#675a86', .66, {}),
     'soffit': ('wood', '#5a4a58', .72, {}), 'bench': ('wood', '#68432f', .55, {}), 'plank_in': ('wood', '#8a5a34', .55, {}),
     'counter': ('wood', '#b9783f', .32, {}), 'pale': ('wood', '#c9975c', .5, {}), 'dark_in': ('wood', '#4a2c1e', .5, {}),
     'crate': ('wood', '#a0774c', .7, {}),
@@ -617,7 +617,7 @@ MATS = {
     'paper': ('paper', '#e8c894', .85, {}), 'paper_w': ('paper', '#eadfca', .85, {}), 'paper_r': ('paper', '#c23a2a', .85, {}),
     'paper_o': ('paper', '#e58a3c', .85, {'emit': .5}),
     # light
-    'sign': ('glow', '#ea2a14', .4, {'emit': 1.05}), 'lantern': ('glow', '#ee3414', .6, {'emit': 1.35}), 'lant_in': ('glow', '#ef7a35', .6, {'emit': 1.6}),
+    'sign': ('glow', '#e23a1c', .4, {'emit': 1.05}), 'lantern': ('glow', '#ee3414', .6, {'emit': 1.35}), 'lant_in': ('glow', '#ef7a35', .6, {'emit': 1.6}),
     'bulb': ('glow', '#ffd9a0', .3, {'emit': 14.0}), 'tube_w': ('glow', '#ffe6c0', .3, {'emit': 7.0}),
     'shoji': ('glow', '#ee8a3c', .8, {'emit': 1.0}), 'pic': ('glow', '#ec9450', .6, {'emit': .8}), 'led': ('glow', '#50ff90', .3, {'emit': 4.0}),
 }
@@ -792,6 +792,7 @@ def material(name):
     t.l(t.mix(1.0, c2, (.25, .25, .25), 'MULTIPLY') if kind == 'glow' else c2, b.inputs['Base Color'])
     t.l(t.math('MINIMUM', t.math('MAXIMUM', r, .04), 1.0), b.inputs['Roughness'])
     b.inputs['Metallic'].default_value = 1.0 if kind == 'metal' else 0.0
+    b.inputs['Specular IOR Level'].default_value = {'glow': 0.0, 'cloth': .05, 'paper': .1, 'brick': .3, 'plaster': .1}.get(kind, .12 if name[:3] == 'ctx' or name in ('board', 'board_d', 'board_b', 'timber', 'door', 'door_d', 'eave') else .5)
     bp = t.n('Bump')
     bp.inputs['Strength'].default_value, bp.inputs['Distance'].default_value = BUMP.get(kind, (.1, .001))
     t.l(h, bp.inputs['Height'])
@@ -956,12 +957,12 @@ def shell():
                     x1 = r[1]
                 k = Fr(BACK.w((0, r[2], .004)), BACK.u, BACK.v * math.cos(.07) + BACK.n * -math.sin(.07))
                 tt = tone(1.0, .22)
-                box(k, x + .002, x1 - .002, 0, r[3] - r[2] + .012, 0, .02, 'board', .004, tt, 0, 2.0)
+                box(k, x + .002, x1 - .002, 0, r[3] - r[2] + .012, 0, .02, 'board_b', .004, tt, 0, 2.0)
                 A, B_ = np.meshgrid(np.linspace(x + .004, x1 - .004, max(4, int((x1 - x) / .09))), np.array([.002, .012, .07, .13, r[3] - r[2] + .008]))
                 C = weather(BACK, A, B_ + r[2]) * tt
                 C[0] *= 1.7
                 C[4] *= .55
-                grid(k, np.stack([A, B_, np.full_like(A, .0207)], -1), 'board', 1, 0, C=C)
+                grid(k, np.stack([A, B_, np.full_like(A, .0207)], -1), 'board_b', 1, 0, C=C)
                 x = x1
         z += .19
     for y in (Y0 + .06, 19.7, 22.5, Y1 - .06):
@@ -1295,6 +1296,10 @@ def painted_side():
         wood_window(f, h, nx, 1, 'door', .95, .045, .045, .022, .034)
         z = h[2] + .82 * (h[3] - h[2])
         box(f, h[0] + .07, h[1] - .07, z, z + .022, -.004, .016, 'door', .003)
+    for h in (WIN1, WIN2):                                      # a paper blind just behind, lit from the room, unevenly
+        A, B_ = np.meshgrid(np.linspace(h[0] + .05, h[1] - .05, 16), np.linspace(h[2] + .05, h[3] - .04, 16))
+        g = .72 + .75 * vnoise(A * 2.7 + 3, B_ * 3.1)
+        grid(f, np.stack([A, B_, np.full_like(A, -.125)], -1), "pic", 1, 0, two=.002, C=np.stack([g, g * .70, g * .42], -1))
     # window 1: a lit band, a dark picture of the pot, four strips, jars on the sill
     a, b = WIN1[0] + .08, WIN1[1] - .08
     w = b - a
@@ -1313,14 +1318,14 @@ def painted_side():
     box(f, WIN1[0], WIN1[1], WIN1[2] - .015, WIN1[2] + .012, -.33, -.05, 'pale', .004)
     for i, x in enumerate(np.linspace(a + .06, b - .06, 8)):
         if i in (1, 2, 5):
-            jar(f, x, 1.372, -.17, .15, .055, ['cer_red', 'ceramic', 'cer_blue'][i % 3])
+            jar(f, x, 1.372, -.112, .15, .055, ['cer_red', 'ceramic', 'cer_blue'][i % 3])
         else:
-            bottle(f, x, 1.372, -.19, ['gl_green', 'gl_brown', 'gl_clear'][i % 3], .27)
+            bottle(f, x, 1.372, -.106, ['gl_green', 'gl_brown', 'gl_clear'][i % 3], .27)
     for i in range(7):                                          # a short curtain of cords over it
         strip(f, a + w * (i + .5) / 7, 2.31, -.12, '・', w * .12, .15, 'paper_o' if i % 2 else 'paper_r', 'inkred')
     # window 2: a round paper lamp, a speckled print, a big plate
     a, b = WIN2[0] + .08, WIN2[1] - .08
-    k = f.at(a + .60, 2.09, -.235)
+    k = Fr(FRONT.w((a + .60, 2.09, -.16)), FRONT.u, FRONT.v)
     ball(k, (0, 0, 0), .225, 'lant_in', 22, .95, t=(1.05, .92, .7))
     for i in range(9):
         z = .214 * math.cos(math.pi * (i + 1) / 10)
@@ -1484,12 +1489,12 @@ def alcove():
     lathe(L, (0, 0, 0), [(0, .035), (.045, .035), (.104, -.002)], 'white', 'v', 26)
     ball(L, (0, .012, 0), .034, 'bulb', 14)
     lathe(L, (0, 0, 0), [(0, .006), (.095, .004)][::-1], 'bulb', 'v', 26, .5)
-    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.01, .0))), 44, (1, .54, .30), .05, aim=tuple(L.w((0.0, -1, -.16))), spot=142, blend=.7)
+    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.01, .0))), 80, (1, .46, .20), .05, aim=tuple(L.w((0.0, -1, -.16))), spot=142, blend=.7)
 
     # the roses in their blue pot, a second one, an ash tray, an umbrella stand
     group('oden_plants')
     p = Fr((-5.095, 15.72, zf + .0), (1, 0, 0), (0, 0, 1))
-    plant(p, .088, .20, 'pot', 13, .30, 'petal')
+    plant(p, .088, .20, 'pot', 24, .26, 'petal', 1.45)
     p = Fr((-7.25, 15.75, zf), (1, 0, 0), (0, 0, 1))
     plant(p, .15, .27, 'cer_dark', 16, .5, 'petal2')
     p = Fr((-7.70, 15.80, zf), (1, 0, 0), (0, 0, 1))
@@ -1539,7 +1544,7 @@ def alcove():
     box(n, X0, X1, 2.52, 2.58, d - .16, d - .10, 'timber', .006, 1.1)
 
 
-def plant(p, r, h, mat, k, up, flower):
+def plant(p, r, h, mat, k, up, flower, fs=1.25):
     """a glazed pot, its earth, stems, leaves as folded blades, flowers of petals"""
     lathe(p, (0, 0, 0), [(0, 0), (r * .72, 0), (r * .75, .01), (r * .95, h * .85), (r * 1.06, h * .88), (r * 1.08, h), (r * .95, h), (r * .92, h * .86), (0, h * .86)], mat, 'v', 20)
     lathe(p, (0, 0, 0), [(r * .93, h * .87), (0, h * .92)], 'soil', 'v', 14)
@@ -1559,7 +1564,7 @@ def plant(p, r, h, mat, k, up, flower):
         if flower and i % 4:
             f = p.at(*top, R.uniform(0, 360), R.uniform(-30, 30), R.uniform(-25, 25))
             tt = tone(1.0, .2)
-            for ring, (n, rad, op) in enumerate(((3, .014, .2), (4, .024, .5), (5, .034, .85))):
+            for ring, (n, rad, op) in enumerate(((3, .014 * fs, .2), (4, .024 * fs, .5), (5, .034 * fs, .85))):
                 for j in range(n):
                     t = 2 * math.pi * j / n + ring * .7
                     k2 = f.at(0, 0, 0, math.degrees(t))
@@ -1647,7 +1652,7 @@ def sides():
         box(L, -.062, .062, s * .095 - .008, s * .095 + .008, -.062, .062, 'iron', .004)
         for q in (-1, 1):
             box(L, s * .052 - .005, s * .052 + .005, -.09, .09, q * .052 - .005, q * .052 + .005, 'iron', .001)
-    light('oden_l_side', 'POINT', tuple(L.w((0, -.02, .16))), 12, (1, .62, .35), .06)
+    light('oden_l_side', 'POINT', tuple(L.w((0, -.02, .16))), 30, (1, .55, .28), .06)
     box(f, d[1] + .10, d[1] + .30, 1.62, 1.74, .035, .055, 'door', .004, 1.4)
     text(f, '勝手口', d[1] + .20, 1.68, .055, .055, 'ink', 1, .01, .001)
     # meters, a junction box, cables, a hose on its reel, crates and a menu stand
@@ -1762,7 +1767,12 @@ def sides():
     lathe(L, (0, 0, 0), [(.085, 0), (.09, .004), (.05, .05), (.025, .07), (0, .072)], 'pgreen', 'v', 20)
     ball(L, (0, .0, 0), .032, 'bulb', 12)
     tube(b, [(d[1] + .28, 2.33, .035), (d[1] + .28, 2.38, .07), (d[1] + .28, 2.32, .10)], .008, 'iron', 6, smooth=4)
-    light('oden_l_back', 'SPOT', tuple(L.w((0, -.03, .02))), 45, (1, .68, .42), .05, aim=tuple(L.w((0, -1, .10))), spot=155, blend=.9)
+    light('oden_l_back', 'SPOT', tuple(L.w((0, -.03, .02))), 110, (1, .60, .32), .05, aim=tuple(L.w((0, -1, .10))), spot=155, blend=.9)
+    L = b.at(-23.15, 2.72, .12)                                  # a second lamp over the bottles
+    lathe(L, (0, 0, 0), [(.085, 0), (.09, .004), (.05, .05), (.025, .07), (0, .072)], 'pgreen', 'v', 20)
+    ball(L, (0, .0, 0), .032, 'bulb', 12)
+    tube(b, [(-23.15, 2.80, .035), (-23.15, 2.87, .08), (-23.15, 2.79, .12)], .008, 'iron', 6, smooth=4)
+    light('oden_l_back2', 'SPOT', tuple(L.w((0, -.03, .02))), 90, (1, .58, .30), .05, aim=tuple(L.w((0, -1, .12))), spot=150, blend=.9)
     h = flip(B_WIN)
     wood_window(b, h, 4, 1, 'door_d', 1.1)
     shoji(b, h, 8, 3, .85)
@@ -2349,7 +2359,7 @@ def camera(sc, name, loc=None, aim=None, lens=35):
     return o
 
 
-LEVEL = 2.0                                                      # the evening's strength for the views from round it
+LEVEL = 2.7                                                      # the evening's strength for the views from round it
 CROP = (340, 440, 520, 712)                                      # the painting's crop of the comparison
 VIEWS = {  # name: (eye, aim, lens, size)
     'close': ((-1.5, 15.9, 1.9), (-5.2, 19.6, 1.95), 27, (1500, 1000)),
