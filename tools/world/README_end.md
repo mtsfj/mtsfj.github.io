@@ -11,8 +11,8 @@ Camera B (tools/zombie_sol.py), not pitched: principal point (700, 615), f 959.5
 | end_railing_wall / _posts / _rails | solid / card | 52.6 m | tools/far_end.py (rows 623, 627.5, 632.5, 636-638; posts 37.5 px apart) |
 | end_city_slope | solid | 170 m (row 650) to 1050 m (row 520) | sheet; depth by row from the roofs' painted size |
 | end_city_skyline | backdrop | 1050 m | street_unlit alpha between the houses, rows 430-520 |
-| end_cherry | card | 55 m outline, middle 2.5 m nearer | fuji_tree alpha + fuji_front (x >= 600) |
-| end_tower / end_monolith | backdrop | 3 km / 4 km | tower.webp / e33_monolith.webp alpha |
+| end_cherry | card | 55 m outline, middle 2.5 m nearer | fuji_tree alpha + fuji_front (x >= 600) + fuji_aux R = 255 outside street_unlit alpha |
+| end_tower / end_monolith | backdrop | 3 km / 4 km | tower.webp alpha >= 24 / e33_monolith.webp alpha |
 | end_cloud_bank1..3 | backdrop | 7 km | fuji_clouds.webp top band, at FJCL_D's resting places |
 | end_fuji | backdrop | ridge at 10 km (summit 3.7 km up), flanks to 7.5 km | fuji_night alpha's first row per column, flanks extended |
 | end_moon / end_sky | backdrop | 29 km / dome 30 km | MOONP |

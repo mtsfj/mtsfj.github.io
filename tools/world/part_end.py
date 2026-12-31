@@ -25,8 +25,8 @@ What is here (three.js axes in the file: y up, the eye at (0, 1.41, 0) looking a
 - end_city_slope: the far town's hillside as a sheet, from just under the fence (row 646, ~170 m) up to row 520 (~1 km),
   its depth by row from the painted size of its roofs; end_city_skyline: the hill's top and its towers against the sky
   (street_unlit's alpha between the houses), a card at 1050 m.
-- end_cherry: the great cherry behind the right house, its crown's outline from fuji_tree (and fuji_front's promoted
-  leaves) at 55 m.
+- end_cherry: the great cherry behind the right house, its crown's outline from fuji_tree, fuji_front's promoted leaves
+  and its lower canopy painted in the far layers (fuji_aux's R, outside the street's alpha), at 55 m.
 - end_tower (the pagoda left of Fuji) at 3 km, end_monolith (right of Fuji) at 4 km, end_cloud_bank1..3 (fuji_clouds'
   three banks, whole, at their resting places) at 7 km, end_fuji (its ridge from fuji_night's alpha, its flanks carried on
   beyond the layer, true scale: the summit 3.7 km up at 10 km), end_moon (a disc, 29 km) and end_sky (a dome, 30 km: a far plane of 35 km or more is needed).
@@ -241,7 +241,8 @@ def masks():
     night = layer('fuji_night.webp', 376, 66)[..., 3] >= 128
     tree = layer('fuji_tree.webp', 376, 66)[..., 3] >= 128
     front = layer('fuji_front.webp', 376, 66)[..., 3] >= 128
-    tower = layer('tower.webp', 378, 104)[..., 3] >= 128
+    tower = layer('tower.webp', 378, 104)[..., 3] >= 24    # (its misty foot is faint: from 24)
+    aux = layer('fuji_aux.webp', 320, 66)[..., 0] == 255  # the cherry's pixels in the far layers (fuji_aux R, tools/fuji_aux.py)
     mono = layer('e33_monolith.webp', 753, 280)[..., 3] >= 128
     p = picture('poster_settled.webp')[..., :3].astype(int)
     q = picture('poster_snow_settled.webp')[..., :3].astype(int)
@@ -251,7 +252,7 @@ def masks():
     maple = np.zeros((H, W), bool)                   # the roof's red maple: in no layer's alpha; its red against Fuji's flank
     maple[424:450, 552:598] = (p[424:450, 552:598, 0] - p[424:450, 552:598, 2]) > 25
     lum = p @ np.array([0.299, 0.587, 0.114])
-    return dict(lum=lum, maple=maple, unlit=unlit, night=night, tree=tree | (front & (np.arange(W)[None] >= 600)), tower=tower, mono=mono,
+    return dict(lum=lum, maple=maple, unlit=unlit, night=night, tree=tree | (front & (np.arange(W)[None] >= 600)) | (aux & ~unlit), tower=tower, mono=mono,
                 caps=caps)
 
 
