@@ -385,8 +385,34 @@ eave = [g_far, g_near, r_near, r_far]
 v, f = prism(eave, (0, 0, -EAVE_T))
 mesh('arcade_eave', v, f, 'solid')
 arc_h = r_far[2]
-v, f = box(XR, XR + 8.0, d_of_col(XN), DE, TR, arc_h)
+# its front, round its door: the door's far jamb at column 1362 (x4), its lintel from (1362, 455) to (1456, 440), its
+# sill (the room's floor, 5 cm over the walk) from (1356, 790): the opening runs on past the picture's edge
+JAMB = 1362.0
+lin_a, lin_b = on_x(JAMB, 455.0, XR), on_x(1456.0, 440.0, XR)
+sill_h = on_x(1356.0, 790.0, XR)[2]
+d_j, d_n = d_of_col(JAMB), d_of_col(XN)
+
+
+def lintel_h(d):
+    return lin_a[2] + (lin_b[2] - lin_a[2]) * (d - lin_a[1]) / (lin_b[1] - lin_a[1])
+
+
+afront = [(XR, DE, TR), (XR, d_n, TR), (XR, d_n, sill_h), (XR, d_j, sill_h), (XR, d_j, lintel_h(d_j)),
+          (XR, d_n, lintel_h(d_n)), (XR, d_n, arc_h), (XR, DE, arc_h)]
+v, f = prism_ray(afront, 1.0 + 0.15 / XR)
 mesh('arcade', v, f, 'solid')
+# the room behind the door (seen from inside: its faces turned in): its floor at the sill, its end wall square to
+# the floor line the painting shows under the machines, (1365, 733) to (1456, 727): an oblique wall (the room turned
+# about 21 degrees, as tools/arcade_room.py's -24), its ceiling 3 m up
+p1, p2 = on_h(1365.0, 733.0, sill_h), on_h(1456.0, 727.0, sill_h)
+dir_ = np.subtract(p2, p1)[:2] / np.hypot(*np.subtract(p2, p1)[:2])
+w_a = np.array(p1[:2]) + dir_ * (XR + 0.15 - p1[0]) / dir_[0]
+w_b = np.array(p1[:2]) + dir_ * (12.0 - p1[0]) / dir_[0]
+plan = [(XR + 0.15, d_n - 0.5), (XR + 0.15, w_a[1]), (12.0, w_b[1]), (12.0, d_n - 0.5)]
+ROOM_TOP = 3.0
+rv = [(x, d, sill_h) for x, d in plan] + [(x, d, ROOM_TOP) for x, d in plan]
+rf = [[0, 1, 2, 3], [4, 7, 6, 5], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]    # no face on the street's side
+ROOM = mesh('arcade_room', rv, rf, 'solid')
 # its far bay, from the eave's end to D's corner: its top under the eave's end line
 x_e = col_at(XR, DE)
 front('arcade_far', D_CORNER, x_e, [(D_CORNER, along(EAVE_END, D_CORNER) + 1), (x_e, along(EAVE_END, x_e))])
@@ -436,6 +462,90 @@ for sx, sy, cw, ch, ax, ay in CRD['cells'].values():
     red[y0:y0 + ch, x0:x0 + cw] |= sheet[sy:sy + ch, sx:sx + cw]
 red[:, CRD['clip']:] = False
 card_runs(red, lambda x, y: on_d(x, y, D_CN - 0.25), 'center_red')
+
+# =====================================================================================================================
+# what stands out of the fronts: each its outline (corners measured on the painting at x3..x5, picture points) put on
+# the plane it stands in, a thin solid (or a card) at its depth
+def poly_mask(pts):
+    """the pixels whose centres are inside a picture polygon"""
+    pts = np.array(pts, float)
+    x0, y0 = np.floor(pts.min(0)).astype(int)
+    x1, y1 = np.ceil(pts.max(0)).astype(int)
+    gy, gx = np.mgrid[y0:y1 + 1, x0:x1 + 1] + 0.5
+    ins = np.zeros(gx.shape, bool)
+    n = len(pts)
+    for i in range(n):
+        (xa, ya), (xb, yb) = pts[i], pts[(i + 1) % n]
+        c = ((ya > gy) != (yb > gy)) & (gx < (xb - xa) * (gy - ya) / (yb - ya + 1e-12) + xa)
+        ins ^= c
+    m = np.zeros((H, W), bool)
+    m[y0:y1 + 1, x0:x1 + 1] = ins
+    return m
+
+
+def board(name, pts, xp, depth, kind='solid'):
+    """a board on the plane X = xp (parallel to the street), its face the picture polygon pts, depth thick toward the
+    front (pushed along the eye's rays, so its outline stays the painted one)"""
+    face = [on_x(x, y, xp) for x, y in pts]
+    v, f = prism_ray(face, 1.0 + depth / xp)
+    return mesh(name, v, f, kind)
+
+
+# Ichiraku: its sign, a dark board along the front (its corners), 0.25 m out; its noren in the door, 5 cm out; its two
+# wall lanterns, cards face on where their arms hold them, 0.3 m out
+board('ichiraku_sign', [(1113.3, 381.0), (1247.0, 333.0), (1236.7, 401.7), (1113.3, 433.3)], XR - 0.25, 0.25)
+noren = [(1150.0, 526.0), (1223.75, 505.5), (1223.75, 590.0), (1152.0, 592.5)]
+board('ichiraku_noren', noren, XR - 0.05, 0.02)
+for k, (x0, y0, x1, y1) in enumerate([(1125.0, 496.0, 1138.0, 521.0), (1233.0, 464.0, 1248.0, 493.0)]):
+    xl = XR - 0.30
+    dl = d_of_col(0.5 * (x0 + x1), xl)
+    card_runs(poly_mask([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), lambda x, y, dl=dl: on_d(x, y, dl),
+              'ichiraku_lantern_%d' % (k + 1))
+
+# GAME: its sign, a board on the arcade's front (its corners), 0.15 m out
+board('arcade_sign', [(1326.0, 398.3), (1448.3, 357.3), (1449.3, 403.3), (1327.3, 443.3)], XR - 0.15, 0.10)
+
+# the balconies: B's two (their railings and slabs as one receding panel, 0.16 m out: window_depth.PROJ), D's at its
+# loggia (its railing along the street, then square to it from the corner, column 1235, to the end wall)
+board('bldg_B_balcony_1', [(953.0, 337.0), (1006.0, 291.0), (1006.0, 336.0), (953.0, 373.0)], XR - 0.16, 0.04)
+board('bldg_B_balcony_2', [(955.0, 461.7), (1005.0, 438.3), (1005.0, 476.7), (955.0, 486.7)], XR - 0.16, 0.04)
+board('bldg_D_balcony', [(1151.7, 274.3), (1235.0, 212.7), (1235.0, 267.0), (1155.0, 318.0)], XR - 0.10, 0.04)
+dbal = d_of_col(1235.0, XR - 0.10)
+v, f = prism([on_d(1235.0, 212.7, dbal), on_d(1278.3, 212.7, dbal), on_d(1278.3, 270.0, dbal), on_d(1235.0, 267.0, dbal)],
+             (0, 0.04, 0))
+mesh('bldg_D_balcony_end', v, f, 'solid')
+
+# the bicycle against B's front (zombie_sol.OBST: X 4.06, 14.5..15.7 m): a card along the street, its outline round
+# its wheels and frame
+card_runs(poly_mask([(952, 668), (957, 650), (975, 645), (980, 648), (983, 660), (983, 694), (972, 694), (965, 684),
+                     (958, 694), (952, 690)]), lambda x, y: on_x(x, y, 4.06), 'bicycle')
+
+# the Center's red awning over its door: a card along its front, 0.5 m out (its outline at x5)
+card_runs(poly_mask([(844.0, 540.0), (906.0, 508.0), (907.0, 540.0), (850.0, 556.0), (844.0, 553.0)]),
+          lambda x, y: on_x(x, y, XR - 0.5), 'center_awning')
+
+# ---- faces turned the right way (a runtime may cull back faces): solids outward, cards toward the eye, the arcade's
+# room inward (it is seen from inside)
+EYE_P = np.array((0.0, 0.0, EYE))
+for ob in OBJS:
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    closed = all(e.is_manifold for e in bm.edges)
+    if ob is ROOM:
+        mid = np.mean([np.array(v.co) for v in bm.verts], axis=0)
+        for fa in bm.faces:
+            if np.dot(np.array(fa.normal), mid - np.array(fa.calc_center_median())) < 0:
+                fa.normal_flip()
+    elif closed:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    else:
+        for fa in bm.faces:
+            c = np.array(fa.calc_center_median())
+            if np.dot(np.array(fa.normal), EYE_P - c) < 0:
+                fa.normal_flip()
+    bm.to_mesh(me)
+    bm.free()
 
 print('right part: %d objects' % len(OBJS))
 
