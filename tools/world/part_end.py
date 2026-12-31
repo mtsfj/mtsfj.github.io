@@ -28,7 +28,7 @@ What is here (three.js axes in the file: y up, the eye at (0, 1.41, 0) looking a
   leaves) at 55 m.
 - end_tower (the pagoda left of Fuji) at 3 km, end_monolith (right of Fuji) at 4 km, end_cloud_bank1..3 (fuji_clouds'
   three banks, whole, at their resting places) at 7 km, end_fuji (its ridge from fuji_night's alpha, its flanks carried on
-  beyond the layer, true scale: the summit 3.7 km up at 10 km), end_moon (a disc) and end_sky (a dome, 30 km).
+  beyond the layer, true scale: the summit 3.7 km up at 10 km), end_moon (a disc, 29 km) and end_sky (a dome, 30 km: a far plane of 35 km or more is needed).
 Snow: the snow day's caps that rise into the sky (poster_snow_settled against poster_settled, where no layer had a pixel)
 are added to the silhouette they sit on.
 glTF extras on each mesh (and node): {"kind": "solid" | "card" | "backdrop"}. No materials.
@@ -51,6 +51,8 @@ F, EYE, CX, CY, TR = 959.5, 1.41, 700.0, 615.0, 0.15
 D_HOUSE = 959.5 * (EYE - TR) / (641.0 - CY)      # 46.5 m: the end houses' feet on the plaza, row 641
 D_RAIL = 959.5 * (EYE - TR) / (638.0 - CY)       # 52.6 m: the fence's low wall's foot, row 638
 D_CHERRY = 55.0
+CHERRY_PUFF = 2.5                                # its crown's middle that much nearer than its outline (m)
+FUJI_FRONT = 2500.0                              # its flanks' front, 200 px under the ridge and lower: 2.5 km nearer
 D_SKYLINE, D_TOWER, D_MONO, D_CLOUD, D_FUJI, R_SKY = 1050.0, 3000.0, 4000.0, 7000.0, 10000.0, 30000.0
 
 
@@ -153,14 +155,38 @@ def to3(x, y, D):
     return ((x - CX) * D / F, D, EYE - (y - CY) * D / F)
 
 
-def tess(loops):
-    """the loops' inside (holes by parity), triangulated: a constrained Delaunay (its points, its triangles)"""
+def tess(loops, inner=()):
+    """the loops' inside (holes by parity), triangulated: a constrained Delaunay (its points, its triangles); inner:
+    points inside, for a surface that is not flat"""
     pts, faces, o = [], [], 0
     for L in loops:
         pts += [Vector((float(p[0]), float(p[1]))) for p in L]
         faces.append(list(range(o, o + len(L)))); o += len(L)
+    pts += [Vector((float(p[0]), float(p[1]))) for p in inner]
     v, _, f, _, _, _ = geometry.delaunay_2d_cdt(pts, [], faces, 3, 1e-6)   # (triangles; holes by parity omitted)
-    return [(p[0], p[1]) for p in v], [tuple(t) for t in f]
+    used = sorted({i for t in f for i in t}); ix = {j: k for k, j in enumerate(used)}
+    return [(v[j][0], v[j][1]) for j in used], [tuple(ix[i] for i in t) for t in f]
+
+
+def depth_in(mask, n):
+    """each pixel's distance inside the mask, in px (a chamfer, 4- and 8-steps), up to n"""
+    d = np.zeros(mask.shape, np.float32); cur = mask.copy()
+    for _ in range(n):
+        d += cur
+        e = cur.copy()
+        e[1:] &= cur[:-1]; e[:-1] &= cur[1:]; e[:, 1:] &= cur[:, :-1]; e[:, :-1] &= cur[:, 1:]
+        cur = e
+        if not cur.any():
+            break
+    return d
+
+
+def inner_points(mask, step, margin=3):
+    """grid points (pixel centres, every step px) at least margin px inside the mask"""
+    d = depth_in(mask, margin + 1)
+    ys, xs = np.mgrid[step // 2:mask.shape[0]:step, step // 2:mask.shape[1]:step]
+    ok = d[ys, xs] > margin
+    return list(zip((xs[ok] + 0.5).tolist(), (ys[ok] + 0.5).tolist()))
 
 
 def new_object(name, verts, faces, kind):
@@ -177,9 +203,10 @@ def new_object(name, verts, faces, kind):
     return ob
 
 
-def card(name, loops, D, kind='card', depth_of=None):
-    """the silhouette alone at depth D (or at depth_of(x, y) per vertex)"""
-    pts, tris = tess(loops)
+def card(name, loops, D, kind='card', depth_of=None, inner=()):
+    """the silhouette alone at depth D (or at depth_of(x, y) per vertex: its outline must stay at D, on the painted
+    rays, while its inside comes nearer)"""
+    pts, tris = tess(loops, inner)
     dd = (lambda x, y: D) if depth_of is None else depth_of
     verts = [to3(p[0], p[1], dd(p[0], p[1])) for p in pts]
     return new_object(name, verts, tris, kind)
@@ -268,7 +295,7 @@ def build():
     for c in range(854, 886):                        # its roof's slope carried on behind the Pokemon Center's sign
         right[int(round(453 + (c - 852) * 0.58)):642, c] = True
     right = with_caps(right, caps)
-    solid('end_house_right', trace(right), D_HOUSE, 7.0)
+    solid('end_house_right', trace(right), D_HOUSE, 6.0)
 
     # -- the plaza and the fence (52.6 m)
     xl, xr = (611 - CX) * D_HOUSE / F - 0.3, (748 - CX) * D_HOUSE / F + 0.3
@@ -303,7 +330,10 @@ def build():
     new_object('end_city_slope', verts, faces, 'solid')
 
     # -- the cherry (55 m)
-    card('end_cherry', trace(with_caps(M['tree'], caps)), D_CHERRY)
+    tree = with_caps(M['tree'], caps)
+    dt = depth_in(tree, 40)
+    card('end_cherry', trace(tree), D_CHERRY, depth_of=lambda x, y: D_CHERRY - CHERRY_PUFF * min(1.0, dt[min(H - 1, int(y)), min(W - 1, int(x))] / 40.0),
+         inner=inner_points(tree, 12))
 
     # -- far: the tower, the monolith, the cloud banks, Fuji
     card('end_tower', trace(M['tower']), D_TOWER, 'backdrop')
@@ -338,7 +368,12 @@ def fuji():
         t = int(round(min(t, BOT - 5)))
         mm[t:BOT, c - X0] = True
     loops = [L + np.array([X0, 0.0]) for L in trace(mm)]
-    card('end_fuji', loops, D_FUJI, 'backdrop')
+    tops = np.argmax(mm, 0)
+    def dep(x, y):                                   # the ridge on its plane; the flanks below it come nearer, as a cone's
+        t = tops[int(min(max(x - X0, 0), mm.shape[1] - 1))]
+        return D_FUJI - FUJI_FRONT * min(1.0, max(0.0, y - t) / 200.0)
+    inner = [(x + X0, y) for x, y in inner_points(mm, 24)]
+    card('end_fuji', loops, D_FUJI, 'backdrop', depth_of=dep, inner=inner)
 
 
 def sky():
@@ -361,9 +396,9 @@ def sky():
     verts = [tuple(v.co) for v in me.vertices]; faces = [tuple(p.vertices) for p in me.polygons]
     bpy.data.meshes.remove(me)
     new_object('end_sky', verts, faces, 'backdrop')
-    # the moon: street.js's MOONP (532, 42, 90 px): a disc of 45 px about (577, 87), at 29.5 km
-    D = 29500.0
+    # the moon: street.js's MOONP (532, 42, 90 px): a disc of 45 px about (577, 87), 29 km from the eye (inside the dome)
     cx, cy, r = 577.0, 87.0, 45.0
+    D = 29000.0 / math.sqrt(1 + ((cx - CX) / F) ** 2 + ((cy - CY) / F) ** 2)
     loop = [np.array([(cx + r * math.cos(2 * math.pi * k / 48), cy - r * math.sin(2 * math.pi * k / 48)) for k in range(48)])]
     card('end_moon', loop, D, 'backdrop')
 
