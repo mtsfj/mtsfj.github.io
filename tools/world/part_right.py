@@ -521,6 +521,9 @@ for k, (x0, y0, x1, y1) in enumerate([(1125.0, 496.0, 1138.0, 521.0), (1233.0, 4
     card_runs(poly_mask([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), lambda x, y, dl=dl: on_d(x, y, dl),
               'ichiraku_lantern_%d' % (k + 1))
 
+# C's door: the canopy over its recessed entrance (at x3: (1070, 463)..(1113, 443) its top, 5 px thick), 0.3 m out
+board('bldg_C_canopy', [(1068.0, 463.5), (1114.0, 442.5), (1114.0, 448.0), (1068.0, 469.0)], XR - 0.30, 0.30)
+
 # GAME: its sign, a board on the arcade's front (its corners), 0.15 m out
 board('arcade_sign', [(1326.0, 398.3), (1448.3, 357.3), (1449.3, 403.3), (1327.3, 443.3)], XR - 0.15, 0.10)
 
