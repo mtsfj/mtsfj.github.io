@@ -69,13 +69,14 @@ def hexc(h):
 
 MATS = {
     # the walls
-    'boards':     ('2a5858', 0.72, 0.0, 'wood', dict(grime=0.45, wear='4c7c97')),
-    'boards_c':   ('2a4a62', 0.72, 0.0, 'wood', dict(grime=0.45, wear='5a86b0')),
+    'boards':     ('34504e', 0.72, 0.0, 'wood', dict(grime=0.45, wear='4c7c97')),
+    'boards_c':   ('34485e', 0.72, 0.0, 'wood', dict(grime=0.45, wear='5a86b0')),
+    'oldwood':    ('565450', 0.8, 0.0, 'wood', dict(grime=0.6, wear='938a7c')),
     'boards_k':   ('063434', 0.7, 0.0, 'wood', dict(grime=0.4, wear='33474e')),
-    'panel':      ('304c50', 0.72, 0.0, 'plaster', dict(grime=0.5, wear='3f5668')),
+    'panel':      ('343f3e', 0.72, 0.0, 'plaster', dict(grime=0.5, wear='3f5668')),
     'backing':    ('141a26', 0.9, 0.0, 'plaster', dict(grime=0.2)),
     'concrete':   ('5d6370', 0.85, 0.0, 'plaster', dict(grime=0.6, wear='9298a4')),
-    'concrete_d': ('24464e', 0.85, 0.0, 'plaster', dict(grime=0.6, wear='6f7c8c')),
+    'concrete_d': ('323f42', 0.85, 0.0, 'plaster', dict(grime=0.6, wear='6f7c8c')),
     'trim':       ('48566a', 0.55, 0.0, 'metal', dict(grime=0.7, wear='86b0d4')),
     'coping':     ('46586a', 0.5, 0.0, 'metal', dict(grime=0.6, wear='90b8d8')),
     'roofmetal':  ('3a4a63', 0.38, 0.6, 'metal', dict(grime=0.75, wear='8093b0')),
@@ -110,7 +111,7 @@ MATS = {
     'cloth_green': ('5c7a54', 0.9, 0.0, 'fabric', dict(grime=0.15)),
     'tatami':     ('9a9458', 0.9, 0.0, 'fabric', dict(grime=0.1)),
     'curtain':    ('d8b27a', 0.9, 0.0, 'cloth_lit', dict(emit='d09a68', power=0.8)),
-    'curtain_d':  ('7a7484', 0.9, 0.0, 'fabric', dict(grime=0.1)),
+    'curtain_d':  ('4c5650', 0.9, 0.0, 'fabric', dict(grime=0.1)),
     'ceramic':    ('d8d2c4', 0.25, 0.0, 'plain', dict(grime=0.05)),
     'jar':        ('d9a860', 0.12, 0.0, 'plain', dict(grime=0.0)),
     'clay':       ('a8603a', 0.75, 0.0, 'plaster', dict(grime=0.3, wear='d08a60')),
@@ -124,8 +125,8 @@ MATS = {
     'glass_solar': ('10203c', 0.12, 0.3, 'plain', dict(grime=0.1)),
     'soil':       ('2e221c', 0.95, 0.0, 'plaster', dict(grime=0.3)),
     'bark':       ('4c342a', 0.85, 0.0, 'wood', dict(grime=0.3, wear='7a5a48')),
-    'leaf_red':   ('d63c4c', 0.55, 0.0, 'leaf', dict()),
-    'leaf_red2':  ('f67a82', 0.55, 0.0, 'leaf', dict()),
+    'leaf_red':   ('dc3a44', 0.55, 0.0, 'leaf', dict()),
+    'leaf_red2':  ('f4686a', 0.55, 0.0, 'leaf', dict()),
     'leaf_core':  ('5c1c2a', 0.9, 0.0, 'plain', dict(grime=0.0)),
     'leaf_green': ('33543c', 0.55, 0.0, 'leaf', dict()),
     'leaf_green2': ('55704a', 0.55, 0.0, 'leaf', dict()),
@@ -133,6 +134,7 @@ MATS = {
     'leaf_tree':  ('4aa860', 0.5, 0.0, 'leaf', dict()),
     'pink':       ('e0708c', 0.6, 0.0, 'leaf', dict()),
     'parasol':    ('6c7c56', 0.85, 0.0, 'fabric', dict(grime=0.25, wear='8aa582')),
+    'moss':       ('33402a', 0.95, 0.0, 'plaster', dict(grime=0.3)),
     'puddle':     ('27323c', 0.03, 0.0, 'plain', dict(grime=0.0)),
     'pebble':     ('6e7078', 0.8, 0.0, 'plaster', dict(grime=0.4)),
     'ceil_dark':  ('2c0c08', 0.95, 0.0, 'plain', dict(grime=0.0)),
@@ -151,7 +153,7 @@ MATS = {
     'glass':      ('a8c4d8', 0.03, 0.0, 'glass', dict()),
     'glass_h':    ('f0e0c8', 0.05, 0.0, 'glass', dict(haze='c48248')),
     'glass_d':    ('26384c', 0.06, 0.0, 'glass', dict(dark=True)),
-    'frost':      ('ffe9cc', 0.4, 0.0, 'pane', dict(emit='f0d6ae', low='7c6650', power=0.92)),
+    'frost':      ('ffe9cc', 0.4, 0.0, 'pane', dict(emit='f0d6ae', low='846c54', power=1.06)),
     'frost_side': ('8a8478', 0.4, 0.0, 'pane', dict(emit='6e675a', low='3a3630', power=0.32)),
     'frost_sh':   ('6a4a30', 0.6, 0.0, 'lit', dict(emit='9a6e40', power=0.8)),
     'stain':      ('0c0d10', 0.95, 0.0, 'stain', dict(power=0.9)),
@@ -159,7 +161,7 @@ MATS = {
     'frost_dim':  ('3c4850', 0.35, 0.0, 'lit', dict(emit='3a4048', power=0.5)),
     'bulb':       ('fff0d8', 0.5, 0.0, 'lit', dict(emit='ffdcb8', power=2.0)),
     'sill_lit':   ('d0a070', 0.5, 0.0, 'lit', dict(emit='c89868', power=1.0)),
-    'shade':      ('fff2e0', 0.5, 0.0, 'lit', dict(emit='a09082', power=0.85)),
+    'shade':      ('fff2e0', 0.5, 0.0, 'lit', dict(emit='9a8a78', power=0.62)),
     'glow_warm':  ('ffb060', 0.5, 0.0, 'lit', dict(emit='ffb860', power=1.6)),
     'screen':     ('6ac0d0', 0.4, 0.0, 'lit', dict(emit='58b8d0', power=0.8)),
 }
@@ -228,7 +230,7 @@ def material(key):
         back = _node(nt, 'ShaderNodeMath', operation='SUBTRACT')
         back.inputs[0].default_value = 1.0
         L(geo.outputs['Backfacing'], back.inputs[1])
-        L(_ramp(nt, fr.outputs[0], 0, 1, 0.34 if o.get('dark') else 0.0, 0.85 if o.get('dark') else 0.22), k.inputs[0])
+        L(_ramp(nt, fr.outputs[0], 0, 1, 0.16 if o.get('dark') else 0.0, 0.85 if o.get('dark') else 0.22), k.inputs[0])
         L(back.outputs[0], k.inputs[1])
         L(k.outputs[0], mx.inputs[0])
         L(tr.outputs[0], mx.inputs[1])
@@ -239,7 +241,7 @@ def material(key):
             sep = _node(nt, 'ShaderNodeSeparateXYZ')
             L(_node(nt, 'ShaderNodeNewGeometry').outputs['Position'], sep.inputs[0])
             h = _node(nt, 'ShaderNodeMath', operation='MULTIPLY')
-            L(_ramp(nt, sep.outputs['Z'], W_TOP[2], W_TOP[3] - 0.15, 0.0, 0.42), h.inputs[0])
+            L(_ramp(nt, sep.outputs['Z'], W_TOP[2], W_TOP[3] - 0.10, 0.0, 0.26), h.inputs[0])
             L(_ramp(nt, sep.outputs['Y'], W_TOP[1], W_TOP[0], 0.55, 1.0), h.inputs[1])
             m2 = _node(nt, 'ShaderNodeMixShader')
             bk = _node(nt, 'ShaderNodeMath', operation='MULTIPLY')
@@ -791,7 +793,7 @@ def cut(z0, z1, holes):
 
 
 def clad(F, name, u0, u1, z0, z1, holes, mat, width, back=0.12, gap=0.007, proud=0.018, joint=0.0, top=None,
-         backing='backing', jitter=0.0022):
+         backing='backing', jitter=0.0022, nails=True):
     """a facade's skin: the wall behind, and boards round the holes (u0, u1, z0, z1); top(u): a sloping head"""
     K = F.K
     us = sorted({u0, u1, *[min(max(h[k], u0), u1) for h in holes for k in (0, 1)]})
@@ -832,10 +834,11 @@ def clad(F, name, u0, u1, z0, z1, holes, mat, width, back=0.12, gap=0.007, proud
                         z += joint
                 js.append(s)
                 for e, f in zip(js, js[1:]):
-                    F.box(name, p, q, 0, o, e + 0.0015, f - 0.0015, mat, 0.004,
+                    old = F.kind != 'X-' and name == 'house_wall' and f - e < 2.3 and K.rng.random() < 0.05       # a board replaced
+                    F.box(name, p, q, 0, o, e + 0.0015, f - 0.0015, 'oldwood' if old else mat, 0.004,
                           tint=min(1, max(0, t + K.rng.uniform(-0.12, 0.12))))
             for r, s in cut(z0, zt, hz):
-                if q - p > 0.08 and s - r > 0.5 and backing == 'backing' and width > 0.12:
+                if nails and q - p > 0.08 and s - r > 0.5 and backing == 'backing' and width > 0.12:
                     for z in np.arange(r + 0.10, s - 0.05, max(0.42, (s - r - 0.2) / max(1, round((s - r) / 0.6)))):
                         for uu in ((p + 0.022, q - 0.022) if q - p > 0.16 else ((p + q) / 2,)):
                             c = np.array(F.p(uu, o + 0.0012, z))
@@ -975,8 +978,8 @@ def tower_shell(K):
     clad(FS, n, DN, DM, BAY_Z, ZR - 0.06, [log], 'boards', 0.182, joint=0.0)
     logn = (XR - 0.1, 4.99, ZS, ZC)
     holes = [logn, W_END, W_BATH, W_SIDE]
-    clad(FN, n, XR, 4.98, BAY_Z, ZR - 0.06, holes, 'panel', 0.36, gap=0.005)
-    clad(FN, n, 4.98, 7.13, G + 0.3, ZR - 0.06, holes, 'panel', 0.43, joint=1.45, gap=0.008, jitter=0.005)
+    clad(FN, n, XR, 7.13, BAY_Z, ZR - 0.06, holes, 'panel', 0.43, gap=0.0025, jitter=0.0004, nails=False)
+    clad(FN, n, 4.98, 7.13, G + 0.3, BAY_Z, [], 'panel', 0.43, joint=1.45, gap=0.004, jitter=0.002)
     clad(FN, n, 7.13, XB, G + 0.3, ZR - 0.06, [W_SIDE, W_STORE, D_YARD], 'panel', 0.43, joint=0.92, gap=0.009, jitter=0.006)
     back = [(8.62, 9.75, ZL + 0.02, 5.72), (9.98, 10.30, 5.1, 5.6), (8.5, 9.0, 2.35, 2.85)]
     clad(FB, n, DN, DM, G + 0.3, ZR - 0.06, back, 'panel', 0.36, joint=0.92)
@@ -1035,7 +1038,7 @@ def tower_shell(K):
 def runs(K):
     """the rain's marks under the copings, the slab bands and the balconies"""
     r = K.rng
-    for F, a, b, z in ((Face(K, 'Y-', DN), 5.0, XB, ZR - 0.07), (Face(K, 'Y-', DN), 5.0, XB, ZS), (Face(K, 'X+', XB), DN, DM, ZR - 0.07),
+    for F, a, b, z in ((Face(K, 'Y-', DN), 6.6, XB, ZR - 0.07), (Face(K, 'Y-', DN), 6.6, XB, ZS), (Face(K, 'X+', XB), DN, DM, ZR - 0.07),
                        (Face(K, 'X-', XR), DN, DM, ZR - 0.07), (Face(K, 'X-', XR), 10.5, DF, 5.42), (Face(K, 'X-', XR), 10.5, DF, 7.21),
                        (Face(K, 'Y+', DF), XR, XBC, 5.42), (Face(K, 'Y+', DF), XR, XBC, 3.21), (Face(K, 'Y+', DF), XR, XBC, 8.45),
                        (Face(K, 'X+', XB), DN, DM, ZS - 0.01)):
@@ -1095,6 +1098,11 @@ def end_wall_things(K):
         u = 5.55 + i * 0.056
         FN.tube('patch', [(u, 0.022, 2.25), (u, 0.022, 3.35)], 0.016, 'rustplate', 6, tint=0.3 + 0.4 * (i % 3) / 2)
     FN.box('patch', 5.52, 6.54, 0.012, 0.024, 2.24, 3.36, 'rustplate', 0.003)
+    for r in ((5.49, 6.57, 2.21, 2.25), (5.49, 6.57, 3.35, 3.39), (5.49, 5.53, 2.21, 3.39), (6.53, 6.57, 2.21, 3.39)):
+        FN.box('patch', r[0], r[1], 0.012, 0.052, r[2], r[3], 'oldwood', 0.005)
+    for z in (2.42, 3.18):
+        FN.box('patch', 5.44, 5.56, 0.018, 0.058, z - 0.03, z + 0.03, 'steel', 0.004)
+    FN.box('patch', 6.46, 6.58, 0.03, 0.062, 2.78, 2.82, 'steel', 0.004)
     for z in (2.32, 2.8, 3.28):
         for i in range(0, 18, 3):
             FN.disc('patch', 5.578 + i * 0.056, 0.030, z, [(0.010, 0), (0.006, 0.006), (0, 0.007)], 'steel', 8)
@@ -1320,7 +1328,7 @@ def rooms_tower(K):
         cx, cz, r = X(cc), Z(rr), rp * y1 / PX
         yy = w - 0.008 - 0.0013 * k
         K.ball(n, (cx, yy, cz), (r, 0.012, r * 1.02), m, 20, 10, tint=0.5)
-        K.ball(n, (cx + r * 0.1, yy - 0.005, cz - r * 0.02), (r * 0.5, 0.0105, r * 0.46), m2, 16, 8, tint=0.4)
+        K.ball(n, (cx + r * 0.1, yy - 0.005, cz - r * 0.02), (r * 0.42, 0.0105, r * 0.34), m2, 16, 8, tint=0.4)
         K.box(n, cx - r * 0.5, cx + r * 0.5, yy - 0.010, yy, cz + r * 0.78, cz + r * 1.08, m, 0.004)
         K.box(n, cx - r * 0.6, cx + r * 0.6, yy - 0.006, yy, cz - r * 1.10, cz - r * 0.85, 'darkwood', 0.003)
     K.box(n, a + 0.02, b - 0.02, w - 0.012, w, p + 0.02, Z(194.6), 'brown', 0.002, tint=0.2)          # the board they stand on
@@ -1430,7 +1438,7 @@ def rooms_tower(K):
     # further along: folded quilts
     for j, (h, m) in enumerate(((0.07, 'orange'), (0.065, 'cloth_red'), (0.06, 'cloth_white'))):
         zz = zt + sum((0.07, 0.065, 0.06)[:j])
-        K.box(n, 6.55 + 0.012 * j, 6.98 - 0.015 * j, w - 0.29 + 0.01 * j, w - 0.03, zz + 0.002, zz + h, m, 0.018, tint=0.8)
+        K.box(n, 6.55 + 0.012 * j, 6.98 - 0.015 * j, w - 0.29 + 0.01 * j, w - 0.03, zz - 0.004, zz + h + 0.004, m, 0.030, tint=0.8)
     # the rest of the room: a low table on its rug, cushions, a bookcase, a door, a bed
     cx, cy = 6.35, 9.75
     K.box(n, cx - 0.55, cx + 0.55, cy - 0.38, cy + 0.38, z0, z0 + 0.008, 'cloth_red', 0.003)
@@ -1759,7 +1767,7 @@ def solar(K):
 def terrace(K, pole):
     n = 'terrace'
     # square pavers, a boardwalk to the stair hut, the gravel strip
-    K.box(n, XR + 0.14, XB - 0.14, DN + 0.14, DM - 0.01, ZR - 0.01, ZR + 0.004, 'pebble', 0.002)
+    K.box(n, XR + 0.14, XB - 0.14, DN + 0.14, DM - 0.01, ZR - 0.01, ZR + 0.004, 'moss', 0.002)
     for i in range(24):
         for j in range(6):
             x, y = 5.2 + i * 0.232, 8.98 + j * 0.236
@@ -1798,7 +1806,7 @@ def terrace(K, pole):
     for i in range(20):                                    # the strip in cast slabs, each its own tone
         for j in range(2):
             x, y = 4.86 + i * 0.30, DN + 0.192 + j * 0.23
-            K.box(n, x + 0.002, min(x + 0.298, XB - 0.2), y + 0.002, y + 0.228, ZR - 0.01, ZR + 0.0025 + 0.002 * K.rng.random(), 'concrete', 0.004)
+            K.box(n, x + 0.002, min(x + 0.298, XB - 0.2), y + 0.002, y + 0.228, ZR - 0.01, ZR + 0.0065 + 0.002 * K.rng.random(), 'concrete', 0.004)
     for i in range(0):
         x = 5.55 + i * 0.93
         K.box(n, x, x + 0.045, DN + 0.19, 8.93, ZR + 0.002, ZR + 0.008, 'concrete_d', 0.002)
@@ -2116,9 +2124,17 @@ def rooms_house(K):
     K.box(n, X(1105), X(1109.5), w - 0.10, w - 0.02, Z(204.2), Z(201.0), 'cloth_red', 0.004)
     K.box(n, X(1103), 5.75, w - 0.16, w, Z(207.8), Z(206.6), 'jar', 0.003)
     K.box(n, X(1100.5), 5.8, w - 0.34, w, hrow(211.4, w - 0.34), hrow(209.6, w - 0.34), 'darkwood', 0.005)
-    for r, m, o in (((1102, 1109, 203.6, 195.8), 'darkwood', 0.014), ((1102.8, 1108.2, 202.8, 196.6), 'paper', 0.017),
-                    ((1103.6, 1107.4, 202.2, 199.6), 'clay', 0.019), ((1103.6, 1107.4, 199.6, 197.4), 'jar', 0.019)):
+    for r, m, o in (((1102, 1109, 203.6, 195.8), 'darkwood', 0.014), ((1102.8, 1108.2, 202.8, 196.6), 'peach', 0.017),
+                    ((1103.2, 1107.8, 202.4, 199.6), 'clay', 0.019), ((1103.6, 1107.4, 199.6, 197.4), 'jar', 0.019)):
         K.box(n, X(r[0]), X(r[1]), w - o, w, Z(r[2]), Z(r[3]), m, 0.002)
+    ly = 11.9                                              # a dark round shade, its glow above it
+    K.lathe(n, (xcol(1105.4, ly), ly, hrow(187, ly)), [(0.095, 0), (0.092, 0.02), (0.07, 0.055), (0.03, 0.08), (0, 0.084)], 'brown', 24, 0.3)
+    K.bar(n, (xcol(1105.4, ly), ly, hrow(187, ly) + 0.08), (xcol(1105.4, ly), ly, 7.2), 0.004, 'black', 5)
+    y = 10.90                                              # what stands on the sill, dark against the room
+    for wd, h, m in ((0.05, 0.20, 'slate'), (0.03, 0.16, 'darkwood'), (0.035, 0.22, 'cloth_blue'), (0.09, 0.11, 'slate'), (0.06, 0.17, 'brown'),
+                     (0.03, 0.13, 'slate'), (0.10, 0.09, 'darkwood'), (0.05, 0.15, 'cloth_blue')):
+        K.box(n, 4.83, 4.90, y, y + wd, W_TOP[2] + 0.012, W_TOP[2] + 0.012 + h, m, 0.012)
+        y += wd + 0.012
     for i in range(9):
         t = 0.03 + 0.01 * (i % 3)
         K.box(n, 5.36 + i * 0.042, 5.36 + i * 0.042 + t, w - 0.11, w - 0.01, Z(204.2), Z(204.2) + 0.10 + 0.02 * (i % 4),
@@ -2226,9 +2242,9 @@ def yard(K):
         x = XB + (0.38 if i % 2 else 0.22)
 
         def cloth(u, v, y=y, w=w, h=h, x=x, i=i):
-            return (x + 0.014 * math.sin(6 * u + i) * v + 0.006 * math.sin(17 * u), y + w * u, ZL + 1.083 - h * v
-                    - 0.01 * math.sin(math.pi * u) * v)
-        K.sheet(n, cloth, 12, 8, m, 0.6, thick=0.004)
+            return (x + (0.020 * math.sin(9 * u + i) + 0.010 * math.sin(21 * u + 2 * i)) * (0.25 + 0.75 * v) + 0.006 * math.sin(4 * v + i), y + w * u, ZL + 1.083 - h * v
+                    - 0.022 * math.sin(math.pi * u) * (0.3 + v) - 0.008 * math.sin(7 * u + i) * v)
+        K.sheet(n, cloth, 34, 10, m, 0.6, thick=0.004)
         for u in (0.12, 0.88):
             K.box(n, x - 0.008, x + 0.008, y + w * u - 0.005, y + w * u + 0.005, ZL + 1.06, ZL + 1.10, 'pink', 0.002)
         y += w + 0.03
@@ -2270,27 +2286,30 @@ def lamps(coll):
     pt('l_back', (9.25, 9.28, ZL + 0.88), 6, warm)
     pt('l_top', (5.36, 11.85, 6.92), 15, (1.0, 0.66, 0.32))
     l = bpy.data.lights.new('tower_l_cove', 'AREA')        # the loggia's cove: a thin strip lighting the ceiling by the glass
-    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 0.02, 1.2, 0.9, (1.0, 0.66, 0.26)
+    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 0.02, 1.2, 0.5, (1.0, 0.66, 0.26)
     o = bpy.data.objects.new('tower_l_cove', l)
     o.location, o.rotation_euler = (GX - 0.055, 9.13, ZC - 0.022), (math.pi, 0, 0)
     o.visible_camera = o.visible_glossy = False
     coll.objects.link(o)
-    pt('l_door', (XR + 0.05, 11.35, 2.44), 0.45, (1.0, 0.70, 0.46), 0.04)
     pt('l_top2', (5.25, 11.5, 6.15), 0.9, (1.0, 0.72, 0.42), 0.08)
     pt('l_low', (5.45, 9.15, 5.0), 3.2, (1.0, 0.74, 0.48), 0.10)
     a = bpy.data.lights.new('tower_l_step', 'AREA')        # what the door's panes throw on the step and the pavement
-    a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', 0.10, 1.1, 38.0, (1.0, 0.80, 0.55)
+    a.shape, a.size, a.size_y, a.energy, a.color = 'RECTANGLE', 0.10, 1.1, 24.0, (1.0, 0.80, 0.55)
     ob = bpy.data.objects.new('tower_l_step', a)
     ob.location = (XR - 0.12, 11.42, 2.45)
     ob.rotation_euler = Vector((-0.12, -0.05, -1.0)).to_track_quat('-Z', 'Y').to_euler()
     ob.visible_camera = ob.visible_glossy = False
     coll.objects.link(ob)
     pt('l_hut', (8.45, 9.32, 7.0), 1.2, warm, 0.04)
-    pt('l_stair', (XBC + 0.2, 11.45, 4.65), 5, warm, 0.05)
-    pt('l_sign', (8.25, DN - 0.30, 3.52), 6, warm, 0.04)
-    pt('l_far', (7.35, DF + 0.16, 2.18), 6, warm, 0.05)
-    pt('l_yard', (XBC + 0.25, 11.2, 1.8), 6, warm, 0.05)
-    pt('l_side', (D_YARD[0] - 0.22, DN - 0.2, 1.85), 5, warm, 0.05)
+    pt('l_stair', (XBC + 0.2, 11.45, 4.65), 11, warm, 0.05)
+    pt('l_sign', (8.25, DN - 0.30, 3.52), 12, warm, 0.04)
+    pt('l_far', (7.35, DF + 0.16, 2.18), 16, warm, 0.05)
+    for k, (x, y, z, e) in enumerate(((5.8, DF + 0.20, 6.15, 2.6), (7.9, DF + 0.20, 6.15, 0.4), (5.8, DF + 0.20, 4.0, 3.0), (7.98, DN - 0.22, 4.95, 4.0),
+                                      (XB + 0.25, 9.2, 4.62, 4.0), (XBC + 0.22, 11.5, 5.95, 3.0), (8.35, 9.5, 6.9, 1.2))):
+        if e > 1:
+            pt('l_win%d' % k, (x, y, z), e, (1.0, 0.68, 0.38), 0.12)      # the lit panes' warmth on the boards round them
+    pt('l_yard', (XBC + 0.25, 11.2, 1.8), 12, warm, 0.05)
+    pt('l_side', (D_YARD[0] - 0.22, DN - 0.2, 1.85), 13, warm, 0.05)
     pt('l_parasol', (xcol(1181.2, 9.85), 9.8, hrow(56, 9.8)), 0.35, warm, 0.03)
 
 
