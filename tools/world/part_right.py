@@ -184,7 +184,13 @@ def prism_ray(poly, k):
     """a closed solid whose back is the polygon pushed away from the eye along its rays (scaled by k about the eye):
     from the painting's eye its outline is the polygon's, exactly"""
     e = np.array((0.0, 0.0, EYE))
-    return prism(poly, None) if False else _prism_pts(poly, [tuple(e + (np.array(p) - e) * k) for p in poly])
+    back = []
+    for p in poly:
+        q = e + (np.array(p) - e) * k
+        if p[2] <= TR + 1e-6:               # (a foot stays on the walk: pushed back level, hidden behind the face)
+            q[2] = p[2]
+        back.append(tuple(q))
+    return _prism_pts(poly, back)
 
 
 def _prism_pts(front_, back_):
@@ -254,7 +260,7 @@ for y0, y1, xl, xr in COCC['runs']:
     rings.append((y1 + 1, xl, xr + 1))
 pv, pf = [], []
 SEG = 24
-POLE_RD = 0.06          # the section's half depth: a flattened round, so its cap's near edge stays on the painted cap
+POLE_RD = 0.025         # the section's half depth: a flattened round (an ellipse), so its cap stays level on the painted cap
 for y, xl, xr in rings:
     # the pole as a stack of round sections: each its trace's columns at the axis' depth (a silhouette tangent ray
     # meets a circle of radius r at depth d where r = d sin(a), a its angle off the centre ray)
@@ -266,9 +272,11 @@ for y, xl, xr in rings:
     cxw = POLE_D * math.tan(ac)
     # the row at the depth of the silhouette (the axis' depth)
     hh = EYE - (y - CY) * (POLE_D - POLE_RD) / F     # (its near edge on the row)
+    # (the ellipse's half width across the ray must be r: a^2 cos^2 + b^2 sin^2 = r^2, the ray at angle ac)
+    ra = math.sqrt(max(r * r - (POLE_RD * math.sin(ac)) ** 2, 1e-6)) / math.cos(ac)
     for k in range(SEG):
         t = 2 * math.pi * k / SEG
-        pv.append((cxw + r * math.cos(t), POLE_D + POLE_RD * math.sin(t), hh))
+        pv.append((cxw + ra * math.cos(t), POLE_D + POLE_RD * math.sin(t), hh))
 nr = len(rings)
 for a in range(nr - 1):
     for k in range(SEG):
@@ -324,12 +332,14 @@ D_TOP = 44                                  # the end wall's top, a level edge a
 WALL = 0.3                                  # a front's thickness (the blocks behind start there)
 
 
-def front(name, x0, x1, tops, h0=TR, thick=WALL):
+def front(name, x0, x1, tops, h0=TR, thick=WALL, left=(), right=()):
     """a block on the plane X = XR from column x0 to x1, its top the picture outline `tops` (left to right, picture
-    points), its foot at height h0"""
-    top3 = [on_x(x, y, XR) for x, y in tops]
-    d0, d1 = d_of_col(x0), d_of_col(x1)
-    poly = [(XR, d0, h0)] + top3 + [(XR, d1, h0)]
+    points), its foot at height h0; left: its far side's picture points from its foot up (when not one column), right:
+    its near side's from the top down (its foot then at the last one's column)"""
+    xl = left[0][0] if left else x0
+    xr = right[-1][0] if right else x1
+    pts = [on_x(x, y, XR) for x, y in list(left) + list(tops) + list(right)]
+    poly = [(XR, d_of_col(xl), h0)] + pts + [(XR, d_of_col(xr), h0)]
     v, f = prism_ray(poly, 1.0 + thick / XR)
     return mesh(name, v, f, 'solid')
 
@@ -339,7 +349,11 @@ b_out = stair(B_FAR, tops)
 # behind the pole: B's roof line runs on to C's top (nothing of it is seen there)
 c_tops = top_rows(POLE_R, C_NEAR)
 front('bldg_B', B_FAR, (POLE_L + POLE_R) // 2, b_out + [((POLE_L + POLE_R) // 2, 0.5 * (tops[-1] + c_tops[0]))])
-front('bldg_C', (POLE_L + POLE_R) // 2, C_NEAR, [((POLE_L + POLE_R) // 2, 0.5 * (tops[-1] + c_tops[0]))] + stair(POLE_R, c_tops))
+# C and Ichiraku: their meeting a step, C's planks to column 1124 above Ichiraku's sign (its top row 381), Ichiraku's
+# planked front from column 1115 under it (C's recessed door, its frames white, ends there)
+C_STEP = [(C_NEAR, 381.0), (1115.0, 381.0)]
+front('bldg_C', (POLE_L + POLE_R) // 2, C_NEAR, [((POLE_L + POLE_R) // 2, 0.5 * (tops[-1] + c_tops[0]))] + stair(POLE_R, c_tops),
+      right=C_STEP + [(1115.0, 700.0)])
 # D's front: its roof's edge the diagonal from (1124, 165) to (1238, 38) (measured at x5), then the parapet's end; the
 # roof garden over it (bonsai, a parasol, their pots: the alpha above that line, holes kept) a card set back on the roof
 D_DIAG = [(1124.0, 165.0), (1238.0, 38.0)]
@@ -348,18 +362,16 @@ dtop = top_rows(C_NEAR, D_CORNER)
 diag = [D_DIAG[0][1] + (D_DIAG[1][1] - D_DIAG[0][1]) * (x + 0.5 - D_DIAG[0][0]) / (D_DIAG[1][0] - D_DIAG[0][0])
         for x in range(C_NEAR, D_CORNER)]
 GARDEN_TO = 1228
+ICHI_R = 1266                               # Ichiraku's planks end (the arcade's plain wall from there)
+D_BAY = [(D_CORNER, 387.0), (ICHI_R, 376.0)]          # Ichiraku's bay past D's corner, under the eave's end
 front('bldg_D', C_NEAR, D_CORNER, stair(C_NEAR, [max(t, round(d)) if x < GARDEN_TO else t
-                                                  for x, t, d in zip(range(C_NEAR, D_CORNER), dtop, diag)]))
+                                                  for x, t, d in zip(range(C_NEAR, D_CORNER), dtop, diag)]),
+      left=[(1115.0, 700.0)] + C_STEP[::-1], right=D_BAY + [(ICHI_R, 700.0)])
 gm = np.zeros((H, W), bool)
 for x, d in zip(range(C_NEAR, GARDEN_TO), diag):
     gm[:round(d), x] = ALPHA[:round(d), x]
 card_runs(gm, lambda x, y: on_x(x, y, D_GARDEN_X), 'roof_garden')
 
-# D's end wall, face on at its near corner, from the corner to past the picture's edge
-xe = (XN - CX) * D_END / F + 1.0
-h_end = EYE + (CY - D_TOP) * D_END / F
-v, f = prism_ray([(XR, D_END, TR), (xe, D_END, TR), (xe, D_END, h_end), (XR, D_END, h_end)], 1.0 + 8.0 / D_END)
-mesh('bldg_D_end', v, f, 'solid')
 
 # the arcade (GAME): a one-storey block under its tiled eave, from past the picture's right edge to the eave's far end;
 # beyond it to D's corner, its front under the eave's end. The eave (measured at x4): its gutter's lower edge from
@@ -385,6 +397,13 @@ eave = [g_far, g_near, r_near, r_far]
 v, f = prism(eave, (0, 0, -EAVE_T))
 mesh('arcade_eave', v, f, 'solid')
 arc_h = r_far[2]
+# D's end wall, face on at its near corner, from the corner to past the picture's edge, from the arcade's roof (the
+# eave's root) up: the arcade's room runs on under it
+xe = (XN - CX) * D_END / F + 1.0
+h_end = EYE + (CY - D_TOP) * D_END / F
+v, f = prism_ray([(XR, D_END, arc_h), (xe, D_END, arc_h), (xe, D_END, h_end), (XR, D_END, h_end)], 1.0 + 8.0 / D_END)
+mesh('bldg_D_end', v, f, 'solid')
+
 # its front, round its door: the door's far jamb at column 1362 (x4), its lintel from (1362, 455) to (1456, 440), its
 # sill (the room's floor, 5 cm over the walk) from (1356, 790): the opening runs on past the picture's edge
 JAMB = 1362.0
@@ -415,7 +434,7 @@ rf = [[0, 1, 2, 3], [4, 7, 6, 5], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]    #
 ROOM = mesh('arcade_room', rv, rf, 'solid')
 # its far bay, from the eave's end to D's corner: its top under the eave's end line
 x_e = col_at(XR, DE)
-front('arcade_far', D_CORNER, x_e, [(D_CORNER, along(EAVE_END, D_CORNER) + 1), (x_e, along(EAVE_END, x_e))])
+front('arcade_far', ICHI_R, x_e, [(ICHI_R, along(EAVE_END, ICHI_R) + 1), (x_e, along(EAVE_END, x_e))])
 
 # the air conditioner's outdoor unit on the arcade's roof, behind the eave: its fan face along the street (from column
 # 1360, its far edge, to 1387, its near corner), its side face on to 1443; its foot on the roof at the root's height,
@@ -523,6 +542,34 @@ card_runs(poly_mask([(952, 668), (957, 650), (975, 645), (980, 648), (983, 660),
 # the Center's red awning over its door: a card along its front, 0.5 m out (its outline at x5)
 card_runs(poly_mask([(844.0, 540.0), (906.0, 508.0), (907.0, 540.0), (850.0, 556.0), (844.0, 553.0)]),
           lambda x, y: on_x(x, y, XR - 0.5), 'center_awning')
+
+# =====================================================================================================================
+# the snow day's caps: what rises over the roofs into the sky on assets/poster_snow_settled.webp (a pixel of the normal
+# day's sky, within 8 rows over the street's silhouette, that differs from the snow day's sky 8 rows above it), each a
+# card on the plane of what it lies on (named right_snow_*, for the runtime to show on snowy days only)
+up = np.roll(SNOW, 8, axis=0)
+snow = (np.abs(SNOW - up).sum(2) * 255 > 60) & ~ALPHA
+near = np.zeros_like(ALPHA)
+for k in range(1, 9):
+    near |= np.roll(ALPHA, -k, axis=0)
+snow &= near
+snow[:, :CEN_FAR] = False
+gy, gx = np.mgrid[0:H, 0:W]
+lamp_near = np.zeros_like(LAMP)
+for k in range(1, 9):
+    lamp_near |= np.roll(LAMP, -k, axis=0)
+OWN = [('lamp', snow & lamp_near & (gx < POLE_L), lambda x, y: on_d(x, y, POLE_D)),
+       ('pole', snow & (gx >= POLE_L) & (gx < POLE_R) & (gy < 70), lambda x, y: on_d(x, y, POLE_D)),
+       ('center', snow & (gx < CEN_NEAR) & (gy > 300), lambda x, y: on_x(x, y, XR)),
+       ('center_side', snow & (gx >= CEN_NEAR) & (gx < B_FAR) & (gy > 300), lambda x, y: on_d(x, y, D_CN)),
+       ('bldg_B', snow & ~lamp_near & (gx >= B_FAR) & (gx < POLE_L) & (gy > 70), lambda x, y: on_x(x, y, XR)),
+       ('bldg_C', snow & (gx >= POLE_R) & (gx < C_NEAR), lambda x, y: on_x(x, y, XR)),
+       ('roof_garden', snow & (gx >= C_NEAR) & (gx < GARDEN_TO), lambda x, y: on_x(x, y, D_GARDEN_X)),
+       ('bldg_D', snow & (gx >= GARDEN_TO) & (gx < D_CORNER), lambda x, y: on_x(x, y, XR)),
+       ('bldg_D_end', snow & (gx >= D_CORNER), lambda x, y: on_d(x, y, D_END))]
+for name, m, plane in OWN:
+    if m.any():
+        card_runs(m, plane, 'snow_' + name)
 
 # ---- faces turned the right way (a runtime may cull back faces): solids outward, cards toward the eye, the arcade's
 # room inward (it is seen from inside)
