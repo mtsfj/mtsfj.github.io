@@ -491,12 +491,15 @@ def beside(a, b, path, k=8, gap=6):
     kit.write_png(path, np.concatenate([pad(a), np.ones((h, gap, 3), np.float32), pad(b)], 1))
 
 
-def compare(dir, box, samples=96):
-    """compare.png: the painting's camera at the painting's pixels, beside the painting, x 8; and hd.png, the same box at x 8"""
+def compare(dir, box, samples=64, k=4):
+    """compare.png: the painting's camera at the painting's pixels, beside the painting, x 8 (each pixel the mean of k x k finer
+    ones: at one pixel an eye, the denoiser would wipe it)"""
     p = os.path.join(dir, '_c.png')
-    zoom_shot(p, box, 1, samples)
+    zoom_shot(p, box, k, samples)
     x0, y0, x1, y1 = box
-    beside(kit.read_png(p), kit.poster()[y0:y1, x0:x1], os.path.join(dir, 'compare.png'))
+    a = kit.read_png(p)
+    a = a[:(y1 - y0) * k, :(x1 - x0) * k].reshape(y1 - y0, k, x1 - x0, k, 3).mean((1, 3))
+    beside(a, kit.poster()[y0:y1, x0:x1], os.path.join(dir, 'compare.png'))
     os.remove(p)
 
 
