@@ -225,10 +225,10 @@ def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.0
     mz = N.n('MixShader'); N.put(mz.inputs[0], d); N.put(mz.inputs[1], mx.outputs[0]); N.put(mz.inputs[2], ml.outputs[0])
     last = mz.outputs[0]
     if painted:                                              # what the painting shows on the pane: painted(net, y, z) -> how pale; two colours, how much
-        fn, dark, pale, k = painted
+        fn, dark, pale, k = painted[:4]
         xyz = N.n('SeparateXYZ'); N.put(xyz.inputs[0], N.pos())
         em = N.n('Emission'); N.put(em.inputs[0], N.mix(fn(N, xyz.outputs[1], xyz.outputs[2]), seen(dark), seen(pale))); ms = N.n('MixShader')
-        N.put(ms.inputs[0], k); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
+        N.put(ms.inputs[0], N.math('MULTIPLY', fn(N, xyz.outputs[1], xyz.outputs[2]), k) if len(painted) > 4 else k); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
     N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
     return N.m
 
