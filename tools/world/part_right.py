@@ -180,6 +180,23 @@ def prism(poly, off):
     return v, f
 
 
+def prism_ray(poly, k):
+    """a closed solid whose back is the polygon pushed away from the eye along its rays (scaled by k about the eye):
+    from the painting's eye its outline is the polygon's, exactly"""
+    e = np.array((0.0, 0.0, EYE))
+    return prism(poly, None) if False else _prism_pts(poly, [tuple(e + (np.array(p) - e) * k) for p in poly])
+
+
+def _prism_pts(front_, back_):
+    n = len(front_)
+    v = [tuple(p) for p in front_] + [tuple(p) for p in back_]
+    f = [list(range(n))[::-1], list(range(n, 2 * n))]
+    for i in range(n):
+        j = (i + 1) % n
+        f.append([i, j, n + j, n + i])
+    return v, f
+
+
 def merge(parts):
     v, f = [], []
     for pv, pf in parts:
@@ -237,6 +254,7 @@ for y0, y1, xl, xr in COCC['runs']:
     rings.append((y1 + 1, xl, xr + 1))
 pv, pf = [], []
 SEG = 24
+POLE_RD = 0.06          # the section's half depth: a flattened round, so its cap's near edge stays on the painted cap
 for y, xl, xr in rings:
     # the pole as a stack of round sections: each its trace's columns at the axis' depth (a silhouette tangent ray
     # meets a circle of radius r at depth d where r = d sin(a), a its angle off the centre ray)
@@ -247,10 +265,10 @@ for y, xl, xr in rings:
     r = dist * math.sin(0.5 * (ar - al))
     cxw = POLE_D * math.tan(ac)
     # the row at the depth of the silhouette (the axis' depth)
-    hh = EYE - (y - CY) * POLE_D / F
+    hh = EYE - (y - CY) * (POLE_D - POLE_RD) / F     # (its near edge on the row)
     for k in range(SEG):
         t = 2 * math.pi * k / SEG
-        pv.append((cxw + r * math.cos(t), POLE_D + r * math.sin(t), hh))
+        pv.append((cxw + r * math.cos(t), POLE_D + POLE_RD * math.sin(t), hh))
 nr = len(rings)
 for a in range(nr - 1):
     for k in range(SEG):
@@ -297,7 +315,7 @@ LAMP = m
 # the fronts on X = 4.62, each building between its corner columns, its top the street's silhouette against the sky
 XN = 1456 + 60                              # past the picture's right edge (the near end, for moved eyes)
 POLE_L, POLE_R = 1023, 1069                 # the pole's columns (B and C behind it)
-C_NEAR = 1122                               # C's near corner (its planks end, Ichiraku's building begins)
+C_NEAR = 1124                               # C's near corner (its planks end, Ichiraku's building begins)
 D_CORNER = 1245                             # the big dark building's (D) near corner: its end wall faces the street
 D_END = d_of_col(D_CORNER)                  # 8.13 m
 D_TOP = 44                                  # the end wall's top, a level edge against the sky
@@ -312,7 +330,7 @@ def front(name, x0, x1, tops, h0=TR, thick=WALL):
     top3 = [on_x(x, y, XR) for x, y in tops]
     d0, d1 = d_of_col(x0), d_of_col(x1)
     poly = [(XR, d0, h0)] + top3 + [(XR, d1, h0)]
-    v, f = prism(poly, (thick, 0, 0))
+    v, f = prism_ray(poly, 1.0 + thick / XR)
     return mesh(name, v, f, 'solid')
 
 
@@ -322,11 +340,25 @@ b_out = stair(B_FAR, tops)
 c_tops = top_rows(POLE_R, C_NEAR)
 front('bldg_B', B_FAR, (POLE_L + POLE_R) // 2, b_out + [((POLE_L + POLE_R) // 2, 0.5 * (tops[-1] + c_tops[0]))])
 front('bldg_C', (POLE_L + POLE_R) // 2, C_NEAR, [((POLE_L + POLE_R) // 2, 0.5 * (tops[-1] + c_tops[0]))] + stair(POLE_R, c_tops))
-front('bldg_D', C_NEAR, D_CORNER, stair(C_NEAR, top_rows(C_NEAR, D_CORNER)))
+# D's front: its roof's edge the diagonal from (1124, 165) to (1238, 38) (measured at x5), then the parapet's end; the
+# roof garden over it (bonsai, a parasol, their pots: the alpha above that line, holes kept) a card set back on the roof
+D_DIAG = [(1124.0, 165.0), (1238.0, 38.0)]
+D_GARDEN_X = XR + 1.0
+dtop = top_rows(C_NEAR, D_CORNER)
+diag = [D_DIAG[0][1] + (D_DIAG[1][1] - D_DIAG[0][1]) * (x + 0.5 - D_DIAG[0][0]) / (D_DIAG[1][0] - D_DIAG[0][0])
+        for x in range(C_NEAR, D_CORNER)]
+GARDEN_TO = 1228
+front('bldg_D', C_NEAR, D_CORNER, stair(C_NEAR, [max(t, round(d)) if x < GARDEN_TO else t
+                                                  for x, t, d in zip(range(C_NEAR, D_CORNER), dtop, diag)]))
+gm = np.zeros((H, W), bool)
+for x, d in zip(range(C_NEAR, GARDEN_TO), diag):
+    gm[:round(d), x] = ALPHA[:round(d), x]
+card_runs(gm, lambda x, y: on_x(x, y, D_GARDEN_X), 'roof_garden')
 
 # D's end wall, face on at its near corner, from the corner to past the picture's edge
 xe = (XN - CX) * D_END / F + 1.0
-v, f = box(XR + WALL, xe, D_END, D_END + 8.0, TR, EYE + (CY - D_TOP) * D_END / F)
+h_end = EYE + (CY - D_TOP) * D_END / F
+v, f = prism_ray([(XR, D_END, TR), (xe, D_END, TR), (xe, D_END, h_end), (XR, D_END, h_end)], 1.0 + 8.0 / D_END)
 mesh('bldg_D_end', v, f, 'solid')
 
 # the arcade (GAME): a one-storey block under its tiled eave, from past the picture's right edge to the eave's far end;
@@ -376,14 +408,34 @@ mesh('ac_unit', v, f, 'solid')
 CEN_NEAR, CEN_FAR = 907, 870
 D_CN, D_CF = d_of_col(CEN_NEAR), d_of_col(CEN_FAR)
 side_top = min(top_rows(CEN_NEAR + 2, B_FAR, below=300))       # its coping, a level edge (row 441)
-v, f = box(XR + WALL, XR + 6.0, D_CN, D_CN + 6.0, TR, EYE + (CY - side_top) * D_CN / F)
+h_side = EYE + (CY - side_top) * D_CN / F
+v, f = prism_ray([(XR, D_CN, TR), (XR + 6.0, D_CN, TR), (XR + 6.0, D_CN, h_side), (XR, D_CN, h_side)], 1.0 + 6.0 / D_CN)
 mesh('center_side', v, f, 'solid')
 # the alley's floor and B's side wall (unseen from the painting's eye: they close the gap for moved eyes)
 v, f = box(XR + 0.0, XR + 6.0, d_of_col(B_FAR), D_CN, TR - 0.02, TR)
 mesh('roji_floor', v, f, 'solid')
-# the Center's front, its top the street's silhouette (the Poke Ball's card stands in front of it)
-ctops = top_rows(CEN_FAR, CEN_NEAR, below=300)
-front('center_front', CEN_FAR, CEN_NEAR, stair(CEN_FAR, [min(t, side_top + 2) for t in ctops]))
+# the Poke Ball sign: a disc face on, hung at the Center's front (its right edge on the front's plane: 23.1 m); its
+# outline measured at x5: columns 849..892, rows 450..491
+BALL = (870.5, 470.5, 21.5, 20.5)           # centre, radii (px)
+gy, gx = np.mgrid[0:H, 0:W]
+ball = ((gx + 0.5 - BALL[0]) / BALL[2]) ** 2 + ((gy + 0.5 - BALL[1]) / BALL[3]) ** 2 <= 1.0
+D_BALL = d_of_col(BALL[0] + BALL[2])
+card_runs(ball, lambda x, y: on_d(x, y, D_BALL), 'center_ball')
+# the Center's front, its top the street's silhouette (the ball's columns: the coping's line carried under it)
+ctops = top_rows(CEN_FAR, CEN_NEAR, mask=ALPHA & ~ball, below=300)
+front('center_front', CEN_FAR, CEN_NEAR, stair(CEN_FAR, ctops))
+
+# Red and Pikachu, seated on the Center's coping at its near corner, legs over its side: a card a little in front of
+# the side wall, its outline the union of his seated cells (street.js CRD, assets/center_red.webp), clipped at B's corner
+i = JS.index('const CRD = ') + len('const CRD = ')
+CRD = json.JSONDecoder().raw_decode(JS[i:])[0]
+sheet = load('center_red.webp')[:, :, 3] > 0.5
+red = np.zeros((H, W), bool)
+for sx, sy, cw, ch, ax, ay in CRD['cells'].values():
+    x0, y0 = CRD['x'] - ax, CRD['y'] - ay
+    red[y0:y0 + ch, x0:x0 + cw] |= sheet[sy:sy + ch, sx:sx + cw]
+red[:, CRD['clip']:] = False
+card_runs(red, lambda x, y: on_d(x, y, D_CN - 0.25), 'center_red')
 
 print('right part: %d objects' % len(OBJS))
 
