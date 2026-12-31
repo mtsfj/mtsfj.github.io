@@ -294,6 +294,7 @@ def new_object(name, verts, faces, kind):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     ob['kind'] = kind
+    me['kind'] = kind
     KIND[name] = kind
     return ob
 
@@ -315,6 +316,7 @@ def join(name, parts, kind='solid'):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     ob['kind'] = kind
+    me['kind'] = kind
     KIND[name] = kind
     return ob
 
@@ -507,7 +509,17 @@ def painting_masks():
     snow = sky & (ds > 60) & (snowp.sum(-1) > poster.sum(-1)) & ~kir
     snow[:, X_LIMIT:] = False
     tree = load_mask_png('tools/src/left_tree_mask.png')
-    return dict(opaque=opaque, sky=sky, kirua=kir, snow=snow, tree=tree, poster=poster)
+    # the snow on the big tree's crown where it reaches past the crown's plain outline (over the dojo's wall): whitish,
+    # brighter than the plain poster, beside the crown
+    white = (snowp.min(-1) * 255 > 150) & (ds > 60)
+    near = np.zeros_like(tree)
+    for dy in range(-6, 7):
+        for dx in range(-6, 7):
+            near |= np.roll(np.roll(tree, dy, 0), dx, 1)
+    tsnow = white & near & ~tree
+    tsnow[:, 260:] = False
+    tsnow[480:] = False
+    return dict(opaque=opaque, sky=sky, kirua=kir, snow=snow, tree=tree, tree_snow=tsnow, poster=poster)
 
 
 # ---------------------------------------------------------------- the region
@@ -541,7 +553,11 @@ S_WIN_LINTEL, S_WIN_SILL = 0.888, 0.634         # the bay window's opening: its 
 X_WIN = (219.0, 307.0)                          # its jambs (the opening; the casing 213..311)
 S_SCREEN = (0.436, 0.1965)                      # the big screen's frame: its top and bottom
 X_SCREEN = (238.0, 326.0)
-Y_DAGASHI_TOP = 2.85                            # the ground floor's top (the dagashi-ya's post, row 467 at its corner)
+S_DAGASHI_TOP = 0.2435                          # the dagashi-ya's top: its navy fascia round the sign (rows 480 at x 150, 500 at x 225)
+Y_DAGASHI_TOP = EYE + S_DAGASHI_TOP * 5.40
+CHERRY_POLY = [(318, 378), (474, 378), (474, 486), (463, 488), (445, 505), (430, 525), (420, 545), (318, 545)]
+                                                # (the cherry's crown: the sky's edge above, the oden's roof and the alcove
+                                                #  under it, where the painter's dark runs on: its lower edge there)
 X_PIPE_K = (-5.20, 328.5)                       # Kirua's downpipe (tools/left_eaves.py KP): X, its axis column
 
 
@@ -586,7 +602,7 @@ def build():
     top_n, top_f = ray_row(S_K_WALL, 158.0), ray_row(S_K_WALL, 325.5)
     foot_f = row_ground(D_far)
     D_dag1 = D_at(227.5, X_KIRUA)
-    s_dtop_ = (Y_DAGASHI_TOP - EYE) / abs(X_KIRUA)
+    s_dtop_ = S_DAGASHI_TOP
     wall = poly_mask([(158.0, top_n), (325.5, top_f), (325.5, foot_f), (227.5, row_ground(D_dag1)),
                       (227.5, ray_row(s_dtop_, 227.5)), (158.0, ray_row(s_dtop_, 158.0))])
     win = poly_mask([(X_WIN[0], ray_row(S_WIN_LINTEL, X_WIN[0])), (X_WIN[1], ray_row(S_WIN_LINTEL, X_WIN[1])),
@@ -658,7 +674,9 @@ def build():
     street_slab('left_oden_front', ofront, X_ODEN, 0.15)
     box('left_oden_end_near', XB, X_ODEN - 0.02, D0o, D0o + 0.2, TR, 3.4)
     box('left_oden_back', XB, XB + 0.2, D0o, D1o, TR, 3.4)
+    cher_poly = poly_mask(CHERRY_POLY)
     oband = poly_mask([(398.0, 470.0), (470.0, 470.0), (507.0, 480.0), (507.0, y_eave(507.0)), (398.0, y_eave(398.0))]) & op
+    oband &= ~cher_poly                              # (the cherry in front of it, 16 m)
     sign = colour(P, (476, 482, 507, 536), lambda r, g, b: (r > 140) & (r > g + 50)) & op
     sign = clean(sign, 30, 200)
     street_slab('left_oden_eave', clean(oband & ~sign, 6, 20), X_ODEN + 0.35, 0.35)
@@ -672,7 +690,7 @@ def build():
     # -- the trees and Kirua: cut-outs at their depths, their outlines the painting's
     tree = M['tree'] & colour(P, (0, 0, 260, 480), lambda r, g, b: (b + 12 >= r) & (r + g + b < 420))
     card('left_tree_big', clean(tree, 30, 60), D_TREE)
-    cher = poly_mask([(318, 378), (474, 378), (474, 486), (463, 488), (445, 505), (430, 525), (420, 545), (318, 545)]) & op
+    cher = poly_mask(CHERRY_POLY) & op
     card('left_tree_cherry', clean(cher, 30, 60), D_CHERRY)
     card('left_kirua_figure', M['kirua'], D_KIRUA_FIG)
     # (the snow caps of a snow day, where they rise into the sky: on their eaves' planes or the cherry's)
@@ -683,6 +701,8 @@ def build():
     card('left_snow_kirua_return', rcap, K_EAVE['D0'] - 0.01)
     ccap = sn & rect(318, 370, 500, 500)
     card('left_snow_cherry', ccap, D_CHERRY - 0.05)
+    tcap = clean(M['tree_snow'], 4, 10) & ~M['snow']
+    card('left_snow_tree_big', tcap, D_TREE - 0.01)
     dcap = sn & rect(90, 0, 200, 40)
     street_slab('left_snow_dojo_eave', dcap, D_EAVE['X'] - 0.01, 0.3, 'card')
 
