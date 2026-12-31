@@ -11,6 +11,8 @@ import subprocess
 import numpy as np
 import bpy
 from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -24,6 +26,24 @@ def lin(c):
 
 def rgba(c):
     return (*[float(v) for v in lin(c)], 1.0)
+
+
+PLAIN = '--glb' in sys.argv                      # the glb keeps plain colours; the Blender scene is seen through the kit's AgX
+_EM = {}
+
+
+def em(c):
+    """the radiance that the screen shows as this sRGB triple, through the kit's view (haze, sky, lit panes, the clouds)"""
+    if PLAIN:
+        return lin(c)
+    k = tuple(round(float(v), 2) for v in c)
+    if k not in _EM:
+        _EM[k] = np.array(kit.display_to_scene(np.array(k) / 255.0))
+    return _EM[k]
+
+
+def glow(c):
+    return (*[float(v) for v in em(c)], 1.0)
 
 
 def at(col, row, D):
@@ -183,10 +203,10 @@ def sky_colour(d):
     d = np.asarray(d, float); d = d / np.linalg.norm(d, axis=-1, keepdims=True)
     t = d[..., 2] / np.sqrt(d[..., 1] ** 2 + 0.10 * d[..., 0] ** 2 + 1e-9)
     u = np.arctan(t) / math.pi + 0.5
-    st = sorted((_u(r), lin(c)) for r, c in SKY_ROWS)
+    st = sorted((_u(r), em(c)) for r, c in SKY_ROWS)
     c = np.stack([np.interp(u, [s[0] for s in st], [s[1][k] for s in st]) for k in range(3)], -1)
     b = smooth(0.35, -1.0, d[..., 1])[..., None]
-    return c * (1 - b) + (c * np.array([0.42, 0.52, 0.86]) + np.array([0.004, 0.004, 0.012])) * b
+    return c * (1 - b) + (c * np.array([0.58, 0.60, 0.88]) + np.array([0.004, 0.004, 0.012])) * b
 
 
 def sky_group():
@@ -202,12 +222,13 @@ def sky_group():
     x, y, z = n.sep(d)
     h = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', y, y), n.math('MULTIPLY_ADD', n.math('MULTIPLY', x, x), 0.10, 1e-9)))
     # the brush's long flat strokes: the row wavers a little
-    st = n.noise(n.comb(n.math('MULTIPLY', n.math('ARCTAN2', x, y), 5.0), 0.0, n.math('MULTIPLY', z, 95.0)), 1.0, 3, 0.6)
-    st2 = n.noise(n.comb(n.math('MULTIPLY', n.math('ARCTAN2', x, y), 2.0), 3.0, n.math('MULTIPLY', z, 26.0)), 1.0, 2, 0.5)
-    w = n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', st, 0.5), 0.016), n.math('MULTIPLY', n.math('SUBTRACT', st2, 0.5), 0.022))
+    t = n.math('DIVIDE', z, h)
+    st = n.noise(n.comb(n.math('MULTIPLY', x, 5.0), n.math('MULTIPLY', y, 5.0), n.math('MULTIPLY', t, 95.0)), 1.0, 3, 0.6)
+    st2 = n.noise(n.comb(n.math('MULTIPLY', x, 2.0), n.math('MULTIPLY_ADD', y, 2.0, 3.0), n.math('MULTIPLY', t, 26.0)), 1.0, 2, 0.5)
+    w = n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', st, 0.5), 0.013), n.math('MULTIPLY', n.math('SUBTRACT', st2, 0.5), 0.015))
     u = n.math('ADD', n.math('MULTIPLY_ADD', n.math('ARCTAN2', z, h), 1 / math.pi, 0.5), w)
-    c = n.ramp(u, sorted((_u(r), rgba(q)) for r, q in SKY_ROWS))
-    back = n.mix(1.0, n.mix(1.0, c, (0.42, 0.52, 0.86, 1), 'MULTIPLY'), (0.004, 0.004, 0.012, 1), 'ADD')
+    c = n.ramp(u, sorted((_u(r), glow(q)) for r, q in SKY_ROWS))
+    back = n.mix(1.0, n.mix(1.0, c, (0.58, 0.60, 0.88, 1), 'MULTIPLY'), (0.004, 0.004, 0.012, 1), 'ADD')
     c = n.mix(n.smooth(0.35, -1.0, y), c, back)
     o = n.new('NodeGroupOutput'); g.links.new(c, o.inputs[0])
     return g
@@ -239,7 +260,7 @@ def dome(col, R=30000.0, name='far_sky_dome'):
     f = [(j * nu + i, (j + 1) * nu + i, (j + 1) * nu + (i + 1) % nu, j * nu + (i + 1) % nu) for j in range(nv) for i in range(nu)]
     ob = mesh(name, v, f, col)
     m, n = material('dusk_sky')
-    n.out(n.emit(sky_of(n, n.vmath('SUBTRACT', n.pos(), (0.0, 0.0, EYE)))))
+    n.out(n.emit(sky_of(n, view_dir(n))))                                 # (by the view's direction: the same sky from any place)
     ob.data.materials.append(m)
     set_colour(ob, sky_colour(np.array(v) - np.array([0, 0, EYE])))
     for k in ('visible_shadow', 'visible_diffuse', 'visible_glossy', 'visible_transmission'):
@@ -286,27 +307,24 @@ def coords(ob):
 
 # ---------------------------------------------------------------- the scene, the proofs
 def fresh():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    kit.new_scene()
     s = bpy.context.scene
     c = bpy.data.collections.new('far'); s.collection.children.link(c)
     return c
 
 
-def ambient(colour=(98, 74, 116), strength=1.0):
-    w = bpy.data.worlds.new('dusk'); bpy.context.scene.world = w; w.use_nodes = True
-    b = next(q for q in w.node_tree.nodes if q.type == 'BACKGROUND')
-    b.inputs[0].default_value = rgba(colour); b.inputs[1].default_value = strength
+def ambient():
+    """the kit's evening light (its stars left out: the painted ones are in far_sky.py)"""
+    kit.evening_light(stars=False)
 
 
 def camera(name='painting'):
+    if name == 'painting':
+        return kit.painting_camera()
     c = bpy.data.cameras.new(name); o = bpy.data.objects.new(name, c)
     bpy.context.scene.collection.objects.link(o)
     c.sensor_fit = 'HORIZONTAL'; c.sensor_width = 36.0
     c.clip_start, c.clip_end = 0.1, 90000.0
-    if name == 'painting':
-        c.lens = F / W * 36.0
-        c.shift_x = (W / 2 - CX) / W; c.shift_y = (CY - H / 2) / W
-        o.location = (0, 0, EYE); o.rotation_euler = (math.pi / 2, 0, 0)
     return o
 
 
@@ -317,12 +335,7 @@ def look(o, eye, target, lens=36.0):
 
 def setup(samples=32):
     s = bpy.context.scene
-    s.render.engine = 'CYCLES'; c = s.cycles
-    c.device = 'CPU'; c.samples = samples; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
-    c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transparent_max_bounces = 16
-    c.sample_clamp_indirect = 4.0; c.use_adaptive_sampling = True
-    s.view_settings.view_transform = 'Standard'; s.view_settings.look = 'None'
-    s.render.use_persistent_data = True
+    kit.quality(True, samples); s.cycles.transparent_max_bounces = 96
     s.render.image_settings.file_format = 'PNG'
 
 

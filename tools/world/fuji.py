@@ -16,7 +16,7 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import far_common as fc
-from far_common import noise2, fbm2, smooth, lin, rgba
+from far_common import noise2, fbm2, smooth, lin, rgba, em, glow
 
 D0 = 10000.0                                     # the summit's depth
 X0 = (606 - fc.CX) * D0 / fc.F                   # and its place to the side
@@ -26,8 +26,7 @@ SUN = (math.radians(20), math.radians(12))       # behind the left shoulder by 2
 # the ridge's rows on the poster (fuji_night's outline; the summit's flat 591-621)
 RIDGE = [(376, 389), (396, 381), (416, 371), (436, 363), (456, 350), (476, 342), (496, 330), (516, 317), (536, 304), (556, 289),
          (566, 281), (576, 273), (586, 264), (591, 261), (621, 261), (626, 264), (636, 270), (656, 284), (676, 299), (696, 312),
-         (716, 325), (736, 337), (756, 348), (776, 357), (796, 367), (816, 374), (836, 382), (856, 388), (876, 395), (896, 401),
-         (916, 407), (936, 412), (956, 418), (976, 423), (996, 428), (1016, 433)]
+         (716, 325), (736, 337), (756, 348), (776, 357), (796, 367), (816, 374), (836, 382), (856, 388)]       # (further right the cherry hides it)
 
 
 # ---------------------------------------------------------------- the relief
@@ -35,19 +34,23 @@ def profiles():
     """the heights of the two sides by radius, from the ridge; beyond it a long exponential foot"""
     c = np.array(RIDGE, float); x = (c[:, 0] - fc.CX) * D0 / fc.F - X0; z = fc.EYE - (c[:, 1] - fc.CY) * D0 / fc.F
     r = np.linspace(0, 9000, 901)
+    wide = np.exp(-0.5 * (np.arange(-60, 61) / 24.0) ** 2); wide /= wide.sum()
     def side(m):
         rr, zz = np.abs(x[m]), z[m]; o = np.argsort(rr); rr, zz = rr[o], zz[o]
         h = np.interp(r, rr, zz); far = r > rr[-1]
-        h[far] = zz[-1] * np.exp(-(r[far] - rr[-1]) / 4300.0)
+        sl = (np.interp(rr[-1] - 700, rr, zz) - zz[-1]) / 700; t = r[far] - rr[-1]
+        h[far] = zz[-1] * np.exp(-t * sl / zz[-1] - (t / 4300.0) ** 2)      # on at its last slope, then down to the plain
         k = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2); k /= k.sum()
         hs = np.convolve(np.pad(h, 6, 'edge'), k, 'valid')
-        return np.where(r > 260, hs, h)
+        hs = np.where(r > 260, hs, h); hw = np.convolve(np.pad(hs, 60, 'edge'), wide, 'valid')      # (no crease where the painted ridge ends)
+        k = smooth(2100, 3300, r)
+        return hs * (1 - k) + hw * k
     return r, side(x < -140), side(x > 140)
 
 
 def arete(r):
     """the angle of the great arete by radius: it leaves the rim well to the right and comes down to the left"""
-    return 263 + 31 * np.exp(-np.maximum(r - 190, 0) / 260.0) + 3 * np.sin(np.log(np.maximum(r, 60) / 100) * 3)
+    return 263 + 40 * np.exp(-np.maximum(r - 190, 0) / 150.0) + 3 * np.sin(np.log(np.maximum(r, 60) / 100) * 3)
 
 
 def relief(phi, r, prof):
@@ -70,9 +73,10 @@ def relief(phi, r, prof):
     A = 112 * smooth(130, 1100, r) * (1 - 0.78 * smooth(1300, 3200, r)) + 10
     dg = np.degrees(phi) % 360
     A = A * (1 - 0.80 * smooth(165, 200, dg) * smooth(262, 250, dg) * smooth(2600, 1900, r))     # the deep snow of the lit side fills them
-    A = A * (1 - 0.85 * smooth(1300, 2000, r) * np.maximum(smooth(305, 325, dg) + smooth(25, 5, dg), smooth(165, 180, dg) * smooth(235, 215, dg)))
+    A = A * (1 - 0.85 * smooth(500, 1200, r) * np.maximum(smooth(305, 325, dg) + smooth(25, 5, dg), smooth(165, 180, dg) * smooth(235, 215, dg)))
     foot = smooth(R_MAX, 5200, r)
-    rough = (fbm2(u * 260, q * 22, 21, 260, 4) - 0.5) * 34 * smooth(200, 900, r) * (0.35 + 0.65 * foot) * (1 - 0.5 * smooth(1200, 2000, r) * foot) * (1 - 0.6 * smooth(165, 200, dg) * smooth(262, 250, dg) * smooth(2600, 1900, r))
+    dg = np.degrees(phi) % 360
+    rough = (fbm2(u * 260, q * 22, 21, 260, 4) - 0.5) * 34 * (1 - 0.6 * smooth(500, 1200, r) * np.maximum(smooth(305, 325, dg), smooth(25, 5, dg))) * smooth(200, 900, r) * (0.35 + 0.65 * foot) * (1 - 0.5 * smooth(1200, 2000, r) * foot) * (1 - 0.6 * smooth(165, 200, dg) * smooth(262, 250, dg) * smooth(2600, 1900, r))
     hills = (fbm2(np.cos(phi) * r / 700 + 40, np.sin(phi) * r / 700 + 40, 31, 0, 4) - 0.42) * 260 * smooth(4800, 6800, r)
     h = h - A * bed * foot + rough + hills
     # the great arete towards us on the left: the last light stops at it
@@ -91,21 +95,21 @@ def solve(prof):
     """the two profiles moved until the ridge seen from the eye is the painted one"""
     rr, hl, hr = prof
     cols = np.array([c for c, _ in RIDGE], float); rows = np.array([q for _, q in RIDGE], float)
-    want = np.arange(378, 1010, 2.0); wrow = np.interp(want, cols, rows)
+    want = np.arange(378, 854, 2.0); wrow = np.interp(want, cols, rows)
     phi = np.linspace(-math.pi, math.pi, 1100, endpoint=False)
     r = np.concatenate([np.linspace(0, 400, 60), np.linspace(410, 5200, 420)])
     P, R = np.meshgrid(phi, r, indexing='ij')
-    for it in range(6):
+    for it in range(9):
         h, _ = relief(P, R, (rr, hl, hr))
         c, q = fc.seen(np.stack([X0 + R * np.cos(P), D0 + R * np.sin(P), h], -1))
         b = np.round((c - 377) / 2).astype(int); ok = (b >= 0) & (b < len(want))
         top = np.full(len(want), 1e9); np.minimum.at(top, b[ok], q[ok])
         err = np.where(top < 1e8, top - wrow, 0.0)                         # > 0: too low
-        kk = np.ones(5) / 5; e = np.convolve(np.pad(err, 2, 'edge'), kk, 'valid')
+        kk = np.ones(9) / 9; e = 0.9 * np.convolve(np.pad(err, 4, 'edge'), kk, 'valid')
         rad = (want - 606) * D0 / fc.F; dz = e * D0 / fc.F
         l = rad < 0
-        o = np.argsort(-rad[l]); hl = hl + np.interp(rr, -rad[l][::-1], dz[l][::-1]) * smooth(60, 200, rr) * smooth(4600, 3000, rr)
-        hr = hr + np.interp(rr, rad[~l], dz[~l]) * smooth(60, 200, rr) * smooth(5200, 4000, rr)
+        o = np.argsort(-rad[l]); hl = hl + np.interp(rr, -rad[l][::-1], dz[l][::-1]) * smooth(60, 200, rr) * smooth(7500, 2600, rr)
+        hr = hr + np.interp(rr, rad[~l], dz[~l]) * smooth(60, 200, rr) * smooth(7500, 2600, rr)
     print('ridge error px: mean %.2f max %.2f' % (np.abs(err).mean(), np.abs(err).max()))
     return rr, hl, hr
 
@@ -145,8 +149,8 @@ def mountain(col, na=2600, nr=900):
     isle = fbm2(uu * 74 - q * 1.1, q * 2.6, 58, 0, 3) + 0.10 * grain
     snow = snow * (1 - smooth(0.655, 0.69, isle) * smooth(3560, 3350, h) * smooth(180, 200, deg) * smooth(265, 255, deg))
     # the tongue of snow just past the arete, catching the light
-    tg = np.exp(-((deg - 277 - 3 * np.sin(R / 160)) / (1.5 + 2.4 * smooth(800, 480, R))) ** 2) * smooth(330, 400, R) * smooth(860, 700, R + 260 * patch)
-    tg = smooth(0.42, 0.6, tg + 0.7 * streak)
+    tg = np.exp(-((deg - 278 - 2.5 * np.sin(R / 130)) / (0.9 + 1.0 * smooth(900, 560, R))) ** 2) * smooth(620, 760, R + 260 * streak) * smooth(1200, 980, R + 300 * patch)
+    tg = smooth(0.42, 0.55, tg + 1.1 * streak)
     snow = np.maximum(snow, tg)
     # the last light on the snow (the painter's flat peach against the violet of the shade): what faces it, up to the arete
     vx = np.gradient(x, axis=0), np.gradient(y, axis=0), np.gradient(h, axis=0)
@@ -156,6 +160,8 @@ def mountain(col, na=2600, nr=900):
     az, el = math.radians(-4), math.radians(17)
     face = (-nx * math.cos(az) * math.cos(el) + ny * math.sin(az) * math.cos(el) + nz * math.sin(el)) / nl
     lit = smooth(-0.02, 0.08, face + 0.25 * streak + 0.10 * grain) * smooth(5, -4, deg - arete(R) + 26 * streak) * smooth(75, 120, deg)
+    crown = smooth(520, 380, R) * smooth(3, -3, deg - arete(R) + 14 * streak) * smooth(150, 180, deg)      # the summit's broad white shoulder
+    lit = np.maximum(lit, crown * smooth(-0.25, -0.05, face)); snow = np.maximum(snow, crown)
     lit = np.maximum(lit, tg * 0.95)
     lit = lit * smooth(1950, 2350, h + 900 * streak)
     # rock: dark basalt, red scoria high up, grey scree in the beds, then the forest's skirt
@@ -166,12 +172,12 @@ def mountain(col, na=2600, nr=900):
     a = (smooth(0.5, 0.9, bed) * 0.45)[..., None]; c = c * (1 - a) + scree * a
     wood = smooth(1500, 950, h + 700 * (n1 - 0.5) + 260 * (n2 - 0.5))
     n3 = fbm2(x / 90, y / 90, 63, 0, 3)[..., None]
-    c = c * (1 - wood[..., None]) + (lin((62, 50, 64)) * (0.55 + 0.9 * n3)) * wood[..., None]
-    field = smooth(230, 120, h) * smooth(0.52, 0.6, fbm2(x / 900, y / 900, 64, 0, 3))
-    c = c * (1 - field[..., None]) + lin((104, 78, 78)) * (0.7 + 0.6 * n3) * field[..., None]
+    c = c * (1 - wood[..., None]) + (lin((66, 54, 70)) * (0.25 + 1.5 * n3)) * wood[..., None]
+    field = smooth(420, 240, h) * smooth(0.50, 0.55, fbm2(x / 620, y / 620, 64, 0, 4))
+    c = c * (1 - field[..., None]) + lin((150, 108, 104)) * (0.6 + 0.8 * n3) * field[..., None]
     fresh, old = lin((250, 236, 232)), lin((226, 192, 196))
     a = np.clip(0.5 * smooth(3000, 2300, h) + 0.6 * smooth(0.45, 0.8, 0.5 + patch), 0, 1)[..., None]
-    sc = fresh * (1 - a) + old * a
+    sc = (fresh * (1 - a) + old * a) * (0.50 + 0.50 * lit[..., None])                    # (packed and blue on the shaded side)
     c = c * (1 - snow[..., None]) + sc * snow[..., None]
     v = np.stack([x, y, h], -1).reshape(-1, 3)
     i = np.arange(na)[:, None] * nr + np.arange(nr - 1)[None]; j = (np.arange(na)[:, None] + 1) % na * nr + np.arange(nr - 1)[None]
@@ -207,10 +213,15 @@ def haze(n, surface, low=(112, 87, 103), high=(120, 74, 92), k=1.0):
     """the aerial haze: thin with distance everywhere, thick in the basin (its top at ~1.9 km), none from close by"""
     z = n.sep(n.pos())[2]; d = fc.distance(n)
     air = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', d, -1.15e-5 * k)))
+    # from above, the ray crosses less of the basin's haze
+    zc = n.math('ADD', z, n.math('MULTIPLY', n.sep(n.new('ShaderNodeNewGeometry').outputs['Incoming'])[2], d))
+    f = n.math('DIVIDE', n.math('MAXIMUM', n.math('SUBTRACT', 1900.0, z), 1.0), n.math('MAXIMUM', n.math('ABSOLUTE', n.math('SUBTRACT', zc, z)), 1.0))
+    f = n.mix(n.smooth(300.0, 1500.0, zc), (1.0, 1.0, 1.0, 1.0), n.comb(*[n.math('MULTIPLY', n.math('MINIMUM', f, 1.0), 0.62)] * 3))
+    seen = n.sep(f)[0]
     basin = n.math('MULTIPLY', n.math('POWER', n.smooth(2500.0, 350.0, z), 1.25),
-                   n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', d, -4.2e-4 * k))))
-    s = n.mixs(air, surface, n.emit(rgba(high)))
-    return n.mixs(basin, s, n.emit(rgba(low)))
+                   n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('MULTIPLY', n.math('MINIMUM', d, 6500.0), seen), -4.2e-4 * k))))
+    s = n.mixs(air, surface, n.emit(glow(high)))
+    return n.mixs(basin, s, n.emit(glow(low)))
 
 
 def rock_material():
@@ -227,10 +238,10 @@ def rock_material():
     n.put(s.inputs['Base Color'], c); n.put(s.inputs['Normal'], b.outputs[0])
     n.put(s.inputs['Roughness'], n.math('SUBTRACT', 0.95, n.math('MULTIPLY', broken, 0.35)))
     s.inputs['Specular IOR Level'].default_value = 0.15
-    g = n.mix(n.smooth(3500.0, 2300.0, n.sep(p)[2]), rgba((255, 205, 164)), rgba((226, 134, 132)))
-    g = n.mix(1.0, g, n.ramp(fine, [(0.30, (232, 214, 222)), (0.62, (255, 255, 255))]), 'MULTIPLY')
+    g = n.mix(n.smooth(3150.0, 2050.0, n.sep(p)[2]), glow((255, 205, 164)), glow((226, 134, 132)))
+    g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
-    n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), 0.92)), a.inputs[1])
+    n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), 0.60)), a.inputs[1])
     n.out(haze(n, a.outputs[0]))
     return m
 
@@ -365,7 +376,7 @@ def clouds(col, prof):
         ob = bpy.data.objects.new('fuji_cloud_' + name, me); col.objects.link(ob)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.update()
         st = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.50, (110, 77, 106)), (0.68, (142, 90, 114)), (0.84, (184, 106, 120)), (1.0, (216, 126, 126))]
-        cc = np.stack([np.interp(g, [s[0] for s in st], [lin(s[1])[j] for s in st]) for j in range(3)], 1)
+        cc = np.stack([np.interp(g, [s[0] for s in st], [em(s[1])[j] for s in st]) for j in range(3)], 1)
         fc.set_colour(ob, cc)
         ob.data.materials.clear(); ob.data.materials.append(mat); ob['kind'] = 'solid'; ob['depth_m'] = round(D)
         print(name, 'depth %d m,' % D, len(balls), 'puffs,', len(me.polygons), 'faces')
@@ -384,7 +395,7 @@ def around(col, obs):
     mid = {k: (lambda q: (q.min(0) + q.max(0)) / 2)(fc.coords(o)) for k, o in by.items()}
     for i, (k, deg, r, z, s, turn) in enumerate(AROUND):
         o = bpy.data.objects.new('fuji_cloud_behind_%d' % (i + 1), by[k].data); col.objects.link(o)
-        a, t = math.radians(deg), math.radians(turn + (deg - 90) * 0.6)
+        a, t = math.radians(deg), math.radians(deg - 90 + turn * 0.35)
         m = Vector(mid[k]) * s
         o.scale = (s, s, s); o.rotation_euler = (0, 0, t)
         c = Vector((m.x * math.cos(t) - m.y * math.sin(t), m.x * math.sin(t) + m.y * math.cos(t), m.z))
@@ -432,14 +443,14 @@ def cloud_material():
     n.t.links.new(n.emit(c, 0.84), a.inputs[0]); n.t.links.new(d.outputs[0], a.inputs[1])
     dist = fc.distance(n)
     f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', dist, -1.1e-5)))
-    n.out(n.mixs(f, a.outputs[0], n.emit(rgba((120, 80, 100)))))
+    n.out(n.mixs(f, a.outputs[0], n.emit(glow((120, 80, 100)))))
     return m
 
 
 # ---------------------------------------------------------------- the light and the whole
 def sun(col, lit):
     az, el = SUN
-    l = bpy.data.lights.new('fuji_last_light', 'SUN'); l.energy = 4.6; l.color = tuple(lin((255, 196, 146))); l.angle = math.radians(1.2)
+    l = bpy.data.lights.new('fuji_last_light', 'SUN'); l.energy = 3.4; l.color = tuple(lin((255, 196, 146))); l.angle = math.radians(1.2)
     o = bpy.data.objects.new('fuji_last_light', l); col.objects.link(o)
     d = Vector((-math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
     o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
