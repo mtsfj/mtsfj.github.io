@@ -183,10 +183,14 @@ def display_to_scene(srgb):
 WALL_LIGHT = (0.12, 0.135, 0.28)
 
 
+WALL_LIGHT_LEFT = (0.49, 0.26, 0.34)                                # (the left-hand fronts take the afterglow)
+
+
 def albedo(box, k=1.0):
-    """the surface colour which, under evening_light(), looks as the poster rectangle does (its lighting removed)"""
+    """the surface colour which, under evening_light(), looks as the poster rectangle does (its lighting removed; a box in
+    the poster's left third is read as a left-hand front, in the afterglow)"""
     s = np.array(display_to_scene(_box(box).mean(0)))
-    e = np.array(WALL_LIGHT)
+    e = np.array(WALL_LIGHT_LEFT if (box[0] + box[2]) / 2 < 480 else WALL_LIGHT)
     e = 0.5 * e + 0.5 * e.mean()
     return tuple(float(v) for v in np.clip(s / e * k, 0.012, 0.82))
 
@@ -361,11 +365,11 @@ def evening_light(strength=1.0, afterglow=1.0, fill=1.0, haze=0.0, bloom=0.35, s
     # (mirrored in a puddle or a pane the sky keeps its coral, dimmer: the painted road stays dark)
     lp = g.n('ShaderNodeLightPath')
     gls = lp.outputs['Is Glossy Ray']
-    b2 = g.n('ShaderNodeBackground', {'Color': g.mix(gls, soft, g.mix(0.5, sky, g.v('SCALE', (0.62, 0.60, 1.05), lum))), 'Strength': g.m('SUBTRACT', 1.35 * strength, g.m('MULTIPLY', gls, 1.10 * strength))})
+    b2 = g.n('ShaderNodeBackground', {'Color': g.mix(gls, soft, g.mix(0.74, sky, g.v('SCALE', (0.62, 0.66, 1.22), lum))), 'Strength': g.m('SUBTRACT', 1.35 * strength, g.m('MULTIPLY', gls, 0.97 * strength))})
     mx = g.n('ShaderNodeMixShader', {0: lp.outputs['Is Camera Ray'], 1: b2.outputs[0], 2: b1.outputs[0]})
     nt.links.new(mx.outputs[0], g.n('ShaderNodeOutputWorld').inputs[0])
     wd.cycles.sampling_method = 'NONE'                                       # (smooth: found by the surfaces' own rays)
-    for nm, e, c, ang, to in (('afterglow', 0.60 * afterglow, (1.0, 0.42, 0.34), 14, (-0.62, -1.0, -0.30)),
+    for nm, e, c, ang, to in (('afterglow', 2.4 * afterglow, (1.0, 0.42, 0.34), 14, (-0.62, -1.0, -0.26)),
                               ('cool_fill', 0.60 * fill, (0.36, 0.55, 1.0), 60, (0.45, 0.9, -0.75))):
         old = bpy.data.objects.get(nm)
         if old:
@@ -529,15 +533,16 @@ def surface(name, col, grain='speckle', scale=1.0, vary=0.35, rough=0.6, rough_v
         if dirt is not None:
             c = g.mix(dirt, c, g.mix(0.22, grime_col, col))
             r = g.m('ADD', r, g.m('MULTIPLY', dirt, 0.22))
-        nrm = None
-        if bump:
-            nrm = g.n('ShaderNodeBump', {'Strength': min(1.0, bump), 'Distance': 0.0022 * max(1.0, bump), 'Height': h}).outputs[0]
+        nrm = film = None
         if wet:
             lies = g.step(g.sep(geo.outputs['Normal'])[2], 0.75, 0.95)
             pw = g.noise(g.v('MULTIPLY', wp, (0.8, 0.45, 1.0)), 1.0, 4, 0.5, 0.4)
-            film = g.m('MULTIPLY', lies, g.step(g.m('ADD', pw, g.m('MULTIPLY', g.m('SUBTRACT', t, 0.5), 0.05)), 0.62 - 0.30 * wet, 0.76 - 0.30 * wet))
+            film = g.m('MULTIPLY', lies, g.step(g.m('ADD', pw, g.m('MULTIPLY', g.m('SUBTRACT', t, 0.5), 0.05)), 0.62 - 0.30 * wet, 0.74 - 0.30 * wet))
+        if bump:
+            nrm = g.n('ShaderNodeBump', {'Strength': min(1.0, bump) if film is None else g.m('MULTIPLY', min(1.0, bump), g.m('SUBTRACT', 1.0, film)), 'Distance': 0.0022 * max(1.0, bump), 'Height': h}).outputs[0]
+        if wet:
             c = g.v('SCALE', c, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', film, 0.5)))
-            r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1.0, film)), g.m('MULTIPLY', film, g.m('ADD', 0.09, g.m('MULTIPLY', t, 0.20))))
+            r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1.0, film)), g.m('MULTIPLY', film, g.m('ADD', 0.04, g.m('MULTIPLY', t, 0.10))))
             r = g.m('SUBTRACT', r, g.m('MULTIPLY', lies, 0.24 * wet))
         ins = {'Base Color': c, 'Roughness': g.m('ADD', r, 0.0, clamp=True), 'Metallic': met, 'Normal': nrm,
                'Specular IOR Level': spec}
@@ -575,7 +580,7 @@ def aged_boards(c=None, **kw):
 def painted_wood(c=None, under=None, **kw):
     """painted wood, the paint rubbed off its edges and flaking to the timber"""
     return surface('painted_wood', colour(c, '#7a3038'), **_kw(dict(grain='wood', vary=0.16, rough=0.55, bump=0.4, wear=0.38,
-                   wear_col=colour(under, '#6e6058'), flakes=0.2, tone=0.7, streaks=0.5), kw))
+                   wear_col=colour(under, '#6e6058'), flakes=0.2, tone=0.45, streaks=0.7), kw))
 
 
 def varnished_wood(c=None, **kw):
@@ -676,7 +681,7 @@ def leaf(c=None, **kw):
 def asphalt(c=None, wet=0.6, puddles=0.4, fade=None, **kw):
     """road or paving in place: wet 0 (dry) .. 1; puddles: how much of it stands under water (mirrors);
     fade: (x, y, r0, r1), gone into the haze from r0 to r1 metres round (x, y)"""
-    col = colour(c, '#2e2d3a')
+    col = colour(c, '#4a4c62')
 
     def make(mt, g):
         p = g.n('ShaderNodeNewGeometry').outputs['Position']
@@ -753,7 +758,7 @@ def washi(c=None, strength=1.0, ends=(0.07, 0.80), core=0.0):
         cloud = g.noise(p, 3.0, 3)
         k = g.m('MULTIPLY', g.step(d, 0.0, ends[0], ends[1], 1.05), g.step(cloud, 0.25, 0.75, 0.78, 1.15))
         k = g.m('MULTIPLY', k, g.step(fib, 0.35, 0.7, 0.88, 1.08))
-        k = g.m('MULTIPLY', k, g.m('ADD', 0.36, g.m('MULTIPLY', tn, 0.92)))
+        k = g.m('MULTIPLY', k, g.m('ADD', 0.24, g.m('MULTIPLY', tn, 0.98)))
         if core:
             fc = g.n('ShaderNodeLayerWeight', {'Blend': 0.5}).outputs['Facing']
             k = g.m('MULTIPLY', k, g.step(fc, 0.75, 0.0, 1 - .62 * core, 1 + .55 * core))
@@ -2121,6 +2126,8 @@ def electric_meter(w=0.17, h=0.26, colour=None, conduit=0.9, at=(0, 0, 0), face=
     if conduit:
         pc = plastic('#6a6a6c', grime=.8)
         for x, s in ((-w * .2, 1), (w * .2, -1)):
+            if s < 0:
+                b.box(x - .045, x + .045, -.045, 0, -h * .5 - conduit * .6 - .10, -h * .5 - conduit * .6 + .005, mt, .006)
             b.tube([(x, -.018, s * h * .48), (x, -.018, s * (h * .5 + conduit * (.6 if s < 0 else 1)))], .011, pc, 10)
             for k in (.25, .75):
                 z = s * (h * .5 + conduit * k * (.6 if s < 0 else 1))
@@ -2484,7 +2491,7 @@ def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, at=(0, 0, 0
     """a piece of sidewalk: slabs, joints, a kerb on its front (-Y) edge. Origin: its front edge's middle, at ROAD height;
     its top is `thick` higher"""
     b = Build(name, seed)
-    mt = _mat(mat, lambda c: stone(c or '#4a4452', rough=.5, wet=wet))
+    mt = _mat(mat, lambda c: stone(c or '#726c7c', rough=.5, wet=wet))
     k0 = .15 if kerb else 0
     b.box(-w / 2, w / 2, .01, d, 0, thick - .012, concrete('#2a262a'), 0)
     ny, nx = max(1, round((d - k0) / slab[1])), max(1, round(w / slab[0]))
@@ -2742,7 +2749,7 @@ def utility_pole(h=8.0, r=0.17, colour=None, arms=2, lamp=None, steps=True, at=(
         rb = lambda a, t: 1.0
         b.lathe([(.0, -.035), (.13, -.035), (.15, -.02), (.15, .0), (.12, .045), (.05, .07), (0, .075)], mt, 32, m=m @ Matrix.Diagonal((.72, 2.1, 1, 1)))
         b.lathe([(0, -.060), (.07, -.056), (.115, -.045), (.13, -.034)], emissive('#ffc8a8', 2.2), 32, m=m @ Matrix.Diagonal((.72, 2.1, 1, 1)))
-        b.light((0, -lamp - .28, z + .14), 60, (1.0, .56, .36), .12, 'SPOT', to=(0, 0, -1), spread=140)
+        b.light((0, -lamp - .28, z + .14), 420, (1.0, .56, .36), .12, 'SPOT', to=(0, 0, -1), spread=140)
     return b.done(at, face, coll)
 
 
@@ -2798,10 +2805,10 @@ def quality(preview=False, samples=None):
     sc.render.engine = 'CYCLES'
     c = sc.cycles
     c.device = 'CPU'
-    c.samples = samples or (24 if preview else 128)
-    c.use_adaptive_sampling, c.adaptive_threshold = True, 0.06 if preview else 0.02
+    c.samples = samples or (24 if preview else 40)
+    c.use_adaptive_sampling, c.adaptive_threshold = True, 0.06 if preview else 0.045
     c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = (4, 2, 2, 3, 8) if preview else (7, 3, 3, 6, 12)
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = (4, 2, 2, 3, 8) if preview else (5, 2, 3, 4, 10)
     c.caustics_reflective = c.caustics_refractive = False
     c.sample_clamp_indirect = 3.0
     sc.render.use_persistent_data = True
@@ -2880,16 +2887,33 @@ def on_wall(wall, u, z, out=0.0):
     return dict(at=tuple(p), face=math.degrees(math.atan2(d.x, -d.y)), coll=wall.users_collection[0])
 
 
-def render_proofs(part, dir, target_box, preview=False, only=None, face=None, dist=None, ground=True, orbit_fps=12, orbit_scale=1.0):
+def interior(boxes, png='front.png', out=None):
+    """each opening of the painting (a poster box), x4, the render at the left, the poster at the right, one under the
+    other, written in `out` (interior.png beside the render by default)"""
+    a, rows = read_png(png), []
+    for x0, y0, x1, y1 in (tuple(int(round(v)) for v in q) for q in boxes):
+        q = [i[y0:y1, x0:x1].repeat(4, 0).repeat(4, 1) for i in (a, poster())]
+        rows.append(np.concatenate([q[0], np.ones((q[0].shape[0], 8, 3), np.float32), q[1]], 1))
+    w = max(r.shape[1] for r in rows)
+    rows = [np.pad(r, ((0, 8), (0, w - r.shape[1]), (0, 0)), constant_values=1) for r in rows]
+    out = out or os.path.join(os.path.dirname(os.path.abspath(png)), 'interior.png')
+    write_png(out, np.concatenate(rows, 0))
+    return out
+
+
+def render_proofs(part, dir, target_box, preview=False, only=None, face=None, dist=None, ground=True, orbit_fps=9.6, orbit_scale=1.0,
+                  openings=()):
     """the proofs of a part (an object, a list, a collection), in dir:
     front.png: the painting's camera, 1456 x 816; compare.png: target_box of it beside the same box of the poster, x2;
-    close.png: from near, three quarters; back.png: from behind; views.png: four angles; orbit.mp4: 10 s, 960 x 540, 300
-    degrees round it. only: a set of names among 'front', 'close', 'back', 'views', 'orbit' (compare comes with front).
+    close.png: from near, three quarters; back.png: from behind; views.png: eight angles, one from above; interior.png,
+    with openings=[poster boxes]: each window or door of the painting x4 beside the same crop of the render; the lot in
+    under five minutes. only: a set of names among 'front', 'close', 'back', 'views', 'interior', and 'orbit', made only
+    when asked for: orbit.mp4, 10 s, 96 images at 640 x 360, 300 degrees round it. (compare and interior come with front)
     face: where the part's front looks (default: '-X' at the right, '+X' at the left, '-Y' in the middle);
     ground: a wet road is put under a part which has none, for the time of the proofs. preview: fast and grainy."""
     os.makedirs(dir, exist_ok=True)
     sc = bpy.context.scene
-    want = set(only or ('front', 'close', 'back', 'views', 'orbit'))
+    want = set(only or ('front', 'close', 'back', 'views'))
     out = lambda n: os.path.join(dir, n)
     lo, hi = bounds(part)
     c = (lo + hi) / 2
@@ -2913,28 +2937,29 @@ def render_proofs(part, dir, target_box, preview=False, only=None, face=None, di
         a, b = read_png(out('front.png'))[y0:y1, x0:x1], poster()[y0:y1, x0:x1]
         both = np.concatenate([a, np.ones((y1 - y0, 4, 3), np.float32), b], 1)
         write_png(out('compare.png'), both.repeat(2, 0).repeat(2, 1))
-    k = .5 if preview else 1.0
+        if openings:
+            interior(openings, out('front.png'), out('interior.png'))
+    k = .6 if preview else 1.0
     if 'close' in want:
-        shot(out('close.png'), view_camera(eye(34 * near, .02, .80), c - Vector((0, 0, size.z * .06)), 40), (1600, 1000), k, preview=preview)
+        shot(out('close.png'), view_camera(eye(34 * near, .02, .80), c - Vector((0, 0, size.z * .06)), 40), (1360, 850), k, preview=preview)
     if 'back' in want:
-        shot(out('back.png'), view_camera(eye(155, .22), c, 40), (1600, 1000), k, preview=preview)
+        shot(out('back.png'), view_camera(eye(155, .22), c, 40), (1360, 850), k, preview=preview)
     if 'views' in want:
         t = []
-        for i, (d, u, q) in enumerate(((-50, .10, 1), (40, .15, 1), (0, .75, .85), (180, .15, 1))):
-            shot(out('_v.png'), view_camera(eye(d, u, q), c, 38), (960, 600), k, preview=preview)
+        for d, u, q in ((-60, .10, 1), (-25, .10, 1), (25, .10, 1), (60, .10, 1), (8, 1.5, .55), (120, .15, 1), (180, .15, 1), (-120, .15, 1)):
+            shot(out('_v.png'), view_camera(eye(d, u, q), c, 38), (640, 400), .75 if preview else 1, samples=16 if preview else 32, preview=True)
             t.append(read_png(out('_v.png')))
         os.remove(out('_v.png'))
-        write_png(out('views.png'), np.concatenate([np.concatenate(t[:2], 1), np.concatenate(t[2:], 1)], 0))
+        write_png(out('views.png'), np.concatenate([np.concatenate(t[:4], 1), np.concatenate(t[4:], 1)], 0))
     if 'orbit' in want:
         fd = out('_frames')
         shutil.rmtree(fd, ignore_errors=True)
         os.makedirs(fd)
-        n = 10 * orbit_fps
+        n = round(10 * orbit_fps)
         for i in range(n):
             t = i / (n - 1)
-            shot(os.path.join(fd, 'f%04d.png' % i), view_camera(eye(-150 + 300 * t, .10 + .12 * math.sin(math.pi * t), .92), c, 38), (960, 540), orbit_scale * (.5 if preview else 1),
-                 samples=12 if preview else 32, preview=preview)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(orbit_fps), '-i', os.path.join(fd, 'f%04d.png'), '-vf', 'scale=960:540:flags=lanczos', '-r', '24', '-c:v', 'libx264', '-crf', '22',
+            shot(os.path.join(fd, 'f%04d.png' % i), view_camera(eye(-150 + 300 * t, .10 + .12 * math.sin(math.pi * t), .92), c, 38), (640, 360), orbit_scale, samples=12, preview=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(orbit_fps), '-i', os.path.join(fd, 'f%04d.png'), '-vf', 'scale=640:360:flags=lanczos', '-r', '24', '-c:v', 'libx264', '-crf', '22',
                         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out('orbit.mp4')], check=True)
         shutil.rmtree(fd)
     if tmp:

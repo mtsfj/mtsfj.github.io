@@ -608,7 +608,7 @@ def light(name, kind, loc, e, col, size=0.1, size_y=None, aim=None, spot=None, b
 # ================================================================ materials: (kind, colour, roughness, extra)
 MATS = {
     # wood: the painted dark purple boards, the redder doors, light wood inside
-    'board': ('wood', '#363d5c', .72, {}), 'board_d': ('wood', '#2c3148', .74, {}), 'board_b': ('wood', '#6a5b52', .8, {}), 'timber': ('wood', '#483c46', .68, {}),
+    'board': ('wood', '#2c375a', .72, {}), 'board_d': ('wood', '#252c46', .74, {}), 'board_b': ('wood', '#6a5b52', .8, {}), 'timber': ('wood', '#483c46', .68, {}),
     'door': ('wood', '#5a3c4e', .60, {}), 'door_d': ('wood', '#483244', .62, {}), 'eave': ('wood', '#4a5288', .66, {}),
     'soffit': ('wood', '#5a4a58', .72, {}), 'bench': ('wood', '#68432f', .55, {}), 'plank_in': ('wood', '#7a5236', .55, {}),
     'counter': ('wood', '#a4683a', .26, {}), 'pale': ('wood', '#c9975c', .5, {}), 'dark_in': ('wood', '#4a2c1e', .5, {}),
@@ -1501,7 +1501,7 @@ def niches():
         lathe(E, (u, v, .003), [(.004, 0), (0, .003)], 'lit', 'n', 6, lt('#8a4a30'))
     tube(E, [(*P(478.6, 594, D), 0), (*P(476.6, 591, D), .002), (*P(473.6, 589.6, D), .002), (*P(470, 590.6, D), 0)], .003, 'lit', 5, lt('#5a2a20'), smooth=5)
     slab(De, 466.8, 594.6, 480.4, 596.4, '#5c1c18', .016)
-    for x0, x1, tx, c in ((467, 469.9, '大根', '#c8683e'), (470.9, 473.9, '玉子', '#cc643c'), (474.9, 478.9, '牛すじ', '#ce5e3a')):
+    for x0, x1, tx, c in ((467, 469.9, '大根', '#d8744a'), (470.9, 473.9, '玉子', '#dc7048'), (474.9, 478.9, '牛すじ', '#de6a46')):
         slab(De, x0, 596.5, x1, 607, c, .026, .004, tx, '#a84a2c')
     slab(De, 479.1, 595, 480, 607, '#94625a', .02)
     slab(De, 466.8, 607, 480.4, 608, '#5e1a12', .05, .04)
@@ -1823,7 +1823,7 @@ def alcove():
     lathe(L, (0, 0, 0), [(0, .035), (.045, .035), (.104, -.002)], 'white', 'v', 26)
     ball(L, (0, .012, 0), .034, 'bulb', 14)
     lathe(L, (0, 0, 0), [(0, .006), (.095, .004)][::-1], 'bulb', 'v', 26, .5)
-    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.01, .0))), 15, (1, .54, .36), .05, aim=tuple(L.w((0.0, -1, -.16))), spot=142, blend=.7)
+    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.01, .0))), 11, (1, .54, .36), .05, aim=tuple(L.w((0.0, -1, -.16))), spot=142, blend=.7)
 
     # the roses in their blue pot, a second one, an ash tray, an umbrella stand
     group('oden_plants')
@@ -2654,7 +2654,7 @@ def context(coll):
     group('ctx_ground')
     G = Fr((0, 0, 0), (1, 0, 0), (0, 1, 0))
     box(G, -90, 90, -60, 120, -.3, 0, 'ctx_road', .001, 1, 0)
-    box(G, -60, -2.96, -40, 28.64, -.1, TR, 'pave', .001, (1.0, .86, .9), 0)
+    box(G, -60, -2.96, -40, 28.64, -.1, TR, 'pave', .001, (.70, .62, .70), 0)
     for i in range(60):
         box(G, -2.955, -2.80, -31 + i + .003, -30 + i - .003, -.1, TR + .004, 'stone', .015, 1.1, .1)
     for i in range(30):
@@ -2726,7 +2726,7 @@ def camera(sc, name, loc=None, aim=None, lens=35):
     return o
 
 
-LEVEL = 2.7                                                      # the evening's strength for the views from round it
+LEVEL = 1.5                                                      # the evening's strength for the views from round it
 CROP = (340, 440, 520, 712)                                      # the painting's crop of the comparison
 VIEWS = {  # name: (eye, aim, lens, size)
     'close': ((-1.5, 15.9, 1.9), (-5.2, 19.6, 1.95), 27, (1500, 1000)),
@@ -2871,7 +2871,7 @@ def exposures(d):
                                     window1=(467, 568, 480, 618), window2=(482, 568, 495, 618), pavement=(420, 688, 470, 700)).items():
         q = a[int((y0 - CROP[1]) * k):int((y1 - CROP[1]) * k), int((x0 - CROP[0]) * k):int((x1 - CROP[0]) * k)].reshape(-1, 3).mean(0) * 255
         t = p[y0:y1, x0:x1].reshape(-1, 3).mean(0) * 255
-        print('exposure %-11s render (%3.0f %3.0f %3.0f)  poster (%3.0f %3.0f %3.0f)  x%.2f' % (n, *q, *t, (q @ (.3, .59, .11)) / (t @ (.3, .59, .11))))
+        print('exposure %-11s render (%3.0f %3.0f %3.0f)  poster (%3.0f %3.0f %3.0f)  x%.2f' % (n, *q, *t, (q @ (.3, .59, .11)) / (t @ (.3, .59, .11))), flush=True)
 
 
 EIGHT = ('street', 'close', 'corner', 'gable', 'back', 'behind', 'near', 'above')
