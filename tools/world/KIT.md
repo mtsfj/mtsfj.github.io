@@ -34,8 +34,8 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | pixels | `px_ray` `on_depth` `on_ground` `on_x` `front_rect` `to_px` |
 | colours | `sample_colour` `albedo` `glow` `display_to_scene` |
 | scene | `new_scene` `painting_camera` `evening_light(strength, afterglow, fill, haze, bloom)` |
-| materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `washi` `fabric` `neon` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
-| building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `paving` `road` |
+| materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `washi` `fabric` `neon` `lightbox` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
+| building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `marking` |
 | signs, lamps | `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` |
 | small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` |
