@@ -977,3 +977,13 @@ def openings(render, crop, boxes, path, k=4):
     for r in rows:
         out += [np.pad(r, ((0, 0), (0, w - r.shape[1]), (0, 0)), constant_values=.15), np.ones((12, w, 4), np.float32)]
     save_png(np.concatenate(out[:-1], 0), path)
+
+
+def views(path, shots, size=(640, 480), samples=20, exposure=0.0):
+    """eight small views on one sheet, two rows; shots: (eye, target, lens)"""
+    t = []
+    for i, (e, a, l) in enumerate(shots):
+        q = path + f'.{i}.png'
+        shoot(look_camera(e, a, l), q, size, samples, exposure=exposure)
+        t.append(pixels(q)); os.remove(q)
+    save_png(np.concatenate([np.concatenate(t[:4], 1), np.concatenate(t[4:], 1)], 0), path)

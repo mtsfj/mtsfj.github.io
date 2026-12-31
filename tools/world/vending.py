@@ -37,23 +37,23 @@ CANS = {'cr': (196, 44, 46), 'cb': (44, 92, 178), 'cg': (52, 132, 84), 'co': (22
 def mats():
     m = material
     M = {
-        'timber': m('timber', (112, 78, 72), (54, 38, 42), 34, 2.2, .6, rough=(.55, .8), bump=.5),
+        'timber': m('timber', (136, 98, 90), (70, 50, 54), 34, 2.2, .6, rough=(.55, .8), bump=.5),
         'dark': m('dark', (82, 64, 72), (38, 32, 42), 30, 2, .6, rough=(.55, .85), bump=.5),
         'clad': m('clad', (178, 82, 98), (116, 48, 70), 24, 1.6, .5, rough=(.55, .8), bump=.45, stain=(136, 66, 84), stain_at=.62),
         'tile': m('tile', (100, 104, 128), (56, 58, 78), 12, 8, .5, .6, rough=(.28, .5), bump=.2, stain=(104, 110, 124), stain_at=.67),
-        'navy': m('navy', (54, 62, 128), (30, 34, 78), 14, 3, .5, .5, rough=(.4, .65), bump=.2, stain=(110, 84, 82), stain_at=.70),
+        'navy': m('navy', (76, 82, 150), (44, 48, 98), 14, 3, .5, .5, rough=(.4, .65), bump=.2, stain=(110, 84, 82), stain_at=.70),
         'conc': m('conc', (128, 122, 134), (86, 82, 96), 24, 24, .6, .7, rough=(.7, .92), bump=.4, stain=(92, 92, 92), stain_at=.58),
-        'frame': m('frame', (104, 118, 130), (58, 70, 82), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(124, 90, 74), stain_at=0.67),
+        'frame': m('frame', (134, 148, 158), (78, 90, 102), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(124, 90, 74), stain_at=0.67),
         'blackm': m('blackm', (46, 46, 54), (24, 24, 30), 14, 14, .4, .4, rough=(.35, .6), bump=.12),
         'inner': m('inner', (58, 40, 40), (34, 24, 26), 10, 3, .4, .4, rough=(.5, .7), bump=.1),
         'red': m('red', (214, 40, 28), (146, 18, 18), 6, 3, .4, .7, rough=(.22, .45), bump=.10, spec=.3, stain=(120, 52, 44), stain_at=0.7),
         'redd': m('redd', (150, 26, 28), (104, 16, 22), 6, 3, .3, .4, rough=(.25, .4), bump=.05, coat=.3),
         'cream': m('cream', (240, 226, 198), (196, 178, 150), 6, 3, .4, .7, rough=(.25, .5), bump=.10, spec=.3, stain=(176, 128, 96), stain_at=0.68),
         'steel': m('steel', (176, 180, 190), (128, 132, 146), 40, 4, .4, .5, rough=(.2, .42), bump=.06, metal=.85),
-        'blue': m('blue', (44, 84, 110), (26, 50, 70), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(110, 84, 72), stain_at=0.665),
+        'blue': m('blue', (38, 72, 96), (22, 42, 60), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(110, 84, 72), stain_at=0.665),
         'green': m('green', (62, 146, 112), (34, 92, 74), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(120, 96, 76), stain_at=0.665),
-        'rust': m('rust', (142, 88, 54), (92, 52, 36), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(84, 56, 48), stain_at=0.68),
-        'wine': m('wine', (138, 30, 38), (84, 14, 24), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(96, 60, 52), stain_at=0.68),
+        'rust': m('rust', (120, 76, 50), (76, 44, 32), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(84, 56, 48), stain_at=0.68),
+        'wine': m('wine', (84, 32, 36), (52, 16, 22), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(96, 60, 52), stain_at=0.68),
         'void': m('void', (16, 14, 18), None, 10, 10, .3, rough=(.8, .95), spec=.1, bump=0),
         'flank': m('flank', (150, 18, 20), (96, 8, 14), 6, 3, .4, .7, rough=(.35, .6), bump=.08, spec=.35, stain=(96, 44, 40), stain_at=.69),
         'creamd': m('creamd', (186, 172, 150), (140, 124, 106), 6, 4, .3, .5, rough=(.35, .6), spec=.35),
@@ -69,7 +69,7 @@ def mats():
         'neon': m('neon', (255, 90, 60), rough=(.4, .5), emit=(255, 44, 26), emit_k=1.15),
         'disc': m('disc', (120, 112, 90), rough=(.4, .5), emit=(240, 216, 174), emit_k=1.0),
         'dred': m('dred', (120, 24, 20), rough=(.3, .5), emit=(150, 26, 20), emit_k=.8),
-        'slot': m('slot', (150, 140, 120), rough=(.4, .5), emit=(236, 226, 190), emit_k=1.0),
+        'slot': m('slot', (150, 140, 120), rough=(.4, .5), emit=(216, 208, 178), emit_k=.95),
         'hg': m('hg', (60, 90, 60), rough=(.3, .5), emit=(76, 96, 76), emit_k=1.0), 'ha': m('ha', (100, 70, 30), rough=(.3, .5), emit=(102, 74, 38), emit_k=1.0),
         'hr': m('hr', (110, 30, 30), rough=(.3, .5), emit=(98, 40, 40), emit_k=1.0),
         'hgl': m('hgl', (90, 130, 90), rough=(.3, .5), emit=(94, 114, 90), emit_k=1.0), 'hal': m('hal', (140, 100, 50), rough=(.3, .5), emit=(122, 90, 48), emit_k=1.0),
@@ -78,7 +78,7 @@ def mats():
         'bare': m('bare', (170, 168, 172), (120, 104, 98), 30, 30, .6, .4, rough=(.35, .6), metal=.5), 'rustm': m('rustm', (150, 82, 50), (84, 44, 34), 40, 40, .8, .5, rough=(.8, .95), bump=.5),
         'dirt': m('dirtm', (62, 54, 56), (40, 36, 40), 20, 20, .5, .4, rough=(.85, .95)),
         'cap': m('cap', (122, 124, 144), (76, 78, 98), 20, 20, .6, .6, rough=(.4, .65), bump=.25, stain=(120, 122, 126), stain_at=.62),
-        'halo': m('halo', (30, 10, 10), rough=(.8, .9), spec=.1, emit=(205, 34, 20), emit_k=1.0, grad=((12, 8, 9), .5, .5, (.22, .47, .25))),
+        'halo': m('halo', (30, 10, 10), rough=(.8, .9), spec=.1, emit=(205, 34, 20), emit_k=1.0, grad=((12, 8, 9), .5, .5, (.25, .43, .12))),
         'led': m('led', (60, 200, 90), rough=(.4, .5), emit=(90, 255, 130), emit_k=1.6), 'ledr': m('ledr', (200, 60, 50), rough=(.4, .5), emit=(255, 84, 60), emit_k=1.6),
         'ledb': m('ledb', (60, 120, 220), rough=(.4, .5), emit=(90, 160, 255), emit_k=1.5),
         'infol': m('infol', (176, 172, 180), (150, 146, 156), 10, 10, .3, .3, rough=(.4, .6)),
@@ -568,6 +568,15 @@ PAL = [
 ]
 
 
+
+
+def lit(h):                                                     # (behind the lit glass every colour is washed a little)
+    return '#%02x%02x%02x' % tuple(int(int(h[i:i + 2], 16) * .80 + 50) for i in (1, 3, 5))
+
+
+PAL = [[[(q[0], lit(q[1]), lit(q[2])) for q in shelf] for shelf in m_] for m_ in PAL]
+
+
 def grime(v):
     x, y, z = v[:, 0], v[:, 1], v[:, 2]
     u, vn, ramp = x + y, C.vnoise, C.ramp
@@ -593,18 +602,18 @@ def build(coll):
     obs = b.flush(coll, M, 'vending')
     L = lambda *a, **k: C.light(coll, *a, **k)
     for y in YM:
-        L('AREA', (XM - .075, y + .042, 1.25), 2.2, (222, 230, 255), .09, (XM - .075, y + .3, 1.25), .46, name='vending_window')
+        L('AREA', (XM - .075, y + .042, 1.25), 3.4, (226, 232, 255), .09, (XM - .075, y + .3, 1.25), .46, name='vending_window')
         L('AREA', (XM - .045, y + WM / 2, 1.485), .9, (214, 226, 255), .44, (XM - .085, y + WM / 2, 1.0), .03, name='vending_window')
         L('AREA', (XM + .85, y + WM / 2 - .35, .35), 2.2, (196, 214, 255), .5, (XM, y + WM / 2, .85), .3, name='vending_bounce')
         L('AREA', (XM + .03, y + WM / 2, 1.25), 1.6, (190, 208, 255), .45, (XM + 1, y + WM / 2, .7), .45, name='vending_spill')
-    L('POINT', (-4.884, 10.618, 1.44), 1.6, (255, 40, 20), .03, name='vending_neon')
+    L('POINT', (-4.884, 10.618, 1.44), 1.0, (255, 40, 20), .03, name='vending_neon')
     L('POINT', (-4.884, 10.80, 1.62), 1.2, (255, 40, 20), .05, name='vending_neon')
-    L('AREA', (-4.90, 10.45, .42), 1.6, (255, 226, 200), .5, (-4.90, 10.68, .62), .1, name='vending_foot')
+    L('AREA', (-4.90, 10.45, .42), .8, (255, 226, 200), .5, (-4.90, 10.68, .62), .1, name='vending_foot')
     L('AREA', (XW - 1.1, 12.0, .9), 14, (255, 214, 180), 1.6, (XW, 12.0, 1.1), 1.0, name='vending_back')
     L('POINT', (XW - .39, 11.75, 2.06), 16, (255, 206, 150), .04, name='vending_back')
-    L('AREA', (-4.92, 10.66, 1.71), 4.0, (255, 226, 190), .45, (-4.92, 10.70, .6), .05, name='vending_case')
+    L('AREA', (-4.92, 10.66, 1.71), 2.6, (255, 240, 224), .45, (-4.92, 10.70, .6), .05, name='vending_case')
     L('AREA', (-4.90, 10.30, 1.15), 1.5, (255, 236, 214), .5, (-4.90, 10.7, .95), 1.2, name='vending_front')
-    L('AREA', (-4.62, 12.0, 1.93), 2.4, (255, 190, 176), 2.2, (XW, 12.0, 2.12), .10, name='vending_eave')
+    L('AREA', (-4.62, 12.0, 1.93), 2.6, (255, 176, 196), 2.2, (XW, 12.0, 2.12), .10, name='vending_eave')
     L('AREA', (-4.75, 11.7, 2.0), 3.0, (225, 232, 255), .6, (-4.70, 11.7, 1), .05, name='vending_tube')
     return obs
 
@@ -680,7 +689,11 @@ def main():
              'macro': ((-3.95, 11.35, 1.30), (-4.68, 11.75, 1.16), 32)}
     for k, (e, t, l) in views.items():
         if want(k):
-            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=.45)
+            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=.4 if k in ('close', 'macro') else .85)
+    if want('views'):
+        c, R = (-4.95, 12.1, 1.15), 4.6
+        sh = [((c[0] + R * math.cos(math.radians(d)), c[1] + R * math.sin(math.radians(d)), 1.9), c, 32) for d in (0, 45, 90, 135, 180, 225, 290)]
+        C.views(P('views.png'), sh + [((c[0] + .3 * R, c[1] - .3 * R, c[2] + 1.15 * R), c, 34)], (400, 300) if fast else (640, 480), 12 if fast else 24, .9)
     tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'orbit_vending')
     if '--orbit' in a:
         i, k = map(int, a[a.index('--orbit') + 1].split('/'))

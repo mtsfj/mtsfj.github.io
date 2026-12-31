@@ -38,10 +38,10 @@ XR = (XF + XK) / 2 + .1                    # the ridge
 def mats():
     m = material
     return {
-        'post': m('post', (104, 74, 66), (46, 32, 34), 34, 2.2, .55, rough=(.55, .8), bump=.45),
+        'post': m('post', (108, 80, 76), (50, 36, 40), 34, 2.2, .55, rough=(.55, .8), bump=.45),
         'dark': m('dark', (108, 88, 98), (52, 44, 56), 30, 2.0, .6, rough=(.55, .85), bump=.5, stain=(96, 82, 84), stain_at=.68),
         'yaki': m('yaki', (88, 92, 128), (40, 44, 70), 40, 3.0, .7, rough=(.6, .9), bump=.7, stain=(92, 84, 96), stain_at=.69),
-        'red': m('red', (190, 88, 84), (112, 50, 60), 26, 1.6, .55, rough=(.55, .8), bump=.5, stain=(128, 62, 66), stain_at=.61),
+        'red': m('red', (188, 102, 104), (110, 56, 66), 26, 1.6, .55, rough=(.55, .8), bump=.5, stain=(128, 62, 66), stain_at=.61),
         'cedar': m('cedar', (190, 134, 86), (122, 76, 48), 30, 1.6, .5, rough=(.4, .6), bump=.25),
         'floor': m('floor', (186, 122, 72), (118, 70, 40), 22, 1.2, .5, rough=(.22, .4), bump=.15, coat=.25),
         'pale': m('pale', (224, 186, 136), (172, 126, 82), 30, 2.0, .45, rough=(.45, .65), bump=.2),
@@ -398,7 +398,7 @@ def front(b):
 
 
 # ---------------------------------------------------------------- upstairs, the ends, the back
-WF = ((6.75, 4.50, 8.20, 5.70), (4.55, 4.50, 5.95, 5.70))        # the front's windows upstairs (u0, z0, u1, z1)
+WF = ((6.75, 4.78, 8.20, 6.00), (4.55, 4.78, 5.95, 6.00))        # the front's windows upstairs (u0, z0, u1, z1)
 
 
 def upstairs(b):
@@ -412,16 +412,17 @@ def upstairs(b):
     b.box('dark', (D0, -.085, 2.98), (D0 + .13, .10, ZE + .05), .01, grain=2)
     for w in WF:
         window(b, *[w[i] for i in (0, 2, 1, 3)], sash=2, bars=(1, 1), back='curtain', depth=.12)
+        hz = w[3] - .28
         # its tiled hood on two brackets, its balcony rail
         c0, c1 = w[0] - .16, w[2] + .16
-        b.frame((c0, -.36, w[3] + .13), (1, 0, 0), (0, math.cos(.36), math.sin(.36)))
-        b.box('dark', (0, 0, -.05), (c1 - c0, .39, -.022), .004)
-        tiled_slope(b, 'tile', c1 - c0, .37, .20, .19, .034)
+        b.frame((c0, -.36, hz + .13), (1, 0, 0), (0, math.cos(.62), math.sin(.62)))
+        b.box('dark', (0, 0, -.05), (c1 - c0, .45, -.022), .004)
+        tiled_slope(b, 'tile', c1 - c0, .43, .20, .19, .034)
         b.pop()
-        b.box('pipe', (c0 - .01, -.385, w[3] + .06), (c1 + .01, -.355, w[3] + .15), .006, .9)
+        b.box('pipe', (c0 - .01, -.385, hz + .06), (c1 + .01, -.355, hz + .15), .006, .9)
         for u in (c0 + .05, c1 - .05):
-            b.beam('dark', (u, 0, w[3] - .12), (u, -.33, w[3] + .08), .04, .05)
-            b.box('dark', (u - .02, -.36, w[3] + .07), (u + .02, 0, w[3] + .11), .004)
+            b.beam('dark', (u, 0, hz - .12), (u, -.33, hz + .08), .04, .05)
+            b.box('dark', (u - .02, -.36, hz + .07), (u + .02, 0, hz + .11), .004)
         z = w[1] - .12
         b.box('dark', (c0, -.30, z - .05), (c1, 0, z), .005)
         for u in np.linspace(c0 + .02, c1 - .02, 4):
@@ -1108,7 +1109,7 @@ def rack(b, o):
 
 
 # what sheds water on the walls: (the wall: front, back, near end, far end; from, to; its height; how far it runs)
-SILLS = (('f', 6.75, 8.20, 4.40, 1.3), ('f', 4.55, 5.95, 4.40, 1.3), ('n', -10.4, -8.6, 4.55, 1.5), ('n', -7.2, -6.4, 4.85, 1.2),
+SILLS = (('f', 6.75, 8.20, 4.68, 1.3), ('f', 4.55, 5.95, 4.68, 1.3), ('n', -10.4, -8.6, 4.55, 1.5), ('n', -7.2, -6.4, 4.85, 1.2),
          ('e', -8.2, -7.0, 4.65, 1.5), ('e', -10.4, -9.6, 4.85, 1.2), ('e', -8.1, -7.2, 1.40, .8), ('e', -10.75, -9.75, 1.05, .7),
          ('b', 7.55, 8.75, 4.70, 1.3), ('b', 4.7, 6.0, 4.70, 1.5), ('b', 6.0, 7.1, 1.10, .7), ('b', 4.7, 5.3, 1.55, .9), ('b', 8.1, 8.9, 3.30, .4),
          ('b', 6.45, 6.75, 4.0, .8), ('e', -9.15, -8.85, 2.4, .8), ('e', -6.55, -5.95, 5.7, 1.4))
@@ -1146,6 +1147,8 @@ def build(coll):
     L = lambda *a, **k: C.light(coll, *a, **k)
     L('AREA', (XF + .29, 8.2, 2.81), 2.4, (255, 160, 84), .5, (XF + .02, 8.2, 2.3), .06, name='dojo_door')
     L('AREA', (XF + .17, 8.2, .52), 2.2, (255, 150, 66), .8, (XF + .40, 8.2, .1), .08, name='dojo_spill')
+    L('AREA', (-2.4, 9.2, 5.2), 120, (255, 158, 150), 2.4, (XU, 7.4, 5.5), 2.4, name='dojo_ember')
+    L('AREA', (-3.3, 7.6, 2.0), 5, (206, 196, 236), 1.4, (XF, 8.7, 1.7), 1.4, name='dojo_fill')
     L('AREA', (-5.05, 6.4, 5.2), 9, (255, 176, 120), 4.6, (-5.16, 6.4, 6.9), .1, name='dojo_eave')
     L('POINT', (XF + .27, 5.83, 2.33), 5, w, .03, name='dojo_bracket')
     for x, y in ((-9.9, 6.55), (-8.1, 6.55), (-6.3, 5.6), (-6.3, 8.2)):
@@ -1199,7 +1202,7 @@ def around(coll):
     b.pop()
     # (clumps along the crown's outline, in poster pixels at 6.8 m)
     D = 6.8
-    for x, y, r in ((20, 80, 38), (38, 62, 20), (92, 78, 16), (62, 108, 22), (105, 110, 28), (30, 170, 55), (100, 190, 48), (150, 180, 30), (190, 220, 28), (60, 260, 60), (140, 260, 48),
+    for x, y, r in ((10, 86, 28), (92, 78, 16), (62, 108, 22), (105, 110, 28), (30, 170, 55), (100, 190, 48), (150, 180, 30), (190, 220, 28), (60, 260, 60), (140, 260, 48),
                     (200, 310, 30), (40, 350, 60), (120, 345, 55), (190, 380, 36), (60, 420, 48), (130, 430, 38), (175, 425, 28), (20, 440, 36), (95, 450, 22)):
         C.leaves(b, 'leaf', ((x - 700) * D / C.F, D + b.r.uniform(-.25, .25), C.EYE + (C.CY - y) * D / C.F), (r * D / C.F, .32, r * D / C.F * .8), int(r * r * 1.6), .030)
     return b.flush(coll, m, 'around')
@@ -1240,7 +1243,11 @@ def main():
              'inside': ((-6.0, 6.2, 1.95), (-10.6, 6.7, 1.35), 18)}
     for k, (e, t, l) in views.items():
         if want(k):
-            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure={'inside': 0, 'close': .2}.get(k, .55))
+            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure={'inside': 0, 'close': .2}.get(k, .9))
+    if want('views'):
+        c, R = (-8.5, 6.4, 4.0), 14.5
+        sh = [((c[0] + R * math.cos(math.radians(d)), c[1] + R * math.sin(math.radians(d)), 5.2), c, 32) for d in (0, 45, 90, 135, 180, 225, 290)]
+        C.views(P('views.png'), sh + [((c[0] + .3 * R, c[1] - .3 * R, c[2] + 1.15 * R), c, 34)], (400, 300) if fast else (640, 480), 12 if fast else 24, .95)
     tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'orbit_dojo')
     if '--orbit' in a:
         i, k = map(int, a[a.index('--orbit') + 1].split('/'))
