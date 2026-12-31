@@ -1,658 +1,564 @@
-"""The Pokemon Center: the building at the end of the right side of the street, a whole building in 3D.
+"""The Pokemon Center: the building at the end of the right side of the street, the whole building in 3D, built on the
+street's kit (tools/world/kit.py).
 
-    blender -b --factory-startup -P tools/world/center.py -- [--preview DIR] [--render DIR] [--samples N] [--frames N]
+    blender -b --factory-startup -P tools/world/center.py -- [--out DIR] [--preview] [--only front,interior,close,back,views]
+                                                               [--orbit]
 
-Builds the scene (the painting's camera, the evening sky), the Center into the collection 'center', exports
-assets/world_parts/center.glb; --preview DIR writes quick looks for review (sheet.png); --render DIR writes the proofs:
-front.png, compare.png, close.png, back.png and orbit.mp4.
+Builds the scene (the kit's painting camera and dusk), the Center into the collection 'center', exports
+assets/world_parts/center.glb and writes the stills into DIR (tools/world/proofs/center): front.png and compare.png (the
+painting's camera), interior.png (each opening of the painting x4 beside the same box of the render), close.png, back.png,
+views.png (eight angles, one from above); --orbit adds orbit.mp4.
 
-Where it stands (the painting's camera, tools/zombie_sol.py; Blender axes: x right of the eye's line, y depth, z up):
+Where it stands (the painting's camera; Blender axes: x right of the eye's line, y depth, z up, metres):
 - its front on the right fronts' plane x = 4.62, from its near corner on the alley (21.4 m deep, column 907) to its far
   corner on the cross street (26.1 m, column 870); its side, face on to the eye, is the alley's far wall (y = 21.4); 10 m
-  deep into the block (to x = 14.6);
+  deep into the block (x = 14.6);
 - its heights read on the painting at those depths: the dark stone base to 0.55 m, the clad wall to 4.42 m, the red band
-  to 4.87, the parapet to 5.29; the glazed door from 22.5 to 25.3 m deep (columns 897..875), up to 3.10 m, its dark transom
-  at 2.28..2.45; the red awning over it from the wall at 3.90 m out 0.9 m to its lip at 3.30 (the lip's far end at column
-  843, row 550); the round Poke Ball sign at 23.1 m, 4.09 m right of the eye's line (column 870), its middle 4.90 m up
-  (row 470), 0.96 m across (40 px), on a bracket off the front and a stay to a post on the roof; the wall lamps either side
-  of the door (columns 900 and 871); the green exit sign and the steel door on the side (column 937, 2.37 m).
-What the painting does not show, built as such a building has it: the hall behind the glass (tiled floor, a red and white
-counter with its machine and screen, shelves of goods, a bench, plants, ceiling lights) and a back room; on the cross
-street two display windows; in the alley high windows, an AC unit, meters, downpipes; at the back a staff door under a
-canopy, its light, a meter board, bins and crates; on the roof the parapet's coping, the membrane, two AC units on a frame,
-vent stacks, a hatch, scuppers to the downpipes.
-Colours: each surface's mean colour in assets/poster_settled.webp (SAMPLES), fitted channel by channel (FIT) so that the
-painting's camera renders each surface at its sampled colour under the scene's evening light.
+  to 4.87, the parapet to 5.29; the glazed door from 22.5 to 25.3 m deep (columns 897..875) up to 3.10 m, its dark transom
+  band at 2.20..2.55 (rows 563..577); the red awning over it from the wall at 3.90 m out 0.9 m to its lip at 3.30 (the lip's
+  far end at column 843, row 550); the round Poke Ball sign at 23.1 m, 4.09 m right of the eye's line (column 870), its
+  middle 4.90 m up (row 470), 0.96 m across; the wall lamps either side of the door (columns 900 and 871); the grey box on
+  the far corner (columns 865..870, rows 603..625); the green exit sign and the steel door in the alley (column 937).
+- the hall as the door shows it (columns 876..897, rows 543..655): warm peach light above the transom and through the
+  panes; just behind the glass a blue screen (rows 600..610, columns 876..889: 1.54 to 1.80 m up), under it a red rail
+  (rows 611..617), a grey glass-fronted case (rows 617..632, columns 880..893) with a small white card on it (column 888,
+  rows 625..630), a dark red base under that: one display stand right behind the glass.
+What the painting does not show is built as such a building has it: the rest of the hall (tiled floor, a counter with its
+healing machine, shelves of goods, a bench, plants, ceiling lights), a back room, two display windows on the cross street,
+high windows, an AC unit, meters and downpipes in the alley, a staff door, bins and crates at the back, and on the roof the
+coping, the membrane, AC units, vent stacks and a hatch.
+Colours: poster boxes (the kit's albedo and glow) where the painting shows the surface, chosen colours elsewhere.
 """
 import math
 import os
 import sys
 
-import bmesh
-import bpy
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import common as C  # noqa: E402
-import props as P  # noqa: E402
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+import kit  # noqa: E402
 
-X0, YN, YF, XB = C.XR, 21.4, 26.1, 14.6        # the front's plane, the near (alley) and far (cross street) corners, the back
-Z_BASE, Z_BAND0, Z_BAND1, Z_TOP, Z_ROOF = 0.55, 4.42, 4.87, 5.29, 4.95
-Z_CEIL = 4.0                                    # the hall's ceiling
-WALL = 0.25                                     # the walls' thickness (behind the cladding)
-XP = 11.2                                       # the partition between the hall and the back room
-DOOR = (22.5, 25.3, 3.10)                       # the glazed door: from, to (depth), its head
-TRANSOM = (2.28, 2.45)
-PANEL_T, GAP, COURSE = 0.05, 0.012, 0.51        # the cladding: its thickness, its joints, its courses
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+X0, YN, YF, XB = kit.XR, 21.4, 26.1, 14.6
+YM = (YN + YF) / 2
+T = 0.30                                         # the walls' thickness
+Z_BASE, Z_BAND0, Z_BAND1, Z_TOP, Z_ROOF, Z_CEIL = 0.55, 4.42, 4.87, 5.29, 4.95, 4.0
+DOOR = (22.5, 25.3, 3.10)
+TRANSOM = (2.20, 2.55)
 AWN = dict(y0=21.75, y1=25.4, z_wall=3.90, z_lip=3.30, out=0.90, valance=0.15)
 BALL = dict(c=(4.09, 23.1, 4.90), r=0.48, half=0.13)
-EXIT = (5.10, 5.95, 2.20)                       # the side's steel door: x from, to, its head
-FAR_WINS = [(6.1, 7.7), (8.3, 9.9)]             # the cross street's display windows (x), 0.9 .. 2.8 m up
-ALLEY_WINS = [(7.0, 8.2), (8.8, 10.0), (12.0, 13.2)]   # high windows in the alley (x), 2.7 .. 3.4 m up
-BACK_DOOR = (22.2, 23.1, 2.15)                  # the staff door at the back (y), its head
+EXIT = (5.10, 5.95, 2.20)
+FAR_WINS = [(6.1, 7.7), (8.3, 9.9)]
+ALLEY_WINS = [(7.0, 8.2), (8.8, 10.0), (12.0, 13.2)]
+BACK_DOOR = (22.2, 23.1, 2.15)
+XP = 11.2                                        # the partition between the hall and the back room
+BOX = (820, 420, 960, 680)                       # the painting's box round the Center (compare.png)
+OPENINGS = {'door': (866, 538, 906, 662)}        # the openings of the painting that show the inside (interior.png)
 
-# the painter's colours (sRGB means over each surface of poster_settled.webp)
-SAMPLES = {
-    'cladding': (58, 47, 75),        # the front over the awning (x 891..905, rows 488..498)
-    'side': (35, 36, 59),            # the side, face on (x 910..925, rows 500..560): the same panels, in the alley's shade
-    'band': (71, 20, 33),            # the red band on the side (x 910..935, rows 465..478)
-    'coping': (37, 34, 67),          # the parapet over it (rows 446..456)
-    'awning': (60, 19, 34),          # the awning (x 855..890, rows 522..535)
-    'base': (17, 19, 29),            # the dark base (x 899..906, rows 650..660)
-    'glass_lit': (113, 88, 95),      # the lit glass (x 877..887, rows 590..640)
-    'ball_red': (203, 49, 72), 'ball_white': (149, 144, 185),
-    'exit': (66, 168, 127),
-}
-# the colours the materials are given (SAMPLES fitted to this scene's light: measured on front.png, the ratio applied)
-FIT = {
-    'cladding': (145, 148, 205), 'band': (220, 25, 62), 'awning': (205, 55, 88), 'coping': (120, 115, 172),
-    'base': (12, 16, 27),
-}
-
-
-def mats():
-    return dict(
-        clad=C.material('center_cladding', FIT['cladding'], rough=0.55, noise=0.08, scale=2.5, kind='paint', gain=1.0),
-        core=C.material('center_wall_core', FIT['cladding'], rough=0.8, noise=0.1, kind='plaster', gain=1.0),
-        plaster=C.material('center_back_plaster', (150, 148, 170), rough=0.85, noise=0.12, kind='plaster', gain=1.0),
-        band=C.material('center_red_band', FIT['band'], rough=0.35, noise=0.05, kind='paint', gain=1.0, coat=0.4),
-        coping=C.material('center_coping', FIT['coping'], rough=0.5, noise=0.08, kind='metal', metal=0.3, gain=1.0),
-        base=C.material('center_base_stone', FIT['base'], rough=0.6, noise=0.25, scale=8, kind='concrete', gain=1.0),
-        alu=C.material('center_frame_alu', (70, 72, 82), rough=0.3, metal=0.9, noise=0.03, kind='metal', gain=1.0),
-        steel=C.material('center_steel', (130, 132, 145), rough=0.35, metal=0.9, noise=0.05, kind='metal', gain=1.0),
-        roof=C.material('center_roof_membrane', (95, 98, 105), rough=0.85, noise=0.25, scale=3, kind='roof', gain=1.0),
-        glass=C.glass('center_glass', (225, 228, 235), rough=0.02, ior=1.06),
-        frost=C.material('center_frosted', (220, 220, 225), rough=0.4, transmission=1.0, ior=1.3, noise=0.0, gain=1.0),
-    )
+# poster boxes: where the painting shows each surface
+P_SIDE = (910, 500, 925, 560)          # the cladding, on the side in the alley's shade
+P_FRONT = (886, 500, 900, 510)         # the cladding on the front over the awning
+P_BAND = (910, 465, 935, 478)          # the red band
+P_COPING = (912, 446, 935, 456)        # the parapet
+P_AWNING = (855, 522, 890, 535)        # the awning
+P_BASE = (899, 650, 906, 660)          # the dark stone base
+P_BALL_RED = (860, 455, 880, 462)
+P_BALL_WHITE = (858, 480, 882, 486)
+P_BUTTON = (866, 466, 874, 474)
+P_SCREEN = (877, 601, 888, 609)        # the blue screen in the door
+P_GLOW = (878, 548, 895, 560)          # the warm light over the transom
+P_CASE = (882, 619, 891, 630)          # the grey case
+P_RAIL = (877, 611, 892, 616)          # the red rail
+P_EXIT = (934, 570, 940, 574)
+P_GREYBOX = (865, 605, 870, 622)
 
 
-def build(col):
-    M = mats()
-    PM = P.mats()
-    body(col, M)
-    cladding(col, M)
-    roof(col, M, PM)
-    storefront(col, M)
-    far_windows(col, M)
-    alley(col, M, PM)
-    back(col, M, PM)
-    interior(col, M, PM)
-    awning(col, M)
-    ball_sign(col, M)
-    lamps(col, M)
+def M():
+    if not hasattr(M, 'm'):
+        M.m = dict(
+            clad=kit.painted_metal(P_SIDE, wear=.25, flakes=0, streaks=.3, tone=.25),
+            clad_front=kit.painted_metal(kit.albedo(P_FRONT, 1.25), wear=.25, flakes=0, streaks=.3, tone=.25),
+            band=kit.painted_metal(kit.albedo(P_BAND, 1.0), wear=.2, streaks=.2, coat=.3),
+            coping=kit.painted_metal(kit.albedo(P_COPING, .75), wear=.3),
+            base=kit.stone(kit.albedo(P_BASE, .3)),
+            alu=kit.painted_metal('#2a2c34', wear=.15),
+            steel=kit.galvanised('#8a8e98'),
+            dark=kit.painted_metal('#24262e'),
+            glass=kit.glass(kind='clear', dirt=.1),
+            frost=kit.glass(kind='frosted', dirt=.2),
+            roof=kit.concrete('#4a4c54', streaks=.1),
+            membrane=kit.rubber('#3e4048'),
+            peach=kit.plaster('#e8b8a0', grime=.2, streaks=0, splash=0),
+            ceiling=kit.plaster('#f0e4d8', grime=.1, streaks=0, splash=0),
+            tile=kit.ceramic('#d8ccc0'),
+            red=kit.enamel('#c8303c'),
+            white=kit.enamel('#ece8e2'),
+            wood=kit.varnished_wood('#b08a5a'),
+            back=kit.plaster('#6a6a86', streaks=.4),
+            grey=kit.bare_metal('#888890'),
+        )
+    return M.m
+
+
+def rect_minus(rect, cuts):
+    """a rectangle (p0, p1, q0, q1) less the rectangles cuts: the pieces left"""
+    pieces = [rect]
+    for (c0, c1, d0, d1) in cuts:
+        nxt = []
+        for (p0, p1, q0, q1) in pieces:
+            if p1 <= c0 or p0 >= c1 or q1 <= d0 or q0 >= d1:
+                nxt.append((p0, p1, q0, q1)); continue
+            if p0 < c0: nxt.append((p0, c0, q0, q1))
+            if p1 > c1: nxt.append((c1, p1, q0, q1))
+            if q1 > d1: nxt.append((max(p0, c0), min(p1, c1), d1, q1))
+            if q0 < d0: nxt.append((max(p0, c0), min(p1, c1), q0, d0))
+        pieces = nxt
+    return [p for p in pieces if p[1] - p[0] > .01 and p[3] - p[2] > .01]
 
 
 # ---------------------------------------------------------------- the shell
-def body(col, M):
-    """The walls (0.25 m behind the cladding), the roof slab, the partition, every opening cut through."""
-    b = C.box('center_body', (X0 + PANEL_T, YN + PANEL_T, 0.0), (XB, YF - PANEL_T, Z_ROOF), M['core'], col, bevel=0)
-    cuts = [((X0 + PANEL_T + WALL, YN + PANEL_T + WALL, 0.15), (XB - WALL, YF - PANEL_T - WALL, Z_CEIL + 0.3)),   # inside
-            ((X0 - 0.2, DOOR[0], 0.15), (X0 + 0.6, DOOR[1], DOOR[2])),                                      # front door
-            ((EXIT[0], YN - 0.2, 0.15), (EXIT[1], YN + 0.6, EXIT[2])),                                      # alley door
-            ((XB - 0.6, BACK_DOOR[0], 0.15), (XB + 0.2, BACK_DOOR[1], BACK_DOOR[2]))]                         # back door
-    cuts += [((x0, YF - 0.6, 0.9), (x1, YF + 0.2, 2.8)) for x0, x1 in FAR_WINS]
-    cuts += [((x0, YN - 0.2, 2.7), (x1, YN + 0.6, 3.4)) for x0, x1 in ALLEY_WINS]
-    cuts += [((XB - 0.6, 24.3, 1.4), (XB + 0.2, 25.3, 2.2))]                                               # back window
-    for i, (a, bb) in enumerate(cuts):
-        C.boolean(b, C.box('cut_%d' % i, a, bb, M['core'], col, bevel=0))
-    C.bev(b, 0.012)
-    # the partition between the hall and the back room, its door opening
-    part = C.box('center_partition', (XP, YN + 0.3, 0.15), (XP + 0.15, YF - 0.3, Z_CEIL + 0.3), M['plaster'], col, bevel=0)
-    C.boolean(part, C.box('cut_pdoor', (XP - 0.1, 24.6, 0.15), (XP + 0.3, 25.5, 2.2), M['core'], col, bevel=0))
-    C.bev(part, 0.01)
-
-
-def cladding(col, M):
-    """Panels in courses of 0.51 m from the base up, real gaps between them, cut round every opening; the dark stone base
-    round the foot; the red band and the parapet round the top."""
-    rects = []
-
-    def face(axis, plane, outward, splits, cuts):
-        zs = [Z_BASE]
-        while zs[-1] + COURSE < Z_BAND0 - 0.05:
-            zs.append(zs[-1] + COURSE)
-        zs.append(Z_BAND0)
-        for i in range(len(zs) - 1):
-            for j in range(len(splits) - 1):
-                pieces = [(splits[j] + GAP / 2, splits[j + 1] - GAP / 2, zs[i] + GAP / 2, zs[i + 1] - GAP / 2)]
-                for (c0, c1, d0, d1) in cuts:
-                    nxt = []
-                    for (p0, p1, q0, q1) in pieces:
-                        if p1 <= c0 or p0 >= c1 or q1 <= d0 or q0 >= d1:
-                            nxt.append((p0, p1, q0, q1)); continue
-                        if p0 < c0: nxt.append((p0, c0, q0, q1))
-                        if p1 > c1: nxt.append((c1, p1, q0, q1))
-                        if q1 > d1: nxt.append((max(p0, c0), min(p1, c1), d1, q1))
-                        if q0 < d0: nxt.append((max(p0, c0), min(p1, c1), q0, d0))
-                    pieces = nxt
-                for (p0, p1, q0, q1) in pieces:
-                    if p1 - p0 < 0.03 or q1 - q0 < 0.03:
-                        continue
-                    t0, t1 = sorted((plane, plane - outward * PANEL_T))
-                    if axis == 'y':
-                        rects.append(((t0, p0, q0), (t1, p1, q1)))
-                    else:
-                        rects.append(((p0, t0, q0), (p1, t1, q1)))
-
-    m = 0.06
-    face('y', X0, -1, [YN, DOOR[0], (DOOR[0] + DOOR[1]) / 2, DOOR[1], YF],
-         [(DOOR[0] - m, DOOR[1] + m, 0.0, DOOR[2] + m)])
-    side = sorted(set([X0] + [X0 + 0.5 + 1.5 * k for k in range(7)] + [XB]))
-    face('x', YN, -1, side, [(EXIT[0] - m, EXIT[1] + m, 0.0, EXIT[2] + m)] +
-         [(a - m, b + m, 2.7 - m, 3.4 + m) for a, b in ALLEY_WINS])
-    face('x', YF, 1, side, [(a - m, b + m, 0.9 - m, 2.8 + m) for a, b in FAR_WINS])
-    C.boxes('center_cladding', rects, [M['clad']], col, bevel=0.006)
-    # the back: plaster, a plinth
-    C.box('center_back_plinth', (XB - 0.01, YN, 0.0), (XB + 0.03, YF, 0.45), M['base'], col)
-    # the stone base round the foot, broken by the doors
-    C.boxes('center_base', [
-        ((X0 - 0.02, YN - 0.02, 0.0), (X0 + PANEL_T, DOOR[0] - m, Z_BASE)),
-        ((X0 - 0.02, DOOR[1] + m, 0.0), (X0 + PANEL_T, YF + 0.02, Z_BASE)),
-        ((X0 - 0.02, YN - 0.02, 0.0), (EXIT[0] - m, YN + PANEL_T, Z_BASE)),
-        ((EXIT[1] + m, YN - 0.02, 0.0), (XB, YN + PANEL_T, Z_BASE)),
-        ((X0 - 0.02, YF - PANEL_T, 0.0), (XB, YF + 0.02, Z_BASE)),
-    ], [M['base']], col, bevel=0.012)
-    # the base's coping: a thin lit edge on its top
-    C.boxes('center_base_cap', [
-        ((X0 - 0.035, YN - 0.035, Z_BASE - 0.03), (X0 + 0.0, DOOR[0] - m, Z_BASE)),
-        ((X0 - 0.035, DOOR[1] + m, Z_BASE - 0.03), (X0 + 0.0, YF + 0.035, Z_BASE)),
-    ], [M['coping']], col)
-    # the red band and the parapet round the whole top, the coping on it
-    C.box('center_band', (X0 - 0.06, YN - 0.06, Z_BAND0), (XB + 0.06, YF + 0.06, Z_BAND1), M['band'], col, bevel=0.01)
-    C.box('center_band_trim_lo', (X0 - 0.075, YN - 0.075, Z_BAND0 - 0.03), (XB + 0.075, YF + 0.075, Z_BAND0),
-          M['coping'], col, bevel=0.008)
-    par = C.box('center_parapet', (X0 - 0.03, YN - 0.03, Z_BAND1), (XB + 0.03, YF + 0.03, Z_TOP - 0.06), M['coping'], col, bevel=0)
-    C.boolean(par, C.box('cut_well', (X0 + 0.22, YN + 0.22, Z_ROOF), (XB - 0.22, YF - 0.22, 6.0), M['core'], col, bevel=0))
-    C.bev(par, 0.01)
-    cap = C.box('center_coping_cap', (X0 - 0.07, YN - 0.07, Z_TOP - 0.06), (XB + 0.07, YF + 0.07, Z_TOP), M['steel'], col, bevel=0)
-    C.boolean(cap, C.box('cut_cap', (X0 + 0.18, YN + 0.18, Z_TOP - 0.2), (XB - 0.18, YF - 0.18, 6.0), M['core'], col, bevel=0))
-    C.bev(cap, 0.008)
-
-
-def roof(col, M, PM):
-    """The roof: a membrane with its seams, scuppers through the parapet, two AC units on a steel frame, vent stacks, a
-    hatch, the sign's post."""
-    z = Z_ROOF
-    C.box('center_roof_deck', (X0 + 0.2, YN + 0.2, z - 0.02), (XB - 0.2, YF - 0.2, z + 0.02), M['roof'], col)
-    seams = []
+def shell(c):
+    m = M()
+    # the front (face -X: u = YM - y), clad in panels, the door's opening; its stone base
+    yfm = (YN + T + YF) / 2
+    du0, du1 = yfm - DOOR[1], yfm - DOOR[0]
+    kit.plain_wall(YF - YN - T, Z_BAND0 - Z_BASE, mat=m['clad_front'], thick=T, panel=(1.55, .48),
+                   openings=[(du0, 0, du1, DOOR[2] - Z_BASE)], at=(X0, yfm, Z_BASE), face='-X', coll=c, name='center_front')
+    kit.plain_wall(YF - YN - T + .02, Z_BASE, mat=m['base'], thick=T + .02, openings=[(du0, 0, du1, Z_BASE)],
+                   at=(X0 - .02, yfm + .01, 0), face='-X', coll=c, name='center_front_base')
+    # the alley side (face -Y: u = x - xm), the exit door and three high windows
+    xm, w = (X0 + XB) / 2, XB - X0
+    ex = [(EXIT[0] - xm, 0, EXIT[1] - xm, EXIT[2] - Z_BASE)]
+    aw = [(a - xm, 2.7 - Z_BASE, b - xm, 3.4 - Z_BASE) for a, b in ALLEY_WINS]
+    kit.plain_wall(w, Z_BAND0 - Z_BASE, mat=m['clad'], thick=T, panel=(1.55, .48), openings=ex + aw,
+                   at=(xm, YN, Z_BASE), face='-Y', coll=c, name='center_alley')
+    kit.plain_wall(w + .04, Z_BASE, mat=m['base'], thick=T + .02, openings=[(EXIT[0] - xm, 0, EXIT[1] - xm, Z_BASE)],
+                   at=(xm, YN - .02, 0), face='-Y', coll=c, name='center_alley_base')
+    xm, w = (X0 + T + XB) / 2, XB - X0 - T                   # (the cross street's wall stops at the front's back)
+    # the cross street (face +Y: u = xm - x), two display windows
+    fw = [(xm - b, .9 - Z_BASE, xm - a, 2.8 - Z_BASE) for a, b in FAR_WINS]
+    kit.plain_wall(w, Z_BAND0 - Z_BASE, mat=m['clad'], thick=T, panel=(1.55, .48), openings=fw,
+                   at=(xm, YF, Z_BASE), face='+Y', coll=c, name='center_far')
+    kit.plain_wall(w, Z_BASE, mat=m['base'], thick=T + .02, at=(xm, YF + .02, 0), face='+Y', coll=c, name='center_far_base')
+    # the back (face +X: u = y - YM), plaster, the staff door and a small window
+    bw = YF - YN - 2 * T
+    kit.plain_wall(bw, Z_BAND0, mat=m['back'], thick=T,
+                   openings=[(BACK_DOOR[0] - YM, .15, BACK_DOOR[1] - YM, BACK_DOOR[2]), (24.3 - YM, 1.4, 25.3 - YM, 2.2)],
+                   at=(XB, YM, 0), face='+X', coll=c, name='center_back')
+    b = kit.Build('center_top')
+    b.box(X0 + T, XB - T, YN + T, YF - T, 0, .14, m['roof'], 0)                    # the floor slab
+    b.box(X0, XB, YN, YF, Z_BAND0, Z_ROOF, m['roof'], .01)                         # the roof slab
+    def ring(t_in, out, z0, z1, mat, bev):
+        """four pieces round the top, meeting at the corners without overlap: the long sides whole, the short ones between"""
+        b.box(X0 - out, XB + out, YN - out, YN + t_in, z0, z1, mat, bev)
+        b.box(X0 - out, XB + out, YF - t_in, YF + out, z0, z1, mat, bev)
+        b.box(X0 - out, X0 + t_in, YN + t_in, YF - t_in, z0, z1, mat, bev)
+        b.box(XB - t_in, XB + out, YN + t_in, YF - t_in, z0, z1, mat, bev)
+    ring(T, .06, Z_BAND0, Z_BAND1, m['band'], .01)                                # the red band
+    ring(T, .075, Z_BAND0 - .035, Z_BAND0, m['coping'], .006)                     # its lower trim
+    ring(.22, .03, Z_BAND1, Z_TOP - .06, m['coping'], .008)                       # the parapet
+    ring(.26, .07, Z_TOP - .06, Z_TOP, m['steel'], .008)                          # its coping
+    b.box(X0 + .22, XB - .22, YN + .22, YF - .22, Z_ROOF, Z_ROOF + .012, m['membrane'], 0)
     x = X0 + 1.2
-    while x < XB - 0.4:
-        seams.append(((x, YN + 0.22, z + 0.02), (x + 0.04, YF - 0.22, z + 0.035)))
+    while x < XB - .4:
+        b.box(x, x + .04, YN + .22, YF - .22, Z_ROOF + .012, Z_ROOF + .025, m['membrane'], .004)
         x += 1.0
-    C.boxes('center_roof_seams', seams, [M['roof']], col)
-    # an upstand round the well (the membrane turned up the parapet)
-    C.boxes('center_roof_upstand', [
-        ((X0 + 0.2, YN + 0.2, z), (XB - 0.2, YN + 0.26, z + 0.15)), ((X0 + 0.2, YF - 0.26, z), (XB - 0.2, YF - 0.2, z + 0.15)),
-        ((X0 + 0.2, YN + 0.2, z), (X0 + 0.26, YF - 0.2, z + 0.15)), ((XB - 0.26, YN + 0.2, z), (XB - 0.2, YF - 0.2, z + 0.15))],
-        [M['roof']], col)
-    # scuppers: through the parapet to the downpipes (alley side at x 9.7 and 13.9; back at y 25.5)
-    for (a, b) in [((9.6, YN - 0.12, z + 0.02), (9.8, YN + 0.3, z + 0.14)), ((13.8, YN - 0.12, z + 0.02), (14.0, YN + 0.3, z + 0.14)),
-                   ((XB - 0.3, 25.4, z + 0.02), (XB + 0.12, 25.6, z + 0.14))]:
-        C.box('center_scupper', a, b, M['steel'], col)
-    # the AC units on a frame
-    C.boxes('center_roof_frame', [((10.4, 22.2, z), (10.48, 25.4, z + 0.22)), ((11.4, 22.2, z), (11.48, 25.4, z + 0.22)),
-                                  ((10.3, 22.2, z + 0.22), (11.6, 22.28, z + 0.28)), ((10.3, 25.3, z + 0.22), (11.6, 25.38, z + 0.28))],
-            [M['steel']], col)
-    P.ac_unit(col, 'center_roof_ac1', (10.4, 22.3, z + 0.28), '-x', w=0.95, h=0.75, d=0.34, stand='frame', M=PM)
-    P.ac_unit(col, 'center_roof_ac2', (10.4, 23.8, z + 0.28), '-x', w=0.95, h=0.75, d=0.34, stand='frame', M=PM)
-    # their pipes run along the roof in a covered duct to the wall
-    C.box('center_roof_duct', (11.5, 22.6, z), (13.6, 22.78, z + 0.12), PM['unit'], col)
-    for i, (x, y) in enumerate([(7.6, 24.9), (8.2, 25.2), (12.9, 25.0)]):
-        P.vent_stack(col, 'center_vent_%d' % i, (x, y, z), h=0.55 + 0.15 * (i % 2), M=PM)
-    P.roof_hatch(col, 'center_hatch', (12.7, 23.0, z), M=PM)
-    # the Poke Ball's post (its stay comes up to it) on a base plate
-    C.box('center_post_plate', (4.92, 23.0, z), (5.18, 23.2, z + 0.03), M['steel'], col)
+    b.done(coll=c)
 
 
-def storefront(col, M):
-    """The glazed door: an aluminium frame set 0.17 m into the wall, a dark transom, four leaves (the middle two slide, push
-    bars and kick plates on them), a threshold, the reveal lined."""
-    xg = X0 + 0.17
-    y0, y1, top = DOOR[0], DOOR[1], DOOR[2]
+# ---------------------------------------------------------------- the front
+def storefront(c):
+    """the glazed door: a dark aluminium frame 0.17 m in, a deep dark transom band, four leaves (the middle two slide),
+    push bars and kick plates, a threshold, the reveal lined; a mat before it; the grey box on the far corner"""
+    m = M()
+    b = kit.Build('center_door')
+    xg = X0 + .06                                  # (shallow: the painting draws the door flush with the wall)
+    y0, y1, top = DOOR
     mull = [y0 + (y1 - y0) * k / 4 for k in range(5)]
-    w = 0.055
-    r = [((xg - 0.04, y0, 0.15), (xg + 0.04, y0 + w, top)), ((xg - 0.04, y1 - w, 0.15), (xg + 0.04, y1, top)),
-         ((xg - 0.04, y0, top - w), (xg + 0.04, y1, top)), ((xg - 0.05, y0, 0.15), (xg + 0.05, y1, 0.26)),
-         ((xg - 0.06, y0, TRANSOM[0]), (xg + 0.06, y1, TRANSOM[1]))]
+    w = .055
+    # (slim sections: at this slant a deep frame would hide the glass, and the painting's door reads as wide panes)
+    for q in ((xg - .025, xg + .025, y0, y0 + w, .15, top), (xg - .025, xg + .025, y1 - w, y1, .15, top),
+              (xg - .025, xg + .025, y0, y1, top - w, top), (xg - .03, xg + .03, y0, y1, .15, .27),
+              (xg - .04, xg + .04, y0, y1, TRANSOM[0], TRANSOM[1])):
+        b.box(*q, m['alu'], .004)
     for mm in mull[1:-1]:
-        r.append(((xg - 0.035, mm - 0.025, 0.15), (xg + 0.035, mm + 0.025, top)))
-    for mm in (mull[1], mull[2], mull[3]):
-        r.append(((xg - 0.07, mm - 0.04, 0.26), (xg - 0.03, mm + 0.04, TRANSOM[0])))
-    C.boxes('center_door_frame', r, [M['alu']], col, bevel=0.006)
-    # push bars and kick plates on the two sliding leaves
+        b.box(xg - .018, xg + .018, mm - .022, mm + .022, .15, top, m['alu'], .003)
     for (ya, yb) in ((mull[1], mull[2]), (mull[2], mull[3])):
-        C.box('center_kick_plate', (xg - 0.05, ya + 0.04, 0.27), (xg - 0.035, yb - 0.04, 0.5), M['steel'], col)
-        yy = (ya + yb) / 2 + (0.18 if ya == mull[1] else -0.18)
-        C.cylinder('center_door_handle', (xg - 0.12, yy, 0.85), (xg - 0.12, yy, 1.5), 0.014, M['steel'], col, seg=12)
-        for zz in (0.9, 1.45):
-            C.cylinder('center_handle_stem', (xg - 0.12, yy, zz), (xg - 0.04, yy, zz), 0.01, M['steel'], col, seg=8)
-    C.boxes('center_door_glass', [((xg - 0.006, y0 + w, 0.26), (xg + 0.006, y1 - w, TRANSOM[0])),
-                                  ((xg - 0.006, y0 + w, TRANSOM[1]), (xg + 0.006, y1 - w, top - w))], [M['glass']], col, bevel=0)
-    # a vinyl strip across the glass at eye height (a safety band), a little white
-    C.box('center_glass_band', (xg - 0.008, y0 + w, 1.15), (xg - 0.006, y1 - w, 1.2),
-          C.material('center_vinyl', (230, 230, 235), rough=0.5, kind='plain', gain=1.0), col, bevel=0)
-    C.boxes('center_door_reveal', [((X0, y0 - 0.06, 0.15), (xg - 0.04, y0, top + 0.06)),
-                                   ((X0, y1, 0.15), (xg - 0.04, y1 + 0.06, top + 0.06)),
-                                   ((X0, y0 - 0.06, top), (xg - 0.04, y1 + 0.06, top + 0.06))], [M['clad']], col)
-    C.box('center_threshold', (X0 - 0.06, y0, 0.15), (xg + 0.06, y1, 0.175), M['alu'], col)
-    C.box('center_doormat', (X0 - 0.75, y0 + 0.6, 0.15), (X0 - 0.1, y1 - 0.6, 0.165),
-          C.material('center_mat', (60, 50, 55), rough=0.95, kind='fabric', gain=1.0), col)
-    # a utility box low on the far corner (the painting's grey box by the left lamp)
-    C.box('center_utility_box', (X0 - 0.22, 25.65, 0.15), (X0 - 0.02, 26.02, 0.95), M['plaster'], col)
-    C.box('center_utility_door', (X0 - 0.225, 25.69, 0.2), (X0 - 0.22, 25.98, 0.9), M['alu'], col)
+        b.box(xg - .045, xg - .035, ya + .04, yb - .04, .28, .5, m['steel'], .003)
+        yy = (ya + yb) / 2 + (.18 if ya == mull[1] else -.18)
+        b.tube([(xg - .04, yy, .9), (xg - .11, yy, .9), (xg - .11, yy, 1.45), (xg - .04, yy, 1.45)], .013, m['steel'], 10)
+    b.box(xg - .006, xg + .006, y0 + w, y1 - w, .27, TRANSOM[0], m['glass'], 0)
+    b.box(xg - .006, xg + .006, y0 + w, y1 - w, TRANSOM[1], top - w, m['glass'], 0)
+    b.box(X0 - .06, xg + .06, y0, y1, .15, .175, m['alu'], .004)
+    b.box(X0 - .75, X0 - .1, y0 + .6, y1 - .6, .15, .165, kit.fabric('#4a3a40'), .004)
+    g = kit.painted_metal(P_GREYBOX, wear=.3)
+    b.box(X0 - .2, X0, 25.72, 26.02, 1.15, 1.75, g, .008)
+    b.box(X0 - .205, X0 - .2, 25.75, 25.99, 1.2, 1.7, m['dark'], .002)
+    b.box(X0 - .21, X0 - .2, 25.95, 25.97, 1.4, 1.5, m['steel'], .002)
+    b.tube([(X0 - .1, 25.87, 1.15), (X0 - .1, 25.87, .55)], .018, m['steel'], 8)
+    b.done(coll=c)
 
 
-def window_unit(col, name, a, b, axis, M, glass=None, sill=True, mullion=None):
-    """A window in an opening: an aluminium frame round it, a mullion, glass, and a sill outside. axis: the wall's outward
-    normal ('-y', '+y', '+x'); a, b: the opening's corners."""
-    (x0, y0, z0), (x1, y1, z1) = a, b
-    g = glass or M['glass']
-    w = 0.05
-    if axis in ('-y', '+y'):
-        yc = (y0 + y1) / 2
-        r = [((x0, yc - 0.03, z0), (x0 + w, yc + 0.03, z1)), ((x1 - w, yc - 0.03, z0), (x1, yc + 0.03, z1)),
-             ((x0, yc - 0.03, z0), (x1, yc + 0.03, z0 + w)), ((x0, yc - 0.03, z1 - w), (x1, yc + 0.03, z1))]
-        if mullion:
-            r.append(((mullion - w / 2, yc - 0.03, z0), (mullion + w / 2, yc + 0.03, z1)))
-        C.boxes(name + '_frame', r, [M['alu']], col)
-        C.box(name + '_glass', (x0 + w, yc - 0.005, z0 + w), (x1 - w, yc + 0.005, z1 - w), g, col, bevel=0)
-        if sill:
-            s = -1 if axis == '-y' else 1
-            yo = y0 if axis == '-y' else y1
-            C.box(name + '_sill', (x0 - 0.06, min(yo, yo + s * 0.09), z0 - 0.05), (x1 + 0.06, max(yo, yo + s * 0.09), z0),
-                  M['steel'], col)
-    else:
-        xc = (x0 + x1) / 2
-        r = [((xc - 0.03, y0, z0), (xc + 0.03, y0 + w, z1)), ((xc - 0.03, y1 - w, z0), (xc + 0.03, y1, z1)),
-             ((xc - 0.03, y0, z0), (xc + 0.03, y1, z0 + w)), ((xc - 0.03, y0, z1 - w), (xc + 0.03, y1, z1))]
-        C.boxes(name + '_frame', r, [M['alu']], col)
-        C.box(name + '_glass', (xc - 0.005, y0 + w, z0 + w), (xc + 0.005, y1 - w, z1 - w), g, col, bevel=0)
-        if sill:
-            C.box(name + '_sill', (x1 - 0.01, y0 - 0.06, z0 - 0.05), (x1 + 0.08, y1 + 0.06, z0), M['steel'], col)
+def awning(c):
+    """the red awning: a quarter-round of canvas from the wall out to its lip, soft folds, a scalloped valance, closed
+    ends, white piping, a steel frame under it and two downlights over the door"""
+    m = M()
+    a = AWN
+    cloth = kit.fabric(kit.albedo(P_AWNING, .5), thin=.25)
+    b = kit.Build('center_awning')
+    L = a['y1'] - a['y0']
+
+    def prof(v):
+        t = v * math.pi / 2
+        return X0 - a['out'] * np.sin(t), a['z_lip'] + (a['z_wall'] - a['z_lip']) * np.cos(t)
+
+    def canvas(u, v):
+        y = a['y0'] + u * L
+        x, z = prof(v)
+        fold = .018 * np.sin(2 * np.pi * (y - a['y0']) / .46) * np.sin(v * math.pi / 2)
+        return x - fold, y, z
+    b.sheet(canvas, 90, 18, cloth, thick=.02)
+
+    def valance(u, v):
+        y = a['y0'] + u * L
+        ph = ((y - a['y0']) / .3) % 1.0
+        zb = a['z_lip'] - a['valance'] + .05 * (1 - np.sin(np.pi * ph))
+        return X0 - a['out'] + 0 * u, y, a['z_lip'] - v * (a['z_lip'] - zb)
+    b.sheet(valance, 90, 3, cloth, thick=.02)
+    hub_z = a['z_lip'] - a['valance']
+    for y in (a['y0'], a['y1']):
+        def cap(u, v, y=y):
+            x, z = prof(v)
+            return X0 + u * (x - X0), y + 0 * u, hub_z + u * (z - hub_z)
+        b.sheet(cap, 6, 12, cloth, thick=.02)
+    b.tube([(X0 - a['out'] - .01, a['y0'], a['z_lip'] + .005), (X0 - a['out'] - .01, a['y1'], a['z_lip'] + .005)], .012,
+           kit.fabric('#e8e2de'), 10)
+    for y in (a['y0'] + .05, (a['y0'] + a['y1']) / 2, a['y1'] - .05):
+        pts = [(X0 - (a['out'] - .03) * math.sin(k / 8 * math.pi / 2), y,
+                a['z_lip'] - .02 + (a['z_wall'] - a['z_lip'] - .03) * math.cos(k / 8 * math.pi / 2)) for k in range(9)]
+        b.tube(pts, .012, m['steel'], 8)
+        b.box(X0 - .02, X0, y - .05, y + .05, a['z_wall'] - .08, a['z_wall'] + .02, m['steel'], .003)
+    b.tube([(X0 - a['out'] + .03, a['y0'], a['z_lip'] - .02), (X0 - a['out'] + .03, a['y1'], a['z_lip'] - .02)], .015, m['steel'], 10)
+    for y in (22.9, 24.9):
+        b.cyl((X0 - .35, y, a['z_lip'] + .08), .05, .03, kit.emissive('#ffe2c8', 6.0), seg=16)
+        b.light((X0 - .35, y, a['z_lip'] + .02), 25.0, (1.0, .78, .6), .05)
+    b.done(coll=c)
 
 
-def far_windows(col, M):
-    """The cross street's two display windows into the hall, and over them a round emblem on the wall (the sign's ball,
-    flat, lit from a little lamp over it)."""
-    for i, (x0, x1) in enumerate(FAR_WINS):
-        window_unit(col, 'center_far_win_%d' % i, (x0, YF - 0.25, 0.9), (x1, YF - 0.05, 2.8), '+y', M,
-                    mullion=(x0 + x1) / 2)
-    ex, ez, r = 9.0 - 0.0, 3.6, 0.42
-    red = bpy.data.materials.get('center_ball_red') or C.emissive('center_ball_red', (225, 45, 70), 1.7, base=(200, 40, 60))
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r, radius2=r, depth=0.05)
-    for f in bm.faces:
-        f.material_index = 0 if f.calc_center_median().z > 0 else 1
-    bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=__import__('mathutils').Matrix.Rotation(math.radians(90), 3, 'X'), verts=bm.verts)
-    for f in bm.faces:
-        f.material_index = 0 if f.calc_center_median().z > 0 else 1
-    bmesh.ops.translate(bm, vec=(ex, YF + 0.03, ez), verts=bm.verts)
-    C.mesh_object('center_emblem', bm, [C.material('center_emblem_red', (215, 40, 60), rough=0.35, kind='paint', gain=1.0),
-                                         C.material('center_emblem_white', (235, 235, 240), rough=0.35, kind='paint', gain=1.0)],
-                  col)
-    dark = C.material('center_emblem_band', (30, 30, 45), rough=0.35, kind='plain', gain=1.0)
-    C.box('center_emblem_band', (ex - r, YF + 0.05, ez - 0.035), (ex + r, YF + 0.065, ez + 0.035), dark, col, bevel=0)
-    C.cylinder('center_emblem_ring', (ex, YF + 0.05, ez), (ex, YF + 0.075, ez), 0.14, dark, col, seg=40)
-    C.cylinder('center_emblem_button', (ex, YF + 0.07, ez), (ex, YF + 0.085, ez), 0.09, bpy.data.materials['center_emblem_white'], col, seg=40)
-    P.wall_light(col, 'center_emblem_light', (ex, YF, ez + 0.62), '+y', watts=8.0)
+def ball_sign(c):
+    """the round sign: a lens-shaped ball, its red top and white bottom lit from within, the dark band, the lit button in its
+    ring; on a bracket off the front and a stay to a post on the roof"""
+    m = M()
+    cx, cy, cz = BALL['c']; r, hf = BALL['r'], BALL['half']
+    b = kit.Build('center_ball')
+    prof = [(r * math.sqrt(max(0.0, 1 - (t / hf) ** 2)), t) for t in np.linspace(-hf, hf, 15)]
+    prof[0], prof[-1] = (0.0, -hf), (0.0, hf)
+    Tm = kit.xform((cx, cy, cz))
+    red, white = kit.emissive(P_BALL_RED, 1.0), kit.emissive(P_BALL_WHITE, 1.0)
+    dark = kit.enamel('#1e1e2e')
+    b.lathe(prof, red, 64, axis='Y', m=Tm, arc=(-84, 84))
+    b.lathe(prof, white, 64, axis='Y', m=Tm, arc=(96, 264))
+    band = [(q[0] * 1.004, q[1] * 1.03) for q in prof]
+    b.lathe(band, dark, 8, axis='Y', m=Tm, arc=(84, 96))
+    b.lathe(band, dark, 8, axis='Y', m=Tm, arc=(264, 276))
+    b.cyl((cx, cy - hf - .02, cz), .23, 2 * hf + .04, dark, seg=48, axis='Y')
+    b.cyl((cx, cy - hf - .045, cz), .16, 2 * hf + .09, kit.emissive(P_BUTTON, 1.0), seg=48, axis='Y')
+    b.box(X0 - .03, X0, cy - .12, cy + .12, cz - .12, cz + .12, m['steel'], .004)
+    b.tube([(X0 - .01, cy, cz), (cx + r - .02, cy, cz)], .03, m['steel'], 12)
+    top, post = (cx + r * .62, cy, cz + r * .78), (5.05, cy, Z_TOP + .32)
+    b.tube([(5.05, cy, Z_ROOF), post], .035, m['steel'], 12)
+    b.cyl((5.05, cy, post[2]), .045, .03, m['steel'], seg=12)
+    b.tube([top, post], .022, m['steel'], 10)
+    b.box(4.92, 5.18, cy - .1, cy + .1, Z_ROOF, Z_ROOF + .03, m['steel'], .004)
+    b.tube([(cx + r * .7, cy + .05, cz + r * .6), (X0 - .01, cy + .05, cz + .25)], .008, kit.rubber('#141418'), 6)
+    b.light((cx, cy - .5, cz), 8.0, (1.0, .6, .65), .3)
+    b.done(coll=c)
 
 
-def alley(col, M, PM):
-    """The side in the alley: the steel exit door and its sign, a bulkhead light, high frosted windows, an AC unit on its
-    bracket, the electric and gas meters, two downpipes."""
-    door = C.material('center_exit_door', (90, 95, 115), rough=0.45, metal=0.6, noise=0.1, kind='metal', gain=1.0)
-    x0, x1, top = EXIT
-    C.boxes('center_exit_frame', [((x0 - 0.04, YN + 0.08, 0.15), (x0 + 0.02, YN + 0.2, top + 0.04)),
-                                  ((x1 - 0.02, YN + 0.08, 0.15), (x1 + 0.04, YN + 0.2, top + 0.04)),
-                                  ((x0 - 0.04, YN + 0.08, top - 0.02), (x1 + 0.04, YN + 0.2, top + 0.04))], [M['steel']], col)
-    C.box('center_exit_leaf', (x0 + 0.02, YN + 0.12, 0.17), (x1 - 0.02, YN + 0.15, top - 0.02), door, col)
-    C.box('center_exit_kick', (x0 + 0.05, YN + 0.115, 0.19), (x1 - 0.05, YN + 0.12, 0.42), M['steel'], col)
-    C.cylinder('center_exit_handle', (x1 - 0.12, YN + 0.12, 1.0), (x1 - 0.12, YN + 0.05, 1.0), 0.012, M['steel'], col, seg=8)
-    C.box('center_exit_lever', (x1 - 0.26, YN + 0.04, 0.99), (x1 - 0.1, YN + 0.06, 1.015), M['steel'], col)
-    C.box('center_exit_closer', (x0 + 0.1, YN + 0.08, top - 0.18), (x0 + 0.42, YN + 0.12, top - 0.1), M['alu'], col)
-    C.box('center_exit_step', (x0 - 0.1, YN - 0.3, 0.0), (x1 + 0.1, YN + 0.12, 0.17), M['base'], col)
-    sign = C.emissive('center_exit_sign', (70, 230, 150), 6.0, base=(40, 160, 100))
-    C.box('center_exit_box', (5.14, YN - 0.08, 2.30), (5.44, YN, 2.44), M['steel'], col)
-    C.box('center_exit_face', (5.155, YN - 0.085, 2.315), (5.425, YN - 0.08, 2.425), sign, col, bevel=0)
-    C.point_light('center_exit_light', (5.29, YN - 0.3, 2.37), 2.0, (80, 255, 160), col, radius=0.1)
-    # (a running man on the sign: a little white figure)
-    fig = C.emissive('center_exit_fig', (235, 255, 240), 6.0)
-    C.box('center_exit_fig_body', (5.22, YN - 0.088, 2.34), (5.245, YN - 0.085, 2.395), fig, col, bevel=0)
-    C.box('center_exit_fig_door', (5.36, YN - 0.088, 2.33), (5.40, YN - 0.085, 2.41), fig, col, bevel=0)
-    P.wall_light(col, 'center_alley_light', (6.4, YN, 2.6), '-y', M=PM, watts=6.0)
-    for i, (a, b) in enumerate(ALLEY_WINS):
-        window_unit(col, 'center_alley_win_%d' % i, (a, YN + 0.05, 2.7), (b, YN + 0.25, 3.4), '-y', M, glass=M['frost'])
-    P.ac_unit(col, 'center_alley_ac', (12.0, YN, 1.4), '-y', stand='wall', M=PM)
-    P.meter(col, 'center_meter_e', (10.7, YN, 1.3), '-y', M=PM)
-    P.meter(col, 'center_meter_g', (11.15, YN, 1.1), '-y', M=PM, kind='gas')
-    P.downpipe(col, 'center_dp_alley1', 9.7, YN - 0.12, Z_BAND0 - 0.05, 0.0, '-y', M=PM)
-    P.downpipe(col, 'center_dp_alley2', 13.9, YN - 0.12, Z_BAND0 - 0.05, 0.0, '-y', M=PM)
+def lamps(c):
+    for y, z in ((22.03, 2.65), (25.95, 2.68)):
+        kit.wall_lamp('cone', at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
 
 
-def back(col, M, PM):
-    """The back: the staff door under a little canopy, its light, a frosted window, the meter board, a downpipe, bins and
-    crates against the wall."""
-    y0, y1, top = BACK_DOOR
-    door = C.material('center_back_door', (150, 150, 160), rough=0.5, metal=0.4, kind='metal', gain=1.0)
-    C.boxes('center_back_frame', [((XB - 0.2, y0 - 0.04, 0.15), (XB - 0.08, y0 + 0.02, top + 0.04)),
-                                  ((XB - 0.2, y1 - 0.02, 0.15), (XB - 0.08, y1 + 0.04, top + 0.04)),
-                                  ((XB - 0.2, y0 - 0.04, top - 0.02), (XB - 0.08, y1 + 0.04, top + 0.04))], [M['steel']], col)
-    C.box('center_back_leaf', (XB - 0.16, y0 + 0.02, 0.17), (XB - 0.13, y1 - 0.02, top - 0.02), door, col)
-    C.cylinder('center_back_knob', (XB - 0.13, y1 - 0.12, 1.0), (XB - 0.06, y1 - 0.12, 1.0), 0.025, M['steel'], col, seg=12)
-    C.box('center_back_step', (XB - 0.1, y0 - 0.2, 0.0), (XB + 0.45, y1 + 0.2, 0.17), M['base'], col)
-    # the canopy: a steel plate on two brackets
-    C.box('center_back_canopy', (XB, y0 - 0.3, top + 0.25), (XB + 0.7, y1 + 0.3, top + 0.3), M['steel'], col)
-    for yy in (y0 - 0.25, y1 + 0.2):
-        C.cylinder('center_back_canopy_tie', (XB, yy + 0.025, top + 0.75), (XB + 0.68, yy + 0.025, top + 0.3), 0.01,
-                   M['steel'], col, seg=8)
-    P.wall_light(col, 'center_back_light', (XB, (y0 + y1) / 2, top + 0.12), '+x', M=PM, watts=10.0)
-    window_unit(col, 'center_back_win', (XB - 0.25, 24.3, 1.4), (XB - 0.05, 25.3, 2.2), '+x', M, glass=M['frost'])
-    # the meter board, its conduits
-    C.box('center_back_board', (XB, 23.5, 1.0), (XB + 0.18, 24.0, 1.8), PM['unit'], col)
-    C.box('center_back_board_door', (XB + 0.18, 23.53, 1.03), (XB + 0.185, 23.97, 1.77), M['alu'], col, bevel=0)
-    C.cylinder('center_back_conduit', (XB + 0.08, 23.75, 1.8), (XB + 0.08, 23.75, Z_BAND0 - 0.05), 0.025, PM['pipe'], col, seg=10)
-    P.downpipe(col, 'center_dp_back', XB + 0.12, 25.5, Z_BAND0 - 0.05, 0.0, '+x', M=PM)
-    P.bin_(col, 'center_bin1', (XB + 0.5, 24.0 - 0.4, 0.0), '+x', M=PM)
-    P.bin_(col, 'center_bin2', (XB + 0.5, 24.75 - 0.4, 0.0), '+x', M=PM,
-           mat=C.material('prop_bin_green', (60, 110, 70), rough=0.5, kind='paint', gain=1.0))
-    P.crate(col, 'center_crate1', (XB + 0.1, 25.55, 0.0), M=PM)
-    P.crate(col, 'center_crate2', (XB + 0.1, 25.55, 0.3), M=PM)
-    P.crate(col, 'center_crate3', (XB + 0.65, 25.6, 0.0), M=PM,
-            mat=C.material('prop_crate_y', (200, 170, 60), rough=0.5, kind='paint', gain=1.0))
-
-
-# ---------------------------------------------------------------- inside
-def interior(col, M, PM):
-    """The hall: tiled floor, cream walls over a red dado, ceiling panels and downlights; the counter (red, its white top),
-    the machine with its six wells and its screen behind; shelves of goods, a bench with cushions, plants, a screen and a
-    poster by the door. The back room: shelving, boxes, a desk, a lamp."""
-    xi0, yi0, yi1 = X0 + PANEL_T + WALL, YN + PANEL_T + WALL, YF - PANEL_T - WALL
-    floor = C.material('center_floor_tiles', (225, 215, 200), rough=0.25, kind='tile', tile=0.4, gain=1.0, noise=0.05)
-    wall = C.material('center_inner_wall', (235, 225, 210), rough=0.8, kind='plaster', gain=1.0, noise=0.05)
-    dado = C.material('center_dado', (200, 45, 60), rough=0.45, kind='paint', gain=1.0)
-    red = C.material('center_counter_red', (205, 40, 55), rough=0.35, kind='paint', gain=1.0, coat=0.3)
-    white = C.material('center_counter_white', (240, 238, 232), rough=0.3, kind='paint', gain=1.0)
-    ceil = C.material('center_ceiling', (235, 232, 228), rough=0.85, kind='plaster', gain=1.0)
-    panel = C.emissive('center_ceiling_light', (255, 236, 215), 7.0)
-    C.box('center_floor', (xi0, yi0, 0.13), (XB - WALL, yi1, 0.16), floor, col, bevel=0)
-    C.box('center_ceiling', (xi0, yi0, Z_CEIL), (XB - WALL, yi1, Z_CEIL + 0.04), ceil, col, bevel=0)
-    # the walls' inner skins: cream over a red dado 0.9 m high, a white rail on it; open where the doors and windows are
-    t = 0.02
-    alley_cuts = [(EXIT[0], EXIT[1], 0.0, EXIT[2])] + [(a_, b_, 2.7, 3.4) for a_, b_ in ALLEY_WINS]
-    far_cuts = [(a_, b_, 0.9, 2.8) for a_, b_ in FAR_WINS]
-    part_cuts = [(24.6, 25.5, 0.0, 2.2)]
-    front_cuts = [(DOOR[0], DOOR[1], 0.0, DOOR[2])]
-    for nm, (lo, hi, mat) in {'skin': (0.94, Z_CEIL, wall), 'dado': (0.16, 0.9, dado), 'rail': (0.9, 0.94, white)}.items():
-        d = 2 * t if nm == 'dado' else (0.05 if nm == 'rail' else t)
-        r = (C.wall_rects('x', yi0, yi0 + d, (xi0, XP, lo, hi), alley_cuts) +
-             C.wall_rects('x', yi1 - d, yi1, (xi0, XP, lo, hi), far_cuts) +
-             C.wall_rects('y', XP - d, XP, (yi0, yi1, lo, hi), part_cuts) +
-             C.wall_rects('y', xi0, xi0 + d, (yi0, yi1, lo, hi), front_cuts))
-        C.boxes('center_inner_' + nm, r, [mat], col, bevel=0 if nm != 'rail' else None)
-    # ceiling: light panels in a grid and downlights near the door
+# ---------------------------------------------------------------- the hall, as the door shows it
+def interior(c):
+    m = M()
+    b = kit.Build('center_hall')
+    xi, yi0, yi1 = X0 + T, YN + T, YF - T
+    for x in np.arange(xi, XP, .4):
+        for y in np.arange(yi0, yi1, .4):
+            b.box(x + .002, min(x + .4, XP) - .002, y + .002, min(y + .4, yi1) - .002, .14, .16, m['tile'], .002)
+    for x in np.arange(XP + .15, XB - T, .5):
+        b.box(x + .002, min(x + .5, XB - T) - .002, yi0, yi1, .14, .16, kit.concrete('#6a6a70', streaks=0), .002)
+    b.box(xi, XB - T, yi0, yi1, Z_CEIL, Z_CEIL + .04, m['ceiling'], 0)
+    panel = kit.emissive('#ffe6cc', 3.0)
     for y in (22.2, 23.6, 25.0):
         for x in (5.6, 7.4, 9.2):
-            C.box('center_ceiling_panel', (x, y - 0.3, Z_CEIL - 0.03), (x + 1.2, y + 0.3, Z_CEIL), panel, col, bevel=0.005)
-    C.area_light('center_hall_light_a', (6.5, 23.75, Z_CEIL - 0.08), 2.5, 600.0, (255, 214, 185), col, size_y=3.0)
-    C.area_light('center_hall_light_b', (9.4, 23.75, Z_CEIL - 0.08), 2.5, 500.0, (255, 214, 185), col, size_y=3.0)
-    C.point_light('center_door_glow', (5.3, 23.9, 2.2), 450.0, (255, 190, 160), col, radius=0.3)
-    # the counter: parallel to the front, open at both ends, its top overhanging, a white band, a kick recess
+            b.box(x, x + 1.2, y - .3, y + .3, Z_CEIL - .02, Z_CEIL, panel, .003)
+    for x in (6.2, 9.6):
+        b.light((x, YM, Z_CEIL - .1), 600.0, (1.0, .74, .58), (2.4, 3.0), 'AREA')
+    b.light((5.25, 23.9, 2.3), 380.0, (1.0, .70, .52), .3)
+    b.light((5.6, 24.9, 3.0), 200.0, (1.0, .70, .52), .3)
+    # the walls' inner skins: warm peach over a red dado, a white rail; open at the openings
+
+    def skin(axis, plane, lo, hi, z0, z1, cuts, mat, d):
+        for (p0, p1, q0, q1) in rect_minus((lo, hi, z0, z1), cuts):
+            if axis == 'x':
+                b.box(p0, p1, *sorted((plane, plane + d)), q0, q1, mat, 0)
+            else:
+                b.box(*sorted((plane, plane + d)), p0, p1, q0, q1, mat, 0)
+    cuts_a = [(EXIT[0], EXIT[1], 0, EXIT[2])] + [(a_, b_, 2.7, 3.4) for a_, b_ in ALLEY_WINS]
+    cuts_f = [(a_, b_, .9, 2.8) for a_, b_ in FAR_WINS]
+    cuts_x = [(DOOR[0], DOOR[1], 0, DOOR[2])]
+    cuts_p = [(24.6, 25.5, 0, 2.2)]
+    for (lo, hi, mat, d) in ((.94, Z_CEIL, m['peach'], .02), (.16, .9, m['red'], .03), (.9, .94, m['white'], .05)):
+        skin('x', yi0, xi, XP, lo, hi, cuts_a, mat, d)
+        skin('x', yi1, xi, XP, lo, hi, cuts_f, mat, -d)
+        skin('y', xi, yi0, yi1, lo, hi, cuts_x, mat, d)
+        skin('y', XP, yi0, yi1, lo, hi, cuts_p, mat, -d)
+    for (p0, p1, q0, q1) in rect_minus((yi0, yi1, .15, Z_CEIL), cuts_p):
+        b.box(XP, XP + .15, p0, p1, q0, q1, m['back'], 0)                        # the partition, its door
+    # ---- the painting's display stand right behind the glass: dark red base, grey glass-fronted case with a card, red
+    # rail, the blue screen over it (rows 600..632 of the door)
+    sx0, sx1, sy0, sy1 = X0 + .14, X0 + .32, 23.9, 25.25
+    b.box(sx0, sx1, sy0, sy1, .16, .97, kit.painted_metal((880, 636, 890, 648)), .01)
+    b.box(sx0, sx1, sy0, sy1, .97, 1.36, kit.painted_metal(P_CASE), .01)
+    b.box(sx0 - .006, sx0, sy0 + .05, sy1 - .05, 1.0, 1.33, m['glass'], 0)
+    b.box(sx0 + .05, sx0 + .07, 24.3, 24.6, 1.02, 1.17, kit.cardboard('#f0ece4'), .002)
+    b.box(sx0 + .045, sx0 + .05, 24.36, 24.54, 1.05, 1.14, kit.enamel('#3a8a4a'), .001)
+    b.box(sx0 + .044, sx0 + .045, 24.40, 24.50, 1.11, 1.13, kit.enamel('#e8c840'), .001)
+    b.box(sx0 - .02, sx1, sy0 - .02, sy1 + .02, 1.36, 1.51, kit.painted_metal(P_RAIL), .008)
+    b.box(sx0 + .04, sx0 + .1, 24.15, 25.24, 1.51, 1.84, m['dark'], .006)
+    b.box(sx0 + .035, sx0 + .04, 24.2, 25.19, 1.54, 1.80, kit.emissive(P_SCREEN, 2.6), .002)
+    b.light((sx0 - .1, 24.7, 1.65), 6.0, (.55, .75, 1.0), (.9, .25), 'AREA', to=(-1, 0, 0))
+    b.box(sx0 + .02, sx1 - .02, sy0 + .02, sy1 - .02, 1.33, 1.345, kit.emissive('#fff0e0', 4.0), .001)   # the case's own light
+    b.light((sx0 + .15, 24.6, 1.3), 12.0, (1.0, .9, .8), .1)
+    b.light((sx1 + .4, 23.6, 1.2), 260.0, (1.0, .66, .48), (.6, .6), 'AREA', to=(0, 1, .1))   # the far wall by the door, lit
+    b.light((sx1 + .6, 24.2, 2.0), 160.0, (1.0, .66, .48), (.6, .6), 'AREA', to=(-1, .3, -.3))
+    # ---- the rest of the hall: the counter with its machine, shelves of goods, a bench, a rug
     cx0, cx1, cy0, cy1 = 8.4, 9.1, 22.4, 25.0
-    C.box('center_counter_body', (cx0 + 0.05, cy0, 0.22), (cx1, cy1, 1.0), red, col)
-    C.box('center_counter_kick', (cx0 + 0.12, cy0 + 0.05, 0.15), (cx1 - 0.05, cy1 - 0.05, 0.22),
-          C.material('center_kick', (40, 35, 40), rough=0.6, gain=1.0), col)
-    C.box('center_counter_band', (cx0 + 0.04, cy0 - 0.005, 0.72), (cx0 + 0.06, cy1 + 0.005, 0.8), white, col)
-    C.box('center_counter_top', (cx0 - 0.06, cy0 - 0.06, 1.0), (cx1 + 0.04, cy1 + 0.06, 1.06), white, col, bevel=0.012)
-    # the machine on it: a white base with six round wells, a curved red hood behind them
-    mx, my = cx0 + 0.3, 24.0
-    C.box('center_machine_base', (mx - 0.22, my - 0.3, 1.06), (mx + 0.22, my + 0.3, 1.16), white, col, bevel=0.02)
+    b.box(cx0 + .05, cx1, cy0, cy1, .22, 1.0, m['red'], .01)
+    b.box(cx0 + .12, cx1 - .05, cy0 + .05, cy1 - .05, .15, .22, m['dark'], .004)
+    b.box(cx0 + .04, cx0 + .06, cy0 - .005, cy1 + .005, .72, .8, m['white'], .003)
+    b.box(cx0 - .06, cx1 + .04, cy0 - .06, cy1 + .06, 1.0, 1.06, m['white'], .012)
+    mx, my = cx0 + .3, 24.0
+    b.box(mx - .22, mx + .22, my - .3, my + .3, 1.06, 1.16, m['white'], .02)
     for i in range(6):
-        wy = my - 0.2 + (i % 3) * 0.2; wx = mx - 0.08 + (i // 3) * 0.16
-        C.cylinder('center_machine_well', (wx, wy, 1.14), (wx, wy, 1.17), 0.06,
-                   C.material('center_well', (60, 60, 70), rough=0.3, metal=0.5, gain=1.0), col, seg=20)
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=0.045)
-        for f in bm.faces:
-            f.material_index = 0 if f.calc_center_median().z > 0 else 1
-        bmesh.ops.translate(bm, vec=(wx, wy, 1.19), verts=bm.verts)
-        C.mesh_object('center_machine_ball', bm, [C.material('center_mini_red', (220, 40, 50), rough=0.3, gain=1.0),
-                                                   C.material('center_mini_white', (240, 240, 240), rough=0.3, gain=1.0)],
-                      col, smooth=True)
-    C.box('center_machine_hood', (mx + 0.16, my - 0.32, 1.06), (mx + 0.26, my + 0.32, 1.55), red, col, bevel=0.03)
-    C.box('center_machine_screen', (mx + 0.155, my - 0.22, 1.25), (mx + 0.16, my + 0.22, 1.48),
-          C.emissive('center_machine_glow', (140, 220, 255), 3.0), col, bevel=0)
-    # a monitor and a bell along the counter
-    C.box('center_monitor', (cx0 + 0.25, 22.8, 1.2), (cx0 + 0.29, 23.3, 1.52), PM['dark'], col)
-    C.box('center_monitor_glow', (cx0 + 0.245, 22.83, 1.23), (cx0 + 0.25, 23.27, 1.49),
-          C.emissive('center_monitor_screen', (170, 200, 255), 2.0), col, bevel=0)
-    C.box('center_monitor_stand', (cx0 + 0.26, 23.0, 1.06), (cx0 + 0.32, 23.1, 1.2), PM['dark'], col)
-    C.cylinder('center_bell', (cx0 + 0.1, 24.7, 1.06), (cx0 + 0.1, 24.7, 1.1), 0.04, PM['steel'], col, seg=16)
-    # behind the counter, on the partition: a long shelf of goods and a red banner panel
-    C.box('center_back_panel', (XP - 0.06, 22.3, 1.3), (XP - 0.04, 25.2, 3.4), red, col)
-    C.box('center_back_panel_ball', (XP - 0.065, 23.45, 2.6), (XP - 0.06, 24.05, 3.2), white, col)
-    goods(col, 'center_goods_back', (XP - 0.4, 22.3), (XP - 0.06, 24.4), [0.25, 0.9], white)
-    # shelves of goods along the far wall and the alley wall
-    goods(col, 'center_goods_far', (5.9, yi1 - 0.45), (10.8, yi1 - 0.02), [0.2, 0.75, 1.3, 1.85], white, between=FAR_WINS)
-    goods(col, 'center_goods_alley', (6.3, yi0 + 0.02), (8.0, yi0 + 0.45), [0.2, 0.75, 1.3, 1.85], white)
-    # the bench by the alley wall near the door, its cushions, two plants
-    P.bench(col, 'center_bench', (8.15, yi0 + 0.35, 0.15), length=1.6, facing='+y', M=PM,
-            cushion=C.material('center_cushion', (210, 60, 70), rough=0.9, kind='fabric', gain=1.0))
-    P.plant(col, 'center_plant1', (5.45, 25.45, 0.15), s=1.1, M=PM)
-    P.plant(col, 'center_plant2', (10.6, 25.3, 0.15), s=1.2, M=PM)
-    # a screen hung just behind the glass (the painting's blue light in the door) and a poster under it
-    screen = C.emissive('center_screen', (120, 190, 255), 5.0, base=(20, 30, 50))
-    C.box('center_screen_case', (4.88, 24.92, 1.60), (4.94, 25.24, 1.90), M['alu'], col)
-    C.box('center_screen', (4.875, 24.95, 1.63), (4.88, 25.21, 1.87), screen, col, bevel=0)
-    C.cylinder('center_screen_rod', (4.91, 25.08, 1.90), (4.91, 25.08, Z_CEIL), 0.008, M['alu'], col, seg=6)
-    C.box('center_board', (4.92, 24.45, 0.25), (4.96, 24.95, 1.20), white, col)
-    C.box('center_board_print', (4.915, 24.55, 0.70), (4.92, 24.85, 1.05),
-          C.material('center_poster_print', (60, 160, 90), rough=0.6, kind='plain', gain=1.0), col, bevel=0)
-    # a rug in the middle
-    C.box('center_rug', (6.0, 22.6, 0.16), (7.8, 24.9, 0.175), C.material('center_rug', (170, 60, 70), rough=0.95,
-          kind='fabric', gain=1.0), col, bevel=0.005)
-    # the back room: shelving, boxes, a desk with a lamp, a ceiling lamp
-    for i in range(3):
-        z = 0.3 + i * 0.6
-        C.box('center_store_shelf', (XB - 0.7, YN + 0.4, z), (XB - WALL - 0.02, 23.6, z + 0.04), PM['steel'], col)
-        for k in range(4):
-            y = YN + 0.5 + k * 0.5
-            C.box('center_store_box', (XB - 0.65, y, z + 0.04), (XB - 0.3, y + 0.4, z + 0.32 + 0.05 * (k % 2)),
-                  C.material('center_cardboard', (170, 130, 85), rough=0.8, kind='paint', gain=1.0), col)
-    C.box('center_desk', (12.0, 24.4, 0.75), (13.2, 25.4, 0.79), PM['wood'], col)
-    for (x, y) in ((12.05, 24.45), (13.1, 24.45), (12.05, 25.3), (13.1, 25.3)):
-        C.box('center_desk_leg', (x, y, 0.15), (x + 0.05, y + 0.05, 0.75), PM['steel'], col)
-    C.area_light('center_store_light', (12.8, 23.7, Z_CEIL - 0.05), 1.2, 120.0, (255, 235, 215), col)
-    C.box('center_store_lamp', (12.4, 23.4, Z_CEIL - 0.04), (13.2, 24.0, Z_CEIL), panel, col)
+        wy, wx = my - .2 + (i % 3) * .2, mx - .08 + (i // 3) * .16
+        b.cyl((wx, wy, 1.14), .06, .03, kit.bare_metal('#4a4a56'), seg=20)
+        bl = kit.xform((wx, wy, 1.19))
+        b.lathe([(0, -.045), (.032, -.032), (.045, 0)], kit.enamel('#f0f0f0'), 16, m=bl)
+        b.lathe([(.045, 0), (.032, .032), (0, .045)], kit.enamel('#d82a32'), 16, m=bl)
+    b.box(mx + .16, mx + .26, my - .32, my + .32, 1.06, 1.55, m['red'], .03)
+    b.box(mx + .155, mx + .16, my - .22, my + .22, 1.25, 1.48, kit.emissive('#8ad8ff', 2.0), .002)
+    b.box(cx0 + .25, cx0 + .29, 22.8, 23.3, 1.2, 1.52, m['dark'], .006)
+    b.box(cx0 + .245, cx0 + .25, 22.83, 23.27, 1.23, 1.49, kit.emissive('#a8c8ff', 1.5), .001)
+    b.box(cx0 + .26, cx0 + .32, 23.0, 23.1, 1.06, 1.2, m['dark'], .004)
+    b.box(XP - .06, XP - .04, 22.3, 24.5, 1.3, 3.4, m['red'], .006)
+    b.lathe([(0, 0), (.3, 0), (.3, .006), (0, .006)], m['white'], 40, axis='X', m=kit.xform((XP - .07, 23.4, 2.75)))
+    r = kit.rng('goods')
+    pal = ['#d8403a', '#f0c040', '#5090d8', '#f0f0e8', '#78c078', '#f08c3c', '#b070c8']
 
-
-def goods(col, name, a, b, levels, mat, between=None):
-    """A shelf unit from a to b (in plan) with boards at the given heights and colourful goods on each: boxes, plush balls,
-    tins."""
-    import random
-    rnd = random.Random(hash(name) & 0xffff)
-    (x0, y0), (x1, y1) = a, b
-    palette = [(220, 60, 70), (240, 200, 60), (80, 150, 220), (240, 240, 235), (120, 200, 120), (240, 140, 60),
-               (180, 110, 200)]
-    gm = [C.material('center_good_%d' % i, c, rough=0.45, kind='paint', gain=1.0, noise=0.05) for i, c in enumerate(palette)]
-    ub = C.material('center_shelf_wood', (200, 170, 130), rough=0.6, kind='wood', gain=1.0, grain_axis='Y')
-    along_x = (x1 - x0) > (y1 - y0)
-    spans = [(x0, x1)] if not between or not along_x else []
-    if between and along_x:
-        cur = x0
-        for (w0, w1) in between:
-            spans.append((cur, w0 - 0.05)); cur = w1 + 0.05
-        spans.append((cur, x1))
-    for (s0, s1) in spans if along_x else [(y0, y1)]:
-        if s1 - s0 < 0.3:
-            continue
-        top = levels[-1] + 0.45
-        if along_x:
-            C.boxes(name + '_unit', [((s0, y0, 0.15), (s0 + 0.03, y1, top)), ((s1 - 0.03, y0, 0.15), (s1, y1, top))] +
-                    [((s0, y0, z), (s1, y1, z + 0.03)) for z in levels + [top - 0.03]], [ub], col)
-        else:
-            C.boxes(name + '_unit', [((x0, s0, 0.15), (x1, s0 + 0.03, top)), ((x0, s1 - 0.03, 0.15), (x1, s1, top))] +
-                    [((x0, s0, z), (x1, s1, z + 0.03)) for z in levels + [top - 0.03]], [ub], col)
+    def shelves(x0, x1, y0, y1, levels):
+        top = levels[-1] + .45
+        along_x = x1 - x0 > y1 - y0
+        ends = ((x0, x0 + .03, y0, y1), (x1 - .03, x1, y0, y1)) if along_x else ((x0, x1, y0, y0 + .03), (x0, x1, y1 - .03, y1))
+        for e in ends:
+            b.box(*e, .16, top, m['wood'], .004)
+        for z in levels + [top - .03]:
+            b.box(x0, x1, y0, y1, z, z + .03, m['wood'], .004)
+        lo, hi = (x0, x1) if along_x else (y0, y1)
         for z in levels:
-            p = s0 + 0.06
-            while p < s1 - 0.12:
-                w = rnd.uniform(0.08, 0.2); h = rnd.uniform(0.1, 0.3)
-                if p + w > s1 - 0.05:
-                    break
-                m = gm[rnd.randrange(len(gm))]
-                if rnd.random() < 0.25:
-                    r = min(w, h) / 2
-                    c = (p + r, (y0 + y1) / 2, z + 0.03 + r) if along_x else ((x0 + x1) / 2, p + r, z + 0.03 + r)
-                    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=8, radius=r)
-                    bmesh.ops.translate(bm, vec=c, verts=bm.verts)
-                    C.mesh_object(name + '_plush', bm, [m], col, smooth=True)
-                    p += 2 * r + 0.03
+            p = lo + .06
+            while p < hi - .15:
+                w, h = r.uniform(.08, .2), r.uniform(.1, .3)
+                mt = kit.plastic(r.choice(pal))
+                if r.random() < .25:
+                    rr = min(w, h) / 2
+                    q = (p + rr, (y0 + y1) / 2, z + .03 + rr) if along_x else ((x0 + x1) / 2, p + rr, z + .03 + rr)
+                    b.lathe([(0, -rr), (rr * .7, -rr * .7), (rr, 0), (rr * .7, rr * .7), (0, rr)], mt, 16, m=kit.xform(q))
+                    p += 2 * rr + .03
                 else:
-                    d0, d1 = (y0 + 0.05, y1 - 0.05) if along_x else (x0 + 0.05, x1 - 0.05)
                     if along_x:
-                        C.box(name + '_item', (p, d0, z + 0.03), (p + w, d1, z + 0.03 + h), m, col)
+                        b.box(p, p + w, y0 + .05, y1 - .05, z + .03, z + .03 + h, mt, .006)
                     else:
-                        C.box(name + '_item', (d0, p, z + 0.03), (d1, p + w, z + 0.03 + h), m, col)
-                    p += w + 0.02
+                        b.box(x0 + .05, x1 - .05, p, p + w, z + .03, z + .03 + h, mt, .006)
+                    p += w + .02
+    shelves(6.3, 8.0, yi0 + .02, yi0 + .45, [.2, .75, 1.3, 1.85])
+    shelves(9.95, 10.9, yi1 - .45, yi1 - .02, [.2, .75, 1.3, 1.85])
+    shelves(XP - .4, XP - .08, 22.3, 24.3, [.25, .9])
+    b.box(8.2, 9.8, yi0 + .15, yi0 + .55, .42, .47, m['wood'], .006)
+    b.box(8.2, 9.8, yi0 + .12, yi0 + .16, .55, .85, m['wood'], .006)
+    for x in (8.25, 9.7):
+        b.box(x, x + .04, yi0 + .15, yi0 + .55, .16, .42, m['grey'], .003)
+    b.box(8.25, 9.75, yi0 + .18, yi0 + .52, .47, .53, kit.fabric('#c83c48'), .02)
+    b.box(6.0, 7.8, 22.6, 24.9, .16, .175, kit.fabric('#a83a48'), .004)
+    # the back room: shelving, a desk, its lamp
+    for i in range(3):
+        z = .3 + i * .6
+        b.box(XB - .7, XB - T - .02, YN + .4, 23.6, z, z + .04, m['grey'], .004)
+    b.box(12.0, 13.2, 24.4, 25.4, .75, .79, m['wood'], .006)
+    for (x, y) in ((12.05, 24.45), (13.1, 24.45), (12.05, 25.3), (13.1, 25.3)):
+        b.box(x, x + .05, y, y + .05, .16, .75, m['grey'], .003)
+    b.light((12.8, 23.7, Z_CEIL - .1), 90.0, (1.0, .9, .8), .8, 'AREA')
+    b.done(coll=c)
+    for i in range(3):
+        for k in range(4):
+            kit.carton(.3, .34, .24 + .04 * (k % 2), colour='#b08850', at=(XB - .52, YN + .7 + k * .5, .34 + i * .6), face='-X',
+                       seed=i * 4 + k, coll=c)
+    kit.potted_plant(.9, .17, at=(5.45, 25.45, .16), seed=1, coll=c)
+    kit.potted_plant(1.0, .18, kind='tall', at=(10.6, 25.3, .16), seed=2, coll=c)
 
 
-# ---------------------------------------------------------------- the street's details
-def awning(col, M):
-    """The red awning: a quarter-round of canvas from the wall out to its lip, soft folds, a scalloped valance, closed ends,
-    a steel frame under it and two downlights lighting the door."""
-    a = AWN
-    cloth = C.material('center_awning', FIT['awning'], rough=0.85, noise=0.12, scale=6, kind='fabric', gain=1.0)
-    ny, nt = 96, 18
-    bm = bmesh.new()
-    grid = []
-    prof = []
-    for k in range(nt + 1):
-        t = k / nt * (math.pi / 2)
-        prof.append((X0 - a['out'] * math.sin(t), a['z_lip'] + (a['z_wall'] - a['z_lip']) * math.cos(t), math.sin(t)))
-    prof.append((X0 - a['out'], a['z_lip'] - a['valance'], 1.0))
-    for i in range(ny + 1):
-        y = a['y0'] + (a['y1'] - a['y0']) * i / ny
-        row = []
-        for k, (x, z, s) in enumerate(prof):
-            fold = 0.018 * math.sin(2 * math.pi * (y - a['y0']) / 0.46) * s
-            zz = z
-            if k == len(prof) - 1:          # the valance's scallops
-                ph = ((y - a['y0']) / 0.3) % 1.0
-                zz = z + 0.05 * (1 - math.sin(math.pi * ph))
-            row.append(bm.verts.new((x - fold, y, zz)))
-        grid.append(row)
-    for i in range(ny):
-        for k in range(len(prof) - 1):
-            bm.faces.new([grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]])
-    for i, sgn in ((0, -1), (ny, 1)):
-        y = a['y0'] + (a['y1'] - a['y0']) * i / ny
-        hub = bm.verts.new((X0, y, a['z_lip'] - a['valance']))
-        ring = grid[i]
-        for k in range(len(prof) - 1):
-            bm.faces.new([hub, ring[k], ring[k + 1]] if sgn > 0 else [hub, ring[k + 1], ring[k]])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ob = C.mesh_object('center_awning', bm, [cloth], col, smooth=True)
-    sol = ob.modifiers.new('solid', 'SOLIDIFY'); sol.thickness = 0.02; sol.offset = 0
-    # a white piping along the lip
-    C.cylinder('center_awning_piping', (X0 - a['out'] - 0.005, a['y0'], a['z_lip'] + 0.005),
-               (X0 - a['out'] - 0.005, a['y1'], a['z_lip'] + 0.005), 0.012,
-               C.material('center_piping', (230, 225, 225), rough=0.7, kind='fabric', gain=1.0), col, seg=10)
-    circle = [(0.012 * math.cos(u * math.pi / 4), 0.012 * math.sin(u * math.pi / 4)) for u in range(8)]
-    for y in (a['y0'] + 0.05, (a['y0'] + a['y1']) / 2, a['y1'] - 0.05):
-        pts = []
-        for k in range(9):
-            t = k / 8 * (math.pi / 2)
-            pts.append((X0 - (a['out'] - 0.03) * math.sin(t), y, a['z_lip'] - 0.02 + (a['z_wall'] - a['z_lip'] - 0.03) * math.cos(t)))
-        C.sweep('center_awning_rib', circle, pts, M['steel'], col)
-        C.box('center_awning_mount', (X0 - 0.02, y - 0.05, a['z_wall'] - 0.08), (X0, y + 0.05, a['z_wall'] + 0.02), M['steel'], col)
-    C.cylinder('center_awning_rail', (X0 - a['out'] + 0.03, a['y0'], a['z_lip'] - 0.02),
-               (X0 - a['out'] + 0.03, a['y1'], a['z_lip'] - 0.02), 0.015, M['steel'], col, seg=10)
-    lamp = C.emissive('center_downlight', (255, 220, 190), 12.0)
-    for y in (22.9, 24.9):
-        C.cylinder('center_downlight', (X0 - 0.35, y, a['z_lip'] + 0.12), (X0 - 0.35, y, a['z_lip'] + 0.09), 0.05, lamp, col)
-        C.point_light('center_awning_light', (X0 - 0.35, y, a['z_lip'] + 0.05), 30.0, (255, 200, 160), col, radius=0.05)
+# ---------------------------------------------------------------- the sides, the back, the roof
+def sides(c):
+    m = M()
+    # the cross street: two display windows, a round emblem over them lit by a little lamp
+    for i, (a, b_) in enumerate(FAR_WINS):
+        kit.window(b_ - a, 1.9, 2, 1, frame=m['alu'], glass_mat=m['glass'], at=((a + b_) / 2, YF, .9), face='+Y', coll=c,
+                   name='center_far_window_%d' % i)
+    b = kit.Build('center_emblem')
+    Te = kit.xform((9.0, YF + .02, 3.6))
+    disc = [(0, 0), (.42, 0), (.42, .05), (0, .05)]
+    ring = [(0, 0), (.425, 0), (.425, .055), (0, .055)]
+    b.lathe(disc, kit.enamel('#c82c3a'), 48, axis='Y', m=Te, arc=(-84, 84))
+    b.lathe(disc, kit.enamel('#ece8e2'), 48, axis='Y', m=Te, arc=(96, 264))
+    b.lathe(ring, kit.enamel('#1e1e2e'), 6, axis='Y', m=Te, arc=(84, 96))
+    b.lathe(ring, kit.enamel('#1e1e2e'), 6, axis='Y', m=Te, arc=(264, 276))
+    b.cyl((9.0, YF + .02, 3.6), .14, .07, kit.enamel('#1e1e2e'), seg=40, axis='Y')
+    b.cyl((9.0, YF + .02, 3.6), .09, .085, kit.enamel('#ece8e2'), seg=40, axis='Y')
+    b.done(coll=c)
+    kit.wall_lamp('cone', at=(9.0, YF, 4.22), face='+Y', coll=c)
+    # the alley: the steel exit door, its sign, a bulkhead light, the high windows, an AC unit, a meter, a vent, downpipes
+    kit.wooden_door(EXIT[1] - EXIT[0], EXIT[2] - .15, mat=kit.painted_metal('#4e5262', wear=.4), style='panel',
+                    at=((EXIT[0] + EXIT[1]) / 2, YN, .15), face='-Y', coll=c, name='center_exit_door')
+    kit.step(EXIT[1] - EXIT[0] + .2, .34, .15, mat=m['base'], at=((EXIT[0] + EXIT[1]) / 2, YN, 0), face='-Y', coll=c)
+    kit.sign_box(.32, .14, .07, face_mat=kit.lightbox(P_EXIT, 2.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
+                 at=(5.29, YN, 2.37), face='-Y', coll=c, name='center_exit_sign')
+    kit.wall_lamp('cone', at=(6.4, YN, 2.6), face='-Y', coll=c)
+    for i, (a, b_) in enumerate(ALLEY_WINS):
+        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'], lit='#f0c8a8', room=.25,
+                   at=((a + b_) / 2, YN, 2.7), face='-Y', coll=c, name='center_alley_window_%d' % i)
+    kit.ac_unit(at=(12.6, YN, 1.5), face='-Y', coll=c)
+    kit.electric_meter(at=(10.7, YN, 1.5), face='-Y', coll=c)
+    kit.vent(at=(11.3, YN, 3.6), face='-Y', coll=c)
+    dp = [[(0, -.08, .12), (0, -.08, Z_BAND0 - .15), (0, -.08, Z_BAND0 + .1), (0, .1, Z_ROOF + .06)]]
+    for x in (9.7, 13.9):
+        kit.pipes(dp, r=.045, mat=m['steel'], at=(x, YN, 0), face='-Y', coll=c)
+    # the back: the staff door under a small canopy, its light, a window, the meter board, bins, crates, a plant
+    yd = (BACK_DOOR[0] + BACK_DOOR[1]) / 2
+    kit.wooden_door(BACK_DOOR[1] - BACK_DOOR[0], BACK_DOOR[2] - .15, mat=kit.painted_metal('#8a8c98', wear=.4), style='panel',
+                    at=(XB, yd, .15), face='+X', coll=c, name='center_staff_door')
+    kit.step(1.1, .4, .15, mat=m['base'], at=(XB, yd, 0), face='+X', coll=c)
+    kit.wall_lamp('bell', at=(XB, yd, 2.45), face='+X', coll=c)
+    kit.window(1.0, .8, 2, 1, frame=m['alu'], glass_mat=m['frost'], lit='#e8d0b8', room=.3, at=(XB, 24.8, 1.4), face='+X', coll=c)
+    b = kit.Build('center_back_things')
+    b.box(XB, XB + .7, BACK_DOOR[0] - .3, BACK_DOOR[1] + .3, BACK_DOOR[2] + .25, BACK_DOOR[2] + .3, m['steel'], .004)
+    for y in (BACK_DOOR[0] - .25, BACK_DOOR[1] + .25):
+        b.tube([(XB, y, BACK_DOOR[2] + .75), (XB + .68, y, BACK_DOOR[2] + .3)], .01, m['steel'], 8)
+    b.box(XB, XB + .18, 23.5, 24.0, 1.0, 1.8, kit.painted_metal('#c8c8c4', wear=.4), .008)
+    b.tube([(XB + .08, 23.75, 1.8), (XB + .08, 23.75, Z_BAND0 - .05)], .025, m['steel'], 10)
+    for k, col in enumerate(('#3c5a7a', '#3c6a46')):
+        y = 24.15 + k * .75
+        bm = kit.plastic(col)
+        b.box(XB + .2, XB + .9, y - .3, y + .3, .08, 1.0, bm, .02)
+        b.box(XB + .18, XB + .95, y - .32, y + .32, 1.0, 1.06, bm, .015)
+        for s in (-1, 1):
+            b.cyl((XB + .25, y + s * .26 - .025, .1), .1, .05, kit.rubber('#1a1a1c'), seg=16, axis='Y')
+    b.done(coll=c)
+    kit.crate(kind='plastic', at=(XB + .35, 25.75, 0), face='+X', coll=c)
+    kit.crate(kind='plastic', at=(XB + .35, 25.75, .28), face='+X', seed=2, coll=c)
+    kit.crate(kind='plastic', mat='#c8a83c', at=(XB + .9, 25.7, 0), face='+X', seed=3, coll=c)
+    kit.potted_plant(.8, .15, at=(XB + .4, 21.85, 0), seed=4, coll=c)
+    kit.pipes(dp, r=.045, mat=m['steel'], at=(XB, 25.5, 0), face='+X', coll=c)
+    # the roof: two AC units on a frame, vent stacks, a hatch, a duct
+    z = Z_ROOF + .025
+    b = kit.Build('center_roof_things')
+    for x in (10.4, 11.4):
+        b.box(x, x + .08, 22.2, 25.4, z, z + .22, m['steel'], .004)
+    for y in (22.2, 25.3):
+        b.box(10.3, 11.6, y, y + .08, z + .22, z + .28, m['steel'], .004)
+    b.box(11.5, 13.6, 22.6, 22.78, z, z + .12, kit.painted_metal('#c8c8c4'), .006)
+    for (x, y, h) in ((7.6, 24.9, .55), (8.2, 25.2, .7), (12.9, 25.0, .55)):
+        b.cyl((x, y, z), .12, .05, m['dark'], seg=20)
+        b.cyl((x, y, z), .06, h, m['steel'], seg=20)
+        b.lathe([(0, 0), (.13, 0), (.02, .07), (0, .07)], m['steel'], 20, m=kit.xform((x, y, z + h + .04)))
+    b.box(12.7, 13.6, 23.0, 23.9, z, z + .3, m['dark'], .008)
+    b.box(12.66, 13.64, 22.96, 23.94, z + .3, z + .36, m['steel'], .008)
+    b.done(coll=c)
+    for y in (22.8, 24.3):
+        kit.ac_unit(.95, .7, .34, stand='feet', at=(10.62, y, z + .28), face='-X', coll=c)
 
 
-def ball_sign(col, M):
-    """The round sign: a lens-shaped Poke Ball, its red top and white bottom lit from within, the dark band round its
-    middle, its button lit; on a bracket off the front and a stay to a post on the roof."""
-    b = BALL
-    cx, cy, cz = b['c']; r = b['r']
-    red = C.emissive('center_ball_red', (225, 45, 70), 1.7, base=(200, 40, 60))
-    white = C.emissive('center_ball_white', (140, 150, 230), 0.75, base=(200, 200, 230))
-    dark = C.material('center_ball_band', (30, 30, 45), rough=0.35, metal=0.3, kind='plain', gain=1.0)
-    btn = C.emissive('center_ball_button', (150, 185, 255), 1.3)
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=32, radius=r)
-    for v in bm.verts:
-        v.co.y *= b['half'] / r
-    for f in bm.faces:
-        f.material_index = 0 if f.calc_center_median().z > 0 else 1
-    bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=bm.verts)
-    C.mesh_object('center_ball', bm, [red, white], col, smooth=True)
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=64, radius=r * 1.012)
-    for v in bm.verts:
-        v.co.y *= b['half'] / r
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().z) > 0.05], context='FACES')
-    bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=bm.verts)
-    band = C.mesh_object('center_ball_band', bm, [dark], col, smooth=True)
-    sol = band.modifiers.new('solid', 'SOLIDIFY'); sol.thickness = 0.01
-    C.cylinder('center_ball_ring', (cx, cy - b['half'] - 0.02, cz), (cx, cy + b['half'] + 0.02, cz), 0.23, dark, col, seg=48)
-    C.cylinder('center_ball_button', (cx, cy - b['half'] - 0.045, cz), (cx, cy + b['half'] + 0.045, cz), 0.16, btn, col, seg=48)
-    P.torus(col, 'center_ball_button_rim', (cx, cy - b['half'] - 0.045, cz), (0, 1, 0), 0.16, 0.012, M['steel'])
-    P.torus(col, 'center_ball_button_rim2', (cx, cy + b['half'] + 0.045, cz), (0, 1, 0), 0.16, 0.012, M['steel'])
-    C.box('center_ball_plate', (X0 - 0.03, cy - 0.12, cz - 0.12), (X0, cy + 0.12, cz + 0.12), M['steel'], col)
-    for dz in (-0.08, 0.08):
-        C.cylinder('center_ball_plate_bolt', (X0 - 0.04, cy - 0.08, cz + dz), (X0 - 0.03, cy - 0.08, cz + dz), 0.012, M['steel'], col, seg=8)
-        C.cylinder('center_ball_plate_bolt', (X0 - 0.04, cy + 0.08, cz + dz), (X0 - 0.03, cy + 0.08, cz + dz), 0.012, M['steel'], col, seg=8)
-    C.cylinder('center_ball_arm', (X0 - 0.01, cy, cz), (cx + r - 0.02, cy, cz), 0.03, M['steel'], col, seg=12)
-    top = (cx + r * 0.62, cy, cz + r * 0.78)
-    post = (5.05, cy + 0.0, Z_TOP + 0.32)
-    C.cylinder('center_ball_post', (5.05, cy + 0.0, Z_ROOF), post, 0.035, M['steel'], col, seg=12)
-    C.cylinder('center_ball_post_cap', post, (5.05, cy, post[2] + 0.03), 0.045, M['steel'], col, seg=12)
-    C.cylinder('center_ball_stay', top, post, 0.022, M['steel'], col, seg=10)
-    C.cylinder('center_ball_cable', (cx + r * 0.7, cy + 0.05, cz + r * 0.6), (X0 - 0.01, cy + 0.05, cz + 0.25), 0.008,
-               C.material('center_cable', (20, 20, 25), rough=0.6, kind='plain', gain=1.0), col, seg=6)
-    C.point_light('center_ball_glow', (cx, cy - 0.5, cz), 8.0, (255, 150, 160), col, radius=0.3)
+def build():
+    c = bpy.data.collections.new('center')
+    bpy.context.scene.collection.children.link(c)
+    shell(c)
+    storefront(c)
+    awning(c)
+    ball_sign(c)
+    lamps(c)
+    interior(c)
+    sides(c)
+    return c
 
 
-def lamps(col, M):
-    """The two wall lamps either side of the door: a plate, a short arm, a little shade with a lit glass."""
-    glow = C.emissive('center_lamp_glass', (255, 230, 200), 10.0)
-    shade = C.material('center_lamp_shade', (40, 40, 48), rough=0.4, metal=0.8, kind='metal', gain=1.0)
-    for y, z in ((22.03, 2.65), (25.95, 2.68)):
-        C.box('center_lamp_plate', (X0 - 0.02, y - 0.06, z + 0.02), (X0, y + 0.06, z + 0.22), shade, col)
-        C.cylinder('center_lamp_arm', (X0 - 0.02, y, z + 0.12), (X0 - 0.14, y, z + 0.12), 0.012, shade, col, seg=8)
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.08, radius2=0.035, depth=0.09)
-        bmesh.ops.translate(bm, vec=(X0 - 0.16, y, z + 0.1), verts=bm.verts)
-        C.mesh_object('center_lamp_shade', bm, [shade], col, smooth=True)
-        C.cylinder('center_lamp_bulb', (X0 - 0.16, y, z + 0.05), (X0 - 0.16, y, z + 0.02), 0.06, glow, col, seg=16)
-        C.point_light('center_lamp_light', (X0 - 0.16, y, z - 0.02), 18.0, (255, 210, 170), col, radius=0.04)
+# ---------------------------------------------------------------- the stills
+def interior_png(out):
+    """each opening of the painting x4 beside the same box of the render"""
+    a = kit.read_png(os.path.join(out, 'front.png'))
+    p = kit.poster()
+    rows = []
+    for nm, (x0, y0, x1, y1) in OPENINGS.items():
+        q = np.concatenate([a[y0:y1, x0:x1], np.ones((y1 - y0, 3, 3), np.float32), p[y0:y1, x0:x1]], 1)
+        rows.append(q.repeat(4, 0).repeat(4, 1))
+    kit.write_png(os.path.join(out, 'interior.png'), np.concatenate(rows, 0))
 
 
-VIEW = dict(pivot=(9.4, 23.75, 2.4), radius=13.5, height=5.5, lens=24,
-            close=((2.3, 19.6, 2.6), (4.6, 23.4, 3.3), 30),           # the door, the awning and the sign from the sidewalk
-            back=((20.5, 18.5, 3.2), (13.0, 24.5, 2.2), 26))          # the back, from the far side of the block
+def views_png(c, out, preview=True):
+    """eight angles round the building, the last from above"""
+    lo, hi = kit.bounds(c)
+    ctr = (lo + hi) / 2
+    R = 17.0
+    tiles = []
+    for deg, up in ((200, 2.0), (245, 3.0), (290, 2.5), (335, 3.0), (20, 3.0), (65, 2.5), (110, 3.5), (0, 99)):
+        a = math.radians(deg)
+        if up > 50:
+            eye, lens = (ctr.x - 1.0, ctr.y - .5, ctr.z + 24.0), 35
+        else:
+            eye, lens = (ctr.x + R * math.cos(a), ctr.y + R * math.sin(a), ctr.z + up), 30
+        kit.shot(os.path.join(out, '_v.png'), kit.view_camera(eye, (ctr.x, ctr.y, ctr.z - .4), lens), (640, 400), 1.0,
+                 preview=preview)
+        tiles.append(kit.read_png(os.path.join(out, '_v.png')))
+    os.remove(os.path.join(out, '_v.png'))
+    rows = [np.concatenate(tiles[k:k + 4], 1) for k in (0, 4)]
+    kit.write_png(os.path.join(out, 'views.png'), np.concatenate(rows, 0))
+
 
 if __name__ == '__main__':
-    C.main(build, 'center', VIEW, crop=(820, 420, 960, 680))
+    a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    val = lambda f, d=None: a[a.index(f) + 1] if f in a else d
+    out = val('--out', os.path.join(ROOT, 'tools', 'world', 'proofs', 'center'))
+    preview = '--preview' in a
+    only = set((val('--only') or 'front,interior,close,back,views').split(','))
+    kit.new_scene()
+    kit.painting_camera()
+    kit.evening_light()
+    kit.paving(26.0, 12.0, at=(kit.KERB, 17.0, 0), face='-X')
+    kit.road(60, 60, at=(0, 20, 0))
+    part = build()
+    kit.export_glb(part, os.path.join(ROOT, 'assets', 'world_parts', 'center.glb'))
+    std = {k for k in only if k in ('front', 'close', 'back')}
+    if std:
+        kit.render_proofs(part, out, BOX, preview=preview, only=std, face='-X')
+    if 'interior' in only and os.path.exists(os.path.join(out, 'front.png')):
+        interior_png(out)
+    if 'views' in only:
+        views_png(part, out, preview)
+    if '--orbit' in a:
+        kit.render_proofs(part, out, BOX, preview=True, only={'orbit'}, face='-X', orbit_fps=10, orbit_scale=2 / 3)
+    if 'front' in only:
+        for nm, box in (('side', P_SIDE), ('front', P_FRONT), ('band', P_BAND), ('awning', P_AWNING), ('coping', P_COPING),
+                        ('base', P_BASE), ('door glow', P_GLOW), ('screen', P_SCREEN), ('ball red', P_BALL_RED)):
+            print(nm, end=': ')
+            kit.check_exposure(os.path.join(out, 'front.png'), box)
