@@ -89,6 +89,20 @@ def _box_template():
 
 SG, AX, MAIN, CHAM = _box_template()
 _TEXT = {}
+_LAT = np.random.default_rng(5).random((64, 64))
+
+
+def vnoise(x, y):
+    """smooth noise, 0..1, a value per unit square"""
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    f, g = x - i, y - j
+    f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g)
+    L = lambda a, b: _LAT[a % 64, b % 64]
+    return (L(i, j) * (1 - f) + L(i + 1, j) * f) * (1 - g) + (L(i, j + 1) * (1 - f) + L(i + 1, j + 1) * f) * g
+
+
+def ramp(x, a, b):
+    return np.clip((x - a) / (b - a), 0, 1)
 
 
 class Bench:
@@ -356,6 +370,17 @@ class Bench:
                 f = (0, 1, 2, 3) if chir > 0 else (3, 2, 1, 0)
                 self.add(mat, v, [f], n2, uv, t if side else min(1, t * wear))
 
+    def skin(self, mat, u0, u1, z0, z1, y, step=.12, R=None, c=None, tint=1.0, stepz=None):
+        """a face cut into small cells, so that the dirt (the vertex colour) can run and spot on it"""
+        n, m = max(2, int((u1 - u0) / step) + 1), max(2, int((z1 - z0) / (stepz or step)) + 1)
+        P = np.array([[(u, y, z) for u in np.linspace(u0, u1, n)] for z in np.linspace(z0, z1, m)])
+        U = P[:, :, [2, 0]] + (self.r.uniform(0, 5), self.r.uniform(0, 5)) if u1 - u0 > z1 - z0 else P[:, :, [0, 2]] + (self.r.uniform(0, 5), self.r.uniform(0, 5))
+        if R is not None:
+            P = P @ np.array(R).T
+        if c is not None:
+            P = P + np.array(c)
+        self.grid(mat, P, tint, uv=U, spread=0)
+
     def ball(self, mat, c, r, n=16, tint=1.0, sz=1.0):
         pr = [(r * math.sin(a), -r * sz * math.cos(a)) for a in np.linspace(0, math.pi, n // 2 + 1)]
         self.lathe(mat, pr, c, (0, 0, 1), n, False, tint, smooth=True)
@@ -458,7 +483,7 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
             zz = z * (pw / .27) + .008
             P = np.stack([np.stack([x, np.full(8, y), zz + lift * (1 - k) + t * (u - .5) * pw * 2], 1)
                           for k, y in ((0, y0), (.5, (y0 + y1) / 2), (1, y1))])
-            tn = b.r.choice([1, 1, 1, .9, 1.1, .82]) * b.r.uniform(.92, 1.08)
+            tn = b.r.choice([1, 1, 1, .86, 1.14, .74, 1.22]) * b.r.uniform(.92, 1.08)
             b.grid(mat, P, tint=tn, spread=.03, col=np.array([[1.12] * 8, [1.0] * 8, [.8] * 8]))
             lip = np.stack([P[0] - (0, 0, .03), P[0]])
             b.grid(mat, lip, tint=tn * 1.08, spread=.02)
@@ -466,8 +491,8 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
         for i in range(nx + 1):
             x = min(max((i - .26) * pw, disc * .9), wid - disc * .4)
             tn = b.r.uniform(.95, 1.15)
-            b.lathe(mat, [(disc, .10), (disc, 0), (disc * .82, -.004), (disc * .76, .006), (disc * .30, .006), (disc * .22, -.002)],
-                    (x, -.03, .022), (0, 1, 0), 18, tint=tn * 1.1)
+            b.lathe(mat, [(disc, .10), (disc, .004), (disc * .94, 0), (disc * .84, 0), (disc * .80, .005), (disc * .42, .003), (disc * .34, -.004), (disc * .1, -.006)],
+                    (x, -.034, .022), (0, 1, 0), 20, tint=tn * 1.15)
             b.cyl(mat, (x, 0, .03), (x, .16, .04), disc * .85, n=14, tint=tn)
             if i < nx:
                 b.box(mat, (i * pw + .01, -.028, -.045), ((i + 1) * pw - .01, -.008, .02), .004, tint=tn)
@@ -495,8 +520,11 @@ def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, 
             for e, f in zip(cut, cut[1:]):
                 ang = math.atan2(lap, pitch)
                 R = Matrix.Rotation(-ang + b.r.uniform(-.004, .004), 3, 'X') @ Matrix.Rotation(b.r.uniform(-.0012, .0012), 3, 'Y')
-                b.obox(mat, ((e + f) / 2, y - th / 2 - lap * .3, (a + c) / 2 - .004), (f - e - .003, th, pitch + .012), R, .004,
-                       tint, grain=0, spread=spread, wear=1.25)
+                o = ((e + f) / 2, y - th / 2 - lap * .3 - (b.r.uniform(0, .004) if b.r.random() < .2 else 0), (a + c) / 2 - .004)
+                tt = tint * b.r.uniform(1 - spread, 1 + spread) * (b.r.choice((.72, 1.22, 1.28)) if b.r.random() < .07 else 1)
+                b.obox(mat, o, (f - e - .003, th, pitch + .012), R, .004, tt, grain=0, spread=0, wear=1.3)
+                L, h = f - e - .003, pitch + .012
+                b.skin(mat, -L / 2 + .004, L / 2 - .004, -h / 2 + .004, h / 2 - .004, -th / 2 - .0006, .11, R, o, tt, h * .9)
 
 
 def vboards(b, mat, u0, u1, z0, z1, pitch, y=0.0, th=0.016, tint=1.0, spread=0.12, batten=None, gap=.004):
@@ -560,7 +588,7 @@ def shine(c, k):
 
 
 def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, fine=0.0, rough=(0.55, 0.85), bump=0.3,
-             metal=0.0, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, coat=0.0,
+             metal=0.0, spec=.5, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, coat=0.0,
              gain=1.0):
     """su, sv: the grain's scale across and along the piece (per metre); stain: a second colour in patches (rust, moss, worn
     paint); grad: (edge colour, centre) over a 0..1 pane, for lit paper; emit: its light's colour"""
@@ -580,7 +608,7 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
     k = 1.0 / NEUTRAL * gain
     col = n.mix(rgb(dark, k), rgb(base, k), fac)
     col = n.mix(col, n.mix(col, rgb(dark, k), 0.85), n.rng(g2, 0.62, 0.38, 0.0, blotch))
-    col = n.mix(col, n.mix(col, (1, 1, 1, 1), 0.10), n.rng(g3, 0.55, 0.75, 0.0, 0.5 + fine))
+    col = n.mix(col, n.mix(col, (1, 1, 1, 1), 0.10), n.rng(g3, 0.55, 0.75, 0.0, 0.25 + fine))
     height = n.math('ADD', g1, n.math('MULTIPLY', g3, 0.35))
     if weave:
         mp = n.new('Mapping', Vector=uv, Scale=(weave, weave, 1))
@@ -602,6 +630,7 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
     col = n.mix(col, vc.outputs[0], 1.0, 'MULTIPLY')
     bp = n.new('Bump', Strength=bump, Distance=0.004, Height=height)
     p = n.new('BsdfPrincipled', Base_Color=col, Roughness=ro, Metallic=metal, Normal=bp.outputs[0])
+    p.inputs['Specular IOR Level'].default_value = spec
     if coat:
         n.put(p.inputs['Coat Weight'], coat); n.put(p.inputs['Coat Roughness'], 0.12)
     if emit_k:
@@ -610,10 +639,10 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             sp = n.new('SeparateXYZ', Vector=uv)
             u2, v2 = n.math('SUBTRACT', sp.outputs[0], grad[1]), n.math('SUBTRACT', sp.outputs[1], grad[2])
             d = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', u2, u2), n.math('MULTIPLY', n.math('MULTIPLY', v2, v2), .8)))
-            wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(5, 5, 5, .65, 2.0), .5), .5)
-            e = n.mix(e, shine(grad[0], 1.0)[0], n.rng(n.math('ADD', d, wob), 0.05, 0.85))
-            fib = noise(60, 60, 3, .6, 1.0)
-            e = n.mix(e, n.mix(e, (0, 0, 0, 1), .25), n.rng(fib, .55, .4))
+            wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(3, 3, 3, .5, 2.0), .5), .35)
+            e = n.mix(e, shine(grad[0], 1.0)[0], n.rng(n.math('ADD', d, wob), 0.10, 0.72))
+            fib = noise(45, 160, 2, .6, 1.0)
+            e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
     if trans:
         n.put(p.inputs['Transmission Weight'], trans); n.put(p.inputs['IOR'], 1.02 if trans == 1 else 1.45)
