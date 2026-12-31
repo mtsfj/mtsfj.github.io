@@ -1,0 +1,56 @@
+# The street's kit (`tools/world/kit.py`)
+
+One importable file, Blender 5.3.1, no dependency. It holds the painting's camera, its dusk, the materials and the
+generators, so that every part of the street looks made by the same hand. `demo_kit.py` is the example to copy.
+
+```sh
+# Blender: https://download.blender.org/release/Blender5.3/ (blender-5.3.1-linux-x64.tar.xz, check its sha256), outside the repo
+blender -b --factory-startup --python tools/world/demo_kit.py -- --preview --only front,close --out /tmp/p
+```
+
+```python
+import sys; sys.path.insert(0, 'tools/world'); import kit
+kit.new_scene(); kit.painting_camera(); kit.evening_light()
+at, w, h = kit.front_rect((1117, 440, 1270, 740))            # a poster rectangle read on the right-hand fronts (X = 4.62)
+wall = kit.boards_wall(w, h, colour=(1125, 500, 1145, 690), at=at, face='-X', openings=[(-.4, 0, .5, 2.1)])
+kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), preview=True, only={'front', 'close'})
+```
+
+## Conventions
+- X right, Y ahead, Z up, metres. Road z = 0, sidewalks `WALK` = 0.15, kerbs |X| = `KERB` = 2.80, fronts `XR` = 4.62, `XL` = -5.45.
+- A generator's front looks towards **-Y**, X is its width, its origin the bottom middle of its back (the wall's plane), unless
+  its docstring says otherwise. `at` puts it, `face` turns it: `'-Y'` towards the painting's eye, `'-X'` a right-hand front,
+  `'+X'` a left-hand one, or degrees. `seed` changes its irregularities, `coll` is the collection it goes in.
+- A door or a window needs a hole in its wall: `openings=[(x0, z0, x1, z1), ...]`, x from the wall's middle.
+- Every generator returns **one object** (its lamps are its children) made of real bevelled geometry on every side.
+- **A colour** is a poster box `(x0, y0, x1, y1)`, `'#rrggbb'`, or a linear `(r, g, b)`. Where a colour is asked, a ready
+  material does too. For a surface, a box gives the *albedo* which, under `evening_light()`, looks as the box does
+  (`albedo(box)`); for a light, the emission which does (`glow(box)`). `sample_colour(box)` is the plain mean colour.
+- Light the parts with `evening_light()` only, plus the lamps that the generators bring. Don't change the view transform.
+
+## What there is
+| | |
+|---|---|
+| pixels | `px_ray` `on_depth` `on_ground` `on_x` `front_rect` `to_px` |
+| colours | `sample_colour` `albedo` `glow` `display_to_scene` |
+| scene | `new_scene` `painting_camera` `evening_light(strength, afterglow, fill, haze, bloom)` |
+| materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `washi` `fabric` `neon` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
+| building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `paving` `road` |
+| signs, lamps | `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
+| fittings | `ac_unit` `electric_meter` `pipes` `vent` |
+| small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` |
+| proofs | `render_proofs` `shot` `view_camera` |
+
+`proofs/kit/catalogue_small.png` and `catalogue_wall.png` show them.
+
+## Your own shapes
+`b = kit.Build('name', seed)`, then `b.box` `b.cyl` `b.lathe` `b.tube` `b.sheet` `b.prism` `b.text` `b.light`, each with a
+material, and `b.done(at, face)`. Each solid gets its rounded edges, its grain along its length, its own tone and the
+distance to its edges: the materials wear and dirty them. `smooth_path` and `bend_path` make curves for tubes. A mesh of
+yours made without `Build` still takes the materials (without edge wear).
+
+## Good to know
+- One colour is never enough: give neighbouring boards, posts and trims two or three close tones, and put a lamp near
+  anything that must be looked at.
+- `preview=True` is under 30 s a still on four cores; the full proofs take several minutes, the orbit most of it.
+- The materials are procedural: a plain glTF export keeps the shapes and lamps, not the textures.
