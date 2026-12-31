@@ -190,7 +190,7 @@ def material(name):
 SKY_ROWS = [(-2600, (38, 34, 74)), (-900, (48, 40, 82)), (-300, (60, 46, 90)), (0, (76, 54, 95)), (25, (83, 56, 97)),
             (50, (93, 57, 96)), (75, (103, 60, 96)), (100, (109, 63, 96)), (125, (128, 63, 94)), (150, (142, 66, 97)),
             (175, (159, 71, 98)), (200, (178, 77, 97)), (225, (196, 79, 97)), (250, (215, 85, 100)), (275, (240, 92, 99)),
-            (300, (246, 94, 98)), (330, (252, 101, 97)), (365, (255, 110, 95)), (400, (255, 118, 98)),
+            (300, (246, 94, 98)), (330, (250, 97, 97)), (365, (253, 103, 95)), (400, (254, 110, 96)),
             (480, (250, 128, 108)), (560, (214, 112, 108)), (615, (170, 98, 108)), (700, (112, 80, 102)), (1100, (74, 58, 84))]
 
 
@@ -389,18 +389,58 @@ def compare(render_png, crop, path):
     save(path, np.concatenate([a[:b.shape[0], :b.shape[1]], np.ones((b.shape[0], 12, 3), np.float32), b], 1))
 
 
+def plain(objects, unlit=(), fade=None):
+    """for the glb: every material becomes its vertex colours alone (names in unlit: shown as they are, no light);
+    fade: {part of a material's name: (z0, z1)}: gone at z0, whole at z1 (the haze that hides the foot of the far towers)"""
+    done = {}
+    for me in {o.data for o in objects}:
+        for i, m in enumerate(me.materials):
+            if m.name not in done:
+                q = bpy.data.materials.new(m.name + '_plain'); q.use_nodes = True; t = q.node_tree; t.nodes.clear(); n = Nodes(t)
+                c = n.new('ShaderNodeVertexColor', layer_name='Col')
+                if any(u in m.name for u in unlit):
+                    n.out(n.emit(c.outputs[0]))
+                else:
+                    b = n.new('ShaderNodeBsdfPrincipled'); t.links.new(c.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.9; b.inputs['Metallic'].default_value = 0.0
+                    if fade and any(k in m.name for k in fade):
+                        t.links.new(c.outputs[1], b.inputs['Alpha']); q.surface_render_method = 'BLENDED'
+                    n.out(b.outputs[0])
+                done[m.name] = q
+            me.materials[i] = done[m.name]
+        a = me.color_attributes.get('Col')
+        if a:
+            me.color_attributes.active_color = a; me.color_attributes.render_color_index = list(me.color_attributes).index(a)
+        for x in [x.name for x in me.attributes if x.name in ('snow', 'lit', 'rim', 'wood', 'lake', 'shore')]:
+            me.attributes.remove(me.attributes[x])
+    for k, (z0, z1) in (fade or {}).items():
+        for o in objects:
+            if any(k in m.name for m in o.data.materials):
+                me = o.data; a = me.color_attributes['Col']; v = coords(o)[:, 2] + o.location.z; q = np.empty(len(a.data) * 4, np.float32); a.data.foreach_get('color', q); q = q.reshape(-1, 4)
+                if a.domain == 'CORNER':
+                    li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); v = v[li]
+                q[:, 3] = smooth(z0, z1, v); a.data.foreach_set('color', q.ravel())
+
+
+def decimate(ob, ratio):
+    m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = ratio
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get())
+    ob.modifiers.clear(); old = ob.data
+    for o in bpy.data.objects:
+        if o.data == old:
+            o.data = me
+
+
 def export(objects, path, **kw):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.object.select_all(action='DESELECT') if bpy.ops.object.select_all.poll() else None
-    for o in bpy.context.view_layer.objects:
-        o.select_set(False)
-    for o in objects:
-        o.hide_set(False); o.select_set(True)
-    a = dict(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_extras=True, export_apply=False,
-             export_animations=False, export_cameras=False, export_lights=False)
+    keep = set(objects)
+    for o in list(bpy.data.objects):
+        if o not in keep:
+            bpy.data.objects.remove(o)
+    a = dict(filepath=path, export_format='GLB', export_yup=True, export_extras=True, export_apply=False, export_animations=False, export_cameras=False,
+             export_lights=False, export_vertex_color='MATERIAL', export_texcoords=False, export_attributes=False)
     a.update(kw)
     bpy.ops.export_scene.gltf(**a)
-    print(os.path.basename(path), os.path.getsize(path) // 1024, 'KB')
+    print(os.path.basename(path), os.path.getsize(path) // 1024, 'KB,', len(objects), 'objects,', len({o.data for o in objects}), 'meshes')
 
 
 def args():

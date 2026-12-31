@@ -53,6 +53,13 @@ def arete(r):
     return 263 + 40 * np.exp(-np.maximum(r - 190, 0) / 150.0) + 3 * np.sin(np.log(np.maximum(r, 60) / 100) * 3)
 
 
+def islands(u, q, h, deg):
+    """the rock that breaks through the lit snow: long outcrops down the slope"""
+    v = fbm2(u * 74 - q * 1.1, q * 2.6, 58, 0, 3) + 0.05 * (fbm2(u * 700, q * 30, 59, 700, 2) - 0.5)
+    w = fbm2(u * 330 - q * 3.0, q * 13, 60, 0, 3); w = smooth(0.70, 0.76, w + 0.10 * (v - 0.5))      # small rocks, in strings
+    return np.maximum(smooth(0.640, 0.70, v), w) * smooth(3520, 3300, h) * smooth(150, 200, deg) * smooth(262, 250, deg)
+
+
 def relief(phi, r, prof):
     """height, gully depth (0 crest .. 1 bed) at the angle phi (0 right, -pi/2 towards us) and radius r"""
     rr, hl, hr = prof
@@ -77,11 +84,14 @@ def relief(phi, r, prof):
     foot = smooth(R_MAX, 5200, r)
     dg = np.degrees(phi) % 360
     rough = (fbm2(u * 260, q * 22, 21, 260, 4) - 0.5) * 34 * (1 - 0.6 * smooth(500, 1200, r) * np.maximum(smooth(305, 325, dg), smooth(25, 5, dg))) * smooth(200, 900, r) * (0.35 + 0.65 * foot) * (1 - 0.5 * smooth(1200, 2000, r) * foot) * (1 - 0.6 * smooth(165, 200, dg) * smooth(262, 250, dg) * smooth(2600, 1900, r))
-    hills = (fbm2(np.cos(phi) * r / 700 + 40, np.sin(phi) * r / 700 + 40, 31, 0, 4) - 0.42) * 260 * smooth(4800, 6800, r)
+    hills = (fbm2(np.cos(phi) * r / 700 + 40, np.sin(phi) * r / 700 + 40, 31, 0, 4) - 0.42) * (300 + 260 * smooth(-0.55, 0.1, np.sin(phi))) * smooth(4600, 6600, r) - 90 * smooth(3200, 4800, r) * smooth(-0.75, -0.2, np.sin(phi)) * bed
     h = h - A * bed * foot + rough + hills
     # the great arete towards us on the left: the last light stops at it
-    dg = dg - arete(r)
+    dg0 = dg; dg = dg - arete(r)
     h = h + smooth(190, 700, r) * smooth(3600, 2200, r) * (95 * np.exp(-(dg / 7.0) ** 2) - 70 * np.exp(-((dg - 17) / 10.0) ** 2))
+    # on the lit side: outcrops standing out of the snow, drifts and shallow runnels between them
+    side = smooth(165, 200, dg0) * smooth(262, 250, dg0) * smooth(200, 420, r) * smooth(2900, 2200, r)
+    h = h + side * (30 * islands(u, q, h, dg0) + 15 * (fbm2(u * 120, q * 5, 91, 120, 4) - 0.5) + 9 * (ridge(260, 2.2, 92) - 0.5))
     # the crater: a notched rim, its bowl
     t = r / RIM
     notch = 14 * (fbm2(u * 9, 0 * u + 2, 41, 9, 3) - 0.6) - 34 * np.exp(-((u - 0.728) / 0.016) ** 2) - 20 * np.exp(-((u - 0.22) / 0.03) ** 2) - 62 * np.maximum(-s, 0)   # (lower towards us: the summit is seen flat)
@@ -127,6 +137,13 @@ def mountain(col, na=2600, nr=900):
     P, R = np.meshgrid(phi, r, indexing='ij')
     h, bed = relief(P, R, prof)
     x, y = X0 + R * np.cos(P), D0 + R * np.sin(P)
+    # the lakes round the foot, on three sides, and the lights of their shores
+    lake = np.zeros(h.shape); shore = np.zeros(h.shape)
+    for deg_, r_, a_, b_ in ((28, 6900, 900, 330), (64, 6500, 620, 260), (98, 7000, 1000, 300), (133, 6400, 700, 340), (166, 6900, 820, 260), (214, 7000, 800, 300), (318, 6800, 760, 300)):
+        t = math.radians(deg_); dx, dy = x - X0 - r_ * math.cos(t), y - D0 - r_ * math.sin(t); u_, v_ = -dx * math.sin(t) + dy * math.cos(t), dx * math.cos(t) + dy * math.sin(t)
+        e = np.sqrt((u_ / a_) ** 2 + (v_ / b_) ** 2) + 0.75 * (fbm2(x / 420, y / 420, 71, 0, 4) - 0.5); m = smooth(1.02, 0.97, e); near = e < 1.6
+        if near.any():
+            lv = np.percentile(h[e < 1.0], 12); k = smooth(1.55, 1.0, e); h = h * (1 - k) + lv * k; lake = np.maximum(lake, m); shore = np.maximum(shore, smooth(1.5, 1.06, e) * (1 - m))
     # the slope, for the scree and where snow holds
     dr = np.gradient(h, r, axis=1)
     sn = np.array(SNOW, float); deg = np.degrees(P) % 360
@@ -143,13 +160,12 @@ def mountain(col, na=2600, nr=900):
         cw = 1 - np.abs(2 * noise2(uu * f, 0 * u + 0.5, sd, f) - 1)
         end = line - carry * (0.1 + 1.35 * noise2(uu * f * 2, 0 * u + 9.5, sd + 4, f * 2))
         side = smooth(250, 268, deg) + smooth(28, 10, deg) + 0.5 * smooth(195, 215, deg) * smooth(262, 250, deg)
-        body = smooth(wd - 0.05, wd + 0.03, cw - 0.10 * smooth(end + 700, end, h) + 0.35 * streak + 0.12 * grain) * smooth(end - 60, end + 60, h + 300 * grain)
+        body = smooth(wd - 0.10, wd - 0.02, cw - 0.10 * smooth(end + 700, end, h) + 0.35 * streak + 0.12 * grain) * smooth(end - 60, end + 60, h + 300 * grain)
         snow = np.maximum(snow, body * np.clip(side, 0, 1))
     snow = np.where(R < RIM * 1.02, np.maximum(snow, smooth(0.35, 0.75, 0.5 + patch + 0.2 * grain)), snow)
-    isle = fbm2(uu * 74 - q * 1.1, q * 2.6, 58, 0, 3) + 0.10 * grain
-    snow = snow * (1 - smooth(0.655, 0.69, isle) * smooth(3560, 3350, h) * smooth(180, 200, deg) * smooth(265, 255, deg))
+    snow = snow * (1 - smooth(0.25, 0.55, islands(u, q, h, deg)))
     # the tongue of snow just past the arete, catching the light
-    tg = np.exp(-((deg - 278 - 2.5 * np.sin(R / 130)) / (0.9 + 1.0 * smooth(900, 560, R))) ** 2) * smooth(620, 760, R + 260 * streak) * smooth(1200, 980, R + 300 * patch)
+    tg = np.exp(-((deg - 278 - 2.5 * np.sin(R / 130)) / (1.0 + 3.6 * smooth(620, 260, R))) ** 2) * smooth(230, 300, R) * smooth(1200, 980, R + 300 * patch)
     tg = smooth(0.42, 0.55, tg + 1.1 * streak)
     snow = np.maximum(snow, tg)
     # the last light on the snow (the painter's flat peach against the violet of the shade): what faces it, up to the arete
@@ -162,8 +178,12 @@ def mountain(col, na=2600, nr=900):
     lit = smooth(-0.02, 0.08, face + 0.25 * streak + 0.10 * grain) * smooth(5, -4, deg - arete(R) + 26 * streak) * smooth(75, 120, deg)
     crown = smooth(520, 380, R) * smooth(3, -3, deg - arete(R) + 14 * streak) * smooth(150, 180, deg)      # the summit's broad white shoulder
     lit = np.maximum(lit, crown * smooth(-0.25, -0.05, face)); snow = np.maximum(snow, crown)
-    lit = np.maximum(lit, tg * 0.95)
+    lit = np.maximum(lit, tg * 0.72)
     lit = lit * smooth(1950, 2350, h + 900 * streak)
+    # one broad field of snow under the summit, ragged only below
+    field = smooth(2500, 2900, h + 500 * streak) * smooth(6, -1, deg - arete(R) + 10 * streak) * smooth(150, 195, deg) * (1 - smooth(0.25, 0.55, islands(u, q, h, deg)))
+    snow = np.maximum(snow, field); lit = np.maximum(lit, field * smooth(-0.22, 0.02, face + 0.2 * streak))
+    h = h + 7.0 * snow * smooth(200, 400, R)                              # its thickness: an edge that throws a shadow
     # rock: dark basalt, red scoria high up, grey scree in the beds, then the forest's skirt
     n1 = fbm2(u * 60, q * 9, 61, 60, 4); n2 = fbm2(u * 300, q * 3, 62, 300, 3)
     basalt, scoria, scree = lin((108, 76, 90)), lin((122, 74, 82)), lin((132, 98, 110))
@@ -171,13 +191,14 @@ def mountain(col, na=2600, nr=900):
     a = (smooth(0.45, 0.72, n1) * smooth(1500, 2600, h) * 0.6)[..., None]; c = c * (1 - a) + scoria * a
     a = (smooth(0.5, 0.9, bed) * 0.45)[..., None]; c = c * (1 - a) + scree * a
     wood = smooth(1500, 950, h + 700 * (n1 - 0.5) + 260 * (n2 - 0.5))
-    n3 = fbm2(x / 90, y / 90, 63, 0, 3)[..., None]
-    c = c * (1 - wood[..., None]) + (lin((66, 54, 70)) * (0.25 + 1.5 * n3)) * wood[..., None]
+    n3 = np.clip(0.55 * fbm2(x / 70, y / 70, 63, 0, 3) + 0.75 * fbm2(x / 420, y / 420, 65, 0, 3) - 0.15 - 0.22 * bed, 0, 1)[..., None]
+    c = c * (1 - wood[..., None]) + (lin((66, 54, 70)) * (0.15 + 2.1 * n3 ** 1.4)) * wood[..., None]
     field = smooth(420, 240, h) * smooth(0.50, 0.55, fbm2(x / 620, y / 620, 64, 0, 4))
     c = c * (1 - field[..., None]) + lin((150, 108, 104)) * (0.6 + 0.8 * n3) * field[..., None]
+    c = c * (1 - lake[..., None]) + lin((150, 92, 110)) * lake[..., None]
     fresh, old = lin((250, 236, 232)), lin((226, 192, 196))
     a = np.clip(0.5 * smooth(3000, 2300, h) + 0.6 * smooth(0.45, 0.8, 0.5 + patch), 0, 1)[..., None]
-    sc = (fresh * (1 - a) + old * a) * (0.50 + 0.50 * lit[..., None])                    # (packed and blue on the shaded side)
+    sc = (fresh * (1 - a) + old * a) * (0.74 + 0.26 * lit[..., None])                    # (packed and blue on the shaded side)
     c = c * (1 - snow[..., None]) + sc * snow[..., None]
     v = np.stack([x, y, h], -1).reshape(-1, 3)
     i = np.arange(na)[:, None] * nr + np.arange(nr - 1)[None]; j = (np.arange(na)[:, None] + 1) % na * nr + np.arange(nr - 1)[None]
@@ -187,8 +208,11 @@ def mountain(col, na=2600, nr=900):
     c = np.vstack([c.reshape(-1, 3), c[:, 0].mean(0)[None]])
     ii = np.arange(na) * nr; jj = (np.arange(na) + 1) % na * nr
     ob = _with_fan(col, v, f, k, ii, jj)
+    if fc.PLAIN:                                                          # (the glb carries the last light in its colours)
+        k = np.append(lit.ravel(), 0.0)[:, None] * 0.8; c = c * (1 - k) + lin((255, 200, 160)) * k
     fc.set_colour(ob, c)
     fc.set_value(ob, np.append(snow.ravel(), 1.0), 'snow'); fc.set_value(ob, np.append(lit.ravel(), 0.0), 'lit')
+    fc.set_value(ob, np.append(np.maximum(wood * (1 - field) * (1 - lake), 0).ravel(), 0.0), 'wood'); fc.set_value(ob, np.append(lake.ravel(), 0.0), 'lake'); fc.set_value(ob, np.append(shore.ravel(), 0.0), 'shore')
     ob.data.materials.append(rock_material())
     ob['kind'] = 'solid'
     return ob, prof
@@ -232,17 +256,29 @@ def rock_material():
     broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62)))
     c = n.mix(1.0, col, n.ramp(fine, [(0.25, (150, 150, 150)), (0.75, (255, 255, 255))]), 'MULTIPLY')
     c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.7, veins), n.math('SUBTRACT', 0.5, n.math('MULTIPLY', snow, 0.45))), c, rgba((150, 104, 104)))
-    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.55; b.inputs['Distance'].default_value = 26.0
-    n.put(b.inputs['Height'], n.math('ADD', fine, n.math('MULTIPLY', broken, 0.25)))
+    # the woods, crown by crown; the clearings' lanes
+    wood = n.attr('wood', 'Fac'); tr = n.new('ShaderNodeTexVoronoi'); n.put(tr.inputs['Vector'], p); tr.inputs['Scale'].default_value = 1 / 34.0; big = n.noise(p, 1 / 520.0, 4, 0.65)
+    crown = n.ramp(n.math('MULTIPLY_ADD', tr.outputs['Distance'], -0.7, n.math('MULTIPLY_ADD', big, 1.5, 0.05)), [(0.15, (120, 108, 150)), (0.45, (225, 200, 214)), (0.75, (255, 246, 236))])
+    c = n.mix(wood, c, n.mix(1.0, c, crown, 'MULTIPLY'))
+    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.75; b.inputs['Distance'].default_value = 26.0
+    n.put(b.inputs['Height'], n.math('ADD', n.math('ADD', fine, n.math('MULTIPLY', broken, 0.25)), n.math('MULTIPLY', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 3.2)), 0.045, 4, 0.7, 0.8), 0.55)))
     s = n.new('ShaderNodeBsdfPrincipled')
     n.put(s.inputs['Base Color'], c); n.put(s.inputs['Normal'], b.outputs[0])
     n.put(s.inputs['Roughness'], n.math('SUBTRACT', 0.95, n.math('MULTIPLY', broken, 0.35)))
     s.inputs['Specular IOR Level'].default_value = 0.15
+    # the snow's own relief: runnels, wind ripples, small shelves, turned to or from the light
+    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), 1.05, 0.10)
     g = n.mix(n.smooth(3150.0, 2050.0, n.sep(p)[2]), glow((255, 205, 164)), glow((226, 134, 132)))
     g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
-    n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), 0.60)), a.inputs[1])
-    n.out(haze(n, a.outputs[0]))
+    n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), lit), 0.92)), a.inputs[1])
+    # the lakes keep the sky's last colour; windows along their shores
+    sky = fc.sky_of(n, n.vmath('REFLECT', fc.view_dir(n), (0.0, 0.0, 1.0)))
+    w = n.mixs(n.attr('lake', 'Fac'), a.outputs[0], n.emit(sky, n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (0.004, 0.02, 0.0)), 1.0, 3), 0.5, 0.45)))
+    v = n.new('ShaderNodeTexVoronoi'); n.put(v.inputs['Vector'], p); v.inputs['Scale'].default_value = 1 / 60.0
+    dot = n.math('MULTIPLY', n.smooth(0.17, 0.09, v.outputs['Distance']), n.math('MULTIPLY', n.smooth(0.25, 0.5, n.attr('shore', 'Fac')), n.math('GREATER_THAN', n.sep(v.outputs['Color'])[0], 0.62)))
+    q = n.new('ShaderNodeAddShader'); n.t.links.new(w, q.inputs[0]); n.t.links.new(n.emit(glow((255, 168, 104)), n.math('MULTIPLY', dot, 2.2)), q.inputs[1])
+    n.out(haze(n, q.outputs[0]))
     return m
 
 
@@ -339,8 +375,8 @@ def clouds(col, prof):
                 if rr > 0.9:
                     balls.append((*c, rr))
             for sgn in (-1, 1):                                           # its depth: the heap goes on behind and before
-                for step in (0.85, 1.6):
-                    dz = sgn * step * r * rng.uniform(0.8, 1.2); rr = r * (1.02 - 0.28 * step) * rng.uniform(0.85, 1.05)
+                for step in (0.85, 1.6, 2.3, 2.9):
+                    dz = sgn * step * r * rng.uniform(0.8, 1.2); rr = r * (1.02 - 0.17 * step) * rng.uniform(0.85, 1.05)
                     jx, jy = x + rng.normal() * 0.25 * r, y + abs(rng.normal()) * 0.3 * r
                     rr = min(rr, look_r(jx, jy))
                     if rr > 1.0:
@@ -354,7 +390,7 @@ def clouds(col, prof):
         sm = tmp.modifiers.new('s', 'SMOOTH'); sm.factor = 0.5; sm.iterations = 5
         t1 = bpy.data.textures.new('puffs', 'VORONOI'); t1.noise_scale = 5.0; t1.distance_metric = 'DISTANCE'
         t2 = bpy.data.textures.new('wisps', 'CLOUDS'); t2.noise_scale = 1.5; t2.noise_depth = 2
-        for t, s, mid in ((t1, -1.0, 0.52), (t2, 0.5, 0.5)):
+        for t, s, mid in ((t1, -1.0, 0.52), (t2, 0.85, 0.5)):
             dd = tmp.modifiers.new('d', 'DISPLACE'); dd.texture = t; dd.strength = s; dd.mid_level = mid
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
         bpy.data.objects.remove(tmp)
@@ -375,7 +411,7 @@ def clouds(col, prof):
         me.vertices.foreach_set('co', out.astype(np.float32).ravel()); me.name = 'fuji_cloud_' + name
         ob = bpy.data.objects.new('fuji_cloud_' + name, me); col.objects.link(ob)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.update()
-        st = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.50, (110, 77, 106)), (0.68, (142, 90, 114)), (0.84, (184, 106, 120)), (1.0, (216, 126, 126))]
+        st = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.50, (110, 77, 106)), (0.68, (142, 90, 114)), (0.84, (190, 107, 119)), (1.0, (240, 142, 132))]
         cc = np.stack([np.interp(g, [s[0] for s in st], [em(s[1])[j] for s in st]) for j in range(3)], 1)
         fc.set_colour(ob, cc)
         ob.data.materials.clear(); ob.data.materials.append(mat); ob['kind'] = 'solid'; ob['depth_m'] = round(D)
@@ -385,19 +421,35 @@ def clouds(col, prof):
 
 
 # more banks all around the flank, behind it from the painting's eye: (which one, angle about the summit, radius, height, scale, turn)
-AROUND = [('upper_left', 152, 4300, 1250, 1.05, 60), ('upper_right', 108, 4700, 1080, 1.25, 10), ('lower_mid', 128, 5600, 760, 1.2, 40),
-          ('upper_left', 62, 4500, 1180, 1.1, -30), ('lower_right', 84, 5700, 700, 1.15, -8), ('small', 98, 3900, 1500, 1.3, 5),
-          ('lower_left', 38, 5200, 800, 1.1, -52), ('small', 140, 6300, 620, 1.6, 45)]
+def banks_around():
+    rng = np.random.default_rng(17); out = []; kinds = ['upper_left', 'upper_right', 'lower_mid', 'lower_left', 'lower_right', 'small']
+    for deg, r, z, n, s in ((152, 4500, 1230, 4, 1.05), (112, 4300, 1330, 5, 1.1), (66, 4600, 1200, 4, 1.05), (40, 5600, 760, 4, 1.0), (92, 6000, 640, 5, 1.2), (138, 6300, 560, 5, 1.1),
+                            (20, 6900, 430, 4, 1.1), (170, 6500, 520, 4, 1.0), (118, 7300, 330, 5, 1.2), (62, 7200, 360, 5, 1.2),
+                            (205, 5200, 860, 3, 1.0), (222, 6300, 560, 4, 1.1), (240, 7600, 330, 3, 1.1), (322, 5900, 700, 4, 1.05), (342, 5000, 960, 3, 1.0), (306, 7300, 380, 4, 1.1)):
+        for i in range(n):                                                # a bank: several heaps side by side, one before the other
+            k = kinds[rng.integers(5)] if i else kinds[(int(deg) // 7) % 5]
+            out.append((k, deg + (i - (n - 1) / 2) * 1250 / r * 57.3 * 0.75 + rng.normal() * 2, r + rng.normal() * 330, z + rng.normal() * 45, s * rng.uniform(0.7, 1.2), rng.uniform(-22, 22)))
+        for _ in range(2):
+            out.append(('small', deg + rng.normal() * 14, r + rng.normal() * 500, z + rng.uniform(-120, 160), rng.uniform(1.0, 1.9), rng.uniform(-30, 30)))
+    return out
+
+
+def hidden(deg, r, z, half=700):
+    """out of the painting's open sky: behind the mountain, or behind the street's houses on either side"""
+    x, y = X0 + r * math.cos(math.radians(deg)), D0 + r * math.sin(math.radians(deg)); c = fc.seen(np.array([x, y, z]))[0]; w = half * fc.F / y
+    return math.sin(math.radians(deg)) > 0.25 or c + w < 330 or c - w > 960
 
 
 def around(col, obs):
     by = {o.name[len('fuji_cloud_'):]: o for o in obs}; out = []
     mid = {k: (lambda q: (q.min(0) + q.max(0)) / 2)(fc.coords(o)) for k, o in by.items()}
-    for i, (k, deg, r, z, s, turn) in enumerate(AROUND):
+    for i, (k, deg, r, z, s, turn) in enumerate(banks_around()):
+        if not hidden(deg, r, z):
+            continue
         o = bpy.data.objects.new('fuji_cloud_behind_%d' % (i + 1), by[k].data); col.objects.link(o)
-        a, t = math.radians(deg), math.radians(deg - 90 + turn * 0.35)
-        m = Vector(mid[k]) * s
-        o.scale = (s, s, s); o.rotation_euler = (0, 0, t)
+        a, t = math.radians(deg), math.radians(deg - 90 + turn)
+        m = Vector([v * w for v, w in zip(mid[k], (s * 1.25, s * 1.5, s * 0.85))])
+        o.scale = (s * 1.25, s * 1.5, s * 0.85); o.rotation_euler = (0, 0, t)
         c = Vector((m.x * math.cos(t) - m.y * math.sin(t), m.x * math.sin(t) + m.y * math.cos(t), m.z))
         o.location = Vector((X0 + r * math.cos(a), D0 + r * math.sin(a), z)) - c
         o['kind'] = 'solid'; out.append(o)
@@ -462,7 +514,7 @@ def sun(col, lit):
 
 
 def build(collection):
-    f, prof = mountain(collection)
+    f, prof = mountain(collection, *((720, 260) if fc.PLAIN else (2600, 900)))
     cs = clouds(collection, prof)
     cs += around(collection, cs)
     sun(collection, [f] + cs)
@@ -475,6 +527,12 @@ CROP = (376, 230, 860, 520)
 def main():
     a, g = fc.args()
     col = fc.fresh(); obs = build(col)
+    if '--glb' in a:
+        done = set()
+        for o in obs[1:]:
+            if o.data not in done:
+                fc.decimate(o, 0.09); done.add(o.data)
+        fc.plain(obs, unlit=('cloud',)); fc.export(obs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'fuji.glb')); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True)
         only = g('--only', 'front,compare,close,a1,a2,a3,a4').split(',')
