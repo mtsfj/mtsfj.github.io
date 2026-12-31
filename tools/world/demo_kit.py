@@ -21,7 +21,7 @@ def build():
     # in the front's frame: u to the right as one faces it, z up, out: towards the road
     P = lambda u, z, out=0.0: (X - out, Y - u, Z + z)
     f, s, b = dict(coll=c, face='-X'), dict(coll=c, face='-Y'), dict(coll=c, face='+X')
-    boards = kit.painted_wood((1125, 520, 1148, 690), under='#6a4a38', flakes=.10, wear=.4)
+    boards = kit.painted_wood(kit.albedo((1125, 520, 1148, 690), .75), under='#6a4a38', flakes=.10, wear=.4)
     navy = kit.painted_wood((1290, 480, 1320, 700), under='#4a4a58', flakes=.15, wear=.4)
     trim = kit.varnished_wood('#4e2c1e')
     y0, xb = Y - w / 2, X + d
@@ -30,10 +30,10 @@ def build():
     door = (-.20, 0, 1.45, 2.62)
     win = (-1.50, .92, -.52, 2.02)
     kit.boards_wall(w, h1, mat=boards, board=.15, battens=True, openings=[door, win], at=P(0, 0), **f)
-    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.17, openings=[(0, 3.6, .8, 4.3)], at=(X + d / 2, y0, Z), seed=3, **s)
-    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.17, openings=[(.05, 1.35, .95, 2.15), (-.75, 3.7, -.05, 4.4)], at=(X + d / 2, Y + w / 2, Z), seed=4, face='+Y', coll=c)
+    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.135, openings=[(0, 3.6, .8, 4.3)], at=(X + d / 2, y0, Z), seed=3, **s)
+    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.135, openings=[(.05, 1.35, .95, 2.15), (-.75, 3.7, -.05, 4.4)], at=(X + d / 2, Y + w / 2, Z), seed=4, face='+Y', coll=c)
     bd, bw = (-1.20, 0, -.30, 2.05), (.45, 1.15, 1.25, 1.90)
-    kit.boards_wall(w, h1 + h2, mat=navy, direction='H', board=.17, openings=[bd, bw, (-.55, h1 + .55, .55, h1 + 1.6)], at=(xb, Y, Z), seed=5, **b)
+    kit.boards_wall(w, h1 + h2, mat=navy, direction='H', board=.135, openings=[bd, bw, (-.55, h1 + .55, .55, h1 + 1.6)], at=(xb, Y, Z), seed=5, **b)
     for u0, u1 in ((-1.82, -.22), (1.47, 1.82)):                             # a stone plinth
         kit.plain_wall(u1 - u0, .28, mat=kit.stone('#4e4a56'), thick=.05, at=P((u0 + u1) / 2, 0, .045), **f)
     # the entrance, set back; the room behind
@@ -52,7 +52,7 @@ def build():
     kit.wall_lamp(at=P(-.36, 2.28), **f)
     kit.wall_lamp(at=P(1.62, 2.28), **f)
     kit.paper_lantern(.46, .16, '#ff4a30', 'ラーメン', at=P(-1.52, 2.80, .42), text_h=.09, **f)
-    kit.paper_lantern(.46, .16, '#ff4a30', 'ラーメン', at=P(1.78, 2.80, .62), text_h=.09, seed=2, **f)
+    kit.paper_lantern(.46, .16, '#ff4a30', 'ラーメン', at=P(1.98, 2.86, .50), text_h=.09, seed=2, **f)
 
     # ---- upstairs: a lit room, its balcony, the neon
     up = (-1.35, .45, .15, 1.95)

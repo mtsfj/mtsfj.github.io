@@ -39,7 +39,7 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | signs, lamps | `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` |
 | small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` |
-| proofs | `render_proofs` `shot` `view_camera` |
+| proofs | `render_proofs` `shot` `view_camera` `export_glb` |
 
 `proofs/kit/catalogue_small.png` and `catalogue_wall.png` show them.
 
@@ -54,4 +54,5 @@ yours made without `Build` still takes the materials (without edge wear).
 - One colour is never enough: give neighbouring boards, posts and trims two or three close tones, and put a lamp near
   anything that must be looked at.
 - `preview=True` is under 30 s a still on four cores; the full proofs take several minutes, the orbit most of it.
-- The materials are procedural: a plain glTF export keeps the shapes and lamps, not the textures.
+- The materials are procedural and glTF has no such thing: `export_glb(part, path)` writes a light web version (shapes, lamps,
+  plain colours, roughness, glow, the boards' tones), not the grain and the dirt.
