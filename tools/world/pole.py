@@ -34,7 +34,7 @@ def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
     P('concrete', (118, 110, 146), (80, 76, 106), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(150, 140, 156), wear_amt=.7,
-      cracks=.22, spec=.2, tone=.04, stucco=.22, soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88))
+      cracks=.22, spec=.2, tone=.04, stucco=.07, soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (100, 106, 140), (78, 84, 116), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
     P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
@@ -44,7 +44,6 @@ def mats():
     P('pvc', (104, 106, 124), (80, 84, 102), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
     P('box', (150, 152, 158), (120, 124, 134), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
-    P('scrap', (132, 120, 132), (96, 88, 106), rough=.95, streak=.8, grime=1, bump=.2)
     P('joint', (56, 50, 56), rough=.95, bump=.4, streak=0); P('shoe', (92, 92, 120), (68, 68, 94), wear=(150, 98, 74), wear_amt=.9, rough=.55, metal=.3, streak=.5, grime=1.0, damp=1, bump=.12)
     P('rust', (138, 82, 60), (92, 54, 46), rough=.85, metal=.2, bump=.35)
     P('porcelain', (222, 218, 214), (190, 188, 192), rough=.18, streak=.4, bump=.02)
@@ -114,8 +113,6 @@ def weather(g, M):
         g.lathe(M['mortar'], [[(R + .0002, z - .006), (R + .0022, z - .002), (R + .0022, z + .003), (R + .0002, z + .007)]], Matrix.Translation((PX, D, 0)), 90, .5)
         for a in range(0, 360, 40):
             q = a + r.uniform(-15, 15); run(g, M['stain'], q, q + r.uniform(14, 40), z - .006, r.uniform(.2, .6))
-    for a, z, w, h in ((198, 1.62, .040, .055), (206, 1.47, .022, .030), (318, 1.38, .030, .042)):       # what is left of old bills
-        on(g, a, z); g.warp = pc.bent(R); g.prism(M['scrap'], [(w * r.uniform(.82, 1.05) * math.cos(t), h * r.uniform(.82, 1.05) * math.sin(t)) for t in (i * math.pi / 14 for i in range(28))], .0003, .0009, 0); g.warp = None; g.pop()
     n = 40; vs, ed = [], []                                  # the wet ring round its foot
     for t, k in ((.205, 1), (.30, .8), (.52, 0)):
         for i in range(n):
@@ -344,13 +341,13 @@ def back(g, M):
                 g.cyl(M['rust'], (u, v, .006), (u, v, .0095), .0042, seg=10, bev=.001)
     plate(152, 2.28, .10, .32, 'blue', 'white')
     for i, t in enumerate(('東', '町', '12')):
-        g.at(0, .094 - i * .092, .0062); g.text(M['white'], t, .066, .0006); g.pop()
+        g.at(0, .094 - i * .092, .0078); g.text(M['white'], t, .066, .0006); g.pop()
     g.warp = None; g.pop(); run(g, M['ruststain'], 146, 158, 2.12, .3)
     plate(66, 2.46, .21, .36, 'yellow', 'ink')
     for v in (-.158, .158):
         g.box(M['ink'], (-.094, v - .002, .0062), (.094, v + .002, .0068), 0)
     for i, t in enumerate('通学路'):
-        g.at(0, .100 - i * .100, .0062); g.text(M['ink'], t, .088, .0008); g.pop()
+        g.at(0, .100 - i * .100, .0074); g.text(M['ink'], t, .088, .0008); g.pop()
     g.warp = None; g.pop(); run(g, M['ruststain'], 38, 60, 2.28, .35); run(g, M['ruststain'], 74, 96, 2.28, .25)
     on(g, 34, 1.50, R); g.warp = pc.bent(R)
     lift = lambda x, y: .0012 + .016 * max(0, x / .085 + y / .115 - 1.35) ** 1.5 + .010 * max(0, -x / .085 - y / .115 - 1.5) ** 1.5
@@ -399,8 +396,8 @@ def build(collection):
     arm(g, M); head(g, M); back(g, M)
     light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 196, 160), .10, to=(XL, ZC, 0), spot=125)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 4, (255, 170, 140), .10)
-    q = around(12, 1.0, 5.35)
-    light(collection, 'p_edge', 'AREA', q, 75, (255, 92, 48), .06, to=(PX, D, 5.35), size_y=1.7, spread=40)     # the painted warm edge
+    q = around(60, 1.0, 5.15)
+    light(collection, 'p_edge', 'AREA', q, 42, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge
     light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 1.6, (255, 150, 96), .05)
     return g.lay(collection)
 

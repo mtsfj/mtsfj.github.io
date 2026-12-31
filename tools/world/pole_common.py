@@ -91,7 +91,7 @@ class Net:
 def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, grain=55, grain_amt=.16, bump=.12,
         wear=None, wear_amt=.75, grime=.45, grime_col=(12, 12, 18), streak=.35, tone=.22, wood=None, emit=0.0,
         emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0, mottle=1.0,
-        stucco=0.0, soot=None):
+        stucco=0.0, soot=None, broad=0.0, dirt_scale=4):
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -100,6 +100,10 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     pv = N.attr('pv'); edge = N.attr('edge')
     big = N.noise(scale, 5, .62)
     col = N.mix(N.math('MULTIPLY', N.step(big, .32, .72), mottle), base, alt)
+    if broad:                                                # wide faded and re-painted patches, soft and hard edged
+        fade = tuple(min(1, v * 1.55 + .012) for v in base)
+        col = N.mix(N.math('MULTIPLY', N.step(N.noise(.42, 4, .6), .50, .68), broad), col, fade)
+        col = N.mix(N.math('MULTIPLY', N.step(N.noise(.6, 3, .5, (1, 1, .7), 7.3), .60, .625), broad * .7), col, tuple(v * .72 for v in base))
     if wood:
         st = {'x': (.06, 1, 1), 'y': (1, .06, 1), 'z': (1, 1, .06)}[wood]
         off = N.math('MULTIPLY', pv, 37.0)
@@ -116,11 +120,11 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     col = hsv.outputs[0]
     dirt = None
     if streak:
-        s = N.noise(5.5, 4, .7, (1, 1, .07)); s2 = N.noise(.9, 2, .5)
+        s = N.noise(5.5, 4, .7, (1, 1, .07)); s2 = N.noise(.9 if dirt_scale < 9 else 9, 2, .5)
         dirt = N.math('MULTIPLY', N.math('MULTIPLY', N.step(s, .5, .72), N.step(s2, .4, .6)), streak)
     if grime:
         z = N.n('SeparateXYZ'); N.put(z.inputs[0], N.pos())
-        low = N.math('MULTIPLY', N.step(z.outputs[2], 1.25, .1), N.step(N.noise(4, 5, .7), .28, .62))
+        low = N.math('MULTIPLY', N.step(z.outputs[2], 1.25, .1), N.step(N.noise(dirt_scale, 5, .7), .28, .62) if dirt_scale < 9 else N.step(N.noise(dirt_scale, 7, .78), .46, .70))
         g = N.math('MULTIPLY', low, grime * damp * 1.6)
         if ao:
             a = N.n('AmbientOcclusion', samples=4); a.inputs['Distance'].default_value = .22
@@ -188,8 +192,7 @@ def glow(name, col, k=1.0, edge_col=None):
     return N.m
 
 
-def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.035, sky=(210, 206, 232), slant=0.0,
-          slant_col=(96, 100, 156)):
+def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.035, sky=(210, 206, 232), painted=None):
     """A pane: the room seen through it, the sky on it, a little dust. frost: how much of it is milky."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -208,12 +211,11 @@ def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.0
     d = N.math('ADD', frost, N.math('MULTIPLY', N.step(N.noise(3, 6, .7), .35, .8), dust), clamp=True)
     mz = N.n('MixShader'); N.put(mz.inputs[0], d); N.put(mz.inputs[1], mx.outputs[0]); N.put(mz.inputs[2], ml.outputs[0])
     last = mz.outputs[0]
-    if slant:                                                # pale bands lying across the pane: the sky, cut by the roofs opposite
+    if painted:                                              # what the painting shows on the pane: painted(net, y, z) -> how pale; two colours, how much
+        fn, dark, pale, k = painted
         xyz = N.n('SeparateXYZ'); N.put(xyz.inputs[0], N.pos())
-        q = N.math('FRACT', N.math('MULTIPLY', N.math('SUBTRACT', xyz.outputs[2], N.math('MULTIPLY', xyz.outputs[1], -.75)), .62))
-        band = N.math('MULTIPLY', N.step(q, .26, .40), N.step(q, .74, .60))
-        em = N.n('Emission'); N.put(em.inputs[0], lin(slant_col)); ms = N.n('MixShader')
-        N.put(ms.inputs[0], N.math('MULTIPLY', band, slant)); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
+        em = N.n('Emission'); N.put(em.inputs[0], N.mix(fn(N, xyz.outputs[1], xyz.outputs[2]), seen(dark), seen(pale))); ms = N.n('MixShader')
+        N.put(ms.inputs[0], k); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
     N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
     return N.m
 
@@ -223,8 +225,8 @@ def stain(name, col=(14, 15, 24), k=.7):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     N = Net(name); a = N.attr('edge')
-    th = N.noise(16, 4, .65, (1, 1, .045)); br = N.noise(46, 3, .6, (1, 1, .03))
-    f = N.math('MULTIPLY', N.math('MULTIPLY', a, a), N.step(N.math('ADD', N.math('MULTIPLY', th, .7), N.math('MULTIPLY', br, .3)), .40, .62))
+    th = N.noise(5.5, 5, .7, (1, 1, .05)); br = N.noise(24, 4, .65, (1, 1, .035))
+    f = N.math('MULTIPLY', N.math('MULTIPLY', a, a), N.step(N.math('ADD', N.math('MULTIPLY', th, .62), N.math('MULTIPLY', br, .38)), .36, .72))
     d = N.n('BsdfDiffuse'); N.put(d.inputs[0], lin(col)); t = N.n('BsdfTransparent')
     mx = N.n('MixShader'); N.put(mx.inputs[0], N.math('MULTIPLY', f, k)); N.put(mx.inputs[1], t.outputs[0]); N.put(mx.inputs[2], d.outputs[0])
     N.put(N.out.inputs[0], mx.outputs[0]); N.m['base'] = list(lin(col)); N.m['skip'] = 1
@@ -460,6 +462,7 @@ class Geo:
 
     def run(self, mat, u0, u1, v, length, w=.0015):
         """A stain in a wall's frame, hanging from height v."""
+        length *= self.rnd.uniform(1.0, 1.9)
         us = [u0, u0 + (u1 - u0) * .12, u0 + (u1 - u0) * .88, u1]
         vs = [(u, v - length * t, w) for t in (0, .35, 1) for u in us]
         self.add(mat, vs, [(r * 4 + i, r * 4 + 4 + i, r * 4 + 5 + i, r * 4 + 1 + i) for r in range(2) for i in range(3)],
@@ -516,8 +519,7 @@ def light(coll, name, kind, loc, energy, col, size=.1, to=None, spot=None, size_
     ob = bpy.data.objects.new(name, li); ob.location = loc
     if to is not None:
         ob.rotation_euler = (Vector(to) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    if kind == 'AREA':
-        ob.visible_glossy = ob.visible_camera = False
+    ob.visible_camera = ob.visible_glossy = False            # (the lamps' own shapes are modelled: no bare ball of light in a pane)
     coll.objects.link(ob)
     return ob
 
@@ -557,7 +559,7 @@ def shoot(path, cam=None, box=None, zoom=2, size=(960, 720), samples=24, preview
     """One picture under the kit's settings. box: the painting's camera, that crop of it, zoom times its size."""
     sc = bpy.context.scene; kit.quality(preview, samples); r = sc.render
     if box:
-        cam = kit.painting_camera(); r.resolution_x, r.resolution_y = W * zoom, H * zoom
+        zoom = int(opt('--zoom', zoom)); cam = kit.painting_camera(); r.resolution_x, r.resolution_y = W * zoom, H * zoom
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x = box[0] / W, box[2] / W
         r.border_min_y, r.border_max_y = 1 - box[3] / H, 1 - box[1] / H
@@ -567,14 +569,14 @@ def shoot(path, cam=None, box=None, zoom=2, size=(960, 720), samples=24, preview
     bpy.ops.render.render(write_still=True); r.use_border = False
 
 
-def views(coll, table, box, size, others=(), off=()):
+def views(coll, table, box, size, others=(), off=(), sky=(1.75, 2.6)):
     """What `--render DIR` does: the asked pictures (or the orbit's frames a..b, so that it can be cut in pieces).
     others: the pieces that stand by this one in the street, built for the painting's view only; off: lamps put out there."""
     out = opt('--render', '.'); os.makedirs(out, exist_ok=True); n = int(opt('--samples', 24)); fin = '--final' in args()
     size = tuple(int(v) for v in opt('--size', '%dx%d' % size).split('x'))
     print('verts', sum(len(o.data.vertices) for o in coll.objects if o.type == 'MESH'))
     if '--orbit' in args():
-        kit.evening_light(2.1)
+        kit.evening_light(*sky)
         a, b = (int(v) for v in opt('--orbit').split(':')); c, R, up, lens, a0 = table['orbit']; N = int(opt('--frames', 120))
         for i in range(a, b):
             t = i / (N - 1); q = math.radians(a0 + 300 * t); z = up[0] + (up[1] - up[0]) * math.sin(math.pi * t)
@@ -584,7 +586,7 @@ def views(coll, table, box, size, others=(), off=()):
         return
     for v in (opt('--only') or ','.join(['front'] + [k for k in table if k != 'orbit'])).split(','):
         f = os.path.join(out, v + '.png')
-        kit.evening_light(1.0 if v == 'front' else 2.1)      # (off the painting's axis nothing else lights it: a little more sky)
+        kit.evening_light() if v == 'front' else kit.evening_light(*sky)      # (off the painting's axis nothing else lights it: a little more sky)
         if v == 'front':
             c = bpy.data.collections.new('others'); bpy.context.scene.collection.children.link(c)
             for o in others:
