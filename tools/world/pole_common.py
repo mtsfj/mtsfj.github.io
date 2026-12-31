@@ -87,7 +87,8 @@ class Net:
 
 def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, grain=55, grain_amt=.16, bump=.12,
         wear=None, wear_amt=.75, grime=.45, grime_col=(12, 12, 18), streak=.35, tone=.22, wood=None, emit=0.0,
-        emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0):
+        emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0, mottle=1.0,
+        stucco=0.0):
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -95,7 +96,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     base = lin(base); alt = lin(alt) if alt else tuple(v * .62 for v in base)
     pv = N.attr('pv'); edge = N.attr('edge')
     big = N.noise(scale, 5, .62)
-    col = N.mix(N.step(big, .32, .72), base, alt)
+    col = N.mix(N.math('MULTIPLY', N.step(big, .32, .72), mottle), base, alt)
     if wood:
         st = {'x': (.06, 1, 1), 'y': (1, .06, 1), 'z': (1, 1, .06)}[wood]
         off = N.math('MULTIPLY', pv, 37.0)
@@ -148,7 +149,11 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     N.put(p.inputs['Roughness'], r); N.put(p.inputs['Specular IOR Level'], spec); N.put(p.inputs['Coat Weight'], coat)
     if bump:
         b = N.n('Bump'); b.inputs['Strength'].default_value = min(1, bump * 2.4); b.inputs['Distance'].default_value = .006
-        N.put(b.inputs['Height'], N.math('ADD', fine, N.math('MULTIPLY', big, 1.5)))
+        hgt = N.math('ADD', fine, N.math('MULTIPLY', big, 1.5))
+        if stucco:                                           # the roller's grain, a trowel's low waves
+            hgt = N.math('ADD', hgt, N.math('MULTIPLY', N.step(N.noise(130, 3, .6), .42, .62), stucco))
+            hgt = N.math('ADD', hgt, N.math('MULTIPLY', N.noise(11, 3, .5, (1, 1, .5)), stucco * 1.6))
+        N.put(b.inputs['Height'], hgt)
         N.put(p.inputs['Normal'], b.outputs[0])
     if emit:
         N.put(p.inputs['Emission Color'], lin(emit_col) if emit_col else col)
@@ -170,7 +175,8 @@ def glow(name, col, strength, edge_col=None):
     return N.m
 
 
-def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.035, sky=(210, 206, 232)):
+def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.035, sky=(210, 206, 232), slant=0.0,
+          slant_col=(96, 100, 156)):
     """A pane: the room seen through it, the sky on it, a little dust. frost: how much of it is milky."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -188,7 +194,27 @@ def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.0
     N.put(ml.inputs[1], df.outputs[0]); N.put(ml.inputs[2], tl.outputs[0])
     d = N.math('ADD', frost, N.math('MULTIPLY', N.step(N.noise(3, 6, .7), .35, .8), dust), clamp=True)
     mz = N.n('MixShader'); N.put(mz.inputs[0], d); N.put(mz.inputs[1], mx.outputs[0]); N.put(mz.inputs[2], ml.outputs[0])
-    N.put(N.out.inputs[0], mz.outputs[0]); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
+    last = mz.outputs[0]
+    if slant:                                                # pale bands lying across the pane: the sky, cut by the roofs opposite
+        xyz = N.n('SeparateXYZ'); N.put(xyz.inputs[0], N.pos())
+        q = N.math('FRACT', N.math('MULTIPLY', N.math('SUBTRACT', xyz.outputs[2], N.math('MULTIPLY', xyz.outputs[1], -.75)), .62))
+        band = N.math('MULTIPLY', N.step(q, .26, .40), N.step(q, .74, .60))
+        em = N.n('Emission'); N.put(em.inputs[0], lin(slant_col)); ms = N.n('MixShader')
+        N.put(ms.inputs[0], N.math('MULTIPLY', band, slant)); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
+    N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
+    return N.m
+
+
+def stain(name, col=(14, 15, 24), k=.7):
+    """Run-off on a wall, a thin film: strongest at its head (attribute edge), torn into threads as it goes down."""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    N = Net(name); a = N.attr('edge')
+    th = N.noise(16, 4, .65, (1, 1, .045)); br = N.noise(46, 3, .6, (1, 1, .03))
+    f = N.math('MULTIPLY', N.math('MULTIPLY', a, a), N.step(N.math('ADD', N.math('MULTIPLY', th, .7), N.math('MULTIPLY', br, .3)), .40, .62))
+    d = N.n('BsdfDiffuse'); N.put(d.inputs[0], lin(col)); t = N.n('BsdfTransparent')
+    mx = N.n('MixShader'); N.put(mx.inputs[0], N.math('MULTIPLY', f, k)); N.put(mx.inputs[1], t.outputs[0]); N.put(mx.inputs[2], d.outputs[0])
+    N.put(N.out.inputs[0], mx.outputs[0]); N.m['base'] = list(lin(col)); N.m['skip'] = 1
     return N.m
 
 
@@ -412,13 +438,23 @@ class Geo:
               for j in range(nv) for i in range(nu)]
         self.add(mat, vs, fs, [edge] * len(vs), smooth, pv)
 
+    def run(self, mat, u0, u1, v, length, w=.0015):
+        """A stain in a wall's frame, hanging from height v."""
+        us = [u0, u0 + (u1 - u0) * .12, u0 + (u1 - u0) * .88, u1]
+        vs = [(u, v - length * t, w) for t in (0, .35, 1) for u in us]
+        self.add(mat, vs, [(r * 4 + i, r * 4 + 4 + i, r * 4 + 5 + i, r * 4 + 1 + i) for r in range(2) for i in range(3)],
+                 [0, 1, 1, 0, 0, .7, .7, 0, 0, 0, 0, 0], False)
+
     def text(self, mat, s, size, depth=.004, font=None, align='CENTER'):
         """Letters on the frame's own x, y, standing depth out of it."""
         cu = bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.size = size; cu.extrude = depth / 2
         cu.align_x = align; cu.align_y = 'CENTER'; cu.resolution_u = 4
         cu.font = font_of(font or 'Noto Sans CJK Regular.woff2')
-        ob = bpy.data.objects.new('t', cu); me = ob.to_mesh()
-        vs = [(v.co.x, v.co.y, v.co.z + depth / 2) for v in me.vertices]
+        ob = bpy.data.objects.new('t', cu); cu.body = '国'; me = ob.to_mesh()
+        k = .92 * size / max(1e-6, max(v.co.y for v in me.vertices) - min(v.co.y for v in me.vertices))     # (size: a kanji's height)
+        ob.to_mesh_clear(); cu.body = s; bpy.context.view_layer.update(); me = ob.to_mesh()
+        mid = (max(v.co.y for v in me.vertices) + min(v.co.y for v in me.vertices)) / 2
+        vs = [(v.co.x * k, (v.co.y - mid) * k, v.co.z + depth / 2) for v in me.vertices]
         self.add(mat, vs, [tuple(p.vertices) for p in me.polygons], None, False)
         ob.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
 
@@ -431,7 +467,8 @@ class Geo:
             for nm, key in (('edge', 'e'), ('pv', 'p')):
                 me.attributes.new(nm, 'FLOAT', 'POINT').data.foreach_set('value', b[key])
             me.materials.append(self.mats[k]); me.update()
-            ob = bpy.data.objects.new(me.name, me); coll.objects.link(ob); obs.append(ob)
+            ob = bpy.data.objects.new(me.name, me); ob.visible_shadow = 'skip' not in self.mats[k]     # (films cast nothing)
+            coll.objects.link(ob); obs.append(ob)
         self.d = {}
         return obs
 
@@ -524,9 +561,9 @@ def dusk(strength=1.0):
 def lamps():
     """The pictures' own lamps: a cool key from the open sky over the street, a rose rim from its far end, a fill behind."""
     c = bpy.context.scene.collection
-    light(c, 'key', 'AREA', (-10, 7, 17), 4100, (172, 188, 236), 9, to=(6, 15, 4))
-    light(c, 'rose', 'AREA', (9, 42, 13), 9500, (255, 158, 140), 9, to=(7, 16, 5))
-    light(c, 'behind', 'AREA', (25, 9, 17), 7500, (166, 176, 238), 9, to=(8, 15, 4))
+    light(c, 'key', 'AREA', (-10, 8, 15), 3300, (170, 186, 236), 6, to=(6, 15, 4))
+    light(c, 'sunset', 'AREA', (4.5, 44, 9), 17000, (255, 140, 118), 5, to=(6.5, 16, 5))
+    light(c, 'behind', 'AREA', (25, 9, 17), 5200, (166, 176, 238), 6, to=(8, 15, 4))
 
 
 def setup(samples=48, size=(960, 540), exposure=0.0):

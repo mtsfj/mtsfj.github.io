@@ -32,14 +32,14 @@ COLLAR = (1.95, 2.02, .032, .05)
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (128, 124, 146), (92, 90, 114), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=.75, grime=.8,
-      cracks=.5, spec=.2, tone=.04)
+    P('concrete', (118, 114, 138), (84, 82, 106), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=.75, grime=.8,
+      cracks=.22, spec=.2, tone=.04, stucco=.22)
     P('mortar', (112, 106, 112), (82, 78, 88), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (66, 74, 104), (48, 54, 82), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
     P('band', (160, 160, 178), (122, 124, 146), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
     P('galv', (128, 134, 156), (96, 102, 126), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
-    P('arm', (92, 100, 136), (68, 76, 110), wear=(156, 156, 176), rough=.42, metal=.35, streak=.4, bump=.04)
-    P('hood', (84, 90, 126), (62, 68, 102), wear=(150, 150, 172), rough=.4, metal=.3, streak=.35, bump=.04)
+    P('arm', (128, 134, 172), (98, 106, 146), wear=(156, 156, 176), rough=.42, metal=.35, streak=.4, bump=.04)
+    P('hood', (122, 126, 164), (94, 98, 136), wear=(150, 150, 172), rough=.4, metal=.3, streak=.35, bump=.04)
     P('pvc', (104, 106, 124), (80, 84, 102), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
     P('box', (150, 152, 158), (120, 124, 134), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
@@ -55,22 +55,25 @@ def mats():
     N = Net('p_lens'); e = N.n('Emission'); t = N.attr('edge')
     r = N.n('ValToRGB'); N.put(r.inputs[0], t); el = r.color_ramp.elements
     el[0].position, el[0].color = 0, (*lin((255, 246, 240)), 1); el[1].position, el[1].color = 1, (*lin((236, 104, 98)), 1)
-    for q, c in ((.55, (255, 236, 226)), (.72, (255, 196, 170)), (.88, (246, 140, 122))):
+    for q, c in ((.42, (255, 240, 232)), (.56, (255, 206, 184)), (.74, (248, 150, 130))):
         k = el.new(q); k.color = (*lin(c), 1)
     N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.25; N.put(N.out.inputs[0], e.outputs[0])
-    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m
+    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['rim'] = pc.glow('p_rim', (232, 108, 100), .85)
     return m
 
 
+TURN = math.degrees(math.atan2(D, PX)) - 90                  # the eye sees it 20 degrees off the street's own axis
+
+
 def around(a, r=R, z=0.0):
-    """A point round the pole: a in degrees, 0 toward the street's right, 90 away from the eye, 270 toward it."""
-    a = math.radians(a)
+    """A point round the pole: a in degrees, 0 at its right edge as the painting sees it, 90 away from the eye, 270 toward it."""
+    a = math.radians(a + TURN)
     return (PX + r * math.cos(a), D + r * math.sin(a), z)
 
 
 def on(g, a, z, r=R):
     """A frame on the pole's face: u along it, v up, w out."""
-    t = math.radians(a); n = Vector((math.cos(t), math.sin(t), 0)); u = Vector((0, 0, 1)).cross(n); p = around(a, r, z)
+    t = math.radians(a + TURN); n = Vector((math.cos(t), math.sin(t), 0)); u = Vector((0, 0, 1)).cross(n); p = around(a, r, z)
     return g.push(Matrix(((u.x, 0, n.x, p[0]), (u.y, 0, n.y, p[1]), (u.z, 1, n.z, p[2]), (0, 0, 0, 1))))
 
 
@@ -152,7 +155,7 @@ def arm(g, M):
         for xx in (x - ra - .003, x + ra + .016, PX - R - .012):
             nut(g, M['band'], (xx, D - ra - .008, z), (xx, D - ra - .028, z), .0085); nut(g, M['band'], (xx, D + ra + .008, z), (xx, D + ra + .028, z), .0085)
             g.cyl(M['band'], (xx, D - ra, z), (xx, D + ra, z), .005, seg=10)
-        on(g, 180, z); g.box(M['galv'], (-.052, -.030, .002), (.052, .030, .012), .004); g.pop()
+        on(g, 180 - TURN, z); g.box(M['galv'], (-.052, -.030, .002), (.052, .030, .012), .004); g.pop()
     # its cable: out of the tube's foot, back round the pole to the riser
     f = P(1010.5, 227)
     g.tube(M['rubber'], bend([(f[0], D + ra, sz(222)), (f[0], D + .07, sz(223)), (f[0] + .02, D + .15, sz(226)), around(140, R + .02, sz(229)), around(118, R + .024, sz(236))], .05), .006, 10)
@@ -187,7 +190,7 @@ def head(g, M):
     rim = lambda o, z: [(plan(i / n, 1 + o / BH, XH, AH, BH) + (z,)) for i in range(n)]
     g.tube(M['hood'], rim(-.002, YB + .006), .0065, 10, True, .6)
     fl = lambda s, t: (*[plan(s, 1 - .01, XH, AH, BH), plan(s, 1.0, XL, AL, BL)][0 if t < .5 else 1], YB + (.001 if t < .5 else .003))
-    g.grid(M['hood'], fl, n, 1, False, .4)
+    g.grid(M['rim'], fl, n, 1, False, .4)
     g.tube(M['rubber'], [(plan(i / n, 1.0, XL, AL, BL) + (YB + .001,)) for i in range(n)], .0035, 8, True)
     # the lens: its colour goes by its own distance from the middle
     vs, fs, ed = [], [], []; k = 16
@@ -220,7 +223,7 @@ def head(g, M):
 def lines(g, M):
     """What runs up the shaft: the two thin wire covers on the eye's side, the riser on the right, the lamp's riser behind."""
     for c, w, r0, m in ((1038.4, .0075, 83, 'galv'), (1052, .0055, 83, 'pvc')):
-        off = sx(c) - PX; a = 360 - math.degrees(math.acos(off / R)); on(g, a, 0)
+        off = sx(c) - PX; a = 360 - math.degrees(math.acos(off * math.cos(math.radians(TURN)) / R)); on(g, a, 0)
         z = FOOT + .02
         while z < sz(r0) - .05:                                # lengths of cover, butted
             e = min(z + 1.6, sz(r0)); g.box(M[m], (-w, z + .001, -.004), (w, e - .001, .0065), .003, jit=.0003); z = e
@@ -232,15 +235,15 @@ def lines(g, M):
         g.pop()
     # the riser: a plastic pipe on the right, from the ground box to 2.9 m, its bends going round behind
     r = .0205; off = R + r + .002
-    pts = [around(62, off, .33), around(40, off, .40), around(18, off, .45), around(3, off, .52), around(3, off, sz(462)), around(20, off, sz(452)), around(52, off, sz(444)), around(78, off, sz(436))]
+    pts = [around(62, off, .33), around(40, off, .40), around(18, off, .45), around(8, off, .52), around(8, off, sz(462)), around(20, off, sz(452)), around(52, off, sz(444)), around(78, off, sz(436))]
     g.tube(M['pvc'], bend(pts, .09, 8), r, 18)
     for z in (.75, 1.35, 1.95, 2.55):
-        on(g, 3, z, R); g.box(M['galv'], (-.040, -.013, 0), (.040, .013, .004), .0015); g.cyl(M['galv'], (0, -.013, r + .002), (0, .013, r + .002), r + .003, seg=20, bev=.001)
+        on(g, 8, z, R); g.box(M['galv'], (-.040, -.013, 0), (.040, .013, .004), .0015); g.cyl(M['galv'], (0, -.013, r + .002), (0, .013, r + .002), r + .003, seg=20, bev=.001)
         for s in (-1, 1):
             nut(g, M['band'], (s * .032, 0, .003), (s * .032, 0, .014), .005)
         g.pop()
     for z in (1.05, 2.2):
-        p = around(3, off, z); g.cyl(M['pvc'], (p[0], p[1], z - .035), (p[0], p[1], z + .035), r + .003, seg=20, bev=.003)
+        p = around(8, off, z); g.cyl(M['pvc'], (p[0], p[1], z - .035), (p[0], p[1], z + .035), r + .003, seg=20, bev=.003)
     # behind: the switch box's riser up to the arm
     p = [around(118, R + .016, 1.72), around(118, R + .016, sz(238))]; g.tube(M['pvc'], p, .013, 14)
     for z in (2.1, 2.8, 3.5, 4.1, 4.5, 4.9):
@@ -251,7 +254,7 @@ def lines(g, M):
 def back(g, M):
     """The side the painting never sees."""
     # step bolts, right and left of the back line, kept inside the pole's own width
-    z, s = 1.95, 1
+    z, s = 2.95, 1
     while z < 6.2:
         a = 90 + s * 27
         if not (4.55 < z < 5.35 and s > 0):
@@ -267,7 +270,7 @@ def back(g, M):
     for v in (.07, .29):
         g.cyl(M['band'], (-.130, v - .025, .156), (-.130, v + .025, .156), .006, seg=12)
     g.cyl(M['band'], (.098, .185, .160), (.098, .185, .168), .014, seg=20); g.box(M['ink'], (.0955, .177, .168), (.1005, .193, .1686), .0002)
-    g.prism(M['yellow'], [(-.045, .215), (.045, .215), (0, .293)], .160, .162, .0008); g.at(0, .241, .162); g.text(M['ink'], '⚡', .045, .0006, 'DejaVuSans.woff2'); g.pop()
+    g.prism(M['yellow'], [(-.045, .215), (.045, .215), (0, .293)], .160, .162, .0008); g.at(0, .241, .162); g.prism(M['ink'], [(.004, .028), (-.012, -.002), (-.001, -.002), (-.005, -.026), (.012, .006), (.001, .006)], 0, .0006, .0001); g.pop()
     g.box(M['white'], (-.07, .125, .160), (.05, .185, .1615), .0006); g.at(-.01, .155, .1615); g.text(M['ink'], '街路灯 24', .026, .0005); g.pop()
     for i in range(4):
         g.box(M['rubber'], (-.075, .040 + i * .014, .1595), (.035, .046 + i * .014, .1612), .0006)
@@ -287,8 +290,8 @@ def back(g, M):
     for i, t in enumerate('通学路'):
         g.at(0, .10 - i * .10, .003); g.text(M['ink'], t, .092, .0008); g.pop()
     g.pop()
-    for z in (2.36, 2.60):
-        strap(g, M, z, .012, 200)
+    for v in (2.33, 2.59):
+        on(g, 60, v, R + .014); nut(g, M['band'], (0, 0, 0), (0, 0, .012), .006); g.pop()
     on(g, 40, 1.52, R + .001)
     g.grid(M['paper'], lambda s, t: ((s - .5) * .17, (t - .5) * .23, -.5 * ((s - .5) * .17) ** 2 / R + .0015 + .012 * max(0, s + t - 1.6) ** 2), 12, 8)
     for i, w in enumerate((.10, .12, .07, .12, .09)):
@@ -314,7 +317,7 @@ def back(g, M):
     g.push(Matrix.Translation((0, .030, .052)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')); g.lathe(M['ink'], [['e', (.022, 0), (.024, .003)], [(.024, .003), (.024, .022)]], None, 22)
     g.lathe(M['porcelain'], [[(.022 * math.cos(a), .022 + .018 * math.sin(a)) for a in (i * math.pi / 16 for i in range(9))]], None, 22); g.pop(); g.pop()
     # a few old bolts and their rust; the one the painting shows (1031, 330)
-    for a, z in ((360 - math.degrees(math.acos((sx(1031.5) - PX) / R)), sz(330)), (20, 3.9), (75, 3.5), (190, 2.7), (165, 1.2)):
+    for a, z in ((360 - math.degrees(math.acos((sx(1031.5) - PX) * .94 / R)), sz(330)), (20, 3.9), (75, 3.5), (190, 2.7), (165, 1.2)):
         p, q = around(a, R - .004, z), around(a, R + .018, z); nut(g, M['rust'], p, q, .012)
         on(g, a, z); g.prism(M['rust'], [(-.006, 0), (.006, 0), (.004, -.05), (.001, -.11), (-.003, -.06)], -.002, .0008, .0004); g.pop()
 
@@ -342,8 +345,8 @@ def main():
     out = pc.opt('--render', '.'); os.makedirs(out, exist_ok=True); pc.dusk(); pc.plinth((.7, 4.6, 7.1, 10.7), 2.44)
     pc.setup(int(pc.opt('--samples', 24)), tuple(int(v) for v in pc.opt('--size', '720x900').split('x')))
     c = bpy.context.scene.collection
-    light(c, 'key', 'AREA', (-6, 5, 9), 1500, (176, 172, 240), 4, to=(3, 9, 4)); light(c, 'rim', 'AREA', (8, 11.5, 6.5), 900, (255, 120, 90), 2.2, to=(3.2, 9, 5))
-    light(c, 'behind', 'AREA', (7, 15, 8), 1300, (176, 182, 240), 4, to=(3, 9, 3.5))
+    light(c, 'key', 'AREA', (-7, 11, 8), 2100, (186, 172, 240), 3.5, to=(3, 9, 4)); light(c, 'rim', 'AREA', (8.4, 9.0, 6.2), 420, (255, 116, 84), 1.4, to=(3.2, 9, 5))
+    light(c, 'behind', 'AREA', (7, 14, 8), 1100, (176, 182, 240), 4, to=(3, 9, 3.5))
     print('verts', sum(len(o.data.vertices) for o in coll.objects if o.type == 'MESH'))
     for v in (pc.opt('--only') or 'front,close,left,right,back,base,behind,top').split(','):
         pc.shoot(pc.painting_camera() if v == 'front' else pc.camera(*VIEWS[v]), os.path.join(out, v + '.png'), BOX if v == 'front' else None, 2)
