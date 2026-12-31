@@ -534,8 +534,8 @@ def main():
         done = set()
         for o in obs[1:]:
             if o.data not in done:
-                fc.decimate(o, 0.09); done.add(o.data)
-        fc.plain(obs, unlit=('cloud',)); fc.export(obs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'fuji.glb')); return
+                fc.decimate(o, 0.10); done.add(o.data)
+        fc.write_glb(obs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'fuji.glb'), unlit=('cloud',), smooth_=('rock', 'cloud')); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True)
         only = g('--only', 'front,compare,close,a1,a2,a3,a4').split(',')

@@ -7,6 +7,8 @@ Blender axes: x right, y ahead, z up, metres; the painting's eye at (0, 0, 1.41)
 import os
 import sys
 import math
+import json
+import struct
 import subprocess
 import numpy as np
 import bpy
@@ -389,58 +391,98 @@ def compare(render_png, crop, path):
     save(path, np.concatenate([a[:b.shape[0], :b.shape[1]], np.ones((b.shape[0], 12, 3), np.float32), b], 1))
 
 
-def plain(objects, unlit=(), fade=None):
-    """for the glb: every material becomes its vertex colours alone (names in unlit: shown as they are, no light);
-    fade: {part of a material's name: (z0, z1)}: gone at z0, whole at z1 (the haze that hides the foot of the far towers)"""
-    done = {}
-    for me in {o.data for o in objects}:
-        for i, m in enumerate(me.materials):
-            if m.name not in done:
-                q = bpy.data.materials.new(m.name + '_plain'); q.use_nodes = True; t = q.node_tree; t.nodes.clear(); n = Nodes(t)
-                c = n.new('ShaderNodeVertexColor', layer_name='Col')
-                if any(u in m.name for u in unlit):
-                    n.out(n.emit(c.outputs[0]))
-                else:
-                    b = n.new('ShaderNodeBsdfPrincipled'); t.links.new(c.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.9; b.inputs['Metallic'].default_value = 0.0
-                    if fade and any(k in m.name for k in fade):
-                        t.links.new(c.outputs[1], b.inputs['Alpha']); q.surface_render_method = 'BLENDED'
-                    n.out(b.outputs[0])
-                done[m.name] = q
-            me.materials[i] = done[m.name]
-        a = me.color_attributes.get('Col')
-        if a:
-            me.color_attributes.active_color = a; me.color_attributes.render_color_index = list(me.color_attributes).index(a)
-        for x in [x.name for x in me.attributes if x.name in ('snow', 'lit', 'rim', 'wood', 'lake', 'shore', 'road')]:
-            me.attributes.remove(me.attributes[x])
-    for k, (z0, z1) in (fade or {}).items():
-        for o in objects:
-            if any(k in m.name for m in o.data.materials):
-                me = o.data; a = me.color_attributes['Col']; v = coords(o)[:, 2] + o.location.z; q = np.empty(len(a.data) * 4, np.float32); a.data.foreach_get('color', q); q = q.reshape(-1, 4)
-                if a.domain == 'CORNER':
-                    li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); v = v[li]
-                q[:, 3] = smooth(z0, z1, v); a.data.foreach_set('color', q.ravel())
-
-
 def decimate(ob, ratio):
+    """a lighter mesh for the glb, on every object that shares it"""
     m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = ratio
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get())
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
     ob.modifiers.clear(); old = ob.data
     for o in bpy.data.objects:
         if o.data == old:
             o.data = me
 
 
-def export(objects, path, **kw):
+def write_glb(objects, path, unlit=(), fade=None, smooth_=()):
+    """a small glb: positions on 16 bits (KHR_mesh_quantization), the vertex colours as the whole material, the repeated
+    houses and trees as GPU instances (EXT_mesh_gpu_instancing). y up, metres, the eye at (0, 1.41, 0) looking along -z.
+    unlit: materials (parts of names) shown as they are, KHR_materials_unlit; fade: {part of a material's name: (z0, z1)}: the
+    alpha that melts the foot of the far towers; smooth_: materials that carry normals (the others are flat shaded)."""
+    J = dict(asset=dict(version='2.0', generator='tools/world'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[],
+             extensionsUsed=['KHR_mesh_quantization', 'KHR_materials_unlit', 'EXT_mesh_gpu_instancing'], extensionsRequired=['KHR_mesh_quantization'])
+    blob = bytearray(); mats = {}
+    def acc(a, ctype, kind, norm=False, target=None, mm=False):
+        while len(blob) % 4:
+            blob.append(0)
+        v = dict(buffer=0, byteOffset=len(blob), byteLength=a.nbytes)
+        if target:
+            v['target'] = target
+        if a.ndim == 2 and target == 34962:
+            v['byteStride'] = a.strides[0]
+        blob.extend(a.tobytes()); J['bufferViews'].append(v); q = dict(bufferView=len(J['bufferViews']) - 1, componentType=ctype, count=len(a), type=kind)
+        if norm:
+            q['normalized'] = True
+        if mm:
+            q['min'], q['max'] = [int(x) for x in a[:, :3].min(0)], [int(x) for x in a[:, :3].max(0)]
+        J['accessors'].append(q); return len(J['accessors']) - 1
+    def mat(m, alpha):
+        if m.name not in mats:
+            d = dict(name=m.name, pbrMetallicRoughness=dict(metallicFactor=0.0, roughnessFactor=0.9), doubleSided=False)
+            if any(u in m.name for u in unlit):
+                d['extensions'] = dict(KHR_materials_unlit={})
+            if alpha:
+                d['alphaMode'] = 'BLEND'
+            if 'sky' in m.name or 'star' in m.name:
+                d['doubleSided'] = True
+            J['materials'].append(d); mats[m.name] = len(J['materials']) - 1
+        return mats[m.name]
+    groups = {}; tris = 0
+    for o in objects:
+        groups.setdefault(o.data, []).append(o)
+    for me, obs in groups.items():
+        me.calc_loop_triangles(); nt = len(me.loop_triangles); L = np.empty(nt * 3, np.int32); me.loop_triangles.foreach_get('loops', L)
+        V = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', V); V = V[L]
+        M = np.empty(nt, np.int32); me.loop_triangles.foreach_get('material_index', M)
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        N = np.empty(len(co) * 3, np.float32); me.vertices.foreach_get('normal', N); N = N.reshape(-1, 3)
+        a = me.color_attributes['Col']; q = np.empty(len(a.data) * 4, np.float32); a.data.foreach_get('color', q); q = q.reshape(-1, 4); col = q[L] if a.domain == 'CORNER' else q[V]
+        mid = (co.min(0) + co.max(0)) / 2; half = max(float((co.max(0) - co.min(0)).max()) / 2, 1e-3)
+        P = np.round((co - mid) / half * 32767).astype(np.int16); P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
+        N = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1)
+        prims = []
+        for k in np.unique(M):
+            m = me.materials[k]; f = np.repeat(M == k, 3); vi, c = V[f], np.clip(col[f], 0, 1).copy(); fa = [z for n_, z in (fade or {}).items() if n_ in m.name]; c[:, 3] = 1
+            if fa:
+                c[:, 3] = smooth(*fa[0], co[vi, 2] + obs[0].location.z)
+            c = np.round(c * 65535).astype(np.uint16); sm = any(n_ in m.name for n_ in smooth_)
+            key = np.zeros((len(vi), 8), np.int16); key[:, :3] = P[vi]; key[:, 4:] = c.view(np.int16)
+            if sm:
+                key[:, 3] = vi % 32767
+            _, first, inv = np.unique(key.view('V16').ravel(), return_index=True, return_inverse=True); inv = inv.ravel()
+            t = inv.reshape(-1, 3); t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; tris += len(t)
+            pa = np.zeros((len(first), 4), np.int16); pa[:, :3] = P[vi][first]
+            at_ = dict(POSITION=acc(pa, 5122, 'VEC3', True, 34962, True), COLOR_0=acc(c[first] if fa else c[first], 5123, 'VEC4', True, 34962))
+            if sm:
+                na = np.zeros((len(first), 4), np.int8); na[:, :3] = np.round(N[vi][first] * 127); at_['NORMAL'] = acc(na, 5120, 'VEC3', True, 34962)
+            i32 = len(first) > 65535; prims.append(dict(attributes=at_, indices=acc(t.ravel().astype(np.uint32 if i32 else np.uint16), 5125 if i32 else 5123, 'SCALAR', target=34963), material=mat(m, bool(fa))))
+        J['meshes'].append(dict(name=me.name, primitives=prims)); mi = len(J['meshes']) - 1
+        T, R, S = [], [], []
+        for o in obs:
+            q = o.rotation_euler.to_quaternion(); sc = np.array(o.scale); t = np.array(o.location) + np.array(q @ Vector(mid * sc))
+            T.append((t[0], t[2], -t[1])); R.append((q.x, q.z, -q.y, q.w)); S.append((sc[0] * half, sc[2] * half, sc[1] * half))
+        kind = dict(kind=str(obs[0].get('kind', 'solid')))
+        if len(obs) > 6:
+            A = {k: acc(np.array(v, np.float32), 5126, kd) for k, v, kd in (('TRANSLATION', T, 'VEC3'), ('ROTATION', R, 'VEC4'), ('SCALE', S, 'VEC3'))}
+            J['nodes'].append(dict(name=obs[0].name.split('.')[0], mesh=mi, extras=kind, extensions=dict(EXT_mesh_gpu_instancing=dict(attributes=A))))
+        else:
+            for o, t, r, z in zip(obs, T, R, S):
+                J['nodes'].append(dict(name=o.name, mesh=mi, translation=[float(v) for v in t], rotation=[float(v) for v in r], scale=[float(v) for v in z], extras=kind))
+    J['scenes'][0]['nodes'] = list(range(len(J['nodes'])))
+    while len(blob) % 4:
+        blob.append(0)
+    J['buffers'] = [dict(byteLength=len(blob))]; js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    keep = set(objects)
-    for o in list(bpy.data.objects):
-        if o not in keep:
-            bpy.data.objects.remove(o)
-    a = dict(filepath=path, export_format='GLB', export_yup=True, export_extras=True, export_apply=False, export_animations=False, export_cameras=False,
-             export_lights=False, export_vertex_color='MATERIAL', export_texcoords=False, export_attributes=False)
-    a.update(kw)
-    bpy.ops.export_scene.gltf(**a)
-    print(os.path.basename(path), os.path.getsize(path) // 1024, 'KB,', len(objects), 'objects,', len({o.data for o in objects}), 'meshes')
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(blob)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(blob), 0x004E4942) + blob)
+    print(os.path.basename(path), os.path.getsize(path) // 1024, 'KB,', len(objects), 'objects,', len(groups), 'meshes,', tris, 'triangles')
 
 
 def args():

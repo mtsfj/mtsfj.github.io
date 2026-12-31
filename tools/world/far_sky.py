@@ -15,7 +15,7 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import far_common as fc
-from far_common import noise2, fbm2, smooth, lin, rgba, em, glow
+from far_common import _h, noise2, fbm2, smooth, lin, rgba, em, glow
 from far_city import Build, WALL, TILE, LIT
 
 D_PAG, D_MONO, D_MOON = 3000.0, 4000.0, 28500.0
@@ -38,7 +38,7 @@ def moon(col):
     side = Vector((1, 0, 0)); side = (side - n * side.dot(n)).normalized(); up = side.cross(n) * -1
     if up.z < 0:
         up = -up
-    a = math.radians(55); t = math.radians(-4)                            # the light: from behind on the left
+    a = math.radians(56); t = math.radians(-13)                            # the light: from behind on the left
     s = (-(side * math.cos(t) + up * math.sin(t)) * math.sin(a) + n * math.cos(a)).normalized()
     m, q = fc.material('far_moon')
     g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
@@ -46,7 +46,8 @@ def moon(col):
     seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.55, lit))      # (craters along its edge of shade)
     k = q.math('MULTIPLY', q.smooth(0.0, 0.16, lit), q.math('MULTIPLY_ADD', q.smooth(0.38, 0.62, seas), 0.45, 0.62))
     k = q.math('MULTIPLY', k, q.math('SUBTRACT', 1.0, g.outputs['Backfacing']))
-    k = q.math('MULTIPLY', k, q.smooth(0.92, 0.45, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))       # the upper horn melts into the sky
+    k = q.math('MULTIPLY', k, q.smooth(0.92, 0.45, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))
+    k = q.math('MULTIPLY', k, q.smooth(-0.99, -0.84, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))       # the upper horn melts into the sky
     tr = q.new('ShaderNodeBsdfTransparent'); a = q.new('ShaderNodeAddShader')
     q.t.links.new(tr.outputs[0], a.inputs[0]); q.t.links.new(q.emit((*GLOW, 1), k), a.inputs[1]); q.out(a.outputs[0])
     ob.data.materials.append(m)
@@ -111,7 +112,7 @@ def dissolve(n, s, z0, z1, tint, dusk, c):
     lost = n.math('MULTIPLY', n.math('SUBTRACT', 1.0, n.math('DIVIDE', n.math('SUBTRACT', z, z0), z1 - z0), clamp=True), far)
     grey = n.new('ShaderNodeRGBToBW'); n.put(grey.inputs[0], c); w = n.math('MULTIPLY_ADD', n.math('POWER', n.math('MINIMUM', grey.outputs[0], 0.6), 0.6), 2.1, 0.30)
     dark = n.mix(1.0, glow(dusk), n.comb(w, w, w), 'MULTIPLY')                    # (its stones and boards still show through the air)
-    lost = n.math('MULTIPLY', n.math('ADD', lost, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g.outputs['Position'], 0.13, 2, 0.6), 0.5), n.math('MULTIPLY', n.smooth(0.02, 0.35, lost), n.smooth(1.0, 0.75, lost)))), far, clamp=True)      # it goes in grains, as painted
+    lost = n.math('MULTIPLY', n.math('ADD', lost, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g.outputs['Position'], 0.13, 2, 0.6), 0.5), n.math('MULTIPLY', n.math('MULTIPLY', n.smooth(0.02, 0.35, lost), n.smooth(1.0, 0.75, lost)), 0.16))), far, clamp=True)      # it goes in grains, as painted
     # the painter's own steps from the dark wood to the sky
     veil = n.mix(n.smooth(0.0, 0.5, lost), dark, n.mix(here, n.mix(0.5, dark, sky), glow((192, 74, 82)))); veil = n.mix(n.smooth(0.42, 1.0, lost), veil, sky)
     f = n.math('MAXIMUM', n.math('MULTIPLY', far, tint), n.smooth(-0.35, 0.62, lost)); f = n.math('MULTIPLY', f, far)
@@ -172,8 +173,8 @@ def pagoda(col):
                     if b < 6:                                             # the soffit, a little lower
                         q = [pt(sd, us[a], vs[b], -0.55 - b * 0.55), pt(sd, us[a], vs[b + 1], -0.55 - (b + 1) * 0.55), pt(sd, us[a + 1], vs[b + 1], -0.55 - (b + 1) * 0.55), pt(sd, us[a + 1], vs[b], -0.55 - b * 0.55)]
                         B.face(q, WALL, dark * 0.55)
-                B.face([pt(sd, us[a], 0, -0.55), pt(sd, us[a + 1], 0, -0.55), pt(sd, us[a + 1], 0, 0.12), pt(sd, us[a], 0, 0.12)], WALL, red * 1.1)   # the eave's board
-            nr = 34                                                       # rows of round tiles, running down
+                B.face([pt(sd, us[a], 0, -0.55), pt(sd, us[a + 1], 0, -0.55), pt(sd, us[a + 1], 0, 0.12), pt(sd, us[a], 0, 0.12)], WALL, lin((222, 128, 116)))   # the eave's board
+            nr = 20 if fc.PLAIN else 34                                                       # rows of round tiles, running down
             for a in range(nr + 1):
                 u0 = -0.985 + 1.97 * a / nr; prev = None
                 e0 = pt(sd, u0, 0.0); od = np.array([[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][sd], float); td = np.array([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]][sd], float)
@@ -204,7 +205,7 @@ def pagoda(col):
             c = pt(sd, 1.0, 0.0); B.beam(c - (0, 0, 0.6 * S), c - (0, 0, 1.6 * S), 0.16 * S, 0.16 * S, WALL, dark, up=(1, 0, 0))     # the wind bell
             bell(B, c - (0, 0, 3.0 * S), 0.62 * S, 1.5 * S, lin((132, 96, 88)))
         # the body: posts, beams, lattices, doors, brackets in three steps, a balcony
-        b0, b1 = zb, z + 1.4; h = body
+        b0, b1 = zb, z + 1.4; h = body * (0.93 + 0.017 * i)                 # (each storey a little wider than the one above)
         square(B, h, b0, b1, S, WALL, wood * 0.62)
         for sd in range(4):
             R = lambda x, y, zz: rot(sd, x, y, zz, S)
@@ -213,13 +214,13 @@ def pagoda(col):
             for zz, t in ((b0 + 0.6, 0.7), (b0 + 6.6, 0.55), (b1 - 3.6, 0.5)):
                 pr(B, R, -h - 0.7, h + 0.7, -h - 0.62, -h, zz, zz + t, red * 0.85)
             for k in range(4):
-                x0 = -h + h / 2 * k + 0.9; x1 = x0 + h / 2 - 1.8; door = k in (1, 2)
+                x0 = -h + h / 2 * k + 0.9; x1 = x0 + h / 2 - 1.8; door = k in ((1, 2) if i % 3 == 0 else (0, 3) if i % 3 == 1 else (1,))
                 pr(B, R, x0, x1, -h - 0.10, -h, b0 + 1.4, b0 + 6.4, dark * (0.8 if door else 1.0))
-                for j in range(5):
-                    x = x0 + (x1 - x0) * (j + 0.5) / 5; pr(B, R, x - 0.14, x + 0.14, -h - 0.28, -h - 0.08, b0 + 1.4, b0 + 6.4, wood * (1.25 if door else 0.95))
+                for j in range(4 + (i + k) % 4):
+                    x = x0 + (x1 - x0) * (j + 0.5) / (4 + (i + k) % 4); pr(B, R, x - 0.14, x + 0.14, -h - 0.28, -h - 0.08, b0 + 1.4, b0 + 6.4, wood * (1.25 if door else 0.95))
                 if door:
                     pr(B, R, x0, x1, -h - 0.30, -h - 0.08, b0 + 3.6, b0 + 4.0, red)
-                if (i * 5 + sd * 3 + k) % 7 == 0:                         # a lantern's light behind a few lattices
+                if (i * 5 + sd * 3 + k) % 6 == 0:                         # a lantern's light behind a few lattices
                     pr(B, R, x0 + 0.1, x1 - 0.1, -h - 0.16, -h - 0.10, b0 + 1.6, b0 + 6.2, em((255, 150, 96)) * 0.55, LIT)
             for k in range(4):                                            # the upper panels: plaster, a strut like a frog's legs
                 x0 = -h + h / 2 * k + 0.9; x1 = x0 + h / 2 - 1.8; mid = (x0 + x1) / 2; zp = b0 + 7.3
@@ -276,7 +277,7 @@ def pagoda(col):
                 pr(B, R, s * 6.4 - 0.7, s * 6.4 + 0.7, -h + 1, -h + 2.4, zb, zb + 2.6, st); pr(B, R, s * 6.4 - 0.9, s * 6.4 + 0.9, -h + 0.8, -h + 2.6, zb + 2.6, zb + 3.8, em((255, 160, 100)), LIT)
                 pr(B, R, s * 6.4 - 1.4, s * 6.4 + 1.4, -h + 0.3, -h + 3.1, zb + 3.8, zb + 4.5, st * 0.8)
         zb -= t
-    ob = finish(col, 'far_pagoda', B, materials(ZP(334), ZP(250), 0.70, 'pagoda', (126, 61, 83)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
+    ob = finish(col, 'far_pagoda', B, materials(ZP(334), ZP(250), 0.60, 'pagoda', (134, 66, 82)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
     return [ob, crag(col, 'far_pagoda_crag', PAG_X, D_PAG, zb * S, 38 * S, 330, 5, ob.data.materials[0])]
 
 
@@ -318,12 +319,16 @@ def finish(col, name, B, mats, loc, yaw=0.0):
 
 # ---------------------------------------------------------------- the crags that carry them (behind the haze from the painting's eye)
 def crag(col, name, x, y, z1, r1, r0, seed, mat):
-    na, nz = 260, 200; a = np.linspace(0, 2 * math.pi, na, endpoint=False); t = np.linspace(0, 1, nz)
+    na, nz = (200, 130) if fc.PLAIN else (460, 340); a = np.linspace(0, 2 * math.pi, na, endpoint=False); t = np.linspace(0, 1, nz)
     A, T = np.meshgrid(a, t, indexing='ij'); u = A / (2 * math.pi)
     # strata: ledges and cliffs down to the scree
     led = T * 9 + 0.8 * fbm2(u * 5, T * 3, seed, 5, 3); st = (np.floor(led) + smooth(0.55, 1.0, led - np.floor(led))) / 9.6
     r = r1 + (r0 - r1) * (0.30 * T + 0.70 * T ** 3.0) + (st - T) * -130 * smooth(0.02, 0.1, T)
     but = 1 - np.abs(2 * noise2(u * 9, T * 1.2, seed + 1, 9) - 1); r = r * (1 + 0.50 * (but - 0.5) * smooth(0, 0.18, T)) + (fbm2(u * 24, T * 14, seed + 2, 24, 5) - 0.5) * 60 * smooth(0, 0.08, T)
+    # split into columns and blocks: each its own setback, sharp at the joints
+    cu = u * 58 + 0.7 * fbm2(u * 12, T * 7, seed + 21, 12, 3); ci = np.floor(cu) % 58; ch = np.floor(T * 13 + 5 * _h(ci, 0 * ci, seed + 22) + 0.35 * fbm2(u * 30, T * 9, seed + 23, 30, 2))
+    set_ = _h(ci, ch, seed + 24) - 0.5; edge = np.minimum(cu - np.floor(cu), 1 - (cu - np.floor(cu)))
+    r = r + (set_ * 62 - 26 * smooth(0.10, 0.0, edge)) * smooth(0.0, 0.07, T) * smooth(1.0, 0.86, T)
     z = z1 * (1 - T) - 8 * T
     r = r + 260 * smooth(0.80, 1.0, T) ** 2                                # its skirt of scree (it stands on the long foot of Fuji)
     r[:, 0] = 0.5; z[:, 1] = z1                                             # its flat top
@@ -331,7 +336,7 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
     i = np.arange(na)[:, None] * nz + np.arange(nz - 1)[None]; j = ((np.arange(na) + 1) % na)[:, None] * nz + np.arange(nz - 1)[None]
     f = np.stack([i, i + 1, j + 1, j], -1).reshape(-1, 4)
     g = fbm2(u * 40, T * 40, seed + 3, 40, 4); ledge = np.clip(np.gradient(r, axis=1) / np.maximum(np.abs(np.gradient(z, axis=1)), 0.5) * 0.55, 0, 1)
-    c = lin((116, 78, 92)) * (0.55 + 0.9 * g[..., None]) * (0.75 + 0.4 * noise2(T * 60, 0 * T, seed + 4)[..., None]); moss = np.maximum(0.8 * smooth(0.55, 0.9, ledge) * smooth(0.45, 0.65, g), smooth(0.88, 0.95, T))[..., None]
+    c = lin((158, 112, 118)) * (0.70 + 0.75 * set_[..., None] + 0.35) * (1 - 0.55 * smooth(0.09, 0.0, edge))[..., None] * (0.55 + 0.9 * g[..., None]) * (0.75 + 0.4 * noise2(T * 60, 0 * T, seed + 4)[..., None]); moss = np.maximum(0.8 * smooth(0.55, 0.9, ledge) * smooth(0.45, 0.65, g), smooth(0.88, 0.95, T))[..., None]
     c = c * (1 - moss) + lin((70, 52, 72)) * (0.4 + 1.2 * fbm2(v[:, 0].reshape(T.shape) / 60, v[:, 1].reshape(T.shape) / 60, seed + 9, 0, 3))[..., None] * moss
     ob = fc.mesh(name, v, f, col); fc.set_colour(ob, c.reshape(-1, 3)); fc.set_value(ob, smooth(r0 * 3, r0 * 4, r).reshape(-1), 'rim'); ob.data.materials.append(mat); ob['kind'] = 'solid'
     # pines on its ledges
@@ -340,7 +345,7 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
         p, q = rng.integers(na), rng.integers(4, nz - 2)
         if ledge[p, q] < 0.42 or k > 3400 or r[p, q] > r0 + 900:
             continue
-        k += 1; h = rng.uniform(11, 26); b = v[p * nz + q]; cc = lin((66, 52, 66)) * rng.uniform(0.7, 1.4)
+        k += 1; h = rng.uniform(16, 34); b = v[p * nz + q]; cc = lin((92, 74, 88)) * rng.uniform(0.7, 1.5)
         for s_, (zz, rr) in enumerate(((0.15, 0.30), (0.42, 0.24), (0.68, 0.16))):
             o = Build(); ring(o, h * rr, 0.02, h * zz, h * (zz + 0.36), cc * (0.8 + 0.25 * s_), 7); B.add(o, *b, rng.uniform(0, 1))
         o = Build(); ring(o, 0.5, 0.4, -4, h * 0.3, lin((80, 54, 60)), 5); B.add(o, *b)
@@ -394,7 +399,7 @@ def monolith(col):
     col0 = [lin((186, 116, 122)), lin((160, 92, 104)), lin((212, 148, 142)), lin((132, 76, 92))]; n = 0
     def stone(x, y, row, w, d, h, loose, c):
         """one block, its corners knocked off (a box cut at four of its corners)"""
-        q = Build(); hw, hd, hh = w / 2, d / 2, h / 2; j = min(w, d, h) * 0.16
+        q = Build(); hw, hd, hh = w / 2, d / 2, h / 2; j = min(w, d, h) * 0.26
         k = [rng.choice([rng.uniform(.06, .25), rng.uniform(.4, .9)], p=[.75, .25]) * min(hw, hd) for _ in range(4)]
         out = [(-hw + k[0], -hd), (hw - k[1], -hd), (hw, -hd + k[1]), (hw, hd - k[2]), (hw - k[2], hd), (-hw + k[3], hd), (-hw, hd - k[3]), (-hw, -hd + k[0])]
         lo_, hi_ = [np.array([a + rng.normal() * j * .4, b + rng.normal() * j * .4, -hh + rng.normal() * j * .5]) for a, b in out], [np.array([a * rng.uniform(.84, .99), b * rng.uniform(.84, .99), hh + rng.normal() * j]) for a, b in out]
@@ -403,10 +408,10 @@ def monolith(col):
             i2 = (i + 1) % 8; t = c * rng.uniform(.82, 1.15)
             q.face([lo_[i] * S, lo_[i2] * S, mid[i2] * S, mid[i] * S], WALL, t); q.face([mid[i] * S, mid[i2] * S, hi_[i2] * S, hi_[i] * S], WALL, t * 1.3)
         q.face([p * S for p in hi_], WALL, c * 1.35); q.face([p * S for p in lo_[::-1]], WALL, c * .6)
-        t = loose ** 1.5; B.add(q, (x - cx + rng.normal() * (.12 + 1.5 * t)) * S, (y + rng.normal() * (.15 + 2.0 * t)) * S, ZM(row) + rng.normal() * (.05 + 1.2 * t) * S, rng.normal() * (.03 + .7 * t))
+        t = loose ** 1.5; B.add(q, (x - cx + rng.normal() * (.12 + 1.5 * t)) * S, (y + rng.normal() * (.15 + 2.0 * t)) * S, ZM(row) + rng.normal() * (.05 + 1.2 * t) * S, rng.normal() * (.05 + .7 * t))
     row = 280.6
     while row < 392:
-        h = rng.choice([1.1, 1.9, 3.2, 5.2], p=[.28, .30, .26, .16]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 if row > 306 else a)
+        h = rng.choice([1.1, 1.9, 3.2, 5.2], p=[.28, .30, .26, .16]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 + 5.0 * (noise2(row * .16, .5, 23) - .5) if row > 306 else a)
         for x0, x1, dp in ((sh, b, 15.0 if row > 306 else max(5.0, (b - a) * .92)), (a, sh, 10.0)):
             if x1 - x0 < 1:
                 continue
@@ -417,9 +422,9 @@ def monolith(col):
                 while u < L1 - .4:
                     w = min(rng.choice([1.1, 2.0, 3.4, 5.4, 8.0], p=[.22, .26, .24, .18, .10]) * (.7 if h < 1.5 else 1), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
                     flute = 1.1 * (noise2(t * 0.55, row * 0.05, 3 + side) > 0.60)                                # vertical flutes, worn in
-                    if rng.random() < -.02 + .10 * worn + .12 * (noise2(t * .4, row * .16, 13) > .7):
+                    if rng.random() < -.01 + .16 * worn + .55 * (noise2(t * .33 + side * 7, row * .13, 13) > .74):
                         continue
-                    d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(0, .35); k = 1 - .45 * loose
+                    d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(-.5, .55); k = 1 - .45 * loose
                     x, y = [(t, -dp / 2 + e), (x1 - e, t), (t, dp / 2 - e), (x0 + e, t)][side]; W_, D_ = (w * .97, d) if side % 2 == 0 else (d, w * .97)
                     c = col0[rng.integers(4)] * rng.uniform(.75, 1.25) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((104, 90, 96)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
             if row < 283 or 306 < row < 311:                              # broken tops
@@ -456,7 +461,7 @@ def build(collection, sky=True):
     only = bpy.data.collections.new('far_sky_lit')
     for o in lit:
         only.objects.link(o)
-    for nm, e, c, d, ang in (('far_last_light', 3.0, (255, 170, 130), (-0.93, 0.12, 0.28), 1), ('far_dusk', 0.8, (196, 128, 170), (0.5, -0.6, 0.6), 40)):
+    for nm, e, c, d, ang in (('far_last_light', 4.6, (255, 170, 130), (-0.93, 0.12, 0.28), 1), ('far_dusk', 1.1, (196, 128, 170), (0.5, -0.6, 0.6), 40)):
         l = bpy.data.lights.new(nm, 'SUN'); l.energy = e; l.color = tuple(lin(c)); l.angle = math.radians(ang); o = bpy.data.objects.new(nm, l); collection.objects.link(o)
         o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only
     return out + lit
@@ -468,8 +473,12 @@ CROP = (400, 30, 880, 400)
 def main():
     a, g = fc.args(); col = fc.fresh(); objs = build(col)
     if '--glb' in a:
-        fc.plain(objs, unlit=('lit', 'dusk_sky', 'far_moon', 'far_stars'), fade={'pagoda': (ZP(334), ZP(250)), 'monolith': (ZM(356), ZM(318))})
-        fc.export(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb')); return
+        done = set()
+        for o in objs:
+            if '_mist' in o.name and o.data not in done:
+                fc.decimate(o, 0.10); done.add(o.data)
+        fc.write_glb(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb'), unlit=('lit', 'dusk_sky', 'far_moon', 'far_stars', 'crag_mist'), smooth_=('crag_mist',),
+                     fade={'pagoda': (ZP(334), ZP(262)), 'monolith': (ZM(354), ZM(322))}); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True); only = g('--only', 'front,close,a1,a2,a3,a4').split(',')
         if '--alone' not in a:                                            # the proofs show the land they rise from: Fuji and its foot
