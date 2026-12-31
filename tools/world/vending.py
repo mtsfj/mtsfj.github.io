@@ -64,9 +64,9 @@ def mats():
         'tube': m('tube', (240, 244, 255), rough=(.5, .6), emit=(222, 232, 255), emit_k=3.0),
         'warmt': m('warmt', (255, 236, 210), rough=(.5, .6), emit=(255, 206, 150), emit_k=3.0),
         'neon': m('neon', (255, 90, 60), rough=(.4, .5), emit=(255, 62, 34), emit_k=2.2),
-        'disc': m('disc', (120, 112, 90), rough=(.4, .5), emit=(250, 230, 190), emit_k=.9),
-        'dred': m('dred', (120, 24, 20), rough=(.3, .5), emit=(186, 34, 26), emit_k=.5),
-        'slot': m('slot', (150, 140, 120), rough=(.4, .5), emit=(236, 224, 184), emit_k=.85),
+        'disc': m('disc', (120, 112, 90), rough=(.4, .5), emit=(214, 190, 156), emit_k=.8),
+        'dred': m('dred', (120, 24, 20), rough=(.3, .5), emit=(150, 26, 20), emit_k=.8),
+        'slot': m('slot', (150, 140, 120), rough=(.4, .5), emit=(214, 198, 158), emit_k=.85),
         'hg': m('hg', (60, 90, 60), rough=(.3, .5), emit=(96, 150, 106), emit_k=.45), 'ha': m('ha', (100, 70, 30), rough=(.3, .5), emit=(184, 124, 48), emit_k=.45),
         'hr': m('hr', (110, 30, 30), rough=(.3, .5), emit=(180, 50, 50), emit_k=.5),
         'led': m('led', (60, 200, 90), rough=(.4, .5), emit=(90, 255, 130), emit_k=1.6), 'ledr': m('ledr', (200, 60, 50), rough=(.4, .5), emit=(255, 84, 60), emit_k=1.6),
@@ -548,15 +548,13 @@ def main():
     P = lambda n: os.path.join(d, n)
     st = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(st)
     stage(st)
-    C.dusk()
-    C.light(st, 'SUN', (0, 0, 0), 1.0, (255, 176, 158), .3, (-3, -1.6, -1.1), name='ember')
-    C.light(st, 'SUN', (0, 0, 0), .7, (160, 172, 255), 1.0, (1.2, 2, -2), name='sky')
+    C.kit.evening_light()
     s = 12 if fast else 28 if mid else 96
     crop = (215, 520, 395, 745)
     if want('front'):
         ar = bpy.data.collections.new('around'); bpy.context.scene.collection.children.link(ar)
         around(ar)
-        C.shoot(C.painting_camera(), P('front.png'), samples=s * 2, crop=crop, up=4 if fast or mid else 6, exposure=-.45)
+        C.shoot(C.painting_camera(), P('front.png'), samples=s * 2, crop=crop, up=4 if fast or mid else 6)
         ar.hide_render = True
         C.compare(P('front.png'), crop, P('compare.png'))
     r = (720, 540) if fast else (1120, 840) if mid else (1600, 1200)
@@ -565,11 +563,11 @@ def main():
              'macro': ((-3.95, 11.35, 1.30), (-4.68, 11.75, 1.16), 32)}
     for k, (e, t, l) in views.items():
         if want(k):
-            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s)
+            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=.45)
     tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'orbit_vending')
     if '--orbit' in a:
         i, k = map(int, a[a.index('--orbit') + 1].split('/'))
-        C.orbit(None, (-4.95, 12.0, 1.18), 4.3, 2.1, -130, part=(i, k), tmp=tmp)
+        C.orbit(None, (-4.95, 12.0, 1.18), 4.3, 2.1, -130, part=(i, k), tmp=tmp, exposure=.45)
     if '--join' in a:
         C.join_orbit(tmp, P('orbit.mp4'))
 

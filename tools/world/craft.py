@@ -17,6 +17,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W, H, F, CX, CY, EYE = 1456, 816, 959.5, 700.0, 615.0, 1.41
 NEUTRAL = 0.75
@@ -549,6 +552,13 @@ class N:
         return nd.outputs[0]
 
 
+def shine(c, k):
+    """(radiance, strength): up to 1.2 the colour is what the screen must show; above, a lamp, k times its colour"""
+    if k > 1.2:
+        return rgb(c), k
+    return (*kit.display_to_scene([min(1.0, v / 255 * k ** .45) for v in c]), 1.0), 1.0
+
+
 def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, fine=0.0, rough=(0.55, 0.85), bump=0.3,
              metal=0.0, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, coat=0.0,
              gain=1.0):
@@ -595,13 +605,13 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
     if coat:
         n.put(p.inputs['Coat Weight'], coat); n.put(p.inputs['Coat Roughness'], 0.12)
     if emit_k:
-        e = rgb(emit)
+        e, emit_k = shine(emit, emit_k)
         if grad:
             sp = n.new('SeparateXYZ', Vector=uv)
             u2, v2 = n.math('SUBTRACT', sp.outputs[0], grad[1]), n.math('SUBTRACT', sp.outputs[1], grad[2])
             d = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', u2, u2), n.math('MULTIPLY', n.math('MULTIPLY', v2, v2), .8)))
             wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(5, 5, 5, .65, 2.0), .5), .5)
-            e = n.mix(e, rgb(grad[0]), n.rng(n.math('ADD', d, wob), 0.05, 0.85))
+            e = n.mix(e, shine(grad[0], 1.0)[0], n.rng(n.math('ADD', d, wob), 0.05, 0.85))
             fib = noise(60, 60, 3, .6, 1.0)
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .25), n.rng(fib, .55, .4))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
@@ -726,16 +736,7 @@ def export_glb(objs, path, size=512):
 
 
 # ------------------------------------------------------------------------------------------------ the camera, the dusk, the proofs
-def painting_camera():
-    cd = bpy.data.cameras.new('painting')
-    cd.sensor_fit, cd.sensor_width = 'HORIZONTAL', 36.0
-    cd.lens = 36.0 * F / W
-    cd.shift_x, cd.shift_y = (W / 2 - CX) / W, (CY - H / 2) / W
-    cd.clip_start = 0.05
-    c = bpy.data.objects.new('painting', cd)
-    c.location, c.rotation_euler = (0, 0, EYE), (math.pi / 2, 0, 0)
-    bpy.context.scene.collection.objects.link(c)
-    return c
+painting_camera = kit.painting_camera
 
 
 def look_camera(eye, at, lens=35.0, name='look'):
@@ -770,47 +771,12 @@ def light(coll, kind, loc, power, colour, size=0.2, at=None, size_y=None, name='
     return o
 
 
-def dusk(k=1.0):
-    """the poster's evening: violet overhead, rose then ember low at the street's end, and the light it leaves on the walls"""
+def setup(res, samples):
     sc = bpy.context.scene
-    w = bpy.data.worlds.new('dusk')
-    sc.world = w
-    w.use_nodes = True
-    t = w.node_tree
-    t.nodes.clear()
-    g = t.nodes.new('ShaderNodeTexCoord'); s = t.nodes.new('ShaderNodeSeparateXYZ'); r = t.nodes.new('ShaderNodeValToRGB')
-    b = t.nodes.new('ShaderNodeBackground'); o = t.nodes.new('ShaderNodeOutputWorld')
-    hf = t.nodes.new('ShaderNodeMath'); hf.operation = 'MULTIPLY_ADD'; hf.inputs[1].default_value = hf.inputs[2].default_value = .5
-    t.links.new(g.outputs['Generated'], s.inputs[0]); t.links.new(s.outputs[2], hf.inputs[0]); t.links.new(hf.outputs[0], r.inputs[0])
-    t.links.new(r.outputs[0], b.inputs[0])
-    e = r.color_ramp.elements
-    e[0].position, e[0].color = 0.0, rgb((44, 34, 62))
-    e[1].position, e[1].color = 0.92, rgb((78, 56, 100))
-    for q, c in ((.36, (78, 52, 88)), (.47, (150, 74, 96)), (.52, (222, 100, 96)), (.58, (206, 80, 102)), (.68, (128, 62, 106))):
-        x = e.new(q); x.color = rgb(c)
-    b.inputs[1].default_value = 0.8
-    # (seen, the painted sky; as a light, a softer violet that lets each material keep its colour)
-    f = t.nodes.new('ShaderNodeBackground'); lp = t.nodes.new('ShaderNodeLightPath'); mx = t.nodes.new('ShaderNodeMixShader')
-    r2 = t.nodes.new('ShaderNodeValToRGB')
-    r2.color_ramp.elements[0].color, r2.color_ramp.elements[0].position = rgb((214, 150, 168)), .0
-    r2.color_ramp.elements[1].color, r2.color_ramp.elements[1].position = rgb((140, 136, 200)), .5
-    t.links.new(s.outputs[2], r2.inputs[0]); t.links.new(r2.outputs[0], f.inputs[0])
-    f.inputs[1].default_value = 0.72 * k
-    t.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); t.links.new(f.outputs[0], mx.inputs[1]); t.links.new(b.outputs[0], mx.inputs[2])
-    t.links.new(mx.outputs[0], o.inputs[0])
-
-
-def setup(res, samples, pct=100):
-    sc = bpy.context.scene
-    sc.render.engine = 'CYCLES'
-    c = sc.cycles
-    c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold = 'CPU', samples, True, 0.03
-    c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces, c.transmission_bounces = 5, 3, 2, 8, 2
-    c.sample_clamp_indirect, c.caustics_reflective, c.caustics_refractive = 4.0, False, False
-    sc.render.use_persistent_data = True
-    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = res[0], res[1], pct
-    sc.view_settings.view_transform, sc.view_settings.look = 'Standard', 'None'
+    kit.quality(samples < 40, samples)
+    sc.cycles.adaptive_threshold = 0.04
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transparent_max_bounces = 5, 3, 2, 10
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = res[0], res[1], 100
     sc.render.image_settings.file_format = 'PNG'
 
 
@@ -864,7 +830,6 @@ def orbit(out, centre, radius, height, a0, turn=300.0, n=150, fps=15, samples=16
     sc = bpy.context.scene
     os.makedirs(tmp, exist_ok=True)
     setup((960, 540), samples)
-    sc.cycles.adaptive_threshold = 0.06
     sc.view_settings.exposure = exposure
     cam = look_camera((0, 0, 0), (0, 1, 0), lens, 'orbit')
     sc.camera = cam
@@ -900,7 +865,8 @@ def leaves(b, mat, c, r, n, size=.09):
 
 
 def fresh():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    kit.new_scene()
+    _TEXT.clear()
 
 
 def args():

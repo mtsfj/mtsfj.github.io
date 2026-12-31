@@ -569,6 +569,7 @@ def insulators(b, u, z, y=0.0):
 
 
 def extras_far(b):
+    bracket_lamp(b, 7.0, 2.62, -.02)
     vent(b, 9.0, 2.55, -.02); vent(b, 10.75, 5.4, -.02, .22)
     insulators(b, 6.25, 5.7, -.02)
     b.tube('steel', [(10.9, -.06, .2), (10.9, -.06, 2.5), (10.9, .05, 2.5)], .014, bend=.05)
@@ -1047,6 +1048,8 @@ def build(coll):
         L('POINT', (x, y, 2.32), 34 if x < -7 else 16, w, .12, name='dojo_hall')
     for x, y in ((-8.0, 6.5), (-6.5, 5.2)):
         L('POINT', (x, y, 5.85), 40, w, .08, name='dojo_room')
+    L('POINT', (-7.0, D1 + .27, 2.45), 9, w, .03, name='dojo_sidelamp')
+    L('POINT', (-8.9, D0 - .55, 2.40), 7, w, .06, name='dojo_veranda')
     L('POINT', (XK - .30, 8.77, 2.0), 8, w, .03, name='dojo_backlamp')
     return obs
 
@@ -1086,6 +1089,7 @@ def around(coll):
     boards(b, 'wall', -8, -5.30, 3.0, 5.6, .15)
     b.pop()
     b.push((-5.30, 0, 0), rz=math.pi / 2)
+    b.box('black', (9.40, -.06, .15), (9.52, .05, 5.6), .008)
     boards(b, 'wall', 9.5, 14, 2.9, 5.6, .15); boards(b, 'black', 9.5, 14, .15, 2.9, .16)
     b.pop()
     # (clumps along the crown's outline, in poster pixels at 6.8 m)
@@ -1114,28 +1118,26 @@ def main():
     P = lambda n: os.path.join(d, n)
     st = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(st)
     stage(st)
-    C.dusk()
-    C.light(st, 'SUN', (0, 0, 0), 1.0, (255, 176, 158), .3, (-3, -1.6, -1.1), name='ember')
-    C.light(st, 'SUN', (0, 0, 0), .7, (160, 172, 255), 1.0, (1.2, 2, -2), name='sky')
+    C.kit.evening_light()
     s = 12 if fast else 28 if "--mid" in a else 96
     crop = (0, 0, 200, 816)
     if want('front'):
         ar = bpy.data.collections.new('around'); bpy.context.scene.collection.children.link(ar)
         around(ar)
-        C.shoot(C.painting_camera(), P('front.png'), samples=s, crop=crop, up=2 if fast else 3, exposure=-.45)
+        C.shoot(C.painting_camera(), P('front.png'), samples=s, crop=crop, up=2 if fast else 3)
         ar.hide_render = True
         C.compare(P('front.png'), crop, P('compare.png'))
     r = (720, 540) if fast else (1120, 840) if '--mid' in a else (1600, 1200)
-    views = {'close': ((-2.7, 7.0, 1.7), (-5.7, 8.05, 1.62), 34), 'back': ((-19.0, 13.2, 5.6), (-8.9, 6.3, 3.4), 34),
-             'street': ((3.6, 15.0, 4.2), (-8.0, 6.4, 3.6), 34), 'side': ((-2.6, -4.6, 4.4), (-8.4, 5.6, 3.2), 32),
+    views = {'close': ((-2.7, 7.0, 1.7), (-5.7, 8.05, 1.62), 34), 'back': ((-21.0, 14.8, 6.2), (-8.9, 6.4, 4.3), 34),
+             'street': ((5.2, 15.6, 4.6), (-8.0, 6.4, 4.3), 33), 'side': ((-2.2, -6.6, 4.8), (-8.4, 5.6, 4.2), 33),
              'inside': ((-6.0, 6.2, 1.95), (-10.6, 6.7, 1.35), 18)}
     for k, (e, t, l) in views.items():
         if want(k):
-            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s)
+            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=0 if k == 'inside' else .55)
     tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'orbit_dojo')
     if '--orbit' in a:
         i, k = map(int, a[a.index('--orbit') + 1].split('/'))
-        C.orbit(None, (-8.6, 6.4, 3.3), 12.5, 4.6, -100, part=(i, k), tmp=tmp)
+        C.orbit(None, (-8.6, 6.4, 3.3), 12.5, 4.6, -100, part=(i, k), tmp=tmp, exposure=.55)
     if '--join' in a:
         C.join_orbit(tmp, P('orbit.mp4'))
 
