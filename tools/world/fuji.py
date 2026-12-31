@@ -90,7 +90,7 @@ def relief(phi, r, prof):
     dg0 = dg; dg = dg - arete(r)
     h = h + smooth(190, 700, r) * smooth(3600, 2200, r) * (95 * np.exp(-(dg / 7.0) ** 2) - 70 * np.exp(-((dg - 17) / 10.0) ** 2))
     # on the lit side: outcrops standing out of the snow, drifts and shallow runnels between them
-    side = smooth(165, 200, dg0) * smooth(262, 250, dg0) * smooth(200, 420, r) * smooth(2900, 2200, r)
+    side = smooth(186, 212, dg0) * smooth(262, 250, dg0) * smooth(200, 420, r) * smooth(2900, 2200, r)
     h = h + side * (30 * islands(u, q, h, dg0) + 15 * (fbm2(u * 120, q * 5, 91, 120, 4) - 0.5) + 9 * (ridge(260, 2.2, 92) - 0.5))
     # the crater: a notched rim, its bowl
     t = r / RIM
@@ -178,7 +178,7 @@ def mountain(col, na=2600, nr=900):
     lit = smooth(-0.02, 0.08, face + 0.25 * streak + 0.10 * grain) * smooth(5, -4, deg - arete(R) + 26 * streak) * smooth(75, 120, deg)
     crown = smooth(520, 380, R) * smooth(3, -3, deg - arete(R) + 14 * streak) * smooth(150, 180, deg)      # the summit's broad white shoulder
     lit = np.maximum(lit, crown * smooth(-0.25, -0.05, face)); snow = np.maximum(snow, crown)
-    lit = np.maximum(lit, tg * 0.72)
+    lit = np.maximum(lit, tg * 0.52)
     lit = lit * smooth(1950, 2350, h + 900 * streak)
     # one broad field of snow under the summit, ragged only below
     field = smooth(2500, 2900, h + 500 * streak) * smooth(6, -1, deg - arete(R) + 10 * streak) * smooth(150, 195, deg) * (1 - smooth(0.25, 0.55, islands(u, q, h, deg)))
@@ -192,7 +192,7 @@ def mountain(col, na=2600, nr=900):
     a = (smooth(0.5, 0.9, bed) * 0.45)[..., None]; c = c * (1 - a) + scree * a
     wood = smooth(1950, 1350, h + 700 * (n1 - 0.5) + 260 * (n2 - 0.5))
     n3 = np.clip(0.55 * fbm2(x / 70, y / 70, 63, 0, 3) + 0.75 * fbm2(x / 420, y / 420, 65, 0, 3) - 0.15 - 0.22 * bed, 0, 1)[..., None]
-    c = c * (1 - wood[..., None]) + (lin((92, 74, 84)) * (0.12 + 2.2 * n3 ** 1.4)) * wood[..., None]
+    c = c * (1 - wood[..., None]) + (lin((122, 98, 104)) * (0.10 + 2.6 * n3 ** 1.4)) * wood[..., None]
     field = smooth(720, 420, h) * smooth(0.50, 0.55, fbm2(x / 620, y / 620, 64, 0, 4))
     c = c * (1 - field[..., None]) + lin((150, 108, 104)) * (0.6 + 0.8 * n3) * field[..., None]
     c = c * (1 - lake[..., None]) + lin((150, 92, 110)) * lake[..., None]
@@ -267,7 +267,7 @@ def rock_material():
     n.put(s.inputs['Roughness'], n.math('SUBTRACT', 0.95, n.math('MULTIPLY', broken, 0.35)))
     s.inputs['Specular IOR Level'].default_value = 0.15
     # the snow's own relief: runnels, wind ripples, small shelves, turned to or from the light
-    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), 0.90, 0.30)
+    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), 0.62, 0.55)
     g = n.mix(n.smooth(3150.0, 2050.0, n.sep(p)[2]), glow((255, 205, 164)), glow((226, 134, 132)))
     g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
@@ -278,7 +278,10 @@ def rock_material():
     v = n.new('ShaderNodeTexVoronoi'); n.put(v.inputs['Vector'], p); v.inputs['Scale'].default_value = 1 / 60.0
     dot = n.math('MULTIPLY', n.smooth(0.17, 0.09, v.outputs['Distance']), n.math('MULTIPLY', n.smooth(0.25, 0.5, n.attr('shore', 'Fac')), n.math('GREATER_THAN', n.sep(v.outputs['Color'])[0], 0.62)))
     q = n.new('ShaderNodeAddShader'); n.t.links.new(w, q.inputs[0]); n.t.links.new(n.emit(glow((255, 168, 104)), n.math('MULTIPLY', dot, 2.2)), q.inputs[1])
-    n.out(haze(n, q.outputs[0]))
+    # the plain's far edge melts into the evening air
+    x, y, z = n.sep(p); r = n.math('SQRT', n.math('ADD', n.math('POWER', n.math('SUBTRACT', x, X0), 2.0), n.math('POWER', n.math('SUBTRACT', y, D0), 2.0)))
+    edge = n.smooth(7300.0, 8600.0, n.math('ADD', r, n.math('MULTIPLY', n.math('SUBTRACT', big, 0.5), 1500.0)))
+    n.out(n.mixs(edge, haze(n, q.outputs[0]), n.new('ShaderNodeBsdfTransparent').outputs[0]))
     return m
 
 
@@ -539,7 +542,7 @@ def main():
         fc.dome(col); fc.ambient(); fc.setup(int(g('--samples', 24)))
         k = int(g('--scale', 200)); cam = fc.camera(); free = fc.camera('free')
         j = lambda n: os.path.join(d, n + '.png')
-        T = (X0, D0, 1350)
+        T = (X0, D0, 1050)
         if 'full' in only:
             fc.shoot(cam, j('full'), (fc.W, fc.H))
         if 'front' in only:
@@ -550,13 +553,13 @@ def main():
             fc.shoot(free, j(name), size)
         if 'close' in only:
             fc.look(free, (X0 - 1500, D0 - 3300, 3300), (X0 + 60, D0, 2950), 40); fc.shoot(free, j('close'), (1280, 720))
-        for n_, deg, R, z in (('a1', -55, 11200, 3900), ('a2', 20, 11200, 4300), ('a3', 115, 11500, 4700), ('a4', 205, 10900, 3700)):
+        for n_, deg, R, z in (('a1', -52, 12600, 4900), ('a2', 20, 12800, 5000), ('a3', 115, 12800, 5200), ('a4', 205, 12400, 4700)):
             if n_ in only:
                 orbit(n_, deg, R, z)
         if 'orbit' in only:
             n = 240; poses = []
             for i in range(n):
-                p = math.radians(-90 + 360 * i / n); R = 10800 - 1600 * math.sin(math.pi * i / n) ** 2; z = 2700 + 1900 * math.sin(math.pi * i / n) ** 2
+                p = math.radians(-90 + 360 * i / n); R = 12400 - 2300 * math.sin(math.pi * i / n) ** 2; z = 3300 + 1700 * math.sin(math.pi * i / n) ** 2
                 poses.append(((X0 + R * math.cos(p), D0 + R * math.sin(p), z), (X0, D0, 1750), 35))
             fc.film(free, os.path.join(d, 'orbit.mp4'), poses, g('--tmp', '/tmp/fuji_frames'))
 

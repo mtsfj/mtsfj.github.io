@@ -197,7 +197,7 @@ def roof(B, rng, x0, x1, y0, y1, z, kind, pitch, col, ribs, eave=0.75, over=0.5,
             p = [(x, cy - ry, zt), (x, cy + ry, zt), (x, cy, zz)]; B.face(p if s > 0 else p[::-1], WALL, np.array(wall) * 0.8)
 
 
-LITS = [(236, 138, 84), (242, 152, 96), (226, 118, 78), (248, 168, 108), (214, 104, 84)]
+LITS = [(238, 144, 104), (244, 160, 116), (228, 122, 94), (250, 178, 130), (214, 108, 94)]
 FRAME = lin((58, 38, 52))
 
 
@@ -614,8 +614,8 @@ def materials():
 
 def town_haze(n, s, k=1.0):
     d = fc.distance(n)
-    f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1240.0), 1.55), -k)))
-    c = n.mix(n.smooth(300.0, 1100.0, d), glow((94, 62, 92)), glow((112, 84, 103)))
+    f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1130.0), 1.45), -k)))
+    c = n.mix(n.smooth(300.0, 1100.0, d), glow((98, 67, 96)), glow((114, 87, 105)))
     return n.mixs(f, s, n.emit(c))
 
 
@@ -908,7 +908,7 @@ def build(collection):
     l = bpy.data.lights.new('town_dusk', 'SUN'); l.energy = 1.5; l.color = tuple(lin((255, 158, 160))); l.angle = 0.25
     o = bpy.data.objects.new('town_dusk', l); col.objects.link(o)
     o.rotation_euler = Vector((-0.80, 0.25, 0.42)).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only
-    l = bpy.data.lights.new('town_sky', 'SUN'); l.energy = 0.95; l.color = tuple(lin((196, 152, 196))); l.angle = 1.2     # the high sky on the roofs
+    l = bpy.data.lights.new('town_sky', 'SUN'); l.energy = 0.95; l.color = tuple(lin((206, 154, 184))); l.angle = 1.2     # the high sky on the roofs
     o = bpy.data.objects.new('town_sky', l); col.objects.link(o)
     o.rotation_euler = Vector((-0.25, -0.45, 0.85)).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only
     return objs
