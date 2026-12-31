@@ -128,7 +128,7 @@ def wall(g, m, u0, u1, v0, v1, holes=(), t=T, inner=None, cuts=()):
                 g.add(m, f, [(3, 2, 1, 0) if out else (0, 1, 2, 3)], pv=pv)
 
 
-def window(g, M, u0, v0, u1, v1, frame='frame', pane='pane', set_=.10, panes=2, bars=0, rail=None, sill=True, lining=None, w=.045):
+def window(g, M, u0, v0, u1, v1, frame='frame', pane='pane', set_=.10, panes=2, bars=0, rail=None, sill=True, lining=None, w=.045, k=1.0):
     """A sliding window in its opening: lining, outer frame, sashes on two tracks, beads, a lock, a sill with its drip."""
     f = M[frame]
     if lining:
@@ -137,12 +137,12 @@ def window(g, M, u0, v0, u1, v1, frame='frame', pane='pane', set_=.10, panes=2, 
             g.box(M[lining], a, b, .004)
         u0 += .025; u1 -= .025; v1 -= .025
     z = -set_
-    g.box(f, (u0, v0, z - .08), (u0 + .035, v1, z + .012), .004); g.box(f, (u1 - .035, v0, z - .08), (u1, v1, z + .012), .004)
-    g.box(f, (u0, v1 - .04, z - .08), (u1, v1, z + .014), .004); g.box(f, (u0, v0, z - .08), (u1, v0 + .045, z + .02), .004)
+    g.box(f, (u0, v0, z - .08 * k), (u0 + .035, v1, z + .012), .004); g.box(f, (u1 - .035, v0, z - .08 * k), (u1, v1, z + .012), .004)
+    g.box(f, (u0, v1 - .04, z - .08 * k), (u1, v1, z + .014), .004); g.box(f, (u0, v0, z - .08 * k), (u1, v0 + .045, z + .02), .004)
     a0, a1, b0, b1 = u0 + .035, u1 - .035, v0 + .045, v1 - .04
     pw = (a1 - a0 + w * (panes - 1)) / panes
     for i in range(panes):
-        s0 = a0 + i * (pw - w); s1 = s0 + pw; d = z - (.03 if i % 2 else .062)
+        s0 = a0 + i * (pw - w); s1 = s0 + pw; d = z - (.03 if i % 2 else .062) * k
         for p, q in (((s0, b0), (s0 + w, b1)), ((s1 - w, b0), (s1, b1)), ((s0 + w, b0), (s1 - w, b0 + w * 1.25)), ((s0 + w, b1 - w), (s1 - w, b1))):
             g.box(f, (*p, d), (*q, d + .026), .003)
         g.box(M['rubber'], (s0 + w - .004, b0 + w * 1.25 - .004, d + .008), (s1 - w + .004, b0 + w * 1.25 + .004, d + .02), .001)
@@ -469,12 +469,12 @@ def front(g, M):
     balcony(g, M, U(16.92), U(14.53), 5.71, 6.29); balcony(g, M, U(16.92), U(14.53), 3.52, 4.07)
     # the shop window: a heavy dark frame proud of the wall, a middle post, a sill
     a, c, b, d = SHOP; f = M['frame']
-    for p, q in (((a - .07, c - .05, -.12), (a, d + .06, .035)), ((b, c - .05, -.12), (b + .07, d + .06, .035)),
-                 ((a - .07, d, -.12), (b + .07, d + .07, .04)), ((a - .07, c - .06, -.12), (b + .07, c, .03))):
+    for p, q in (((a - .05, c - .05, -.12), (a, d + .05, .022)), ((b, c - .05, -.12), (b + .05, d + .05, .022)),
+                 ((a - .05, d, -.12), (b + .05, d + .055, .028)), ((a - .05, c - .05, -.12), (b + .05, c, .020))):
         g.box(f, p, q, .006)
     g.box(M['trim'], (a - .16, c - .095, 0), (b + .10, c - .055, .085), .008)
     g.box(M['tin'], (a - .10, d + .07, 0), (b + .10, d + .09, .075), .004)
-    window(g, M, a, c, b, d, set_=.03, sill=False, w=.05, pane='pane_shop')
+    window(g, M, a, c, b, d, set_=.0, sill=False, w=.038, pane='pane_shop', k=.75)
     # the drain pipe at the corner, its hopper, its clamps, its shoe
     u, w, r = U(18.14), .062, .036
     g.tube(M['pipe'], [(u, 7.80, w), (u, .52, w)], r, 18)

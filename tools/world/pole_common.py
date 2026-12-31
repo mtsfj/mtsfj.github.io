@@ -135,7 +135,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .16))
-        col = N.mix(N.math('MULTIPLY', N.step(d, -.085, .03), soot[4]), col, lin((26, 27, 40)))
+        col = N.mix(N.math('MULTIPLY', N.step(d, -.075, -.030), soot[4]), col, lin((30, 32, 48)))
     if cracks:
         v = N.n('TexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = .55
         d = N.n('VectorMath', operation='ADD')
@@ -167,7 +167,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         N.put(p.inputs['Emission Color'], lin(emit_col) if emit_col else col)
         N.put(p.inputs['Emission Strength'], emit)
     N.put(N.out.inputs[0], p.outputs[0])
-    m.diffuse_color = (*base, 1); m['base'] = list(base)
+    m.diffuse_color = (*base, 1); m['base'] = list(base); m['rough'] = rough
     return m
 
 
@@ -248,12 +248,17 @@ def cloth(name, col, alt=None, through=.45, stripes=0):
 
 
 # ----------------------------------------------------------------------------------------------------------- geometry
+def bent(R):
+    """A flat sheet's points (x along, y up, z out) laid on a round post of radius R."""
+    return lambda v: ((R + v[2]) * math.sin(v[0] / R), v[1], (R + v[2]) * math.cos(v[0] / R) - R)
+
+
 class Geo:
     """Pieces gathered by material, then laid down as one mesh a material. Coordinates go through the matrix on top."""
 
     def __init__(self, name, seed=3):
         self.name, self.d, self.M, self.stack, self.rnd = name, {}, Matrix(), [], random.Random(seed)
-        self.mats = {}
+        self.mats = {}; self.warp = None
 
     def push(self, m):
         self.stack.append(self.M.copy()); self.M = self.M @ m; return self
@@ -275,6 +280,8 @@ class Geo:
     def add(self, mat, vs, fs, edge=None, smooth=False, pv=None):
         b = self.d.setdefault(mat.name, dict(v=[], f=[], e=[], p=[], s=[])); self.mats[mat.name] = mat
         o = len(b['v']); M = self.M
+        if self.warp:
+            vs = [self.warp(v) for v in vs]
         b['v'] += [tuple(M @ Vector(v)) for v in vs]
         b['f'] += [tuple(i + o for i in f) for f in fs]
         b['e'] += edge if edge else [0.0] * len(vs)

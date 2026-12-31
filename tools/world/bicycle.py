@@ -30,7 +30,7 @@ RING, COG, PITCH, CY = .0808, .0283, .0127, -.046            # chainring, cog, c
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('k_' + k, *a, **{**dict(grime=.35, streak=0, damp=.4), **kw}))
-    P('paint', (214, 208, 206), (196, 190, 194), wear=(120, 84, 72), wear_amt=.35, rough=.28, bump=.015, grain_amt=.05, spec=.5, coat=.5, tone=.03)
+    P('paint', (174, 180, 198), (156, 162, 184), wear=(120, 84, 72), wear_amt=.35, rough=.28, bump=.015, grain_amt=.05, spec=.5, coat=.5, tone=.03)
     P('teal', (74, 132, 136), (58, 110, 118), wear=(150, 160, 160), rough=.35, bump=.02, grain_amt=.06, coat=.3)
     P('chrome', (206, 204, 212), (176, 174, 186), wear=(150, 100, 78), wear_amt=.3, rough=.2, metal=1, bump=.01, grain_amt=.05, ao=False)
     P('steel', (150, 148, 156), (118, 116, 126), wear=(134, 92, 74), rough=.4, metal=.9, bump=.03, grain_amt=.1)
@@ -38,15 +38,15 @@ def mats():
     P('tyre', (44, 42, 48), (34, 32, 38), wear=(96, 90, 94), rough=.88, bump=.1, spec=.15)
     P('wall', (132, 110, 90), (112, 92, 76), rough=.85, bump=.08, spec=.15)
     P('rubber', (40, 38, 44), (30, 28, 34), rough=.75, bump=.05, spec=.2)
-    P('saddle', (112, 70, 50), (86, 52, 38), wear=(176, 124, 90), wear_amt=.7, rough=.42, bump=.12)
-    P('grip', (124, 78, 54), (98, 60, 42), wear=(180, 128, 96), rough=.55, bump=.12)
-    P('wire', (84, 82, 94), (62, 60, 72), wear=(150, 140, 140), rough=.45, metal=.5, bump=.02)
+    P('saddle', (62, 56, 58), (46, 42, 46), wear=(136, 104, 84), wear_amt=.7, rough=.42, bump=.12)
+    P('grip', (66, 58, 58), (50, 44, 46), wear=(136, 108, 90), rough=.55, bump=.12)
+    P('wire', (62, 66, 88), (46, 50, 70), wear=(150, 140, 140), rough=.45, metal=.5, bump=.02)
     P('red', (188, 46, 42), rough=.18, bump=0, grain_amt=.03, ao=False); P('amber', (232, 148, 48), rough=.18, bump=0, grain_amt=.03, ao=False)
     P('white', (228, 226, 220), rough=.4, bump=.01, ao=False); P('ink', (38, 40, 60), rough=.6, bump=0, ao=False)
     P('paper', (190, 154, 112), (168, 132, 94), rough=.9, bump=.15, ao=False); P('leek', (120, 158, 84), (78, 122, 66), rough=.5, bump=.05, ao=False)
     P('leekw', (230, 228, 206), rough=.45, bump=.03, ao=False); P('yellow', (226, 178, 70), rough=.5, bump=.02, ao=False)
     m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (92, 116, 170), (74, 96, 150), .1)
-    m['bulb'] = glow('k_bulb', (250, 226, 180), .7)
+    m['bulb'] = glow('k_bulb', (214, 196, 176), .5)
     return m
 
 
@@ -238,14 +238,16 @@ def saddle(g, M):
     g.grid(M['saddle'], skin, 18, 34, True, .5); g.grid(M['saddle'], lambda s, t: skin(s, t, .004), 18, 34, True, .4)
     rim_ = [skin(0, i / 34) for i in range(35)] + [skin(i / 18, 1) for i in range(1, 19)] + [skin(1, 1 - i / 34) for i in range(1, 35)]
     g.tube(M['saddle'], rim_, .0032, 8, pv=.3)
-    for t in (.16, .30, .44, .58, .72, .86):                 # its rivets and the line of stitches
-        for s in (.10, .90):
-            p = Vector(skin(s, t)); g.ball(M['chrome'], p + Vector((0, math.copysign(.0008, s - .5), .0004)), .0028, 10, 5)
+    for q in (.2, .35, .5, .65, .8):                         # the rivets along its back, the stitched line round its edge
+        g.ball(M['chrome'], Vector(skin(q, .955)) + Vector((0, 0, .0008)), .0036, 12, 6)
+    for q in (.035, .965):
+        for i in range(26):
+            p, r = Vector(skin(q, .08 + .034 * i)), Vector(skin(q, .098 + .034 * i)); o = Vector((0, math.copysign(.0012, q - .5), 0)); g.tube(M['wall'], [p + o, r + o], .0009, 5)
     for s in (-1, 1):
-        g.tube(M['chrome'], bend([(x0 + .118, s * .006, z0 - .010), (x0 + .05, s * .016, z0 - .034), (x0 - .04, s * .030, z0 - .036), (x0 - .085, s * .046, z0 - .040)], .03), .0030, 10)
-        cx, cy = x0 - .088, s * .046; n = 90                 # the coil springs
-        g.tube(M['chrome'], [(cx + .0125 * math.cos(i * .42), cy + .0125 * math.sin(i * .42), z0 - .042 + .038 * i / n) for i in range(n + 1)], .0021, 7)
-        for z in (z0 - .044, z0 - .004):
+        g.tube(M['chrome'], bend([(x0 + .118, s * .006, z0 - .010), (x0 + .05, s * .016, z0 - .034), (x0 - .04, s * .030, z0 - .036), (x0 - .072, s * .034, z0 - .046)], .03), .0030, 10)
+        cx, cy = x0 - .074, s * .034; n = 90                 # the coil springs
+        g.tube(M['chrome'], [(cx + .0125 * math.cos(i * .42), cy + .0125 * math.sin(i * .42), z0 - .050 + .046 * i / n) for i in range(n + 1)], .0021, 7)
+        for z in (z0 - .053, z0 - .006):
             g.cyl(M['steel'], (cx, cy, z), (cx, cy, z + .003), .0155, seg=18, bev=.0008)
     g.box(M['steel'], (top.x - .016, -.022, top.z - .012), (top.x + .016, .022, top.z + .016), .005)
     for s in (-1, 1):
@@ -395,7 +397,7 @@ def main():
     pc.ground((2.65, 6.5, 12.5, 18)); pc.kit.evening_light()
     c = bpy.context.scene.collection                         # the shop window's light, which falls on it in the street
     lamps = [light(c, 'window', 'AREA', (4.9, 16.0, 1.9), 26, (255, 190, 140), 1.6, to=(4.1, 15.4, .5), size_y=1.0),
-             light(c, 'street', 'AREA', (1.7, 13.2, 3.4), 60, (255, 206, 176), .5, to=(4.17, 15.3, .5))]
+             light(c, 'street', 'AREA', (1.7, 13.2, 3.4), 105, (255, 206, 176), .5, to=(4.17, 15.3, .5))]
     pc.views(coll, VIEWS, (935, 540, 1025, 715), (960, 720), ('building_b', 'pole'), lamps)
 
 
