@@ -43,8 +43,8 @@ PART = 'kirua_house'
 XW, XWING, XB = -5.35, -5.47, -10.90        # the lower house's street face, the wing's, the back
 YN, YF, YW0 = 9.38, 13.70, 3.20             # the lower house's ends; the wing's near end (off the frame)
 Z1, Z2, ZC, ZT = 2.45, 4.25, 6.37, 6.68     # first floor, second floor, the room's ceiling, the walls' top
-XE, ZE = -4.92, 6.68                        # the lower house's street eave (its gutter's rim)
-XEW, ZEW, ZTW = -5.02, 6.88, 6.86           # the wing's eave, its walls' top
+XE, ZE = -4.75, 6.45                        # the lower house's street eave (on the line to (373, 263); its underside meets the wall at 6.68)
+XEW, ZEW, ZTW = -5.00, 6.93, 7.14           # the wing's eave (to (186, 48)), its walls' top under its open eave
 WIN = (10.61, 13.23, 4.71, 6.33)            # the big window: y0, y1, z0, z1
 POST = 10.90                                # its navy post (columns 227-231)
 SCREEN = (11.04, 13.55, 2.50, 3.75)
@@ -59,20 +59,20 @@ def depth_px(c, r, y):
 
 def mats():
     return dict(
-        siding=kit.painted_wood((303, 392, 322, 408), under='#6a4038', flakes=.12, wear=.5, streaks=.5, splash=.6),
-        siding_wing=kit.painted_wood((70, 8, 118, 30), under='#6a4038', flakes=.12, wear=.5, streaks=.5),
+        siding=kit.painted_wood('#d8747c', under='#6a3a30', tone=.10, flakes=.05, wear=.35, rough=.5, streaks=.12, splash=.5),
+        siding_wing=kit.painted_wood('#ec9288', under='#6a3a30', tone=.10, flakes=.05, wear=.35, rough=.5, streaks=.12, splash=.5),
         trim=kit.painted_wood('#e8909a', flakes=.08, wear=.4),
         post=kit.painted_wood('#1a1c2a', wear=.3),
-        reveal=kit.painted_wood('#4a2430', wear=.3),
-        navy=kit.painted_metal('#1a2433', wear=.3),
+        reveal=kit.painted_wood('#7a3a48', wear=.3),
+        navy=kit.painted_metal('#161c2a', wear=.3, rough=.35),
         tile=kit.kawara('#1c2638'),
         soffit=kit.varnished_wood('#0c1216', wear=.2),
         slate=kit.painted_wood('#2a3040', wear=.3),
         corner=kit.painted_wood('#14161f', wear=.3),
         plinth=kit.concrete('#4a4650'),
         void=kit.plaster('#0c0c10', grime=0),
-        room_wall=kit.plaster('#8a4a22', grime=.3),
-        ceiling=kit.plaster('#6a3a20', grime=.3),
+        room_wall=kit.plaster('#a8743e', grime=.25),
+        ceiling=kit.plaster('#8a5a30', grime=.25),
         floor=kit.varnished_wood('#6a4630', wear=.3),
         walnut=kit.varnished_wood('#3a241a'),
         dark=kit.plastic('#121216'),
@@ -82,13 +82,37 @@ def mats():
 
 
 # ------------------------------------------------------------------------------------------------ walls
+def siding(w, h, mat, openings=(), course=0.17, lean=10.0, thick=0.14, corners=True, at=(0, 0, 0), face='-Y', coll=None, seed=0, name='siding'):
+    """lapped siding (下見板): one board per course, the whole width (no butt joints), each leaning out over the one
+    under it so that its foot casts a dark line and its top edge catches the light; a dark core behind, the same boards
+    inside. In the kit's frame: front towards -Y, x from -w/2, z from 0; openings [(x0, z0, x1, z1)]."""
+    b = kit.Build(name, seed)
+    core = kit.painted_metal((0.02, 0.018, 0.02), wear=0)
+    for xs, za, zb in kit._cells(w, h, [tuple(o) for o in openings]):
+        b.box(xs[0] + 0.002, xs[1] - 0.002, 0.024, thick - 0.024, za, zb, core, 0)
+    n = max(1, round(h / course)); bw = h / n
+    for side in (0, 1):
+        y0 = 0.0 if side == 0 else thick - 0.024
+        for i in range(n):
+            p = i * bw
+            cuts = [(o[0], o[2]) for o in openings if o[1] < p + bw - 0.01 and o[3] > p + 0.01]
+            m = kit.Matrix.Translation((0, y0 + (0.024 if side else 0), p)) @ kit.xform(rx=(lean if side == 0 else -lean))
+            yy = (-0.024, 0) if side == 0 else (0, 0.024)
+            for xa, xb in kit._spans(-w / 2, w / 2, cuts):
+                b.box(xa + 0.001, xb - 0.001, yy[0], yy[1], 0, bw + 0.014, mat, 0.003, 0.001, 0, m=m)
+    for sx in ((-1, 1) if corners else ()):
+        x = sx * w / 2
+        b.box(x - 0.045, x + 0.045, -0.05, thick + 0.05, 0, h, mat, 0.006, 0.001, 2)
+    return b.done(at, face, coll)
+
+
 def walls(c, M):
     """the four walls of both parts, as lapped siding on their own boards, with their openings"""
     o = []
     mid = (YN + YF) / 2
     loc = lambda y: y - mid                                   # (u along the street wall from its middle; face '+X')
     win = (loc(WIN[0]), WIN[2] - Z1, loc(WIN[1]), WIN[3] - Z1)
-    o.append(kit.boards_wall(YF - YN, ZT - Z1, mat=M['siding'], direction='H', board=.17, thick=.14, openings=[win],
+    o.append(siding(YF - YN, ZT - Z1, mat=M['siding'], thick=.14, openings=[win],
                              at=(XW, mid, Z1), face='+X', coll=c, seed=1, name=PART + '_street_wall'))
     # the back (face -X: u runs towards -Y), from the ground: a back door, windows on both floors of both parts
     bmid = (YW0 + YF) / 2
@@ -96,31 +120,31 @@ def walls(c, M):
     back_ops = [(12.55, 11.65, 0.15, 2.20), (13.3, 12.2, 3.05, 4.0), (10.9, 9.8, 3.05, 4.0), (11.4, 9.9, 4.75, 6.0),
                 (13.2, 12.3, 4.85, 5.9), (8.3, 7.2, 3.1, 4.05), (6.2, 5.0, 4.8, 5.95), (5.4, 4.4, 0.85, 1.85)]
     back_ops = [(min(bl(a), bl(b)), z0 - 0.15, max(bl(a), bl(b)), z1 - 0.15) for a, b, z0, z1 in back_ops]
-    o.append(kit.boards_wall(YF - YW0, ZT - 0.15, mat=M['siding'], direction='H', board=.17, thick=.14, openings=back_ops,
+    o.append(siding(YF - YW0, ZT - 0.15, mat=M['siding'], thick=.14, openings=back_ops,
                              at=(XB, bmid, 0.15), face='-X', coll=c, seed=2, name=PART + '_back_wall'))
     # the far end (face +Y: u runs towards -X)
     fmid = (XB + XW) / 2
     fl = lambda x: -(x - fmid)
     far_ops = [(-6.4, -7.4, 3.05, 3.9), (-8.6, -9.6, 4.8, 5.8)]
     far_ops = [(min(fl(a), fl(b)), z0 - Z1, max(fl(a), fl(b)), z1 - Z1) for a, b, z0, z1 in far_ops]
-    o.append(kit.boards_wall(XW - XB, ZT - Z1, mat=M['siding'], direction='H', board=.17, thick=.14, openings=far_ops,
+    o.append(siding(XW - XB, ZT - Z1, mat=M['siding'], thick=.14, openings=far_ops,
                              at=(fmid, YF, Z1), face='+Y', coll=c, seed=3, name=PART + '_far_wall'))
     # the 12 cm of the lower house's near end the street sees: boards round the corner
-    o.append(kit.boards_wall(XW - XWING + 0.03, ZT - Z1, mat=M['siding'], direction='H', board=.17, thick=.10,
+    o.append(siding(XW - XWING - 0.01, ZT - Z1, mat=M['siding'], thick=.10, corners=False,
                              at=((XW + XWING) / 2, YN, Z1), face='-Y', coll=c, seed=4, name=PART + '_near_strip'))
     # the wing: its street wall (the lattice, two windows), its near end (a side door), its far end over the lower roof
     wmid = (YW0 + YN) / 2
     wl = lambda y: y - wmid
     wing_ops = [(wl(8.16), 5.89 - Z1, wl(8.44), 6.14 - Z1), (wl(4.6), 3.1 - Z1, wl(5.8), 4.0 - Z1), (wl(4.6), 4.8 - Z1, wl(5.8), 5.6 - Z1)]
-    o.append(kit.boards_wall(YN - YW0, ZTW - Z1, mat=M['siding_wing'], direction='H', board=.17, thick=.14, openings=wing_ops,
+    o.append(siding(YN - YW0, ZTW - Z1, mat=M['siding_wing'], thick=.14, openings=wing_ops,
                              at=(XWING, wmid, Z1), face='+X', coll=c, seed=5, name=PART + '_wing_street_wall'))
     nmid = (XB + XWING) / 2
     near_ops = [(-7.4, -6.3, 3.1, 4.0), (-9.6, -8.6, 4.8, 5.7), (-8.6, -7.7, 0.15, 2.2)]
     near_ops = [(x0 - nmid, z0 - 0.15, x1 - nmid, z1 - 0.15) for x0, x1, z0, z1 in near_ops]
-    o.append(kit.boards_wall(XWING - XB, ZTW - 0.15, mat=M['siding_wing'], direction='H', board=.17, thick=.14, openings=near_ops,
+    o.append(siding(XWING - XB, ZTW - 0.15, mat=M['siding_wing'], thick=.14, openings=near_ops,
                              at=(nmid, YW0, 0.15), face='-Y', coll=c, seed=6, name=PART + '_wing_near_wall'))
-    o.append(kit.boards_wall(XW - XB, 1.0, mat=M['siding_wing'], direction='H', board=.17, thick=.12,
-                             at=(fmid, YN, ZT - 0.1), face='+Y', coll=c, seed=7, name=PART + '_wing_far_wall'))
+    o.append(siding(XWING - XB, ZTW - ZT + 0.1, mat=M['siding_wing'], thick=.12,
+                             at=((XB + XWING) / 2, YN, ZT - 0.1), face='+Y', coll=c, seed=7, name=PART + '_wing_far_wall'))
     # the frame: the ground floor's box left to the dagashi-ya (a dark void), the first floor's beam, plinths, posts,
     # the wing's slate header
     b = kit.Build(PART + '_frame', 1)
@@ -150,15 +174,15 @@ def big_window(c, M):
     b.box(XW, XW + 0.03, y1, y1 + t, z0 - t, z1 + t, M['trim'], .004)
     b.box(XW, XW + 0.03, y0, y1, z1, z1 + t, M['trim'], .004)
     b.box(XW - 0.02, XW + 0.05, y0 - t, y1 + t, z0 - 0.045, z0, M['trim'], .004)
-    b.box(XW - 0.16, XW, y1 - 0.02, y1, z0, z1, M['reveal'], .003)
-    b.box(XW - 0.16, XW, y0, y0 + 0.02, z0, z1, M['reveal'], .003)
-    b.box(XW - 0.16, XW, y0, y1, z1 - 0.02, z1, M['reveal'], .003)
-    b.box(XW - 0.16, XW, y0, y1, z0, z0 + 0.02, M['reveal'], .003)
-    b.box(XW - 0.10, XW - 0.03, POST - 0.03, POST + 0.03, z0, z1, M['post'], .004)
-    b.box(XW - 0.10, XW - 0.06, y0 + 0.02, y1 - 0.02, z1 - 0.06, z1 - 0.02, M['post'], .003)
+    b.box(XW - 0.09, XW, y1 - 0.02, y1, z0, z1, M['reveal'], .003)
+    b.box(XW - 0.09, XW, y0, y0 + 0.02, z0, z1, M['reveal'], .003)
+    b.box(XW - 0.09, XW, y0, y1, z1 - 0.02, z1, M['reveal'], .003)
+    b.box(XW - 0.09, XW, y0, y1, z0, z0 + 0.02, M['reveal'], .003)
+    b.box(XW - 0.05, XW - 0.02, POST - 0.02, POST + 0.02, z0, z1, M['post'], .003)
+    b.box(XW - 0.05, XW - 0.03, y0 + 0.02, y1 - 0.02, z1 - 0.04, z1 - 0.02, M['post'], .002)
 
     def pleat(u, v):                                          # the ochre curtain between the left jamb and the post
-        return (XW - 0.13 - 0.025 * (1 + np.sin(u * 14 * np.pi)), y0 + 0.03 + u * (POST - y0 - 0.06), z0 + 0.02 + v * (z1 - z0 - 0.06))
+        return (XW - 0.10 - 0.02 * (1 + np.sin(u * 14 * np.pi)), y0 + 0.03 + u * (POST - y0 - 0.06), z0 + 0.02 + v * (z1 - z0 - 0.06))
     b.sheet(pleat, 56, 4, M['curtain'], thick=0.004)
     o.append(b.done(coll=c))
     # the room: floor and its planks, ceiling and its cove, ochre walls, the round lamp and its light
@@ -175,7 +199,7 @@ def big_window(c, M):
         x = xr + 0.3 + k * 0.3
         r.box(x, x + 0.004, yi0, YR, Z2, Z2 + 0.002, M['walnut'], 0)
     lp = depth_px(280, 254, 13.18)
-    r.cyl((lp[0], lp[1], ZC - 0.035), 0.11, 0.035, kit.emissive('#f5be46', 1.2), seg=24)
+    r.cyl((lp[0], lp[1], ZC - 0.025), 0.06, 0.025, kit.emissive('#e8b040', 0.9), seg=20)
     r.light((lp[0], lp[1], ZC - 0.12), 45, (1.0, 0.66, 0.32), size=0.25)
     r.light((-7.0, 12.2, ZC - 0.25), 60, (1.0, 0.60, 0.28), size=0.8)
     r.light((XW - 0.6, POST - 0.15, 5.6), 12, (1.0, 0.60, 0.28), size=0.2)
@@ -185,23 +209,23 @@ def big_window(c, M):
     r.box(pa[0] + 0.03, pb[0] - 0.03, YR - 0.042, YR - 0.04, pa[2] + 0.03, pb[2] - 0.03, kit.painted_wood('#b0803a', wear=0), 0)
     cx0, cx1, cz0, cz1 = pa[0] + 0.07, pb[0] - 0.07, pa[2] + 0.07, pb[2] - 0.07
     yy = YR - 0.044
-    r.box(cx0, cx1, yy - 0.001, yy, cz0, cz1, kit.emissive('#a85a28', 0.15), 0)
+    r.box(cx0, cx1, yy - 0.001, yy, cz0, cz1, kit.emissive('#b08050', 0.12), 0)
 
     def flat(poly, mat, dy):
         V = np.array([(cx0 + u * (cx1 - cx0), yy - dy, cz0 + v * (cz1 - cz0)) for u, v in poly])
         r.add(V, [list(range(len(V)))[::-1]], mat)
-    flat([(0.05, 0.0), (0.48, 0.78), (0.95, 0.0)], kit.plaster('#3a2a30', grime=0), 0.002)
-    flat([(0.36, 0.56), (0.42, 0.6), (0.48, 0.52), (0.54, 0.6), (0.60, 0.56), (0.48, 0.78)][::-1], kit.plaster('#e8dcd0', grime=0), 0.003)
-    for (u, v, w) in ((0.2, 0.85, 0.35), (0.7, 0.9, 0.3), (0.45, 0.68, 0.25)):
-        flat([(u - w / 2, v - 0.06), (u + w / 2, v - 0.06), (u + w / 2.4, v + 0.04), (u, v + 0.07), (u - w / 2.4, v + 0.04)],
-             kit.plaster('#2a2028', grime=0), 0.004)
-    for k in range(7):
-        u = 0.06 + k * 0.14
-        flat([(u - 0.05, 0.0), (u + 0.05, 0.0), (u, 0.22 + 0.06 * (k % 3))], kit.plaster('#141814', grime=0), 0.005)
+    flat([(0.0, 0.0), (0.0, 0.18), (0.25, 0.4), (0.5, 0.64), (0.56, 0.6), (0.78, 0.38), (1.0, 0.25), (1.0, 0.0)], kit.plaster('#2a1c20', grime=0), 0.002)
+    flat([(0.45, 0.56), (0.5, 0.64), (0.56, 0.6), (0.53, 0.55), (0.5, 0.58)], kit.plaster('#c8b8b0', grime=0), 0.003)
+    flat([(0.0, 0.72), (0.3, 0.68), (0.55, 0.78), (0.8, 0.7), (1.0, 0.76), (1.0, 1.0), (0.0, 1.0)], kit.plaster('#2a2028', grime=0), 0.004)
+    rg = np.random.default_rng(9)
+    for k in range(14):
+        u = 0.03 + k * 0.07 + rg.uniform(-0.02, 0.02)
+        h = rg.uniform(0.12, 0.3)
+        flat([(u - 0.04, 0.0), (u + 0.04, 0.0), (u + 0.02, h * 0.6), (u, h), (u - 0.025, h * 0.55)], kit.plaster('#141410', grime=0), 0.005)
     # the desk (up to the right reveal), its drawers, the monitor, a speaker, books and a sheet
     dz = 5.0
     da = depth_px(225, 352, 13.0)
-    r.box(da[0], xi - 0.02, 12.55, YR - 0.02, dz - 0.04, dz, M['walnut'], .004)
+    r.box(da[0], xi - 0.02, 12.55, YR - 0.02, dz - 0.04, dz, kit.varnished_wood('#b07a48'), .004)
     r.box(xi - 0.55, xi - 0.03, 12.6, YR - 0.05, Z2, dz - 0.04, M['walnut'], .004)
     for k in range(3):
         zz = Z2 + 0.06 + k * 0.22
@@ -223,9 +247,7 @@ def big_window(c, M):
     sp = depth_px(278, 340, 12.9)
     r.box(sp[0] - 0.04, sp[0] + 0.04, 12.85, 12.95, dz, dz + 0.2, M['dark'], .006)
     bx = depth_px(296, 345, 12.8)[0]
-    for k, col in enumerate(('#2a1c1c', '#1c2430', '#30241a')):
-        r.box(bx - 0.12, bx + 0.12, 12.7 + k * 0.005, 12.95, dz + k * 0.035, dz + (k + 1) * 0.035, kit.cardboard(col), .003)
-    r.box(bx - 0.1, bx + 0.11, 12.72, 12.93, dz + 0.105, dz + 0.108, kit.cardboard('#e8e0d0'), 0)
+    r.box(bx - 0.13, bx + 0.13, 12.75, 12.93, dz, dz + 0.035, M['dark'], .004)                 # a flat black device
     # what the painting does not show: a chair, the bed with its duvet and pillow, a rug, a loaded shelf, a wardrobe
     r.box(-7.4, -6.9, 12.0, 12.5, Z2 + 0.42, Z2 + 0.48, M['dark'], .01)
     r.box(-7.4, -6.9, 11.95, 12.0, Z2 + 0.48, Z2 + 1.0, M['dark'], .01)
@@ -280,27 +302,21 @@ def screen(c, M):
 # ------------------------------------------------------------------------------------------------ roofs, eaves, gutters, pipes
 def roofs(c, M):
     o = []
-    run = (XE - (XB - 0.5)) / 2
+    run = (XE - (XB - (XW - XE))) / 2
     mid = (YN + YF + 0.35) / 2
     b = kit.Build(PART + '_eaves', 6)                # the soffits under the street eaves: dark boards, rafter tails
-    for (x0, x1, ya, yb, z) in ((XW, XE, YN, YF + 0.35, ZE - 0.02), (XWING, XEW, YW0 - 0.35, YN - 0.05, ZEW - 0.02)):
-        b.box(x0, x1, ya, yb, z - 0.025, z, M['soffit'], .003)
-        y = ya + 0.1
-        while y < yb - 0.05:
-            b.box(x0, x1 - 0.03, y - 0.03, y + 0.03, z - 0.09, z - 0.025, M['soffit'], .004)
-            y += 0.45
+    for (x0, x1, ya, yb, z) in ((XW, XE, YN, YF + 0.35, ZE), (XWING, XEW, YW0 - 0.35, YN - 0.05, ZEW)):
+        b.box(x1 - 0.04, x1 + 0.03, ya, yb, z - 0.24, z + 0.04, M['navy'], .008)          # the heavy dark fascia
     # the lower roof's return at the near corner: a level fascia and its gutter (rows 62-80, columns 141-205)
-    b.box(XWING - 0.1, XE + 0.05, YN - 0.42, YN - 0.38, ZE - 0.18, ZE + 0.04, M['navy'], .006)
-    b.tube([(XWING - 0.05, YN - 0.47, ZE - 0.08), (XE + 0.08, YN - 0.47, ZE - 0.08)], 0.055, M['navy'], 12)
+    b.box(XWING - 0.1, XE + 0.05, YN - 0.42, YN - 0.38, ZE - 0.05, ZE + 0.17, M['navy'], .006)
+    b.tube([(XWING - 0.05, YN - 0.47, ZE + 0.02), (XE + 0.08, YN - 0.47, ZE + 0.02)], 0.055, M['navy'], 12)
     o.append(b.done(coll=c))
     o.append(kit.kawara_roof(YF + 0.35 - YN, run, PITCH, mat=M['tile'], both=True, gable=M['siding'], overhang=0.35,
                              at=(XE, mid, ZE), face='+X', coll=c, seed=11, name=PART + '_roof'))
-    o.append(kit.kawara_roof(XE - XWING + 0.15, 0.45, PITCH, mat=M['tile'], ridge=False, verge=False,
-                             at=((XWING + XE) / 2, YN - 0.38, ZE), face='-Y', coll=c, seed=12, name=PART + '_roof_return'))
-    wrun = (XEW - (XB - 0.5)) / 2
+    wrun = (XEW - (XB - (XWING - XEW))) / 2
     o.append(kit.kawara_roof(YN - YW0 + 0.35, wrun, PITCH, mat=M['tile'], both=True, gable=M['siding_wing'], overhang=0.35,
                              at=(XEW, (YW0 - 0.35 + YN) / 2, ZEW), face='+X', coll=c, seed=13, name=PART + '_wing_roof'))
-    o.append(kit.gutter(YF + 0.35 - YN, ZE - Z1 + 0.1, 1, mat=M['navy'], setback=XE - XW + 0.04, pipe_in=0.42,
+    o.append(kit.gutter(YF + 0.35 - YN, ZE - 0.2, 1, mat=M['navy'], setback=XE - XW + 0.04, pipe_in=0.42,
                         at=(XE + 0.06, mid, ZE - 0.02), face='+X', coll=c, name=PART + '_gutter'))
     o.append(kit.gutter(YN - YW0 + 0.3, ZEW - 0.2, 1, mat=M['navy'], downpipe=False,
                         at=(XEW + 0.06, (YW0 - 0.35 + YN) / 2, ZEW - 0.02), face='+X', coll=c, name=PART + '_wing_gutter'))
@@ -309,7 +325,10 @@ def roofs(c, M):
     # the wing's downpipe down its far corner from its elbow at (185, 45); the far end's hopper box under the eave
     xp = XWING + 0.07
     o.append(kit.pipes([[(XEW + 0.07, YN - 0.42, ZEW - 0.07), (xp, YN - 0.12, ZEW - 0.32), (xp, YN - 0.12, 0.3), (xp + 0.2, YN - 0.12, 0.2)]],
-                       r=0.035, mat='#3a2a28', elbow=0.09, coll=c, name=PART + '_downpipe_wing'))
+                       r=0.04, mat=M['navy'], elbow=0.09, coll=c, name=PART + '_downpipe_wing'))
+    hb = kit.Build(PART + '_wing_hopper', 10)
+    hb.box(XEW - 0.02, XEW + 0.14, YN - 0.5, YN - 0.36, ZEW - 0.2, ZEW - 0.04, M['navy'], .01)
+    o.append(hb.done(coll=c))
     return o
 
 
@@ -317,12 +336,12 @@ def roofs(c, M):
 def back(c, M):
     o = []
     fr = kit.varnished_wood('#3a2430')
-    for (y0, y1, z0, z1, lit, cur) in ((12.2, 13.3, 3.05, 4.0, '#c88a48', None), (9.8, 10.9, 3.05, 4.0, None, '#7a5a8a'),
+    for (y0, y1, z0, z1, lit, cur) in ((12.2, 13.3, 3.05, 4.0, '#c88a48', '#c8a070'), (9.8, 10.9, 3.05, 4.0, None, '#7a5a8a'),
                                        (9.9, 11.4, 4.75, 6.0, '#b87a40', '#a07040'), (12.3, 13.2, 4.85, 5.9, None, '#5a6a7a'),
-                                       (7.2, 8.3, 3.1, 4.05, None, '#8a6040'), (5.0, 6.2, 4.8, 5.95, '#a87040', None)):
+                                       (7.2, 8.3, 3.1, 4.05, None, '#8a6040'), (5.0, 6.2, 4.8, 5.95, '#a87040', '#b09070')):
         o.append(kit.window(y1 - y0, z1 - z0, 2, 1, frame=fr, curtain=cur, lit=lit, room=0.35 if lit else 0.0, hood=True,
                             at=(XB, (y0 + y1) / 2, z0), face='-X', coll=c, name=PART + f'_back_window_{y0:.1f}_{z0:.1f}'))
-    o.append(kit.window(1.0, 1.0, 1, 1, frame=fr, at=(XB, 4.9, 0.85), face='-X', coll=c, name=PART + '_wing_back_window'))
+    o.append(kit.window(1.0, 1.0, 1, 1, frame=fr, curtain='#7a8a9a', at=(XB, 4.9, 0.85), face='-X', coll=c, name=PART + '_wing_back_window'))
     for (x0, x1, z0, z1) in ((-7.4, -6.4, 3.05, 3.9), (-9.6, -8.6, 4.8, 5.8)):
         o.append(kit.window(x1 - x0, z1 - z0, 2, 1, frame=fr, curtain='#8a6a50', at=((x0 + x1) / 2, YF, z0), face='+Y', coll=c,
                             name=PART + f'_far_window_{z0:.1f}'))
@@ -419,7 +438,8 @@ def main():
             o['kind'] = 'solid'
     bpy.ops.export_scene.gltf(filepath=os.path.join(kit.ROOT, 'assets', 'world_parts', PART + '.glb'), export_format='GLB',
                               use_selection=True, export_extras=True, export_yup=True, export_apply=True,
-                              export_materials='EXPORT', export_lights=False, export_cameras=False)
+                              export_materials='EXPORT', export_lights=False, export_cameras=False,
+                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
     out = val('--out')
     if out:
         only = val('--only')
