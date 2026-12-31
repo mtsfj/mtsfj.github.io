@@ -11,6 +11,8 @@ Every picture in here (screens, posters, signs) is drawn below, pixel by pixel; 
 import bpy, math, os, random, sys
 import numpy as np
 from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit                                      # the street's camera, dusk and proofs
 
 FX = 4.62                      # the facade's plane
 EX, EY, EZ = 0.0, 0.0, 1.41    # the eye
@@ -282,10 +284,18 @@ def pm(name, col, rough=.6, metal=0, col2=None, var=.35, wear=None, weark=.7, gr
     m['kind'] = 'solid'; m['p'] = [*c0[:3], *c1[:3], var, *(lin(wear)[:3] if wear else (0, 0, 0)), weark if wear else 0, grime, dirt, streak, rough, metal, emit]; return m
 
 
+_SHOW = {}
+def show(c):
+    """What must be emitted for the kit's view to show the drawn colour (0..1, sRGB); whites are held back."""
+    c = tuple(round(float(v), 2) for v in c)
+    if c not in _SHOW: _SHOW[c] = tuple(min(v, 1.7) for v in kit.display_to_scene(c))
+    return _SHOW[c]
+
+
 def glow(name, col, k):
     if name in _M: return _M[name]
     m = _M[name] = bpy.data.materials.new('arc_' + name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = lin(col); b.inputs['Emission Color'].default_value = lin(col); b.inputs['Emission Strength'].default_value = k
+    e = show([int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]); t = max(1e-3, *e); b.inputs['Base Color'].default_value = tuple(v * .12 for v in lin(col)[:3]) + (1,); b.inputs['Emission Color'].default_value = tuple(v / t for v in e) + (1,); b.inputs['Emission Strength'].default_value = k * t; b.inputs['Specular IOR Level'].default_value = .08; m['hex'] = col; m['k'] = k
     m['kind'] = 'glow'; return m
 
 
@@ -305,6 +315,8 @@ def picture(name, img, emit=0.0, rough=.35, dim=1.0):
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Closest'
     b.inputs['Roughness'].default_value = rough
     if emit:
+        q = np.round(img, 2).reshape(-1, 3); u, ix = np.unique(q, axis=0, return_inverse=True); fl = np.array([show(c) for c in u], np.float32)[ix.ravel()].reshape(h, w, 3)
+        i2 = bpy.data.images.new('arc_f_' + name, w, h, alpha=False, float_buffer=True); i2.colorspace_settings.name = 'Non-Color'; px[..., :3] = fl[::-1]; i2.pixels.foreach_set(px.ravel()); i2.update(); i2.pack(); t.image = i2; m['src'] = im.name; b.inputs['Specular IOR Level'].default_value = .15
         nt.links.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = emit; b.inputs['Base Color'].default_value = (.01, .01, .015, 1)
     else: nt.links.new(t.outputs[0], b.inputs['Base Color'])
     m['kind'] = 'pic'; m['emit'] = emit; return m
@@ -501,7 +513,7 @@ def palette():
     s('plaster', '#8d93a3', .85, col2='#7a8090', var=.12, grime=.45, streak=.2, scale=5, bump=.45, wear='#b9bdc6', dirt=.7)
     s('plaster2', '#7c8290', .85, col2='#6b7182', var=.12, grime=.5, streak=.2, scale=5, bump=.5, dirt=.8)
     s('plasterD', '#4a5a64', .85, col2='#3e4d57', var=.1, grime=.5, streak=.3, scale=5, bump=.45, dirt=.8, wear='#7d8c96')
-    s('tilewall', '#273742', .4, col2='#1f2e39', var=.5, grime=.4, wear='#5f707c', coat=.25, scale=14, dirt=.5)
+    s('tilewall', '#24404a', .45, col2='#1c343e', var=.5, grime=.4, wear='#5f707c', coat=.25, scale=14, dirt=.5)
     s('siding', '#5f7f88', .7, col2='#50707a', var=.42, grime=.3, streak=.2, wear='#8a94a6', stretch=(1, 1, 6))
     s('steel', '#3a4358', .5, .55, col2='#2e3548', var=.2, grime=.4, wear='#a9b0bd', weark=.9)
     s('stand', '#6a748c', .5, .4, col2='#5a647c', var=.1, grime=.3, wear='#a9b0bd')
@@ -513,7 +525,7 @@ def palette():
     s('rust', '#7a4a34', .85, .2, col2='#5a3628', var=.3, bump=.6)
     s('wood', '#5a4034', .65, col2='#452f28', var=.5, grime=.4, stretch=(9, 1.2, 9), wear='#92705a')
     s('metalroof', '#4a5870', .45, .5, col2='#3c475e', var=.2, grime=.5, streak=.3, wear='#8f9bb0')
-    s('acwhite', '#b9c0d2', .5, col2='#a5adc2', var=.1, grime=.35, streak=.3, wear='#e8ecf2')
+    s('acwhite', '#a3aeca', .5, col2='#919dbc', var=.1, grime=.35, streak=.3, wear='#e8ecf2')
     s('acdark', '#2c3244', .55, .3, var=.2)
     s('rubber', '#1b1c24', .75, var=.2, grime=.2)
     s('black', '#0e0f18', .4, var=.2, grime=.2, wear='#4a4d60')
@@ -541,23 +553,22 @@ def palette():
     s('leather', '#8a2440', .5, col2='#701c34', var=.15, grime=.25, wear='#c06078')
     s('paper', '#e8e0cc', .9, var=.2, grime=.2, bump=.1); s('soil', '#3a2a22', .95, bump=.6); s('leaf', '#3f7a4a', .6, col2='#2f5f3c', var=.6)
     s('curtain', '#c89a6a', .9, col2='#b88a5c', var=.1, bump=.3, emit=.25); s('awn', '#2c4f8a', .85, var=.25, bump=.3, grime=.3); s('cloth', '#b8c4dc', .9, var=.4, bump=.3, grime=.1)
-    s('navy', '#241a5c', .4, var=.05, grime=0, emit=.55); s('signframe', '#54505c', .55, .4, var=.15, grime=.4, wear='#a09a98')
-    s('pinkpanel', '#e82e7c', .4, var=0, grime=0, emit=.9); s('cyanpanel', '#23a8dc', .4, var=0, grime=0, emit=.85)
-    s('orange', '#e0581c', .4, var=0, grime=0, emit=.7); s('claw', '#a89cc0', .3, .4, var=.1, grime=0, emit=.4)
+    s('signframe', '#54505c', .55, .4, var=.15, grime=.4, wear='#a09a98')
+    s('claw', '#a89cc0', .3, .4, var=.1, grime=0, emit=.4)
     P['glass'] = glass('glass', alpha=.1); P['frost'] = glass('frost', '#cfe0ee', .5, .72); P['lens'] = glass('lens', '#182030', .05, .85)
-    for n, c, k in (('npink', '#ff48a8', 2.6), ('nviolet', '#a050ff', 3), ('ncyan', '#48d8ff', 2.4), ('warm', '#ffb765', 3.2), ('bulb', '#fff0c8', 9), ('bulbdim', '#8a6a4a', .35),
-                    ('ledr', '#ff3548', 6), ('ledg', '#46ff8a', 4), ('white_l', '#ffe9f6', 4), ('kana', '#eaffff', 1.6), ('strip', '#ff6ac4', 2.4), ('coinr', '#ff2f50', 5), ('vendl', '#cfe0ff', .55), ('cream', '#fff3d6', 1.5)):
+    for n, c, k in (('npink', '#ff3f9e', 1.8), ('nviolet', '#a04cff', 2.2), ('ncyan', '#30ccf0', 1.8), ('warm', '#ffb765', 3.2), ('bulb', '#ffe8b0', 4), ('bulbdim', '#8a6a4a', .35),
+                    ('ledr', '#ff3548', 6), ('ledg', '#46ff8a', 4), ('white_l', '#ffe9f6', 4), ('kana', '#eaffff', 1), ('navy', '#2a1f68', .9), ('pinkpanel', '#ee2f80', 1), ('cyanpanel', '#22aee2', 1), ('orange', '#e8641c', .8), ('strip', '#ff6ac4', 2.4), ('coinr', '#ff2f50', 5), ('vendl', '#cfe0ff', .55), ('cream', '#fff3d6', 1.5)):
         P[n] = glow(n, c, k)
     m = glow('gameY', '#ffd21e', 1.15)          # GAME: pale at the head of the letters, gold at their foot
     nt = m.node_tree
     if not any(n.type == 'VALTORGB' for n in nt.nodes):
         g = nt.nodes.new('ShaderNodeNewGeometry'); s_ = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); cr = nt.nodes.new('ShaderNodeValToRGB')
         nt.links.new(g.outputs['Position'], s_.inputs[0]); nt.links.new(s_.outputs[2], mr.inputs[0]); mr.inputs[1].default_value, mr.inputs[2].default_value = 2.765, 2.925
-        nt.links.new(mr.outputs[0], cr.inputs[0]); e = cr.color_ramp; e.elements[0].color, e.elements[1].color = lin('#ffa90a'), lin('#fff4b8')
-        k = e.elements.new(.5); k.color = lin('#ffd21e'); nt.links.new(cr.outputs[0], nt.nodes['Principled BSDF'].inputs['Emission Color'])
+        nt.links.new(mr.outputs[0], cr.inputs[0]); e = cr.color_ramp; e.elements[0].color, e.elements[1].color = (*show(Px.c('#ffa000')), 1), (*show(Px.c('#ffee70')), 1)
+        k = e.elements.new(.5); k.color = (*show(Px.c('#ffd000')), 1); nt.links.new(cr.outputs[0], nt.nodes['Principled BSDF'].inputs['Emission Color'])
     P['gameY'] = m
-    for i in range(7): P['scr%d' % i] = picture('scr%d' % i, screen(i), 1.7)
-    for i in range(8): P['mar%d' % i] = picture('mar%d' % i, marquee(i), 1.25)
+    for i in range(7): P['scr%d' % i] = picture('scr%d' % i, screen(i), 1.1)
+    for i in range(8): P['mar%d' % i] = picture('mar%d' % i, marquee(i), .95)
     for i in range(9): P['pos%d' % i] = picture('pos%d' % i, poster(i), (1.0, .6, .5)[i] if i < 3 else .3, .4)
     for i in range(4): P['art%d' % i] = picture('art%d' % i, sideart(i), .06, .4)
     for i in range(4): P['drip%d' % i] = decal('drip%d' % i, ('#1c1a20', '#201c1e', '#5a2e1a', '#1a1c22')[i], drips(i)); P['crack%d' % i] = decal('crack%d' % i, '#15141a', crack(i + 3)); P['splash%d' % i] = decal('splash%d' % i, '#1c1b1e', splash(i))
@@ -1270,7 +1281,7 @@ def lights(col):
     A = lambda *a, **k: lamp(*a, collection=col, **k)
     for i, (x, y, c, w) in enumerate(((5.7, 5.7, '#d08cff', 20), (7.9, 5.6, '#a98cff', 34), (6.3, 8.6, '#a48cff', 22), (8.2, 8.9, '#9a86ff', 26))): A('room%d' % i, 'AREA', (x, y, 3.05), c, w, .9, sy=1.6)
     A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff5fc0', 4, 2.0, sy=.1); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 9, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ffd8ea', 11, .1); A('clawin2', 'POINT', (5.75, 10.3, 1.68), '#ffd8ea', 11, .1)
-    A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#e8f4e0', 4.5, .1, rot=(0, -62, 0), sy=1.5)
+    A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#e8f4e0', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('lampw', 'POINT', (4.7, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
     A('office', 'AREA', (8.2, 5.6, 5.9), '#ffc88a', 60, 1.6); A('officeS', 'POINT', (6.9, 5.4, 5.5), '#ffc88a', 10, .15)
@@ -1293,7 +1304,7 @@ def build(collection, with_lights=True):
 def context(col, block=True):
     """Stand-ins for the neighbours, so the painted view closes: pavement, road, the next house's wall and corner. Never exported."""
     g = Geo('ctx'); r = random.Random(2)
-    pave = pm('pave', '#5a6074', .5, col2='#3f4558', var=.6, grime=.6, scale=6, coat=.12); road = pm('road', '#2c3040', .3, col2='#1f2230', var=.1, grime=.5, scale=20, coat=.4); curb = pm('curb', '#7a8094', .7, wear='#a8aec0')
+    pave = pm('pave', '#5a6074', .5, col2='#3f4558', var=.6, grime=.6, scale=6, coat=.12); road = pm('road', '#2c3040', .55, col2='#1f2230', var=.1, grime=.5, scale=20, coat=.12); curb = pm('curb', '#7a8094', .7, wear='#a8aec0')
     y = 1.0
     while y < 13:
         for i in range(4): g.box(pave, 2.72 + i * .48, 2.72 + (i + 1) * .48 - .007, y, y + .473, .08, SW - r.uniform(0, .003), .003)
@@ -1306,6 +1317,7 @@ def context(col, block=True):
     if block:
         dk = pm('nb', '#2a3a4c', .85, streak=.4, grime=.4, scale=5); wd = pm('nbw', '#6a4c3c', .7, col2='#523a30', var=.5, stretch=(9, 9, .6))
         g.box(dk, 4.62, 11.5, 8.13, 11.3, 3.75, 9.6, .01); g.box(dk, 4.62, 5.0, 8.13, 13, 2.9, 9.6, .01)
+        g.box(dk, -9, -5.45, 5, 42, -.4, 7.5, .01); g.box(dk, -5.45, 6, 42, 44, -.4, 5, .01)       # (what the glazed tiles mirror: the other side of the street)
         for i in range(34): g.box(wd, 4.615, 4.7, 7.82 + i * .145, 7.82 + (i + 1) * .145 - .004, .15, 3.0, .004)
     else:                       # a town in the haze, for the walk-round
         dim = glow('far', '#ffa860', .7); hz = [pm('hz%d' % k, c, .95, bump=0, grime=.0, emit=(.12, .2, .3)[k]) for k, c in enumerate(('#33284e', '#4a3158', '#6a3e5c'))]; g.box(road, -70, 80, -70, 80, -.62, -.52, 0); q = random.Random(12)
@@ -1327,30 +1339,12 @@ def context(col, block=True):
     g.done(col)
 
 
-def world(strength=1.0, front=False):
-    sc = bpy.context.scene; w = bpy.data.worlds.new('dusk'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']
-    tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); cr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(tc.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs[2], cr.inputs[0]); nt.links.new(cr.outputs[0], bg.inputs[0])
-    e = cr.color_ramp; e.elements[0].position = 0; e.elements[0].color = lin('#e0685e'); e.elements[1].position = .7; e.elements[1].color = lin('#211f4c')
-    if front: e.elements[0].color, e.elements[1].color = lin('#24344e'), lin('#1c2c50')
-    for p, c in () if front else ((.07, '#c65570'), (.2, '#7c3f74'), (.4, '#40306a')): k = e.elements.new(p); k.color = lin(c)
-    bg.inputs[1].default_value = strength
-
-
-def camera(name, loc, tgt=None, lens=35, painting=False):
-    sc = bpy.context.scene; c = bpy.data.cameras.new(name); o = bpy.data.objects.new(name, c); sc.collection.objects.link(o); o.location = loc; c.clip_start = .05
-    if painting: c.sensor_width = 36; c.lens = 959.5 * 36 / 1456; c.shift_x = 28 / 1456; c.shift_y = 207 / 1456; o.rotation_euler = (math.pi / 2, 0, 0)
-    else: c.lens = lens; o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    return o
-
-
-def sun(name, frm, col, W, ang, c):
-    o = lamp(name, 'SUN', (0, 0, 9), col, W, collection=c); o.rotation_euler = Vector(frm).to_track_quat('Z', 'Y').to_euler(); o.data.angle = ang; return o
-
-
-def key(front):
-    c = bpy.context.scene.collection
-    if front: bpy.data.lights['arc_door'].energy *= .25; sun('k1', (-.3, .3, 1), '#ff7a50', .1, .1, c); sun('k2', (-.3, -.6, 1.5), '#7f9cff', .9, .7, c); o = lamp('rim', 'SPOT', (4.1, 7.9, 6.6), '#ff7a48', 90, .1, collection=c); o.rotation_euler = Vector((-1.0, .9, 2.35)).to_track_quat('Z', 'Y').to_euler(); o.data.spot_size = .24; o.data.spot_blend = .3
-    else: lamp('k1', 'SUN', (0, 0, 9), '#ff9a70', 2.6, .08, (74, 0, 215), collection=c); lamp('k2', 'SUN', (0, 0, 9), '#8ea6ff', 1.7, .5, (48, 0, -40), collection=c); lamp('k3', 'SUN', (0, 0, 9), '#c890ff', .55, .5, (60, 0, 70), collection=c)
+def dusk(front):
+    """The kit's evening; the painted view adds the last red on the big unit's edge and keeps the doorway's spill low."""
+    kit.evening_light(); c = bpy.context.scene.collection
+    if front:
+        bpy.data.lights['arc_door'].energy *= .25
+        o = lamp('rim', 'SPOT', (4.1, 7.9, 6.6), '#ff7a48', 90, .1, collection=c); o.rotation_euler = Vector((-1.0, .9, 2.35)).to_track_quat('Z', 'Y').to_euler(); o.data.spot_size = .24; o.data.spot_blend = .3
 
 
 SHOTS = {  # name: (eye, target, lens, size)
@@ -1394,6 +1388,9 @@ def export_glb(col, path):
     rp = np.zeros((16, 4, 3), np.float32)
     for i in range(16): t = 1 - i / 15; a, b_, c = Px.c('#ffa90a'), Px.c('#ffd21e'), Px.c('#fff4b8'); rp[i] = a + (b_ - a) * t * 2 if t < .5 else b_ + (c - b_) * (t * 2 - 1)
     gold = picture('gamegold', rp, 1.15); gold.node_tree.nodes['Image Texture'].interpolation = 'Linear'
+    for m in bpy.data.materials:
+        if 'src' in m:
+            t = m.node_tree.nodes['Image Texture']; t.image = bpy.data.images[m['src']]; m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = max(.35, m['emit'])
     obs = [o for o in col.objects if o.type == 'MESH']
     for o in obs:
         me = o.data; ao = me.color_attributes.new('AO', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = ao
@@ -1427,37 +1424,32 @@ def export_glb(col, path):
     print('glb', os.path.getsize(path) // 1024, 'KB')
 
 
-def orbit(out, n, spp, part=None):
+def orbit(out, n, spp, part=None, size=(960, 540)):
     """The camera on 300 degrees round the building, from the GAME front past the near flank, the back and the wing."""
-    sc = bpy.context.scene; o = camera('orbit', (0, 0, 0), (1, 1, 1), 27); sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = 960, 540; sc.render.resolution_percentage = 100; sc.cycles.samples = spp
-    fr = range(n) if part is None else range(part[0], n, part[1])
-    for i in fr:
+    for i in range(n) if part is None else range(part[0], n, part[1]):
         t = i / (n - 1); t = t * t * (3 - 2 * t) * .35 + t * .65; a = math.radians(158 + 300 * t); rr = 8.3 + 1.6 * math.sin(math.pi * min(1, t * 1.15)); hh = 2.3 + 3.2 * math.sin(math.pi * min(1, t * 1.05)) ** 2
-        c = Vector((7.35, 7.0, 0)); o.location = c + Vector((math.cos(a) * rr, math.sin(a) * rr, hh)); o.rotation_euler = (c + Vector((0, 0, 2.55)) - o.location).to_track_quat('-Z', 'Y').to_euler()
-        sc.render.filepath = os.path.join(out, 'o%04d.png' % i); bpy.ops.render.render(write_still=True)
+        c = Vector((7.35, 7.0, 0)); cam = kit.view_camera(c + Vector((math.cos(a) * rr, math.sin(a) * rr, hh)), c + Vector((0, 0, 2.55)), 27); kit.shot(os.path.join(out, 'o%04d.png' % i), cam, size, 1, spp, True)
 
 
 def main(argv):
     opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
-    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    sc = bpy.context.scene; col = bpy.data.collections.new('arcade'); sc.collection.children.link(col); build(col)
+    kit.new_scene(); sc = bpy.context.scene; col = bpy.data.collections.new('arcade'); sc.collection.children.link(col); build(col)
     print('faces', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'))
-    out = opt('--render')
     if opt('--glb'): export_glb(col, opt('--glb')); return
-    if out:
-        os.makedirs(out, exist_ok=True); sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = int(opt('--spp', 64)); cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03
-        cy.max_bounces = 6; cy.diffuse_bounces = 3; cy.glossy_bounces = 3; cy.transparent_max_bounces = 12; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False
-        sc.view_settings.view_transform = 'Standard'; sc.render.use_persistent_data = True; k = float(opt('--scale', 1))
-        shots = opt('--shots', 'front,close,back').split(','); c1 = bpy.data.collections.new('ctx'); sc.collection.children.link(c1)
-        front = shots == ['front']; context(c1, front); world(.55 if front else .8, front); key(front)
-        if '--orbit' in argv: orbit(out, int(opt('--frames', 200)), int(opt('--spp', 16)), tuple(map(int, opt('--part').split(','))) if opt('--part') else None); return
-        for s_ in shots:
-            sc.render.use_border = False
-            if s_ == 'front':
-                sc.camera = camera('front', (0, 0, EZ), painting=True); sc.render.resolution_x, sc.render.resolution_y = 1456, 816; sc.render.resolution_percentage = int(100 * k)
-                sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = 1230 / 1456, 1, 0, 1 - 180 / 816
-            else: e, t, l, z = SHOTS[s_]; sc.camera = camera(s_, e, t, l); sc.render.resolution_x, sc.render.resolution_y = z; sc.render.resolution_percentage = int(100 * k)
-            sc.render.filepath = os.path.join(out, s_ + '.png'); bpy.ops.render.render(write_still=True)
+    out = opt('--render')
+    if not out: return
+    os.makedirs(out, exist_ok=True); k, spp = float(opt('--scale', 1)), int(opt('--spp', 64)); shots = opt('--shots', 'front,close,back').split(',')
+    for front in (False, True):          # the painted view has its neighbours, the others the open town
+        todo = [s_ for s_ in shots if (s_ == 'front') == front]
+        if front and '--orbit' in argv or not todo: continue
+        c1 = bpy.data.collections.new('ctx'); sc.collection.children.link(c1); context(c1, front); dusk(front)
+        if '--orbit' in argv: orbit(out, int(opt('--frames', 200)), spp, tuple(map(int, opt('--part').split(','))) if opt('--part') else None); return
+        for s_ in todo:
+            if front:
+                sc.render.use_border = sc.render.use_crop_to_border = '--crop' in argv; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = 1230 / 1456, 1, 0, 1 - 180 / 816
+                kit.shot(os.path.join(out, 'front.png'), kit.painting_camera(), None, k, spp); sc.render.use_border = False
+            else: e, t, l, z = SHOTS[s_]; kit.shot(os.path.join(out, s_ + '.png'), kit.view_camera(e, t, l), z, k, spp, spp < 40)
+        for o in list(c1.objects): bpy.data.objects.remove(o)
 
 
 if __name__ == '__main__': main(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
