@@ -278,6 +278,24 @@ def text(T, q, size, tint, font='DejaVuSansMono.woff2', mat='paint'):
     o.to_mesh_clear(); bpy.data.objects.remove(o); bpy.data.curves.remove(c)
 
 
+def drape(x0, x1, y0, y1, z, solids, nu, nv, grow=.14, frames=46, seed=4):
+    """a cloth let fall over boxes (x0, x1, y0, y1, z0, z1) and simulated: its grid of points, rows along y. grow: the cloth's
+    own size over its flat outline, which gives it its creases"""
+    sc = bpy.data.scenes.new('drape'); r = random.Random(seed); V = [(x0 + (x1 - x0) * j / nu, y0 + (y1 - y0) * i / nv, z + .02 + .02 * r.random()) for i in range(nv + 1) for j in range(nu + 1)]
+    n = nu + 1; me = bpy.data.meshes.new('d'); me.from_pydata(V, [], [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(nv) for j in range(nu)]); o = bpy.data.objects.new('d', me); sc.collection.objects.link(o)
+    for a, b, c, d, e, f in solids:
+        q = bpy.data.meshes.new('c'); q.from_pydata([(x, y, h) for x in (a, b) for y in (c, d) for h in (e, f)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); k = bpy.data.objects.new('c', q); sc.collection.objects.link(k)
+        m = k.modifiers.new('b', 'BEVEL'); m.width = .035; m.segments = 3; k.modifiers.new('c', 'COLLISION'); k.collision.thickness_outer = .012; k.collision.cloth_friction = 12
+    g = o.vertex_groups.new(name='pin'); g.add([nv * n + j for j in range(n) if V[j][0] > solids[0][0] + .02], 1, 'REPLACE'); g.add([i * n + nu for i in range(nv + 1) if V[i * n][1] > solids[0][2] + .02], .6, 'REPLACE')
+    m = o.modifiers.new('cloth', 'CLOTH'); t = m.settings; t.vertex_group_mass = 'pin'; t.quality = 7; t.mass = .5; t.shrink_min = -grow; t.tension_stiffness = t.compression_stiffness = 12; t.shear_stiffness = 6; t.bending_stiffness = .12; t.air_damping = 2
+    m.collision_settings.distance_min = .012; m.collision_settings.use_self_collision = True; m.collision_settings.self_distance_min = .008; m.point_cache.frame_start = 1; m.point_cache.frame_end = frames; sc.frame_start, sc.frame_end = 1, frames
+    w = bpy.context.window; old = w.scene if w else None
+    with bpy.context.temp_override(scene=sc, view_layer=sc.view_layers[0]):
+        for f in range(1, frames + 1): sc.frame_set(f)
+        ev = o.evaluated_get(sc.view_layers[0].depsgraph); q = ev.to_mesh(); P = [[tuple(q.vertices[i * n + j].co) for j in range(n)] for i in range(nv + 1)]; ev.to_mesh_clear()
+    bpy.data.scenes.remove(sc); return P
+
+
 def sheet(mat, P, tint, smooth=True, thick=0, tone=.05, uvs=1.0):
     """a grid of world points P[i][j] (rows, columns); tint a colour or a function (i, j) -> colour"""
     n, m = len(P), len(P[0]); V = [tuple(p) for r in P for p in r]; fs, uv, ts = [], [], []
@@ -945,23 +963,12 @@ def study_room():
     B('wood', b0f, b1, hy0 - .04, hy0, FL + .14, FL + .32, C['oak'], .01); B('wood', b0f, b0f + .03, hy0, YW - .1, FL + .16, FL + .30, C['oak'], .008)
     for a in (b0f, b1 - .07):
         for b_ in (hy0 - .03, YW - .2): B('wood', a, a + .07, b_, b_ + .07, FL, FL + .18, C['oakd'], .008)
-    B('cloth', b0f + .04, b1 - .02, hy0 + .02, YW - .1, FL + .28, FL + .52, lin('#c4b6a8'), .05)
+    B('cloth', b0f + .04, b1 - .02, hy0 + .02, YW - .1, FL + .28, zt - .055, lin('#c4b6a8'), .05)
     # the duvet: a cloth over the mattress, hanging over its foot and its near side, creased
-    nu, nv = 84, 90; P = []; bw, top = b1 - b0f, zt
-    for i in range(nv + 1):
-        s = i / nv; row = []
-        for j in range(nu + 1):
-            t = j / nu
-            L = .40; run = s * (YW - .55 - hy0 + L)
-            yy = hy0 - .03 + max(0, run - L); dz1 = max(0, L - run)
-            xr = t * (bw + .42) - .42; xx = b0f + max(-.03, xr); dz2 = max(0, -xr)
-            h = top - .92 * max(dz1, dz2) if max(dz1, dz2) > 0 else top + .02 * math.sin(3 * t) - .03 * (s - .4) ** 2
-            wq = noise.noise(Vector((2.3 * s, 2.1 * t, 3))) * .8; h += .10 * (1 - abs(noise.noise(Vector((3.2 * s + 1.7 * t + wq, 2.2 * t - 1.2 * s + wq, 1)))) ** .6 * 1.25) + .045 * (1 - abs(noise.noise(Vector((6.5 * s - 3 * t + wq, 6 * t + 2 * s, 7)))) ** .6 * 1.25) - .075
-            o = .022 * math.sin(23 * t + 2 * math.sin(5 * t)) * min(1, dz1 * 5); o2 = .035 * math.sin(17 * s + math.sin(6 * s)) * min(1, dz2 * 5)
-            if max(dz1, dz2) > .3: h = top - .92 * max(dz1, dz2) + .006 * math.sin(11 * (s + t))
-            row.append((xx - o2 - .02 * min(1, dz2 * 8), yy - o - .03 * min(1, dz1 * 8), max(h, FL + .2)))
-        P.append(row)
-    sheet('cloth', P, C['teal'], tone=0)
+    P = drape(b0f - .34, b1 - .02, hy0 - .27, YW - .58, zt - .045, [(b0f - .015, b1 + .02, hy0 - .055, YW - .05, FL + .1, zt - .05), (b1 + .02, b1 + .4, hy0 - 1, YW, FL, zt + .6)], 72, 76)
+    P = [[(x, y, z + (.030 * max(0, .55 - abs(noise.noise(Vector((x * 3.1 + y * 1.4, y * 3.6 - x * 1.9, 2)))) * 3) if z > zt - .12 else 0)) for x, y, z in q] for q in P]
+    sheet('cloth', P, lin('#2f7480'), tone=0)
+    tube('cloth', P[0], .011, lin('#2f7a84'), 6, 0); tube('cloth', [q[0] for q in P], .011, lin('#2f7a84'), 6, 0)      # its hem
     B('cloth', b0f + .0, b1 - .02, YW - .72, YW - .50, zt - .01, zt + .045, lin('#3c7d84'), .025, 0); B('cloth', b0f + .01, b1 - .02, YW - .55, YW - .42, zt - .01, zt + .03, C['paper'], .014, 0)
     ax, ay, az = Xc(589.6, YW - .35), YW - .36, zt + .06                                          # the pillow
     P = []
