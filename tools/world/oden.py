@@ -2661,9 +2661,6 @@ def film(d, fps):
                     '-movflags', '+faststart', os.path.join(d, 'orbit.mp4')], check=True)
 
 
-TINT = 1.6                                                       # (vertex colours stop at 1 in a glb: stored divided by this)
-
-
 def bake(names, px=384):
     """each procedural material on a 2 m square, as images that tile: {name: (colour, roughness, normal)}"""
     sc = bpy.data.scenes.new('bake')
@@ -2726,6 +2723,38 @@ def bake(names, px=384):
     return out
 
 
+def slim(path):
+    """the vertex colours from floats to bytes (a third of the file less)"""
+    import json
+    import struct
+    b = open(path, 'rb').read()
+    n = struct.unpack('<I', b[12:16])[0]
+    g, B = json.loads(b[20:20 + n]), b[28 + n:]
+    col = {p['attributes']['COLOR_0'] for m in g['meshes'] for p in m['primitives'] if 'COLOR_0' in p['attributes']}
+    data = [B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in g['bufferViews']]
+    for i in col:
+        a = g['accessors'][i]
+        w = 3 if a['type'] == 'VEC3' else 4
+        if a['componentType'] != 5126:
+            continue
+        x = np.frombuffer(data[a['bufferView']], np.float32).reshape(-1, w)[:, :3]
+        x = np.concatenate([x, np.ones((len(x), 1))], 1)
+        data[a['bufferView']] = np.clip(np.round(x * 255), 0, 255).astype(np.uint8).tobytes()
+        a.update(type='VEC4', componentType=5121, normalized=True)
+        a.pop('min', None), a.pop('max', None)
+    out = b''
+    for v, d in zip(g['bufferViews'], data):
+        out += b'\0' * (-len(out) % 4)
+        v['byteOffset'], v['byteLength'] = len(out), len(d)
+        out += d
+    out += b'\0' * (-len(out) % 4)
+    g['buffers'] = [{'byteLength': len(out)}]
+    j = json.dumps(g, separators=(',', ':'), ensure_ascii=False).encode()
+    j += b' ' * (-len(j) % 4)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(out)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(out), b'BIN\0') + out)
+
+
 def export(obs, path):
     """the glb: metres, y up; plain image materials, the tints as vertex colours; no lights (they are in build())"""
     names = sorted({m.name for o in obs if o.type == 'MESH' for m in o.data.materials})
@@ -2733,7 +2762,35 @@ def export(obs, path):
     B = bake(pat)
     px = 384
     main = bpy.context.window.scene
-    new = {}
+    new, TK, groups = {}, {}, {}
+    for n in B:                                                 # (a glb's vertex colours stop at 1: each image takes what room it has)
+        TK[n] = float(np.clip(.97 / max(np.percentile(B[n]['c'], 99.5), .02), 1.0, 3.0))
+    # what glows with a tint: a glb's glow takes no vertex colour, so its triangles are sorted into a few levels of light
+    G = {}
+    for o in obs:
+        if o.type == 'MESH':
+            me = o.data
+            C = np.empty(len(me.vertices) * 4, np.float32)
+            me.color_attributes['Col'].data.foreach_get('color', C)
+            C = C.reshape(-1, 4)[:, :3]
+            L = np.empty(len(me.loops), np.int32)
+            me.loops.foreach_get('vertex_index', L)
+            M = np.empty(len(me.polygons), np.int32)
+            me.polygons.foreach_get('material_index', M)
+            L = L.reshape(-1, 3)
+            groups[o.name] = (C, L, M)
+            for i, m in enumerate(me.materials):
+                if MATS[m.name][3].get('emit'):
+                    G.setdefault(m.name, []).append(C[L[M == i]].mean(1))
+    K = {}
+    for n, x in G.items():
+        x = np.concatenate(x)
+        k = min(9, len(np.unique(np.round(x, 1), axis=0)))
+        c = x[np.argsort(x.sum(1))[np.linspace(0, len(x) - 1, k).astype(int)]].copy()
+        for _ in range(25):
+            a = ((x[:, None] - c[None]) ** 2).sum(2).argmin(1)
+            c = np.array([x[a == q].mean(0) if (a == q).any() else c[q] for q in range(k)])
+        K[n] = c
 
     def image(n, A, srgb):
         i = bpy.data.images.new(n, px, px)
@@ -2756,8 +2813,26 @@ def export(obs, path):
             b.inputs['Roughness'].default_value = rough
             b.inputs['Alpha'].default_value = .10 if kind == 'glass' else .6 if kind == 'liquid' else .78
             m.surface_render_method = 'BLENDED'
+        elif n in K:                                            # (one material for each level)
+            bpy.data.materials.remove(m)
+            mean = B[n]['c'].mean((0, 1))
+            for q, c in enumerate(K[n]):
+                m = bpy.data.materials.new('oden_%s_%d' % (n, q))
+                m.use_nodes = True
+                t = NT(m)
+                out, b = t.n('OutputMaterial'), t.n('BsdfPrincipled')
+                t.l(b.outputs[0], out.inputs[0])
+                e = mean * c
+                w = max(float(e.max()), 1e-3)
+                b.inputs['Base Color'].default_value = (*np.clip(e * (.3 if kind == 'glow' else 1), 0, 1), 1)
+                b.inputs['Roughness'].default_value = rough
+                b.inputs['Emission Color'].default_value = (*(e / w), 1)
+                b.inputs['Emission Strength'].default_value = ex['emit'] * w
+                m.use_backface_culling = True
+                new[n, q] = m
+            continue
         else:
-            tx = t.n('TexImage', image=image(n + '_c', B[n]['c'] * TINT, True))
+            tx = t.n('TexImage', image=image(n + '_c', B[n]['c'] * TK[n], True))
             vc = t.n('VertexColor', layer_name='Col')
             t.l(t.mix(1.0, tx.outputs[0], vc.outputs[0], 'MULTIPLY'), b.inputs['Base Color'])
             rr = B[n]['r'][:, :, :1]
@@ -2771,9 +2846,6 @@ def export(obs, path):
                 tn, nm = t.n('TexImage', image=image(n + '_n', B[n]['n'], False)), t.n('NormalMap')
                 t.l(tn.outputs[0], nm.inputs['Color'])
                 t.l(nm.outputs[0], b.inputs['Normal'])
-            if ex.get('emit'):
-                t.l(tx.outputs[0], b.inputs['Emission Color'])
-                b.inputs['Emission Strength'].default_value = ex['emit'] / TINT
         m.use_backface_culling = kind not in ('glass',)
         new[n] = m
     bpy.context.window.scene = bpy.context.scene
@@ -2785,16 +2857,29 @@ def export(obs, path):
             continue
         q = o.copy()
         q.data = o.data.copy()
-        c = q.data.color_attributes['Col']
-        A = np.empty(len(c.data) * 4, np.float32)
-        c.data.foreach_get('color', A)
-        A = A.reshape(-1, 4)
-        A[:, :3] = np.clip(A[:, :3] / TINT, 0, 1)
-        q.data.color_attributes.remove(c)
-        c = q.data.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
-        c.data.foreach_set('color', A.ravel())
-        for i, m in enumerate(q.data.materials):
-            q.data.materials[i] = new[m.name]
+        me = q.data
+        C, L, M = groups[o.name]
+        names_ = [m.name for m in me.materials]
+        vk = np.ones(len(C))
+        slots, M2 = [], np.zeros_like(M)
+        for i, n in enumerate(names_):
+            f_ = np.nonzero(M == i)[0]
+            if n in K:
+                a = ((C[L[f_]].mean(1)[:, None] - K[n][None]) ** 2).sum(2).argmin(1)
+                for lv in np.unique(a):
+                    M2[f_[a == lv]] = len(slots)
+                    slots.append(new[n, lv])
+            else:
+                M2[f_] = len(slots)
+                slots.append(new[n])
+                vk[L[f_].ravel()] = TK.get(n, 1)
+        me.color_attributes.remove(me.color_attributes['Col'])
+        c = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+        c.data.foreach_set('color', np.concatenate([np.clip(C / vk[:, None], 0, 1), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
+        me.materials.clear()
+        for m in slots:
+            me.materials.append(m)
+        me.polygons.foreach_set('material_index', M2)
         sc.collection.objects.link(q)
         nm = o.name
         o.name = nm + '_src'
@@ -2803,7 +2888,8 @@ def export(obs, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_active_scene=True, export_yup=True, export_apply=False, export_extras=True,
                               export_lights=False, export_cameras=False, export_animations=False, export_tangents=False,
-                              export_vertex_color='MATERIAL', export_image_format='JPEG', export_jpeg_quality=82)
+                              export_vertex_color='MATERIAL', export_image_format='JPEG', export_jpeg_quality=85)
+    slim(path)
     for o, q, nm in keep:
         bpy.data.objects.remove(q)
         o.name = nm
