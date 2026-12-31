@@ -445,7 +445,7 @@ def main():
              light(c, 'sky', 'AREA', (2.6, 16.6, 3.0), 45, (176, 190, 255), 2.2, to=(4.17, 15.2, .5))]
     for o in lamps:
         o.visible_glossy = True
-    pc.views(coll, VIEWS, (935, 540, 1025, 715), (960, 720), ('building_b', 'pole'), lamps, (1.6, .45))
+    pc.proofs(coll, VIEWS, (935, 630, 995, 705), ('building_b', 'pole'), lamps, (1.6, .45), street=(2.65, 13.6, 7.5, 21.4))
 
 
 if __name__ == '__main__':

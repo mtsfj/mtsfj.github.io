@@ -33,8 +33,9 @@ COLLAR = (1.95, 2.02, .032, .05)
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (118, 110, 146), (80, 76, 106), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(150, 140, 156), wear_amt=.7,
-      cracks=.22, spec=.2, tone=.04, stucco=.07, soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88))
+    P('concrete', (118, 110, 146), (84, 80, 108), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(150, 140, 156), wear_amt=.7,
+      cracks=.22, spec=.2, tone=.04, stucco=.07, rise=(1.0, .95, 6.5, 1.55), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88),
+      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .160, .182, 4.25, 6.30, (214, 104, 82), .9))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (100, 106, 140), (78, 84, 116), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
     P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
@@ -394,17 +395,16 @@ def build(collection):
     for r, b in zip(BANDS, (100, 60, 60, 140, 75, 110)):
         strap(g, M, BZ[r], buckle=b)
     arm(g, M); head(g, M); back(g, M)
-    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 196, 160), .10, to=(XL, ZC, 0), spot=125)
+    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 196, 160), .10, to=(XL, ZC, 0), spot=96)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 4, (255, 170, 140), .10)
     q = around(52, 1.0, 5.15)
-    light(collection, 'p_edge', 'AREA', q, 60, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge
+    light(collection, 'p_edge', 'AREA', q, 16, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge
     light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 1.6, (255, 150, 96), .05)
     return g.lay(collection)
 
 
-VIEWS = {'orbit': ((2.75, 8.9, 3.75), 8.4, (3.2, 6.2), 34, 170), 'close': ((.55, 6.9, 5.0), (2.42, 8.95, 5.62), 34), 'left': ((-1.6, 4.4, 4.3), (2.75, 8.9, 3.35), 30), 'right': ((7.9, 5.2, 4.6), (2.9, 8.9, 3.4), 30),
-         'back': ((5.6, 13.7, 4.0), (2.85, 8.9, 3.5), 27), 'base': ((2.1, 6.9, 1.15), (3.2, 8.9, .75), 32), 'behind': ((4.2, 10.7, 2.3), (3.2, 8.95, 1.75), 34),
-         'top': ((4.6, 10.6, 7.2), (3.0, 8.9, 5.75), 34)}
+VIEWS = {'orbit': ((2.75, 8.9, 3.45), 9.2, (3.2, 5.6), 30, 170), 'close': ((.2, 6.6, 5.0), (2.55, 8.95, 5.6), 36), 'back': ((5.0, 11.8, 3.2), (3.1, 8.9, 2.7), 28),
+         'base': ((2.0, 6.7, 1.25), (3.2, 8.9, .75), 34), 'behind': ((4.3, 10.9, 2.4), (3.2, 8.95, 1.95), 34), 'top': ((4.9, 11.1, 6.9), (3.05, 8.9, 5.65), 38), 'lamp': ((1.1, 7.6, 4.9), (1.85, 8.9, 5.62), 38)}
 BOX = (845, 30, 1085, 770)
 
 
@@ -412,7 +412,7 @@ def main():
     a = pc.args(); coll = pc.fresh(); build(coll)
     if '--glb' in a:
         import pole_export; pole_export.write(coll, pc.opt('--glb')); return
-    pc.kit.evening_light(); pc.ground((2.65, 5.6, 5.5, 19) if (pc.opt('--only') or 'front') == 'front' else (2.65, 5.0, 6.5, 11.5)); pc.views(coll, VIEWS, BOX, (720, 900), ('building_b', 'bicycle'))
+    pc.kit.evening_light(); pc.ground((2.65, 5.0, 6.5, 11.5)); pc.proofs(coll, VIEWS, BOX, ('building_b', 'bicycle'), street=(2.65, 13.6, 5.5, 21.4), vsize=(480, 640))
 
 
 if __name__ == '__main__':
