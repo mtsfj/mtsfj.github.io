@@ -112,6 +112,7 @@ class Bench:
         self.M = Matrix.Identity(4)
         self.stack = []
         self.group = 'main'
+        self.alias = {}
         self.grime = None                # (a function of the world positions (n, 3) -> a factor on the vertex colour)
 
     # -- placing
@@ -135,12 +136,18 @@ class Bench:
     def add(self, mat, v, faces, n, uv, col):
         v, n, uv = np.asarray(v, float), np.asarray(n, float), np.asarray(uv, float)
         col = np.broadcast_to(np.asarray(col, float), (len(v),)) if np.ndim(col) < 2 else np.asarray(col, float)
+        paint = None
+        if mat in self.alias or mat[0] == '#':                      # (a colour alone: the one plain paint, tinted piece by piece)
+            c = self.alias.get(mat) or tuple(int(mat[i:i + 2], 16) for i in (1, 3, 5))
+            mat, paint = 'drink', np.array(rgb(c)[:3]) / .80
         M = np.array(self.M)
         v = v @ M[:3, :3].T + M[:3, 3]
         n = n @ M[:3, :3].T
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         if col.ndim == 1:
             col = np.repeat(col[:, None], 3, 1)
+        if paint is not None:
+            col = col * paint
         if self.grime is not None:
             col = col * self.grime(v)[:, None]
         B = self.b.setdefault((self.group, mat), dict(v=[], n=[], uv=[], c=[], f=[], k=0))
@@ -381,6 +388,32 @@ class Bench:
             P = P + np.array(c)
         self.grid(mat, P, tint, uv=U, spread=0)
 
+    def chips(self, mat, u0, u1, z0, z1, y, n, size=.010, edge=True, tall=1.0, foot=0.0):
+        """flakes gone from a painted face (facing -y): crooked little patches, most of them along its edges; tall > 1: runs;
+        foot: the share of them kept near the bottom"""
+        r = self.r
+        for _ in range(n):
+            u, z = r.uniform(u0, u1), r.uniform(z0, z1)
+            if edge:
+                e = abs(r.gauss(0, size * .8))
+                q = r.random() * (u1 - u0 + z1 - z0) * 2
+                if q < 2 * (z1 - z0):
+                    u = u0 + e if q < z1 - z0 else u1 - e
+                else:
+                    z = z0 + e if q < 2 * (z1 - z0) + (u1 - u0) else z1 - e
+            if r.random() < foot:
+                z = z0 + abs(r.gauss(0, size * 3))
+            s = size * r.choice((.35, .5, .5, .8, 1.3)) * r.uniform(.7, 1.3)
+            k = r.randint(5, 8)
+            a0 = r.uniform(0, 6)
+            P = []
+            for i in range(k):
+                a = a0 + 2 * math.pi * i / k
+                rr = s * r.uniform(.45, 1.1)
+                P.append((min(u1, max(u0, u + rr * math.cos(a))), y, min(z1, max(z0, z + rr * math.sin(a) * (tall if math.sin(a) < 0 else 1)))))
+            P.append((u, y, z))
+            self.add(mat, P, [(i, (i + 1) % k, k) for i in range(k)], [(0, -1, 0)] * (k + 1), [(p_[0], p_[2]) for p_ in P], NEUTRAL * r.uniform(.7, 1.15))
+
     def ball(self, mat, c, r, n=16, tint=1.0, sz=1.0):
         pr = [(r * math.sin(a), -r * sz * math.cos(a)) for a in np.linspace(0, math.pi, n // 2 + 1)]
         self.lathe(mat, pr, c, (0, 0, 1), n, False, tint, smooth=True)
@@ -391,9 +424,9 @@ class Bench:
         """centred on o, `right` and `up` its axes, standing `depth` proud of the plane"""
         key = (s, font, round(bold, 4), shear, warp is not None)
         if key not in _TEXT:
-            if (font, 0) not in _TEXT and s != '国':              # (the em of a bundled font is not the letter's height)
+            if (font, 0) not in _TEXT and not measure:              # (the em of a bundled font is not the letter's height)
                 _TEXT[(font, 0)] = 1.0
-                self.text(mat, '国' if 'CJK' in font else '0', (0, 0, 0), (1, 0, 0), (0, 0, 1), 1, font=font, tint=0, measure=True)
+                self.text(mat, '国' if 'CJK' in font else '♻' if 'Symbols' in font else '0', (0, 0, 0), (1, 0, 0), (0, 0, 1), 1, font=font, tint=0, measure=True)
             d = bpy.utils.system_resource('DATAFILES') if hasattr(bpy.utils, 'system_resource') else ''
             p = os.path.join(d, 'fonts', font)
             cu = bpy.data.curves.new('t', 'FONT')
@@ -467,7 +500,7 @@ class Bench:
 
 
 # ------------------------------------------------------------------------------------------------ what both parts are built of
-def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012):
+def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012, cap=None):
     """kawara on a slope, in the slope's own frame (x along the eave, y up the slope, z out): each tile its own piece, its
     roll on the right, its lip lying on the one below; the eave's row closed by round ends"""
     nx, ny = max(1, round(wid / pw)), max(1, round(run / pl))
@@ -491,11 +524,11 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
         for i in range(nx + 1):
             x = min(max((i - .26) * pw, disc * .9), wid - disc * .4)
             tn = b.r.uniform(.95, 1.15)
-            b.lathe(mat, [(disc, .10), (disc, .004), (disc * .94, 0), (disc * .84, 0), (disc * .80, .005), (disc * .42, .003), (disc * .34, -.004), (disc * .1, -.006)],
+            b.lathe(cap or mat, [(disc, .10), (disc, .004), (disc * .94, 0), (disc * .84, 0), (disc * .80, .005), (disc * .42, .003), (disc * .34, -.004), (disc * .1, -.006)],
                     (x, -.034, .022), (0, 1, 0), 20, tint=tn * 1.15)
             b.cyl(mat, (x, 0, .03), (x, .16, .04), disc * .85, n=14, tint=tn)
             if i < nx:
-                b.box(mat, (i * pw + .01, -.028, -.045), ((i + 1) * pw - .01, -.008, .02), .004, tint=tn)
+                b.box(mat, (i * pw + .002, -.026, -.040), ((i + 1) * pw - .002, .02, .032), .006, tint=tn)
 
 
 def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, joint=2.2, top=None, tint=1.0, spread=0.12):
@@ -639,8 +672,9 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             sp = n.new('SeparateXYZ', Vector=uv)
             u2, v2 = n.math('SUBTRACT', sp.outputs[0], grad[1]), n.math('SUBTRACT', sp.outputs[1], grad[2])
             d = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', u2, u2), n.math('MULTIPLY', n.math('MULTIPLY', v2, v2), .8)))
-            wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(3, 3, 3, .5, 2.0), .5), .35)
-            e = n.mix(e, shine(grad[0], 1.0)[0], n.rng(n.math('ADD', d, wob), 0.10, 0.72))
+            wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(5, 7, 6, .7, 2.0), .5), .75)
+            g0, g1, gw = grad[3] if len(grad) > 3 else (-.05, .95, 1.0)      # (where it starts to fall, where it ends, its unevenness)
+            e = n.mix(e, shine(grad[0], 1.0)[0], n.math('POWER', n.rng(n.math('ADD', d, n.math('MULTIPLY', wob, gw)), g0, g1), 1.25))
             fib = noise(45, 160, 2, .6, 1.0)
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
@@ -912,3 +946,34 @@ def planks(b, mat, x0, x1, y0, y1, w=.30, z=.15):
             e = min(y1, y + b.r.uniform(1.4, 2.8))
             b.box(mat, (x0 + i * w + .003, y + .002, z - .08), (x0 + (i + 1) * w - .003, e - .002, z - b.r.uniform(0, .002)), .005, grain=1, spread=.14)
             y = e
+
+
+def measure(render, crop, boxes):
+    """the mean colours of a few surfaces, the render's and the painting's"""
+    a, p = pixels(render), pixels(os.path.join(ROOT, 'assets', 'poster_settled.webp'))
+    up = a.shape[0] / (crop[3] - crop[1])
+    for name, (x0, y0, x1, y1) in boxes.items():
+        r = a[int((y0 - crop[1]) * up):int((y1 - crop[1]) * up), int((x0 - crop[0]) * up):int((x1 - crop[0]) * up), :3].mean((0, 1)) * 255
+        q = p[y0:y1, x0:x1, :3].mean((0, 1)) * 255
+        print('opening', name, r.round().tolist(), 'painted', q.round().tolist(), 'light', round(float(r.sum() / q.sum()), 2))
+
+
+def openings(render, crop, boxes, path, k=4):
+    """each opening of the painting, k times: the render's crop, then the poster's, one pair under the other"""
+    a = pixels(render)
+    up = a.shape[0] / (crop[3] - crop[1])
+    p = pixels(os.path.join(ROOT, 'assets', 'poster_settled.webp'))
+    rows = []
+    for x0, y0, x1, y1 in boxes:
+        h, w = (y1 - y0) * k, (x1 - x0) * k
+        ii = ((np.arange(h) + .5) / k + y0 - crop[1]) * up
+        jj = ((np.arange(w) + .5) / k + x0 - crop[0]) * up
+        r = a[np.clip(ii.astype(int), 0, a.shape[0] - 1)][:, np.clip(jj.astype(int), 0, a.shape[1] - 1)]
+        q = p[y0:y1, x0:x1].repeat(k, 0).repeat(k, 1)
+        rows.append(np.concatenate([r, np.ones((h, 12, 4), np.float32), q], 1))
+        print('opening', (x0, y0, x1, y1), 'render', (r[..., :3].mean((0, 1)) * 255).round().tolist(), 'poster', (q[..., :3].mean((0, 1)) * 255).round().tolist())
+    w = max(r.shape[1] for r in rows)
+    out = []
+    for r in rows:
+        out += [np.pad(r, ((0, 0), (0, w - r.shape[1]), (0, 0)), constant_values=.15), np.ones((12, w, 4), np.float32)]
+    save_png(np.concatenate(out[:-1], 0), path)
