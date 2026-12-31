@@ -85,7 +85,7 @@ X_DOJO = -5.52                     # the dojo's ground floor (its sill: (0, 775)
 X_DOJO_UP = -5.09                  # its upper floor (under its eave: left_eaves D['xw'])
 X_KIRUA = -5.35                    # Kirua's house over the drinks machines (the brief, 5.35 m)
 X_DAGASHI = -5.40                  # the dagashi-ya's front under it (its feet (140, 745), (225, 728))
-X_ODEN = -5.00                     # the oden's front (its feet (405, 676) .. (500, 666))
+X_ODEN = -5.07                     # the oden's front (its feet (405, 676) .. (500, 666); its near corner over the alcove's floor)
 D_DOJO_POST = D_at(107.5, X_DOJO)  # the dojo's corner post (tools/dojo_gap.py: 8.91 m on 5.5)
 D_K_NEAR = D_at(158.0, X_KIRUA)    # Kirua's house, its near corner upstairs (column 158) ...
 D_K_FAR = D_at(325.5, X_KIRUA)     # ... and its far corner (325.5): 13.7 m
@@ -298,6 +298,27 @@ def new_object(name, verts, faces, kind):
     return ob
 
 
+def join(name, parts, kind='solid'):
+    """one object from several (one physical thing built in parts)"""
+    parts = [o for o in parts if o is not None]
+    bm = bmesh.new()
+    for o in parts:
+        bm.from_mesh(o.data)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for o in parts:
+        KIND.pop(o.name, None)
+        m = o.data
+        bpy.data.objects.remove(o)
+        bpy.data.meshes.remove(m)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob['kind'] = kind
+    KIND[name] = kind
+    return ob
+
+
 def tess(loops2d):
     """triangles of the polygon with holes (lists of 2D points): (points, triangles)"""
     vl = [[Vector((float(x), float(y), 0.0)) for x, y in L] for L in loops2d]
@@ -306,50 +327,94 @@ def tess(loops2d):
     return pts, tris
 
 
-def prism_px(name, loops, lift, offset, kind='solid'):
+def prism_px(name, loops, lift, depth_of, thick, kind='solid'):
     """a slab whose face toward the eye is the image region bounded by `loops` (scene px) laid on a plane by `lift`
-    ((x, y) -> (X, D, Y)), its back face moved by `offset` (X, D, Y); sides along every outline"""
+    ((x, y) -> (X, D, Y)); its back face that one pushed `thick` m further along the eye's rays (`depth_of(v)`: the
+    coordinate it is measured in), so from the painting's eye its sides are edge-on and its outline is the traced one"""
     loops = [np.asarray(L, float) for L in loops if len(L) >= 3]
     if not loops:
         return None
-    pts, tris = tess(loops)
-    front = [lift(x, y) for x, y in pts]
+    pts, tris = [], []
+    for L in loops:                                  # (each loop on its own: the tessellator takes no holes)
+        p_, t_ = tess([L])
+        tris += [(a + len(pts), b + len(pts), c + len(pts)) for a, b, c in t_]
+        pts += list(p_)
+    E = np.array([0.0, 0.0, EYE])
+    front = [np.array(lift(x, y)) for x, y in pts]
     n = len(front)
-    off = np.asarray(offset, float)
-    verts = [tuple(v) for v in front] + [tuple(np.asarray(v) + off) for v in front]
-    faces = []
-    for a, b, c in tris:
-        faces.append((a, b, c))
-        if np.any(off):
-            faces.append((c + n, b + n, a + n))
-    if np.any(off):
-        k = 0
+    verts = [tuple(v) for v in front]
+    faces = [tuple(t) for t in tris]
+    if thick > 0:
+        k = (abs(depth_of(front[0])) + thick) / abs(depth_of(front[0]))
+        verts += [tuple(E + (v - E) * k) for v in front]
+        faces += [(c + n, b + n, a + n) for a, b, c in tris]
+        k0 = 0
         for L in loops:
             m = len(L)
             for i in range(m):
-                a, b = k + i, k + (i + 1) % m
+                a, b = k0 + i, k0 + (i + 1) % m
                 faces.append((a, b, b + n, a + n))
-            k += m
+            k0 += m
     return new_object(name, verts, faces, kind)
 
 
+def tri_area(pts, tris):
+    t = np.asarray(tris, int)
+    p = np.asarray(pts, float)
+    a, b, c = p[t[:, 0]], p[t[:, 1]], p[t[:, 2]]
+    return float(np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])).sum() / 2)
+
+
+def pieces(sub):
+    """the mask cut into pieces without holes (a piece with a hole is cut along the column through it), as loops"""
+    lab, sz = components(sub)
+    for i in range(1, len(sz)):
+        comp = lab == i
+        raw = trace(comp)
+        if len(raw) == 1:
+            yield raw[0]
+            continue
+        holes = [L for L in raw if area(np.array(L, float)) < 0]
+        cx = int(round(np.mean([p[0] for p in holes[0]])))
+        cols = np.arange(sub.shape[1])[None, :]
+        for part in (comp & (cols < cx), comp & (cols >= cx)):
+            if part.any():
+                yield from pieces(part)
+
+
 def mask_loops(mask, min_area=3.0):
-    loops = []
-    for L in trace(mask):
-        P = simplify(L)
-        if len(P) >= 3 and abs(area(P)) >= min_area:
-            loops.append(P)
-    return loops
+    """the mask's outlines, simplified: pieces without holes, each checked (its triangles must cover its area: a
+    simplified sliver can cross itself; then that piece is simplified less, down to its exact pixel edges)"""
+    lab, sz = components(mask)
+    out = []
+    for i in range(1, len(sz)):
+        if sz[i] < min_area:
+            continue
+        r, c = np.nonzero(lab == i)
+        sub = np.zeros((r.max() - r.min() + 3, c.max() - c.min() + 3), bool)
+        sub[r - r.min() + 1, c - c.min() + 1] = True
+        for raw in pieces(sub):
+            exact = abs(area(np.array(raw, float)))
+            for tol in (PX_TOL, 0.45, 0.3, 0.05):
+                L = simplify(raw, tol)
+                if len(L) < 3:
+                    break
+                pts, tris = tess([L])
+                if tris and abs(tri_area(pts, tris) - exact) <= 0.005 * exact + 1.0:
+                    break
+            if len(L) >= 3:
+                out.append(L + np.array([c.min() - 1, r.min() - 1], float))
+    return out
 
 
 def card(name, mask, D, thick=0.0, kind='card'):
     """a cut-out facing the eye at depth D, its outline the mask's"""
-    return prism_px(name, mask_loops(mask), lambda x, y: on_D(x, y, D), (0, thick, 0), kind)
+    return prism_px(name, mask_loops(mask), lambda x, y: on_D(x, y, D), lambda v: v[1], thick, kind)
 
 
 def street_slab(name, mask, X, thick, kind='solid'):
     """a cut-out on the plane parallel to the street at X, `thick` into the house (toward -X)"""
-    return prism_px(name, mask_loops(mask), lambda x, y: on_X(x, y, X), (-thick, 0, 0), kind)
+    return prism_px(name, mask_loops(mask), lambda x, y: on_X(x, y, X), lambda v: v[0], thick, kind)
 
 
 def box(name, X0, X1, D0, D1, Y0, Y1, kind='solid'):
@@ -381,6 +446,30 @@ def section_across(name, sec, X0, X1, kind='solid'):
         j = (i + 1) % n
         faces.append((i, j, j + n, i + n))
     return new_object(name, verts, faces, kind)
+
+
+def hip_roof(name, Xf, Xb, D0, D1, Y, pitch=PITCH, open_near=False, kind='solid'):
+    """a hipped roof over the rectangle X in [Xb, Xf] (Xf the street's side), D in [D0, D1], its eaves at Y, every slope
+    `pitch` (so from the street the slopes stay behind their eaves); open_near: no hip at D0 (it goes on off the frame)"""
+    w, L = abs(Xf - Xb), D1 - D0
+    t = pitch
+    if open_near:
+        Xm, h = (Xf + Xb) / 2, w / 2 * t
+        Dr = D1 - w / 2
+        v = [(Xf, D0, Y), (Xf, D1, Y), (Xb, D1, Y), (Xb, D0, Y), (Xm, D0, Y + h), (Xm, Dr, Y + h)]
+        f = [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4), (0, 3, 2, 1)]
+        return new_object(name, v, f, kind)
+    if L <= w:
+        h, Dm = L / 2 * t, (D0 + D1) / 2
+        r1, r2 = (Xf - (L / 2) * np.sign(Xf - Xb), Dm, Y + h), (Xb + (L / 2) * np.sign(Xf - Xb), Dm, Y + h)
+        v = [(Xf, D0, Y), (Xf, D1, Y), (Xb, D1, Y), (Xb, D0, Y), r1, r2]
+        f = [(0, 1, 4), (1, 2, 5, 4), (2, 3, 5), (3, 0, 4, 5), (0, 3, 2, 1)]
+    else:
+        h, Xm = w / 2 * t, (Xf + Xb) / 2
+        r1, r2 = (Xm, D0 + w / 2, Y + h), (Xm, D1 - w / 2, Y + h)
+        v = [(Xf, D0, Y), (Xf, D1, Y), (Xb, D1, Y), (Xb, D0, Y), r1, r2]
+        f = [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4), (0, 3, 2, 1)]
+    return new_object(name, v, f, kind)
 
 
 def cylinder(name, X, D, Y0, Y1, r, n=8, kind='solid'):
@@ -422,83 +511,179 @@ def painting_masks():
 
 
 # ---------------------------------------------------------------- the region
+def ray_row(s, x):
+    """the row of a line along the street on the ray s = (615 - y) / (700 - x) (its height over the eye / its X)"""
+    return CY - s * (CX - x)
+
+
+def band(x0, x1, s_top, s_bot):
+    """the image region between two rays along the street, from column x0 to x1"""
+    return poly_mask([(x0, ray_row(s_top, x0)), (x1, ray_row(s_top, x1)), (x1, ray_row(s_bot, x1)), (x0, ray_row(s_bot, x0))])
+
+
+def rect(x0, y0, x1, y1):
+    return poly_mask([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+
+
+def colour(P, box, test):
+    """the pixels of a box whose colour passes `test(r, g, b)` (0..255)"""
+    m = np.zeros((H, W), bool)
+    x0, y0, x1, y1 = box
+    c = P[y0:y1, x0:x1] * 255.0
+    m[y0:y1, x0:x1] = test(c[..., 0], c[..., 1], c[..., 2])
+    return m
+
+
+# the Kirua house's measured rays (s = (615 - y) / (700 - x)) and columns
+S_K_WALL = 0.983                   # its front's top under the soffit (the painter's ray)
+S_K_GUTTER = (K_EAVE['ybot'] - EYE) / 4.80      # its gutter's bottom (1.0725)
+S_WIN_LINTEL, S_WIN_SILL = 0.888, 0.634         # the bay window's opening: its lintel and its sill (inside the casing)
+X_WIN = (219.0, 307.0)                          # its jambs (the opening; the casing 213..311)
+S_SCREEN = (0.436, 0.1965)                      # the big screen's frame: its top and bottom
+X_SCREEN = (238.0, 326.0)
+Y_DAGASHI_TOP = 2.85                            # the ground floor's top (the dagashi-ya's post, row 467 at its corner)
+X_PIPE_K = (-5.20, 328.5)                       # Kirua's downpipe (tools/left_eaves.py KP): X, its axis column
+
+
 def build():
     M = painting_masks()
     op = M['opaque']
+    P = M['poster']
+    XB = -9.5                                       # (the houses' backs: out of every eye's sight)
 
     # -- the dojo (the far left): its ground floor on its sill's plane, its upper floor under its eave, its eave
-    box('left_dojo_ground', X_DOJO, X_DOJO - 4.0, D_NEAR, D_DOJO_POST, TR, 2.95)
+    box('left_dojo_ground', X_DOJO, XB, D_NEAR, D_DOJO_POST, TR, 2.95)
     D_DOJO_UP_END = D_at(131.5, X_DOJO_UP)              # (its upper wall's corner, x 131)
-    box('left_dojo_upper', X_DOJO_UP, X_DOJO - 4.0, D_NEAR, D_DOJO_UP_END, 2.95, D_EAVE['ybot'])
+    box('left_dojo_upper', X_DOJO_UP, XB, D_NEAR, D_DOJO_UP_END, 2.95, D_EAVE['ybot'])
     e = D_EAVE
-    section_along('left_dojo_eave', [(e['X'], e['ybot']), (X_DOJO_UP - 0.01, e['ybot']), (X_DOJO - 4.0, e['ybot']),
-                                     (X_DOJO - 4.0, e['ytop'] + PITCH * (abs(X_DOJO - 4.0) - abs(e['X']))),
-                                     (e['X'], e['ytop'])], D_NEAR, e['D1'])
-    # the dojo's noren and its standing sign 心源流, proud of its front
-    nor = poly_mask([(0, 468), (82, 468), (82, 541), (0, 541)])
-    street_slab('left_dojo_noren', nor, X_DOJO + 0.06, 0.05, 'card')
-    sg = poly_mask([(86, 476), (101, 476), (101, 608), (86, 608)])
+    s_dtop, s_dbot = (e['ytop'] - EYE) / abs(e['X']), (e['ybot'] - EYE) / abs(e['X'])
+    eave = band(-20, 192, s_dtop + 0.25, s_dbot) & op
+    neck = op & rect(133, 45, 192, 61) & ~eave            # (the gutter's end box and swan neck to the shared downpipe)
+    neck = clean(neck, 8, 8)
+    eave = clean(eave, 6, 20)
+    join('left_dojo_eave', [
+        street_slab('t_de', eave, e['X'], 0.04),
+        section_along('t_ds', [(e['X'] - 0.04, e['ybot'] + 0.01), (XB, e['ybot'] + 0.01), (XB, e['ytop'] - 0.03),
+                               (e['X'] - 0.04, e['ytop'] - 0.03)], D_NEAR, e['D1'] - 0.01),
+        hip_roof('t_dr', e['X'] - 0.03, XB - 0.4, D_NEAR, e['D1'] - 0.02, e['ytop'] - 0.03, open_near=True)])
+    card('left_dojo_gutter_neck', neck, e['D1'] - 0.05, 0.08, 'solid')
+    pipe = rect(132, 56, 140, 747)
+    card('left_dojo_downpipe', pipe, F * 5.15 / (CX - 139.0), 0.07, 'solid')
+    nor = colour(P, (0, 466, 84, 545), lambda r, g, b: (b > r + 10) | ((r + g + b) > 420))
+    nor = clean(nor & rect(0, 466, 84, 545), 20, 200)
+    street_slab('left_dojo_noren', nor, X_DOJO + 0.08, 0.03, 'card')
+    sg = rect(86, 476, 101, 608)
     street_slab('left_dojo_signboard', sg, X_DOJO + 0.05, 0.05, 'card')
 
-    # -- the gap between the dojo and the dagashi-ya: Kirua's house's end wall, face on (tools/dojo_gap.py)
-    gx0 = on_D(107.5, 0, D_GAP_WALL)[0]
-    box('left_gap_wall', X_DOJO - 3.0, X_KIRUA, D_GAP_WALL, D_GAP_WALL + 0.2, TR, K_WALL_TOP)
+    # -- Kirua's house's near end wall, face on: in the gap by the dojo and over the dojo's roof (tools/dojo_gap.py)
+    box('left_kirua_end_near', -8.0, X_KIRUA - 0.02, D_K_NEAR, D_K_NEAR + 0.2, TR, K_WALL_TOP)
+    # its near hip's level eave, face on at its corner (x 136..201, rows 58..82)
+    ret = rect(120, 50, 201, int(round(CY - (K_WALL_TOP - EYE) * F / D_K_NEAR))) & op & ~neck
+    k_ret = card('t_kr', clean(ret, 6, 20), K_EAVE['D0'], 0.03, 'solid')
 
-    # -- Kirua's house: the dagashi-ya under it, its upper floor, its eave and hipped roof, its downpipe, the screen
-    D_DAG0 = D_at(132.0, X_DAGASHI)
-    box('left_dagashi_front', X_DAGASHI, X_KIRUA - 4.0, D_DAG0, D_at(227.0, X_DAGASHI), TR, 2.82)
-    box('left_kirua_house', X_KIRUA, X_KIRUA - 4.0, D_K_NEAR, D_K_FAR, 2.82, K_WALL_TOP)
-    box('left_kirua_ground_back', X_KIRUA - 0.6, X_KIRUA - 4.0, D_at(227.0, X_DAGASHI), D_K_FAR, TR, 2.82)
-    k = K_EAVE
-    # its eave's front face: the painting's own silhouette against the sky (the tiles' ends, the gutter), on X 4.80
-    band = poly_mask([(196, 615 - 1.22 * (CX - 196)), (380, 615 - 1.22 * (CX - 380)), (380, 270), (196, 75)])
-    band &= op
-    band &= ~poly_mask([(0, 0), (190, 0), (190, 56), (0, 56)])
-    street_slab('left_kirua_eave', band, k['X'], abs(X_KIRUA - k['X']) + 0.05)
-    xr = X_KIRUA - 4.0
-    section_along('left_kirua_roof', [(k['X'] - 0.02, k['ytop'] - 0.02), (xr, k['ytop'] + PITCH * (abs(xr) - 4.8)),
-                                      (xr, k['ytop'] - 0.15), (X_KIRUA, k['ytop'] - 0.15)], k['D0'], k['D1'])
-    # the near hip's level eave (x 140..200, its row on the painting), face on at its corner
-    ret = poly_mask([(138, 54), (205, 54), (205, 80), (138, 80)]) & op
-    card('left_kirua_eave_return', ret, k['D0'], 0.5, 'solid')
-    cylinder('left_kirua_downpipe', -5.20, F * 5.20 / (CX - 328.5), 1.0, 6.25, 0.034)
-    scr = poly_mask([(237, 417), (328, 417), (328, 541), (237, 541)])
-    street_slab('left_kirua_screen', scr, X_KIRUA + 0.10, 0.10)
-    dag = poly_mask([(148, 488), (228, 488), (228, 536), (148, 536)])
+    # -- Kirua's house: its front wall (its bay window open on the lit room), the dagashi-ya under it
+    D_far = D_K_FAR
+    top_n, top_f = ray_row(S_K_WALL, 158.0), ray_row(S_K_WALL, 325.5)
+    foot_f = row_ground(D_far)
+    D_dag1 = D_at(227.5, X_KIRUA)
+    s_dtop_ = (Y_DAGASHI_TOP - EYE) / abs(X_KIRUA)
+    wall = poly_mask([(158.0, top_n), (325.5, top_f), (325.5, foot_f), (227.5, row_ground(D_dag1)),
+                      (227.5, ray_row(s_dtop_, 227.5)), (158.0, ray_row(s_dtop_, 158.0))])
+    win = poly_mask([(X_WIN[0], ray_row(S_WIN_LINTEL, X_WIN[0])), (X_WIN[1], ray_row(S_WIN_LINTEL, X_WIN[1])),
+                     (X_WIN[1], ray_row(S_WIN_SILL, X_WIN[1])), (X_WIN[0], ray_row(S_WIN_SILL, X_WIN[0]))])
+    street_slab('left_kirua_wall', wall & ~win, X_KIRUA, 0.15)
+    # the room behind the bay (tools/kirua_bay_window.py: its far end wall face on at the far jamb)
+    D_room = D_at(X_WIN[1], X_KIRUA)
+    D_room0 = D_at(X_WIN[0] - 30, X_KIRUA)
+    y_floor = EYE + (CY - ray_row(S_WIN_SILL, X_WIN[1])) * D_room / F
+    y_ceil = EYE + (CY - 258.0) * D_room / F
+    Xr = X_KIRUA - 2.4
+    room = [((X_KIRUA - 0.15, D_room, y_floor), (Xr, D_room, y_floor), (Xr, D_room, y_ceil), (X_KIRUA - 0.15, D_room, y_ceil)),
+            ((X_KIRUA - 0.15, D_room0, y_floor), (Xr, D_room0, y_floor), (Xr, D_room, y_floor), (X_KIRUA - 0.15, D_room, y_floor)),
+            ((X_KIRUA - 0.15, D_room0, y_ceil), (X_KIRUA - 0.15, D_room, y_ceil), (Xr, D_room, y_ceil), (Xr, D_room0, y_ceil)),
+            ((Xr, D_room0, y_floor), (Xr, D_room0, y_ceil), (Xr, D_room, y_ceil), (Xr, D_room, y_floor))]
+    vs, fs = [], []
+    for q in room:
+        fs.append(tuple(range(len(vs), len(vs) + 4)))
+        vs += list(q)
+    new_object('left_kirua_room', vs, fs, 'solid')
+    # the house's far end wall and back (out of the painting's sight; they close the house for a moved eye)
+    box('left_kirua_end_far', -9.5, X_KIRUA - 0.15, D_far - 0.15, D_far, TR, K_WALL_TOP)
+    box('left_kirua_back', XB, XB + 0.2, D_K_NEAR, D_far, TR, K_WALL_TOP)
+    # the dagashi-ya's front under the house (its corner behind the dojo's downpipe, x 139.5)
+    D_dag0, D_dag1 = D_at(139.5, X_DAGASHI), D_at(227.5, X_DAGASHI)
+    box('left_dagashi_front', X_DAGASHI, X_KIRUA - 0.15, D_dag0, D_dag1, TR, Y_DAGASHI_TOP)
+    dag = colour(P, (146, 486, 230, 538), lambda r, g, b: (r > 150) & (g > 90))
+    dag = clean(dag, 30, 400)
     street_slab('left_dagashi_sign', dag, X_DAGASHI + 0.05, 0.05)
+    # the big screen on the wall
+    scr = band(X_SCREEN[0], X_SCREEN[1], S_SCREEN[0], S_SCREEN[1])
+    street_slab('left_kirua_screen', scr, X_KIRUA + 0.10, 0.10)
+
+    # -- its eave: the tiles' ends and gutter against the sky (traced), the soffit to the wall, the hipped roof
+    k = K_EAVE
+    s_ktop = k['s_top']
+    front = band(199.0, 376.5, s_ktop + 0.2, S_K_GUTTER) & op
+    k_front = street_slab('t_kf', clean(front, 6, 20), k['X'], 0.06)
+    xr = XB
+    y_rb = K_WALL_TOP + 0.03                         # (the roof's base, over the soffit: no two faces in one plane)
+    k_soff = section_along('t_ks', [(k['X'] - 0.06, k['ybot'] + 0.01), (X_KIRUA, K_WALL_TOP), (xr, K_WALL_TOP),
+                                    (xr, y_rb), (k['X'] - 0.06, y_rb)], k['D0'] + 0.03, k['D1'] - 0.09)
+    hip_roof('left_kirua_roof', k['X'] - 0.03, xr - 0.4, k['D0'] + 0.03, k['D1'] - 0.03, y_rb + 0.005)
+    # the far hip's fascia under the gutter's end (level, row 264), face on
+    farhip = poly_mask([(325.5, ray_row(S_K_GUTTER, 325.5)), (380.0, ray_row(S_K_GUTTER, 380.0)), (380.0, 264.5),
+                        (325.5, 264.5)]) & op
+    k_end = card('t_ke', clean(farhip, 4, 10), k['D1'] - 0.08, 0.08, 'solid')
+    join('left_kirua_eave', [k_front, k_ret, k_soff, k_end])
+    # its downpipe down the far corner and the swan neck under the gutter's end
+    cylinder('left_kirua_downpipe', X_PIPE_K[0], F * abs(X_PIPE_K[0]) / (CX - X_PIPE_K[1]), 2.35, 6.56, 0.035)
+    kneck = rect(330, 262, 349, 277) & op & ~rect(325, 0, 400, 264)
+    card('left_kirua_pipe_neck', clean(kneck, 4, 4), D_at(330.0, X_PIPE_K[0]), 0.06, 'solid')
 
     # -- the drinks corner: the canopy over the machines (a lean-to off the house's front), the machines face on
-    Dc = D_at(230.0, X_KIRUA)
-    wall = on_D(230, 536, Dc)
-    tip_t = on_D(300, 548, Dc)
-    tip_b = on_D(300, 578, Dc)
-    section_along('left_drinks_canopy', [(X_KIRUA - 0.2, wall[2]), (X_KIRUA, wall[2]), (tip_t[0], tip_t[2]),
-                                         (tip_b[0], tip_b[2]), (X_KIRUA, tip_b[2] + 0.1)], Dc, F * abs(tip_t[0]) / (CX - 383.0))
-    mach = poly_mask([(227, 577), (346, 577), (346, 724), (227, 724)])
-    card('left_drinks_machines', mach, D_MACH, 0.75, 'solid')
+    Xf = -4.50                                       # (the canopy's fascia: along the street on its two rays)
+    s_ft, s_fb, s_tile = 0.168, 0.1175, 0.173
+    Dc0, Dc1 = D_at(300.0, Xf), D_at(382.0, Xf)
+    section_along('left_drinks_canopy', [(Xf, EYE + s_fb * abs(Xf)), (Xf, EYE + s_tile * abs(Xf)),
+                                         (X_KIRUA, EYE + s_tile * abs(Xf) + 0.24), (X_KIRUA, EYE + s_fb * abs(Xf) + 0.30)],
+                  Dc0, Dc1)
+    mach = rect(227.5, 577, 351, 724)
+    card('left_drinks_machines', mach, D_MACH, 0.20, 'solid')
 
-    # -- the oden: its near end wall (the alcove's back), its front, its roof; its lantern, noren and sign box
-    top = 3.66
-    box('left_oden_house', X_ODEN, X_ODEN - 4.0, D_ODEN_NEAR, D_ODEN_FAR + 0.3, TR, top)
-    section_along('left_oden_roof', [(X_ODEN + 0.4, top), (X_ODEN - 4.0, top), (X_ODEN - 4.0, top + PITCH * 4.4)],
-                  D_ODEN_NEAR - 0.2, D_ODEN_FAR + 0.3)
-    lan = poly_mask([(400, 539), (419, 539), (419, 567), (400, 567)])
-    card('left_oden_lantern', lan, D_at(410.0, X_ODEN + 0.5), 0.3, 'solid')
-    sign = poly_mask([(478, 484), (506, 484), (506, 533), (478, 533)])
+    # -- the oden: its near end wall (the alcove's back), its front up to its eave, its eave's band, roof, sign, lantern
+    y_eave = lambda x: 513.0 + (x - 453.0) * (30.0 / 54.0)     # (its lit eave's edge, (453, 513) .. (507, 543))
+    D0o, D1o = D_ODEN_NEAR, D_ODEN_FAR + 0.3
+    ofront = poly_mask([(398.0, y_eave(398.0)), (506.0, y_eave(506.0)), (506.0, row_ground(D_at(506.0, X_ODEN))),
+                        (398.0, row_ground(D0o))])
+    street_slab('left_oden_front', ofront, X_ODEN, 0.15)
+    box('left_oden_end_near', XB, X_ODEN - 0.02, D0o, D0o + 0.2, TR, 3.4)
+    box('left_oden_back', XB, XB + 0.2, D0o, D1o, TR, 3.4)
+    oband = poly_mask([(398.0, 470.0), (470.0, 470.0), (507.0, 480.0), (507.0, y_eave(507.0)), (398.0, y_eave(398.0))]) & op
+    sign = colour(P, (476, 482, 507, 536), lambda r, g, b: (r > 140) & (r > g + 50)) & op
+    sign = clean(sign, 30, 200)
+    street_slab('left_oden_eave', clean(oband & ~sign, 6, 20), X_ODEN + 0.35, 0.35)
     card('left_oden_signbox', sign, D_at(492.0, X_ODEN + 0.6), 0.12, 'solid')
+    lan = colour(P, (396, 534, 424, 572), lambda r, g, b: (r > 110) & (r > b + 50)) & op
+    lan = clean(lan, 20, 100)
+    card('left_oden_lantern', lan, D_at(410.0, X_ODEN + 0.5), 0.3, 'solid')
+    onor = colour(P, (428, 520, 466, 586), lambda r, g, b: (r > 120) & (r > b + 60))
+    street_slab('left_oden_noren', clean(onor, 30, 300), X_ODEN + 0.10, 0.02, 'card')
 
     # -- the trees and Kirua: cut-outs at their depths, their outlines the painting's
-    card('left_tree_big', clean(M['tree'], 30, 60), D_TREE)
-    cher = poly_mask([(326, 378), (472, 378), (472, 486), (430, 506), (400, 532), (330, 548), (326, 548)]) & op
+    tree = M['tree'] & colour(P, (0, 0, 260, 480), lambda r, g, b: (b + 12 >= r) & (r + g + b < 420))
+    card('left_tree_big', clean(tree, 30, 60), D_TREE)
+    cher = poly_mask([(318, 378), (474, 378), (474, 486), (463, 488), (445, 505), (430, 525), (420, 545), (318, 545)]) & op
     card('left_tree_cherry', clean(cher, 30, 60), D_CHERRY)
     card('left_kirua_figure', M['kirua'], D_KIRUA_FIG)
-    # (the snow caps of a snow day: on their eaves' planes or the cherry's)
+    # (the snow caps of a snow day, where they rise into the sky: on their eaves' planes or the cherry's)
     sn = clean(M['snow'], 4, 10)
-    kcap = sn & poly_mask([(130, 40), (390, 40), (390, 275), (130, 275)])
+    kcap = sn & rect(190, 40, 390, 275)
     street_slab('left_snow_kirua_eave', kcap, k['X'] - 0.01, 0.3, 'card')
-    ccap = sn & poly_mask([(326, 370), (500, 370), (500, 500), (326, 500)])
+    rcap = sn & rect(130, 40, 190, 70)
+    card('left_snow_kirua_return', rcap, K_EAVE['D0'] - 0.01)
+    ccap = sn & rect(318, 370, 500, 500)
     card('left_snow_cherry', ccap, D_CHERRY - 0.05)
-    dcap = sn & poly_mask([(90, 0), (200, 0), (200, 40), (90, 40)])
+    dcap = sn & rect(90, 0, 200, 40)
     street_slab('left_snow_dojo_eave', dcap, D_EAVE['X'] - 0.01, 0.3, 'card')
 
 
@@ -709,6 +894,16 @@ def proof(out):
     names = sorted(KIND)
     M = painting_masks()
     poster = M['poster']
+    res = {}
+    # the snow day: its caps' silhouettes against the sky (the snow poster's)
+    ids_s, _ = id_and_pos(names, 0.0, 0.0, tmp)
+    sk = edges_of_labels((M['opaque'] | M['kirua'] | M['snow']).astype(np.int32))
+    sk[:, X_LIMIT:] = False
+    sk[:, :2] = False
+    res['snow_day_sky_edge_within_1px'] = round(float((sk & dilate(edges_of_labels(ids_s), 1)).sum()) / max(1, sk.sum()), 4)
+    for ob in bpy.context.scene.objects:            # (a plain day from here on: the snow caps hidden)
+        if ob.name.startswith('left_snow'):
+            ob.hide_render = True
     ids, pos = id_and_pos(names, 0.0, 0.0, tmp)
     ours = ids > 0
     region = dilate(ours, 2)
@@ -721,7 +916,6 @@ def proof(out):
     sedge[:, X_LIMIT:] = False
     sedge[:, :2] = False
     m1, p1 = dilate(medge, 1), dilate(pedge, 1)
-    res = {}
     res['sky_edge_px'] = int(sedge.sum())
     res['sky_edge_within_1px'] = round(float((sedge & m1).sum()) / max(1, sedge.sum()), 4)
     res['painting_edges_px'] = int(pedge.sum())
