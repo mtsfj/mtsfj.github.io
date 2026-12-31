@@ -61,11 +61,11 @@ def mats():
     return dict(
         siding=kit.painted_wood('#d8747c', under='#6a3a30', tone=.10, flakes=.05, wear=.35, rough=.5, streaks=.12, splash=.5),
         siding_wing=kit.painted_wood('#ec9288', under='#6a3a30', tone=.10, flakes=.05, wear=.35, rough=.5, streaks=.12, splash=.5),
-        trim=kit.painted_wood('#e8909a', flakes=.08, wear=.4),
+        trim=kit.painted_wood('#f0b0b0', flakes=.05, wear=.35),
         post=kit.painted_wood('#1a1c2a', wear=.3),
         reveal=kit.painted_wood('#7a3a48', wear=.3),
-        navy=kit.painted_metal('#161c2a', wear=.3, rough=.35),
-        tile=kit.kawara('#1c2638'),
+        navy=kit.painted_metal('#222a3a', wear=.3, rough=.3),
+        tile=kit.kawara('#2e3c56', rough=.3),
         soffit=kit.varnished_wood('#0c1216', wear=.2),
         slate=kit.painted_wood('#2a3040', wear=.3),
         corner=kit.painted_wood('#14161f', wear=.3),
@@ -82,7 +82,7 @@ def mats():
 
 
 # ------------------------------------------------------------------------------------------------ walls
-def siding(w, h, mat, openings=(), course=0.17, lean=10.0, thick=0.14, corners=True, at=(0, 0, 0), face='-Y', coll=None, seed=0, name='siding'):
+def siding(w, h, mat, openings=(), course=0.17, lean=14.0, thick=0.14, corners=True, at=(0, 0, 0), face='-Y', coll=None, seed=0, name='siding'):
     """lapped siding (下見板): one board per course, the whole width (no butt joints), each leaning out over the one
     under it so that its foot casts a dark line and its top edge catches the light; a dark core behind, the same boards
     inside. In the kit's frame: front towards -Y, x from -w/2, z from 0; openings [(x0, z0, x1, z1)]."""
@@ -170,20 +170,20 @@ def big_window(c, M):
     b = kit.Build(PART + '_big_window', 2)
     t = 0.05
     # the outer trim (light salmon, thin), the reveals (plum-brown), the sill, the navy post and head rail
-    b.box(XW, XW + 0.03, y0 - t, y0, z0 - t, z1 + t, M['trim'], .004)
-    b.box(XW, XW + 0.03, y1, y1 + t, z0 - t, z1 + t, M['trim'], .004)
-    b.box(XW, XW + 0.03, y0, y1, z1, z1 + t, M['trim'], .004)
-    b.box(XW - 0.02, XW + 0.05, y0 - t, y1 + t, z0 - 0.045, z0, M['trim'], .004)
-    b.box(XW - 0.09, XW, y1 - 0.02, y1, z0, z1, M['reveal'], .003)
-    b.box(XW - 0.09, XW, y0, y0 + 0.02, z0, z1, M['reveal'], .003)
-    b.box(XW - 0.09, XW, y0, y1, z1 - 0.02, z1, M['reveal'], .003)
-    b.box(XW - 0.09, XW, y0, y1, z0, z0 + 0.02, M['reveal'], .003)
+    b.box(XW, XW + 0.065, y0 - t, y0, z0 - t, z1 + t, M['trim'], .006)
+    b.box(XW, XW + 0.065, y1, y1 + t, z0 - t, z1 + t, M['trim'], .006)
+    b.box(XW, XW + 0.065, y0, y1, z1, z1 + t, M['trim'], .006)
+    b.box(XW - 0.02, XW + 0.06, y0 - t, y1 + t, z0 - 0.045, z0, M['trim'], .006)
+    b.box(XW - 0.05, XW + 0.05, y1 - 0.02, y1, z0, z1, M['reveal'], .003)
+    b.box(XW - 0.05, XW + 0.05, y0, y0 + 0.02, z0, z1, M['reveal'], .003)
+    b.box(XW - 0.05, XW + 0.05, y0, y1, z1 - 0.02, z1, M['reveal'], .003)
+    b.box(XW - 0.05, XW + 0.05, y0, y1, z0, z0 + 0.02, M['reveal'], .003)
     b.box(XW - 0.05, XW - 0.02, POST - 0.02, POST + 0.02, z0, z1, M['post'], .003)
     b.box(XW - 0.05, XW - 0.03, y0 + 0.02, y1 - 0.02, z1 - 0.04, z1 - 0.02, M['post'], .002)
 
     def pleat(u, v):                                          # the ochre curtain between the left jamb and the post
-        return (XW - 0.10 - 0.02 * (1 + np.sin(u * 14 * np.pi)), y0 + 0.03 + u * (POST - y0 - 0.06), z0 + 0.02 + v * (z1 - z0 - 0.06))
-    b.sheet(pleat, 56, 4, M['curtain'], thick=0.004)
+        return (XW - 0.09 - 0.012 * (1 + np.sin(u * 6 * np.pi)), y0 + 0.03 + u * (POST - y0 - 0.06), z0 + 0.02 + v * (z1 - z0 - 0.06))
+    b.sheet(pleat, 96, 6, M['curtain'], thick=0.004)
     o.append(b.done(coll=c))
     # the room: floor and its planks, ceiling and its cove, ochre walls, the round lamp and its light
     r = kit.Build(PART + '_room', 3)
@@ -205,11 +205,10 @@ def big_window(c, M):
     r.light((XW - 0.6, POST - 0.15, 5.6), 12, (1.0, 0.60, 0.28), size=0.2)
     # the picture on the far wall: near-black frame, ochre mat, a painted mountain with its snow, clouds, trees
     pa = depth_px(242, 315, YR - 0.01); pb = depth_px(290, 271, YR - 0.01)
-    r.box(pa[0], pb[0], YR - 0.04, YR, pa[2], pb[2], M['dark'], .004)
-    r.box(pa[0] + 0.03, pb[0] - 0.03, YR - 0.042, YR - 0.04, pa[2] + 0.03, pb[2] - 0.03, kit.painted_wood('#b0803a', wear=0), 0)
-    cx0, cx1, cz0, cz1 = pa[0] + 0.07, pb[0] - 0.07, pa[2] + 0.07, pb[2] - 0.07
-    yy = YR - 0.044
-    r.box(cx0, cx1, yy - 0.001, yy, cz0, cz1, kit.emissive('#b08050', 0.12), 0)
+    r.box(pa[0], pb[0], YR - 0.05, YR, pa[2], pb[2], M['dark'], .006)
+    cx0, cx1, cz0, cz1 = pa[0] + 0.05, pb[0] - 0.05, pa[2] + 0.05, pb[2] - 0.05
+    yy = YR - 0.052
+    r.box(cx0, cx1, yy - 0.001, yy, cz0, cz1, kit.emissive('#6a3418', 0.05), 0)
 
     def flat(poly, mat, dy):
         V = np.array([(cx0 + u * (cx1 - cx0), yy - dy, cz0 + v * (cz1 - cz0)) for u, v in poly])
@@ -227,6 +226,7 @@ def big_window(c, M):
     da = depth_px(225, 352, 13.0)
     r.box(da[0], xi - 0.02, 12.55, YR - 0.02, dz - 0.04, dz, kit.varnished_wood('#b07a48'), .004)
     r.box(xi - 0.55, xi - 0.03, 12.6, YR - 0.05, Z2, dz - 0.04, M['walnut'], .004)
+    r.box(da[0], xi - 0.02, 12.55, 12.58, dz - 0.14, dz - 0.04, M['walnut'], .003)
     for k in range(3):
         zz = Z2 + 0.06 + k * 0.22
         r.box(xi - 0.53, xi - 0.05, 12.57, 12.6, zz, zz + 0.2, M['walnut'], .003)
@@ -308,8 +308,8 @@ def roofs(c, M):
     for (x0, x1, ya, yb, z) in ((XW, XE, YN, YF + 0.35, ZE), (XWING, XEW, YW0 - 0.35, YN - 0.05, ZEW)):
         b.box(x1 - 0.04, x1 + 0.03, ya, yb, z - 0.24, z + 0.04, M['navy'], .008)          # the heavy dark fascia
     # the lower roof's return at the near corner: a level fascia and its gutter (rows 62-80, columns 141-205)
-    b.box(XWING - 0.1, XE + 0.05, YN - 0.42, YN - 0.38, ZE - 0.05, ZE + 0.17, M['navy'], .006)
-    b.tube([(XWING - 0.05, YN - 0.47, ZE + 0.02), (XE + 0.08, YN - 0.47, ZE + 0.02)], 0.055, M['navy'], 12)
+    b.box(XWING + 0.02, XE + 0.05, YN - 0.42, YN - 0.385, ZE + 0.02, ZE + 0.14, M['navy'], .006)
+    b.tube([(XWING + 0.05, YN - 0.47, ZE + 0.06), (XE + 0.08, YN - 0.47, ZE + 0.06)], 0.05, M['navy'], 12)
     o.append(b.done(coll=c))
     o.append(kit.kawara_roof(YF + 0.35 - YN, run, PITCH, mat=M['tile'], both=True, gable=M['siding'], overhang=0.35,
                              at=(XE, mid, ZE), face='+X', coll=c, seed=11, name=PART + '_roof'))
@@ -318,10 +318,12 @@ def roofs(c, M):
                              at=(XEW, (YW0 - 0.35 + YN) / 2, ZEW), face='+X', coll=c, seed=13, name=PART + '_wing_roof'))
     o.append(kit.gutter(YF + 0.35 - YN, ZE - 0.2, 1, mat=M['navy'], setback=XE - XW + 0.04, pipe_in=0.42,
                         at=(XE + 0.06, mid, ZE - 0.02), face='+X', coll=c, name=PART + '_gutter'))
-    o.append(kit.gutter(YN - YW0 + 0.3, ZEW - 0.2, 1, mat=M['navy'], downpipe=False,
+    o.append(kit.gutter(YN - YW0 + 0.35, ZEW - 0.2, 1, mat=M['navy'], downpipe=False,
                         at=(XEW + 0.06, (YW0 - 0.35 + YN) / 2, ZEW - 0.02), face='+X', coll=c, name=PART + '_wing_gutter'))
-    o.append(kit.gutter(YF + 0.35 - YW0 + 0.35, ZE - 0.2, -1, mat=M['navy'], setback=0.5,
-                        at=(XB - 0.55, (YW0 - 0.35 + YF + 0.35) / 2, ZE - 0.02), face='-X', coll=c, name=PART + '_back_gutter'))
+    o.append(kit.gutter(YF + 0.35 - YN, ZE - 0.2, -1, mat=M['navy'], setback=XW - XE,
+                        at=(XB - (XW - XE) - 0.06, (YN + YF + 0.35) / 2, ZE - 0.02), face='-X', coll=c, name=PART + '_back_gutter'))
+    o.append(kit.gutter(YN - YW0 + 0.35, ZEW - 0.2, 1, mat=M['navy'], setback=XWING - XEW,
+                        at=(XB - (XWING - XEW) - 0.06, (YW0 - 0.35 + YN) / 2, ZEW - 0.02), face='-X', coll=c, name=PART + '_wing_back_gutter'))
     # the wing's downpipe down its far corner from its elbow at (185, 45); the far end's hopper box under the eave
     xp = XWING + 0.07
     o.append(kit.pipes([[(XEW + 0.07, YN - 0.42, ZEW - 0.07), (xp, YN - 0.12, ZEW - 0.32), (xp, YN - 0.12, 0.3), (xp + 0.2, YN - 0.12, 0.2)]],
@@ -333,23 +335,37 @@ def roofs(c, M):
 
 
 # ------------------------------------------------------------------------------------------------ the back and the sides
+def cased(w, h, at, face, coll, name, casing='#c8a0a0', **kw):
+    """kit.window, plus a proud casing round its opening (covering the boards' cut ends) and a sloped sill"""
+    ob = kit.window(w, h, at=at, face=face, coll=coll, name=name, **kw)
+    b = kit.Build(name + '_casing', 21)
+    m = kit.painted_wood(casing, wear=.4, flakes=.05)
+    t, d = 0.065, 0.035
+    b.box(-w / 2 - t, -w / 2, -d, 0.0, 0.0, h + t, m, .006)
+    b.box(w / 2, w / 2 + t, -d, 0.0, 0.0, h + t, m, .006)
+    b.box(-w / 2 - t, w / 2 + t, -d, 0.0, h, h + t, m, .006)
+    b.box(-w / 2 - t - 0.03, w / 2 + t + 0.03, -0.07, 0.0, -0.05, 0.0, m, .006)
+    b.done(at=at, face=face, coll=coll)
+    return ob
+
+
 def back(c, M):
     o = []
     fr = kit.varnished_wood('#3a2430')
     for (y0, y1, z0, z1, lit, cur) in ((12.2, 13.3, 3.05, 4.0, '#c88a48', '#c8a070'), (9.8, 10.9, 3.05, 4.0, None, '#7a5a8a'),
                                        (9.9, 11.4, 4.75, 6.0, '#b87a40', '#a07040'), (12.3, 13.2, 4.85, 5.9, None, '#5a6a7a'),
                                        (7.2, 8.3, 3.1, 4.05, None, '#8a6040'), (5.0, 6.2, 4.8, 5.95, '#a87040', '#b09070')):
-        o.append(kit.window(y1 - y0, z1 - z0, 2, 1, frame=fr, curtain=cur, lit=lit, room=0.35 if lit else 0.0, hood=True,
+        o.append(cased(y1 - y0, z1 - z0, cols=2, rows=1, frame=fr, curtain=cur, lit=lit, room=0.35 if lit else 0.0, hood=True,
                             at=(XB, (y0 + y1) / 2, z0), face='-X', coll=c, name=PART + f'_back_window_{y0:.1f}_{z0:.1f}'))
-    o.append(kit.window(1.0, 1.0, 1, 1, frame=fr, curtain='#7a8a9a', at=(XB, 4.9, 0.85), face='-X', coll=c, name=PART + '_wing_back_window'))
+    o.append(cased(1.0, 1.0, cols=1, rows=1, frame=fr, curtain='#7a8a9a', at=(XB, 4.9, 0.85), face='-X', coll=c, name=PART + '_wing_back_window'))
     for (x0, x1, z0, z1) in ((-7.4, -6.4, 3.05, 3.9), (-9.6, -8.6, 4.8, 5.8)):
-        o.append(kit.window(x1 - x0, z1 - z0, 2, 1, frame=fr, curtain='#8a6a50', at=((x0 + x1) / 2, YF, z0), face='+Y', coll=c,
+        o.append(cased(x1 - x0, z1 - z0, cols=2, rows=1, frame=fr, curtain='#8a6a50', at=((x0 + x1) / 2, YF, z0), face='+Y', coll=c,
                             name=PART + f'_far_window_{z0:.1f}'))
     for (x0, x1, z0, z1) in ((-7.4, -6.3, 3.1, 4.0), (-9.6, -8.6, 4.8, 5.7)):
-        o.append(kit.window(x1 - x0, z1 - z0, 2, 1, frame=fr, curtain='#a08060', at=((x0 + x1) / 2, YW0, z0), face='-Y', coll=c,
+        o.append(cased(x1 - x0, z1 - z0, cols=2, rows=1, frame=fr, curtain='#a08060', at=((x0 + x1) / 2, YW0, z0), face='-Y', coll=c,
                             name=PART + f'_near_window_{z0:.1f}'))
     for (y0, y1, z0, z1) in ((4.6, 5.8, 3.1, 4.0), (4.6, 5.8, 4.8, 5.6)):
-        o.append(kit.window(y1 - y0, z1 - z0, 2, 1, frame=fr, curtain='#9a7050', at=(XWING, (y0 + y1) / 2, z0), face='+X', coll=c,
+        o.append(cased(y1 - y0, z1 - z0, cols=2, rows=1, frame=fr, curtain='#9a7050', at=(XWING, (y0 + y1) / 2, z0), face='+X', coll=c,
                             name=PART + f'_wing_window_{z0:.1f}'))
     o.append(kit.lattice(0.28, 0.25, frame=fr, back='#e8a050', at=(XWING, 8.30, 5.89), face='+X', coll=c, name=PART + '_wing_lattice'))
     o.append(kit.wooden_door(0.9, 2.05, mat='#4a3a44', style='panel', at=(XB, 12.1, 0.15), face='-X', coll=c, name=PART + '_back_door'))
@@ -428,7 +444,7 @@ def main():
     val = lambda f, d=None: a[a.index(f) + 1] if f in a else d
     kit.new_scene()
     kit.painting_camera()
-    kit.evening_light()
+    kit.evening_light(afterglow=1.5, fill=0.8)
     c = build()
     for o in bpy.context.scene.objects:
         o.select_set(False)
@@ -443,7 +459,8 @@ def main():
     out = val('--out')
     if out:
         only = val('--only')
-        kit.render_proofs(c, out, (40, 0, 400, 600), preview='--preview' in a, only=set(only.split(',')) if only else None, face='+X')
+        g = kit.paving(9.0, 12.5, wet=0.15, kerb=False, at=(-8.0, 2.4, -0.15), name='proof_ground')   # (the proofs' ground, not of the part)
+        kit.render_proofs([c, g], out, (40, 0, 400, 600), preview='--preview' in a, only=set(only.split(',')) if only else None, face='+X', ground=False)
         interior_proof(out)
 
 
