@@ -30,17 +30,17 @@ def build():
     door = (-.20, 0, 1.45, 2.62)
     win = (-1.50, .92, -.52, 2.02)
     kit.boards_wall(w, h1, mat=boards, board=.15, battens=True, openings=[door, win], at=P(0, 0), **f)
-    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.17, at=(X + d / 2, y0, Z), seed=3, **s)
-    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.17, at=(X + d / 2, Y + w / 2, Z), seed=4, face='+Y', coll=c)
+    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.17, openings=[(0, 3.6, .8, 4.3)], at=(X + d / 2, y0, Z), seed=3, **s)
+    kit.boards_wall(d - .1, h1 + h2, mat=navy, direction='H', board=.17, openings=[(.05, 1.35, .95, 2.15), (-.75, 3.7, -.05, 4.4)], at=(X + d / 2, Y + w / 2, Z), seed=4, face='+Y', coll=c)
     bd, bw = (-1.20, 0, -.30, 2.05), (.45, 1.15, 1.25, 1.90)
     kit.boards_wall(w, h1 + h2, mat=navy, direction='H', board=.17, openings=[bd, bw, (-.55, h1 + .55, .55, h1 + 1.6)], at=(xb, Y, Z), seed=5, **b)
     for u0, u1 in ((-1.82, -.22), (1.47, 1.82)):                             # a stone plinth
         kit.plain_wall(u1 - u0, .28, mat=kit.stone('#4e4a56'), thick=.05, at=P((u0 + u1) / 2, 0, .045), **f)
     # the entrance, set back; the room behind
-    rec = .34
+    rec = .22
     for u, fc in ((door[0], '-Y'), (door[2], '+Y')):
         kit.boards_wall(rec, 2.62, mat=trim, board=.12, corners=False, thick=.05, at=(X + rec / 2 + .02, Y - u, Z), face=fc, coll=c)
-    kit.shoji_door(1.65, 2.10, 2, 3, 5, wood=trim, paper='#f0a850', open_=.96, at=P(.625, 0, -rec), **f)
+    kit.shoji_door(1.65, 2.10, 2, 3, 5, wood=trim, paper='#f0a850', open_=-.96, at=P(.625, 0, -rec), **f)
     kit.lattice(1.65, .46, frame=trim, back='#f0b468', at=P(.625, 2.14, -rec), **f)
     kit.step(1.60, .36, .13, at=P(.625, 0, .02), **f)
     kit.room(3.3, d - rec - .35, 2.75, 'ramen', at=P(0, .02, -rec - .12), **f)
@@ -52,7 +52,7 @@ def build():
     kit.wall_lamp(at=P(-.36, 2.28), **f)
     kit.wall_lamp(at=P(1.62, 2.28), **f)
     kit.paper_lantern(.46, .16, '#ff4a30', 'ラーメン', at=P(-1.52, 2.80, .42), text_h=.09, **f)
-    kit.paper_lantern(.46, .16, '#ff4a30', 'ラーメン', at=P(1.62, 2.80, .52), text_h=.09, seed=2, **f)
+    kit.paper_lantern(.46, .16, '#ff4a30', 'ラーメン', at=P(1.78, 2.80, .62), text_h=.09, seed=2, **f)
 
     # ---- upstairs: a lit room, its balcony, the neon
     up = (-1.35, .45, .15, 1.95)
@@ -68,7 +68,7 @@ def build():
     kit.ac_unit(at=(X + 1.75, y0 - .03, Z + 2.05), **s)
     kit.electric_meter(at=(X + .62, y0 - .03, Z + 1.75), **s)
     kit.vent(at=(X + .62, y0 - .03, Z + 3.35), **s)
-    kit.window(.8, .7, 2, 1, frame=trim, lit='#e8a860', at=(X + 1.9, y0 - .025, Z + 3.6), hood=True, **s)
+    kit.window(.8, .7, 2, 1, frame=trim, lit='#e8a860', room=.04, at=(X + 1.9, y0 - .025, Z + 3.6), hood=True, **s)
     kit.pipes([[(0, -.05, .0), (0, -.05, 2.9), (.35, -.05, 2.9), (.35, -.05, 5.1)], [(.09, -.05, .0), (.09, -.05, 1.1), (1.2, -.05, 1.1), (1.2, -.05, 1.95)]], at=(X + 1.0, y0, Z), **s)
     kit.crate(at=(X + .45, y0 - .32, Z), seed=1, **s)
     kit.crate(at=(X + .48, y0 - .30, Z + .275), seed=2, coll=c, face=6)
@@ -77,11 +77,20 @@ def build():
         kit.bottle(kind=('sake', 'jug', 'sake')[i], colour=('#2e5a34', '#5a3018', '#2a3a5a')[i], at=(X + .36 + .11 * i, y0 - .32 + .05 * (i % 2), Z + .55), seed=i, **s)
     kit.carton(at=(X + 1.65, y0 - .28, Z), label='麺', coll=c, face=9)
 
+    # ---- the far side
+    n = dict(coll=c, face='+Y')
+    kit.window(.9, .8, 2, 1, frame=trim, lit='#e8a860', room=.04, at=(X + 1.0, Y + w / 2 + .025, Z + 1.35), **n)
+    kit.window(.7, .7, 2, 1, frame=trim, lit='#d89850', room=.04, curtain='#5a6a7a', at=(X + 1.9, Y + w / 2 + .025, Z + 3.7), hood=True, **n)
+    kit.pipes([[(0, -.05, 0), (0, -.05, 3.1), (-.6, -.05, 3.1), (-.6, -.05, 5.1)]], r=.035, at=(X + 2.3, Y + w / 2, Z), **n)
+    kit.awning(1.2, .4, .16, '#3a4a5a', at=(X + 1.0, Y + w / 2 + .03, Z + 2.45), valance=.08, **n)
+    kit.crate(at=(X + 2.4, Y + w / 2 + .32, Z), seed=6, **n)
+    kit.potted_plant(.7, .13, at=(X + .30, Y + w / 2 + .30, Z), seed=5, coll=c)
+
     # ---- the back: the kitchen's door
     B = lambda u, z, out=0.0: (xb + out, Y + u, Z + z)
     kit.wooden_door(.9, 2.05, style='half', mat='#3a5a58', lit='#e8b070', at=B(-.75, 0), **b)
-    kit.window(.8, .75, 2, 1, frame=trim, lit='#f0b060', at=B(.85, 1.15), **b)
-    kit.window(1.1, 1.05, 2, 1, frame=trim, lit='#d89850', curtain='#8a5a4a', at=B(0, h1 + .55), **b)
+    kit.window(.8, .75, 2, 1, frame=trim, lit='#f0b060', room=.04, at=B(.85, 1.15), **b)
+    kit.window(1.1, 1.05, 2, 1, frame=trim, lit='#d89850', room=.04, curtain='#8a5a4a', at=B(0, h1 + .55), **b)
     kit.wall_lamp('cone', at=B(-.75, 2.40), **b)
     kit.step(1.1, .34, .14, at=B(-.75, 0, .01), **b)
     kit.awning(1.2, .5, .18, '#5a3a44', at=B(.85, 2.25), valance=.10, **b)
@@ -98,16 +107,15 @@ def build():
     kit.stool(at=P(-1.02, 0, .40), coll=c)
     kit.bowl(food='ramen', chopsticks=True, at=P(-1.02, .46, .40), coll=c)
     # the ground, cut like a cake (not of the part)
-    kit.paving(11.5, 5.6, at=(kit.KERB, 8.2, 0), face='-X')
-    kit.road(5.6, 11.5, at=(0, 8.2, .0))
-    kit.marking(.12, 11.4, at=(2.35, 8.2, 0))
-    kit.marking(.12, 11.4, at=(-2.35, 8.2, 0))
-    kit.marking(text_='止まれ', height=2.6, length=3.2, at=(0, 9.4, 0))
+    kit.paving(7.4, 5.8, at=(kit.KERB, 8.7, 0), face='-X')
+    kit.road(3.4, 7.4, at=(1.1, 8.7, .0))
+    kit.marking(.12, 7.3, at=(2.35, 8.7, 0))
+    kit.marking(text_='止', height=2.0, length=1.7, at=(1.0, 9.2, 0))
     g = kit.Build('ground')
     earth = kit.concrete('#3a3034', splash=0)
-    g.box(-2.8, 8.4, 2.45, 13.95, -.06, -.004, kit.asphalt(wet=0), .01)
-    g.box(-2.8, 8.4, 2.45, 13.95, -.42, -.065, earth, .03)
-    g.box(-2.95, 8.55, 2.30, 14.10, -.62, -.42, kit.varnished_wood('#2a1a16', splash=0), .03)
+    g.box(-.6, 8.6, 5.0, 12.4, -.06, -.004, kit.asphalt(wet=0), .01)
+    g.box(-.6, 8.6, 5.0, 12.4, -.42, -.065, earth, .03)
+    g.box(-.75, 8.75, 4.85, 12.55, -.62, -.42, kit.varnished_wood('#2a1a16', splash=0), .03)
     g.done()
     return c
 

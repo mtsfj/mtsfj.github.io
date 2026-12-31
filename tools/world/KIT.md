@@ -50,6 +50,7 @@ distance to its edges: the materials wear and dirty them. `smooth_path` and `ben
 yours made without `Build` still takes the materials (without edge wear).
 
 ## Good to know
+- A lit window (`lit=`) is a box `room` metres deep behind the wall: give `room=.04` where an interior stands behind.
 - One colour is never enough: give neighbouring boards, posts and trims two or three close tones, and put a lamp near
   anything that must be looked at.
 - `preview=True` is under 30 s a still on four cores; the full proofs take several minutes, the orbit most of it.
