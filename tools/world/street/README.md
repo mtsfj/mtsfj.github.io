@@ -52,6 +52,26 @@ untouched; the page stands them up as flat cards, each at its place in the paint
 
 The cat's script fetches its base model (CC BY 4.0) once: `viewer_demo/CREDITS.md` names its author.
 
+## To walk in it
+`viewer_walk/` is a page of its own: one walks in the street and moves its characters. Its pieces are baked in the same assembled
+street, for an eye which may be anywhere on the road and the walks, not for the painting's place alone. In this order, one at a time:
+
+```
+B="blender -b --factory-startup -P"
+$B walk_plan.py                       # where one may walk, the ground's height, the places the eye may have
+$B walk_ground.py -- 32               # the ground (the assembly's street.py), seen from above; and from the painting's place
+$B walk_bake.py -- dojo               # one piece: see PIECES and PEOPLE there; a number after it: a quick look
+$B walk_trees.py -- cherry            # dojo, machines: the wood, and the leaves in clumps on small cut-out cards
+python3 walk_finish.py                # all of it copied to the page, with its list
+```
+
+- Every piece holds two pictures on the same coordinates: what the sky lights (the world, and the lamps named in `walk_bake.SKY`)
+  and what the lamps and lit things light. They are written as `kit.light_code` has it; the page adds them, each times what it wants
+  (`viewer.sky`, `viewer.power`, `viewer.lamps`), then goes through the view with the table `view.bin` (`kit.view_table`).
+- A face is kept when one of 168 places sees it, and gets room in the picture by its distance to the nearest of them.
+- `ground_w.webp` says whose lamp lights each place of the ground: three tiles of three, in the order of `walk_ground.TILES`.
+- The trees are read as the screen shows them: the sky's light only.
+
 ## Good to know
 - The page looks from one place only (0.11 m of tilt): what is never seen from there is not in the files. `kit.bake_glb`, without
   `eye`, makes a part one can walk round.

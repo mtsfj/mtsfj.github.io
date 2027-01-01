@@ -5,7 +5,7 @@ import json
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import PARTS, work  # noqa: E402
+from common import PARTS, TOOLS, work  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
@@ -110,4 +110,7 @@ for y in np.arange(.2, 53, 2.0):
             if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > 1 for q in pts):
                 pts.append(p)
 json.dump(pts, open(work('walk', 'points.json'), 'w'))
+sys.path.insert(0, TOOLS)
+import kit  # noqa: E402
+kit.view_table(work('walk', 'view.bin'))                                      # (the page's view)
 print('PLAN', out.shape, int(free.sum()), 'free cells', len(pts), 'points', low, 'without ground', np.unique(out).tolist())

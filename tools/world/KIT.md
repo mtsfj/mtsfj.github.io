@@ -122,3 +122,31 @@ event `viewer-ready`: `viewer.sheet(name, {...})`, `viewer.frame(name, i)`, `vie
   asked for (`only={'orbit'}`). `openings=[poster boxes]` adds `interior.png`: each opening x4 beside the painted one.
 - The materials are procedural and glTF has no such thing: `export_glb(part, path)` writes a light web version (shapes, lamps,
   plain colours, roughness, glow, the boards' tones), not the grain and the dirt.
+
+## The walking page's light: zones and names
+`proofs/viewer_walk/` (made by `street/walk_*.py`, see `street/README.md`). Each part holds two pictures: what the sky lights, what
+its lamps light. Shown: `sky x viewer.sky(r, g, b, k) + lamps x viewer.power(zone, k) x viewer.lamps(r, g, b)`, added as light, then
+through the painting's view. All at 1: the painted evening. `viewer.power('all', k)`: every zone; factors may be above 1.
+
+| zone | its part | names for `viewer.light(name, k)`, `viewer.sheet(name, ...)` |
+|---|---|---|
+| dojo | dojo | light_dojo_door, screen_dojo_tv |
+| sweets | dagashiya (and the old lady) | |
+| machines | vending | light_vending_logo, screen_vending_red |
+| redhouse | kirua_house | screen_kirua_pc, screen_giant |
+| oden | oden | |
+| arcade | arcade | light_game_band, _letters, _claw, light_game_bulbs_a, _b, _c, light_claw_1, light_neon_painted; screen_arcade_1 to 16, screen_arcade_office, screen_claw_1, screen_claw_2, screen_fuse |
+| ichiraku | ichiraku (and Luffy, the cook) | |
+| tower | tower | |
+| building_b | building_b | screen_b_desk |
+| lamp | pole, bicycle (the street lamp) | |
+| center | center | screen_center |
+| study | end_houses, the left one above 3.9 m (and the man at his desk) | screen_study |
+| end_left, end_right | end_houses, the left one below, the right one (and the cat) | |
+
+The ground takes each zone by its share there, the three trees and the far view the sky's light alone. `viewer.zones` lists them.
+For a script: `off = viewer.on('frame', f(dt, now))` (seconds, ms), `viewer.on('click', f(hit))` with `hit` = `{name, point, object,
+distance}` or null (return true: taken, no character is picked up), `viewer.add(object3d, {name, pick, carry, clips, height, label})`
+returning `{object, play(clip, fade), stop(), remove()}` (carry: a person one picks up, standing at its feet; clips: its
+AnimationClips), `viewer.find(name)`, `viewer.stand(x, y, yaw, pitch)`, `viewer.drawing()`, `viewer.me`, events `viewer-ready` (the near
+part), `viewer-whole` (all).
