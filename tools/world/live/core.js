@@ -343,9 +343,10 @@
         }
         u.own = (P[0] + P[1] + P[2] + P[3]) / 4;
       },
-      // the two windows on the end wall: a room (some evenings a television's light), a bath; span: the hours they may be lit
+      // the two windows on the end wall: a room (some evenings a television's light), a bath; span: the hours they may be lit;
+      // dusk: not before the painted dusk is over (the built street has them dark in it)
       room: function (u, dt, t) {
-        var ok = C.within(u.span[0], u.span[1]) && may(u), c = u.color, T = WHITE, to;
+        var ok = C.within(u.span[0], u.span[1]) && may(u) && !(u.dusk && C.sky.day >= 1), c = u.color, T = WHITE, to;
         u.next -= dt;
         if (u.next < 0) { if (u.on) { u.on = false; u.next = rnd.in(u.offT[0], u.offT[1]); } else if (ok) { u.on = true; u.next = rnd.in(u.onT[0], u.onT[1]); u.tv = !!u.telly && rnd() < 0.3; } else u.next = 20 + rnd() * 60; }
         else if (u.on && !ok && u.next > 3) u.next = bed();
@@ -357,7 +358,7 @@
       // the roof's lantern and bulbs: two evenings in three, from about 19 h to 23-24 h
       roof: function (u, dt, t) {
         if (C.within(10, 16)) u.drawn = false; else if (!u.drawn) { u.drawn = true; u.warm = rnd() < 0.65; u.a = 18.8 + rnd() * 0.9; u.b = 22.8 + rnd() * 1.4; }
-        var want = u.warm && C.within(u.a, u.b);
+        var want = u.warm && C.within(u.a, u.b) && !(u.dusk && C.sky.day >= 1);
         if (want && !u.on) { u.on = true; u.stut = still ? 0 : 0.35 + rnd() * 0.2; } else if (!want && u.on) { u.on = false; u.stut = 0; }
         var k = u.on ? (still ? 1 : life(t, u.seed, 0.06)) : 0; if (u.stut > 0) { u.stut -= dt; k = stutter(t, u.seed, 0.06, 0.55) ? 0.2 : 1; }
         u.own += (k - u.own) * (still ? 1 : Math.min(1, dt * (u.stut > 0 ? 30 : 4)));
