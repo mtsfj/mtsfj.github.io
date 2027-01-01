@@ -230,7 +230,7 @@ def render(samples, k=2):
 BOX = (-40, 606, 1496, 846)
 
 
-def relief():
+def relief(pictures=None, path=None):
     """the walks, the kerbs, the road, in small quads, each corner at its own place in the picture"""
     u0, v0, u1, v1 = BOX
     ys = [5.1]
@@ -272,9 +272,10 @@ def relief():
                 I += [n[0], n[1], n[2], n[0], n[2], n[3]]
     P = np.array(P)
     T = np.stack([(CX + F * P[:, 0] / P[:, 1] - u0) / (u1 - u0), (CY + F * (EYE - P[:, 2]) / P[:, 1] - v0) / (v1 - v0)], 1)
-    a = kit.read_png(work('ground.png'))[..., :3]
+    if pictures is None:
+        pictures = webp((kit.read_png(work('ground.png'))[..., :3] * 255).round().astype('uint8'), quality=84)
     os.makedirs(work('out', ''), exist_ok=True)
-    write_glb(work('out', 'sol.glb'), [('sol', 'sol', P[:, [0, 2, 1]] * (1, 1, -1), T, I, webp((a * 255).round().astype('uint8'), quality=84))], blend=False)
+    write_glb(path or work('out', 'sol.glb'), [('sol', 'sol', P[:, [0, 2, 1]] * (1, 1, -1), T, I, pictures)], blend=False)
 
 
 if __name__ == '__main__':

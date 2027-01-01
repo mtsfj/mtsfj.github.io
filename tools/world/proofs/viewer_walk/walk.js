@@ -3,6 +3,10 @@
    glb/manifest.json: {"near": [...], "then": [...]} the pieces, those near the painting's place first; "people": the 3D characters.
    plan.bin: where one may walk, and the ground's height (walk_plan.py). figures/figures.json: the painted ones, on flat cards.
    screens/screens.json and window.viewer (sheet, frame, light, find): as on the first page (viewer_demo/demo.js).
+   Light: each part holds two pictures, what the sky lights and what its lamps light; shown = sky x viewer.sky(r, g, b, k) + lamps x
+   viewer.power(zone, k) x viewer.lamps(r, g, b), through the painting's view (view.bin). viewer.zones: their names.
+   For other scripts: viewer.on('frame', f(dt, now)), viewer.on('click', f(hit)) (hit: {name, point, object}; true: taken, nobody is
+   picked up), viewer.add(object3d, {name, pick, carry, clips, height}) which returns {object, play(clip), stop(), remove()}.
    ?dpr=1 sets the pixel ratio. */
 (function () {
   'use strict';
@@ -22,6 +26,7 @@
   var cv = gl.domElement;
   cv.tabIndex = 0; cv.setAttribute('role', 'application'); cv.setAttribute('aria-label', 'La rue, en 3D');
   var scene = new T.Scene(), cam = new T.PerspectiveCamera(), sky = new T.Color('#4e3761');
+  if (!gl.capabilities.isWebGL2) { tell('Ce navigateur est trop ancien pour cette page (WebGL 2).'); return; }
   scene.background = sky;
   cam.rotation.order = 'YXZ';
 
@@ -53,17 +58,87 @@
   }
 
   // ---- the sky behind all, and the far pictures
+  var fars = [], round = null, sol = null;
   function card(file, x0, y0, x1, y1, d, clear) {                                  // (x0..y1: painting px; d: metres ahead)
     return picture('far/' + file).then(function (t) {
       if (!t) return;
       t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-      var m = new T.Mesh(new T.PlaneGeometry(d * (x1 - x0) / F, d * (y1 - y0) / F), new T.MeshBasicMaterial({ map: t, transparent: !!clear, depthWrite: false }));
+      var m = new T.Mesh(new T.PlaneGeometry(d * (x1 - x0) / F, d * (y1 - y0) / F), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+      shown_by(m.material); fars.push(m);
       m.position.set(d * ((x0 + x1) / 2 - CX) / F, EYE + d * (CY - (y0 + y1) / 2) / F, -d);
       m.renderOrder = clear ? -0.5 : -0.8;
       scene.add(m);
     });
   }
+  function around() {                                                              // (the far view, all round the eye)
+    return picture('far/' + (touch || gl.capabilities.maxTextureSize < 8192 ? 'panorama_4096.webp' : 'panorama.webp')).then(function (t) {
+      if (!t) return;
+      t.encoding = T.sRGBEncoding; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping;
+      round = new T.Mesh(new T.SphereGeometry(9000, 64, 40).scale(-1, 1, 1).rotateY(-Math.PI / 2), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, depthWrite: false, depthTest: false }));
+      round.renderOrder = -3; round.frustumCulled = false;
+      shown_by(round.material); scene.add(round);
+    });
+  }
+  function weights(u) { return picture(u).then(function (t) { if (t) { t.flipY = false; t.generateMipmaps = false; t.minFilter = T.LinearFilter; } U.kW.value = t; }); }
   function picture(u) { return new Promise(function (ok) { new T.TextureLoader().load(u, ok, undefined, function () { info.errors.push(u); ok(null); }); }); }
+
+  // ---- the light: the sky's, and each building's own
+  var ZONES = ['dojo', 'sweets', 'machines', 'redhouse', 'oden', 'arcade', 'ichiraku', 'tower', 'building_b', 'lamp', 'center', 'study', 'end_left', 'end_right'];
+  // a file's zones: the first, then those beyond a plane (x, y up, z behind, limit: x*X + y*Y + z*Z > limit)
+  var OF = { dojo: ['dojo'], dagashiya: ['sweets'], vending: ['machines'], kirua_house: ['redhouse'], oden: ['oden'], arcade: ['arcade'], ichiraku: ['ichiraku'], tower: ['tower'],
+    building_b: ['building_b'], pole: ['lamp'], center: ['center'], end_houses: ['end_left', 'end_right', [1, 0, 0, 0], 'study', [0, 1, 0, 3.9]], char_obaachan: ['sweets'], char_cat: ['end_right'], char_coder: ['study'] };
+  var CARD = { figure_killua: ['redhouse', .1], figure_red: ['center', .2], figure_luffy: ['ichiraku', .9], figure_cook: ['ichiraku', .95] };     // (how much of their light is a lamp's)
+  var U = { kSky: { value: new T.Color(1, 1, 1) }, kLamps: { value: new T.Color(1, 1, 1) }, kPower: { value: ZONES.map(function () { return 1; }).concat([1, 1]) }, kView: { value: null },
+    kW: { value: null } };
+  var plain = [], tinted = { sky: new T.Color(1, 1, 1), lamps: new T.Color(1, 1, 1) };
+  var CODE = ['#define kZ (2./31.)', '#define kL 8.294300', '#define kQ 4.110874',                         // (kit.light_code: log(1 + 16*250), log(1 + 2*30))
+    'uniform highp sampler3D kView; uniform sampler2D kLampMap; uniform vec3 kSky, kLamps; uniform float kPower[16]; uniform float kOwn; uniform vec3 kZone; uniform vec4 kCut1, kCut2; varying vec3 kPos;',
+    'vec3 kDec(vec3 c) { vec3 t = c - kZ; return (exp(max(t, 0.) / (1. - kZ) * kL) - 1.) / 250. - (exp(max(-t, 0.) / kZ * kQ) - 1.) / 30.; }',
+    'vec3 kEnc(vec3 x) { return kZ + (1. - kZ) * log(1. + max(x, 0.) * 250.) / kL - kZ * log(1. + min(max(-x, 0.), 2.) * 30.) / kQ; }',
+    'vec3 kShow(vec3 x) { return texture(kView, (clamp(kEnc(x), 0., 1.) * 31. + .5) / 32.).rgb; }',
+    '#ifdef KGROUND', 'uniform sampler2D kW;', '#endif'].join('\n');
+  var SUM = ['vec4 kA = texture2D(map, vUv), kB = texture2D(kLampMap, vUv);',
+    '#ifdef KGROUND',                                                              // (the ground: by the share each has of it, read from above)
+    'vec2 kg = vec2(clamp((kPos.x + 12.) / 24., .004, .996) / 3., clamp((kPos.z + 53.) / 56., 0., 1.)), kh = vec2(1. / 3., 0.);',
+    'vec3 k1 = texture2D(kW, kg).rgb, k2 = texture2D(kW, kg + kh).rgb, k3 = texture2D(kW, kg + 2. * kh).rgb;',
+    'float kp = (dot(k1, vec3(kPower[0], kPower[1], kPower[2])) + dot(k2, vec3(kPower[4], kPower[5], kPower[6])) + dot(k3, vec3(kPower[9], kPower[10], kPower[12])) + .004) / (dot(k1 + k2 + k3, vec3(1.)) + .004);',
+    '#else', 'int ki = int((dot(kPos, kCut1.xyz) > kCut1.w ? kZone.y : dot(kPos, kCut2.xyz) > kCut2.w ? kZone.z : kZone.x) + .5); float kp = kPower[ki];', '#endif',
+    'diffuseColor.rgb = kShow(kDec(kA.rgb) * kSky + kDec(kB.rgb) * kLamps * kp * kOwn);'].join('\n');
+  function shaded(s) {                                                             // (this: the material)
+    var k = this.userData.light;
+    Object.keys(U).forEach(function (n) { s.uniforms[n] = U[n]; });
+    s.uniforms.kLampMap = { value: k.map }; s.uniforms.kOwn = k.own; s.uniforms.kZone = { value: k.zone }; s.uniforms.kCut1 = { value: k.cut1 }; s.uniforms.kCut2 = { value: k.cut2 };
+    s.vertexShader = 'varying vec3 kPos;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n kPos = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = CODE + '\n' + s.fragmentShader.replace('#include <map_fragment>', SUM).replace('#include <encodings_fragment>', '');
+  }
+  function light(m, lamps, zones, ground) {                                        // (a material whose picture is the sky's light, `lamps` the lamps')
+    var z = zones || ['dojo'], i = function (n) { return Math.max(0, ZONES.indexOf(n)); }, never = [0, 0, 0, 1], f = new T.Vector4();
+    m.map.encoding = lamps.encoding = T.LinearEncoding;
+    m.userData = { light: { map: lamps, own: { value: 1 }, zone: new T.Vector3(i(z[0]), i(z[1]), i(z[3])), cut1: f.clone().fromArray(z[2] || never), cut2: f.clone().fromArray(z[4] || never) } };
+    if (ground) m.defines = { KGROUND: 1 };
+    m.onBeforeCompile = shaded; m.toneMapped = false; m.needsUpdate = true;
+  }
+  function shown_by(m, zone, share) {                                              // (a picture as the screen shows it: as much from the sky, as much from a lamp)
+    plain.push({ m: m, full: m.color.clone(), zone: ZONES.indexOf(zone), share: share || 0, own: 1 });
+    return plain[plain.length - 1];
+  }
+  function relight() {
+    plain.forEach(function (p) {
+      var k = (p.zone < 0 ? 1 : U.kPower.value[p.zone]) * p.share * p.own, s = 1 - p.share, a = U.kSky.value, b = U.kLamps.value;
+      p.m.color.setRGB(p.full.r * (a.r * s + b.r * k), p.full.g * (a.g * s + b.g * k), p.full.b * (a.b * s + b.b * k));
+    });
+    halos.forEach(function (o) {
+      var c = o.geometry.attributes.color, b = U.kLamps.value, i, k;
+      for (i = 0; i < c.count; i++) { k = U.kPower.value[o.userData.zones[i]]; c.setXYZ(i, k * b.r, k * b.g, k * b.b); }
+      c.needsUpdate = true;
+    });
+  }
+  function zone_at(x, y, z) {                                                      // (whose lamp is there)
+    var d = -z;
+    if (d > 40) return x > 0 ? 'end_right' : y > 3.9 ? 'study' : 'end_left';
+    if (x < -2.6) return d > 14.2 ? 'oden' : d < 9.3 ? 'dojo' : y > 2.9 ? 'redhouse' : d > 10.6 && x > -5.6 ? 'machines' : 'sweets';
+    return d > 20 ? 'center' : x < 3.8 && y > 3 ? 'lamp' : d > 12.6 ? 'building_b' : d < 7.3 ? 'arcade' : y > 4 ? 'tower' : 'ichiraku';
+  }
 
   // ---- the files
   var info = { files: 0, bytes: 0, load: 0, errors: [], screens: [], lights: [] }, sheets = {}, named = {}, halos = [], t0 = performance.now();
@@ -82,24 +157,69 @@
       info.bytes += b.byteLength;
       return new Promise(function (ok, no) { loader.parse(b, 'glb/', ok, no); });
     }).then(function (g) {
+      var ms = [], id = f.replace('.glb', '');
+      g.scene.traverse(function (o) { if (o.isMesh && o.material.userData.lamps !== undefined && ms.indexOf(o.material) < 0) ms.push(o.material); });
+      return Promise.all(ms.map(function (m) {
+        return g.parser.getDependency('texture', m.userData.lamps).then(function (t) { t.flipY = false; lighter(t); light(m, t, OF[id], id === 'ground' || id === 'sol'); });
+      })).then(function () { return g; });
+    }).then(function (g) {
+      var id = f.replace('.glb', '');
       info.files++;
       g.scene.traverse(function (o) {
         if (/^(screen|light)_/.test(o.name)) {
           named[o.name] = o;
           (o.name[0] === 's' ? info.screens : info.lights).push(o.name);
-          if (o.isMesh) o.material = o.material.clone();
-        }
-        if (/^tree_/.test(o.name)) o.renderOrder = 1;                              // (after the panes, which would be laid over the leaves before them)
+          if (o.isMesh) {
+            var k = o.material.userData.light;
+            o.material = o.material.clone();
+            if (k) { o.material.userData = { light: Object.assign({}, k, { own: { value: 1 } }) }; o.material.onBeforeCompile = shaded; }
+            else o.userData.shown = shown_by(o.material, (OF[id] || [])[0], 1);
+          }
+        } else if (o.isMesh && !o.material.userData.light && o.material.name !== 'halo' && o.material.name !== 'grey' && !o.userData.shown) o.userData.shown = shown_by(o.material);
         if (!o.isMesh) return;
+        if (id === 'sol') {                                                        // (the ground with its reflections, true from the painting's place only)
+          sol = o; o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = -.3;
+          o.material.polygonOffset = true; o.material.polygonOffsetFactor = -2; o.material.polygonOffsetUnits = -8;
+        }
+        if (o.material.name === 'leaves') { o.material.alphaTest = .42; o.material.alphaToCoverage = true; }
+        else if (o.material.name === 'glass' && !o.userData.thin) { o.userData.thin = o.material.opacity = .05; }   // (a clear pane: hardly a veil)
+        else if (/^tree_/.test(o.name) && o.material.transparent) o.renderOrder = 1;   // (after the panes, which would be laid over the leaves before them)
         if (o.material.name === 'halo') {
           o.material.blending = T.AdditiveBlending; o.material.depthTest = o.material.depthWrite = false; o.renderOrder = 5; halos.push(o);
+          var P = o.geometry.attributes.position, v = new T.Vector3(), zs = [];
+          o.updateMatrixWorld(true);
+          for (var i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); zs.push(ZONES.indexOf(zone_at(v.x, v.y, v.z))); }
+          o.userData.zones = zs; o.material.vertexColors = true; glows(o, zs);
+          o.geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(P.count * 3).fill(1), 3));
         } else if (o.material.name === 'grey') { under(o.material); o.material.color.setScalar(.22); }
-        if (!/^tree_/.test(o.name) && !o.material.transparent) o.layers.enable(1); // (what one can put something on)
+        if (o.material.name !== 'leaves' && !o.material.transparent) o.layers.enable(1); // (what one can put something on)
         if (o.material.map) { lighter(o.material.map); o.material.map.anisotropy = Math.min(touch ? 2 : 8, gl.capabilities.getMaxAnisotropy()); gl.initTexture(o.material.map); }
       });
       scene.add(g.scene);
       return g.scene;
     }).catch(function (e) { info.errors.push(f + ' : ' + (e.message || e)); return null; });
+  }
+  // the lamps' halos away from the painting's place: a soft disc toward the eye at each, hidden by what stands before it
+  var discs = [], soft_ = (function () {
+    var c = document.createElement('canvas'), g = c.getContext('2d'), k;
+    c.width = c.height = 64; k = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    [[0, 1], [.12, .62], [.3, .27], [.6, .07], [1, 0]].forEach(function (s) { k.addColorStop(s[0], 'rgba(255,255,255,' + s[1] + ')'); });
+    g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = k; g.fillRect(0, 0, 64, 64);
+    return new T.CanvasTexture(c);
+  })();
+  function glows(o, zs) {                                                          // (one for each of the painted halos' separate pieces)
+    var P = o.geometry.attributes.position, I = o.geometry.index, n = P.count, of = [], b = {}, v = new T.Vector3(), i, j;
+    for (i = 0; i < n; i++) of.push(i);
+    function top(i) { while (of[i] !== i) i = of[i] = of[of[i]]; return i; }
+    for (i = 0; i < I.count; i += 3) { of[top(I.getX(i + 1))] = top(I.getX(i)); of[top(I.getX(i + 2))] = top(I.getX(i)); }
+    for (i = 0; i < n; i++) { j = top(i); v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); (b[j] = b[j] || { box: new T.Box3(), zone: zs[i] }).box.expandByPoint(v); }
+    Object.keys(b).forEach(function (k) {
+      var q = b[k].box, c = q.getCenter(new T.Vector3()), r = Math.min(1.5, q.getSize(v).y * .5), m;
+      if (r < .12 || r > 1.4) return;
+      m = new T.Sprite(new T.SpriteMaterial({ map: soft_, color: 0xffa060, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+      m.position.copy(c); m.scale.setScalar(r * 1.5); m.renderOrder = 5; m.userData = { at: c, zone: b[k].zone };
+      scene.add(m); discs.push(m);
+    });
   }
   function under(m) {                                                              // (what is not baked yet: in grey, a little behind what is)
     m.onBeforeCompile = function (s) {
@@ -167,6 +287,7 @@
       if (!t) return;
       t.encoding = T.sRGBEncoding; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false;
       var k = c.d / F, w = c.w * k, h = c.h * k, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, alphaTest: 0.5, transparent: true, side: T.DoubleSide }));
+      shown_by(m.material, CARD[c.name][0], CARD[c.name][1]);
       m.position.y = h / 2; m.renderOrder = 1;                                     // (after the panes: a door's glass would tint them)
       person(c.name, m, k * (c.x + c.w / 2 - CX), EYE + k * (CY - c.y - c.h), -c.d, w, h, .1, true);
     });
@@ -290,7 +411,7 @@
     if (p === walks) { walks = null; stick.x = stick.y = 0; el('stick').hidden = true; } else { looks = null; cv.classList.remove('look'); }
     if (p.far || e.type === 'pointercancel' || e.timeStamp - p.t > 600 || !api.ready) return;
     if (held) { carry(e.clientX, e.clientY); if (e.pointerType === 'mouse') put(); }
-    else { var o = who(e.clientX, e.clientY, true); if (o) take(o); }
+    else if (!(heard.click && heard.click.length && call('click', touched(e.clientX, e.clientY)))) { var o = who(e.clientX, e.clientY, true); if (o) take(o); }
   }
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
@@ -303,6 +424,42 @@
     me.yaw = Math.atan2(Math.sin(me.yaw), Math.cos(me.yaw));
     go = { t: 0, ms: calm ? 1 : 1100, from: Object.assign({}, me) };
   };
+
+  // ---- what other scripts hang on: each picture, a click, things and persons of their own
+  var heard = {}, mixers = [];
+  function call(what, a, b) { return (heard[what] || []).slice().reduce(function (r, f) { try { return f(a, b) === true || r; } catch (e) { console.error(e); return r; } }, false); }
+  function touched(px, py) {
+    var c = new T.Raycaster(), o, h, m;
+    line(px, py); c.ray.copy(ray); c.near = .05; c.far = 400;
+    h = c.intersectObjects(scene.children, true).filter(function (h) { return h.object.visible && h.object.renderOrder !== 5 && h.object.renderOrder !== .5; })[0];
+    if (!h) return null;
+    o = h.object;
+    people.forEach(function (p) { for (m = o; m; m = m.parent) if (m === p.at) h.name = p.name; });
+    for (m = o; !h.name && m; m = m.parent) if (m.name && named[m.name]) h.name = m.name;
+    return { name: h.name || o.name, point: h.point, object: o, distance: h.distance };
+  }
+  function add(o, how) {                                                           // (carry: a person one picks up, standing at its feet; clips: its animations)
+    how = how || {};
+    var n = how.name || o.name || 'thing', mix, now_, h = { object: o, play: function (clip, fade) {
+      var c = T.AnimationClip.findByName(how.clips || [], clip), a;
+      if (!c) return null;
+      a = (mix = mix || new T.AnimationMixer(o)).clipAction(c).reset().play();
+      if (mixers.indexOf(mix) < 0) mixers.push(mix);
+      if (now_ && now_ !== a) a.crossFadeFrom(now_, fade === undefined ? .3 : fade); now_ = a;
+      return a;
+    }, stop: function () { if (mix) mix.stopAllAction(); now_ = null; }, remove: function () {
+      h.stop(); mixers = mixers.filter(function (x) { return x !== mix; }); delete named[n];
+      if (h.person) { scene.remove(h.person.at, h.person.shade); people = api.people = people.filter(function (p) { return p !== h.person; }); } else scene.remove(o);
+    } };
+    if (how.carry) {
+      var p = o.position.clone(), b, s;
+      o.position.set(0, 0, 0); o.updateMatrixWorld(true);
+      b = new T.Box3().setFromObject(o); s = b.getSize(new T.Vector3());
+      h.person = person(n, o, p.x, p.y, p.z, s.x, how.height || s.y, s.z, false); WHO[n] = how.label || n;
+      kept();
+    } else { scene.add(o); named[n] = o; if (how.pick) o.traverse(function (m) { if (m.isMesh) m.layers.enable(1); }); }
+    return h;
+  }
 
   // ---- what a script may drive (as on the first page)
   function cut(s, i) { s.map.offset.set((i % s.cols) / s.cols, Math.floor(i / s.cols) / s.rows); s.at = i; }
@@ -321,7 +478,8 @@
         t.generateMipmaps = false;
         t.minFilter = T.LinearFilter; t.magFilter = o.pixel ? T.NearestFilter : T.LinearFilter;
         t.repeat.set(1 / s.cols, 1 / s.rows);
-        m.material.map = t; m.material.color.set(0xffffff); m.material.opacity = 1; m.material.needsUpdate = true;
+        if (m.userData.shown) { m.userData.shown.full.set(0xffffff); relight(); } else m.material.color.set(0xffffff);
+        m.material.map = t; m.material.opacity = 1; m.material.needsUpdate = true;
         cut(s, 0); return m;
       });
     },
@@ -329,20 +487,29 @@
     light: function (n, k) {
       var m = named[n];
       if (!m || !m.isMesh) return;
-      if (!m.userData.full) m.userData.full = m.material.color.clone();
-      m.material.color.copy(m.userData.full).multiplyScalar(k);
+      if (m.material.userData.light) m.material.userData.light.own.value = k; else if (m.userData.shown) { m.userData.shown.own = k; relight(); }
     },
+    zones: ZONES,
+    power: function (zone, k) { ZONES.forEach(function (n, i) { if (!zone || zone === 'all' || n === zone) U.kPower.value[i] = k; }); relight(); },
+    sky: function (r, g, b, k) { k = k === undefined ? 1 : k; U.kSky.value.setRGB(r * k, g * k, b * k); relight(); },
+    lamps: function (r, g, b) { U.kLamps.value.setRGB(r, g, b); relight(); },
+    on: function (what, f) { (heard[what] = heard[what] || []).push(f); return function () { heard[what] = heard[what].filter(function (x) { return x !== f; }); }; },
+    add: add,
     stand: function (x, y, yaw, pitch) { go = null; Object.assign(me, { x: x, y: y, yaw: yaw || 0, pitch: pitch || 0, draw: 0, h: TALL + (cell(x, y) || 0) }); },
     drawing: function () { go = null; Object.assign(me, { x: 0, y: 0, h: EYE, yaw: 0, pitch: 0, draw: 1 }); },
     who: function (x, y) { var o = who(x, y, true); return o && o.name; }, cell: cell
   };
 
-  Promise.all([get('glb/manifest.json', 'json'), get('plan.json', 'json'), get('plan.bin', 'arrayBuffer'), get('figures/figures.json', 'json'), get('screens/screens.json', 'json').catch(function () { return {}; })]).then(function (r) {
+  Promise.all([get('glb/manifest.json', 'json'), get('plan.json', 'json'), get('plan.bin', 'arrayBuffer'), get('figures/figures.json', 'json'), get('screens/screens.json', 'json').catch(function () { return {}; }), get('view.bin', 'arrayBuffer'), weights('ground_w.webp')]).then(function (r) {
     var m = r[0], s = r[4], all = [];
     plan = r[1]; plan.b = new Uint8Array(r[2]);
+    var rgb = new Uint8Array(r[5]), rgba = new Uint8Array(32 * 32 * 32 * 4).fill(255), i, v;
+    for (i = 0; i < 32768; i++) { rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; }
+    v = U.kView.value = new T.DataTexture3D(rgba, 32, 32, 32);
+    v.format = T.RGBAFormat; v.type = T.UnsignedByteType; v.minFilter = v.magFilter = T.LinearFilter; v.unpackAlignment = 1; v.needsUpdate = true;
     s = s.screens && !s.screens.sheet ? s.screens : s;
     function screens(l) { return Promise.all(Object.keys(s).filter(function (k) { return s[k] && s[k].sheet && named[k] && !sheets[k]; }).map(function (k) { return api.sheet(k, Object.assign({}, s[k], { sheet: 'screens/' + s[k].sheet })); })); }
-    return Promise.all([card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true)].concat(m.near.map(load), r[3].map(figure), (m.people || []).map(solid))).then(screens).then(function () {
+    return Promise.all([around(), card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true)].concat(m.near.map(load), r[3].map(figure), (m.people || []).map(solid))).then(screens).then(function () {
       info.load = Math.round(performance.now() - t0);
       kept(); api.ready = true; help();
       dispatchEvent(new Event('viewer-ready'));
@@ -393,6 +560,8 @@
     if (before) { times.push(t - before); if (times.length > 180) times.shift(); }
     before = t;
     move(dt / 1000);
+    mixers.forEach(function (m) { m.update(dt / 1000); });
+    if (api.ready) call('frame', dt / 1000, t);
     look();
     if (held && last && !looks && !touch) carry(last[0], last[1]);
     else if (last && !looks && !held && api.ready && t - eased > 120) { eased = t; cv.classList.toggle('on', !!who(last[0], last[1], false)); }
@@ -404,6 +573,14 @@
       o.body.position.y = (o.flat ? o.h / 2 : o.body.position.y);
       o.shade.position.set(p.x, o.floor + .012, p.z); o.shade.rotation.y = r;
     });
+    if (round) round.position.copy(cam.position);
+    fars.forEach(function (m) { m.visible = !round || w < .98; m.material.opacity = round ? 1 - w : 1; });
+    discs.forEach(function (m) {
+      var p = U.kPower.value[m.userData.zone], d = m.userData.at.distanceTo(cam.position);
+      m.visible = w > .02 && p > .01; m.material.opacity = .34 * w * p;
+      m.position.copy(cam.position).sub(m.userData.at).multiplyScalar(Math.min(.3, .22 / Math.max(.1, d) * 1) * Math.min(1, d)).add(m.userData.at);      // (a little before its lamp)
+    });
+    if (sol) { var g = soft(Math.hypot(me.x, me.y) / 4); sol.visible = g < .99; sol.material.opacity = 1 - g; }
     halos.forEach(function (o) { o.visible = w < .98; o.material.color.setScalar(1 - w); });             // (painted for that one place)
     for (var n in sheets) { var s = sheets[n]; if (!s.held && !calm) { var i = Math.floor(t / 1000 * s.fps) % s.frames; if (i !== s.at) cut(s, i); } }
     gl.render(scene, cam);

@@ -17,23 +17,24 @@ F, CX, CY, EYE, W, H = 959.5, 700, 615, 1.41, 1456, 816
 # part: (branch, commit, its module). Each branch keeps its own kit.py beside its modules: a part is built with that one.
 PARTS = {
     'arcade': ('world-arcade', '357d7d1', 'arcade'),
-    'tower': ('world-tower', 'cb30d51', 'tower_right'),
+    'tower': ('world-tower', '5e7e143', 'tower_right'),
     'ichiraku': ('world-ichiraku', '0a6b06b', 'ichiraku'),
-    'pole': ('world-pole', 'fcf776a', 'pole'),
-    'building_b': ('world-pole', 'fcf776a', 'building_b'),
-    'bicycle': ('world-pole', 'fcf776a', 'bicycle'),
-    'dojo': ('world-dojo', 'ea7c89b', 'dojo'),
-    'vending': ('world-dojo', 'ea7c89b', 'vending'),
-    'oden': ('world-oden', '966f591', 'oden'),
+    'pole': ('world-pole', '71f0b69', 'pole'),
+    'building_b': ('world-pole', '71f0b69', 'building_b'),
+    'bicycle': ('world-pole', '71f0b69', 'bicycle'),
+    'dojo': ('world-dojo', '91f45ee', 'dojo'),
+    'vending': ('world-dojo', '91f45ee', 'vending'),
+    'oden': ('world-oden', '497b510', 'oden'),
     'end_houses': ('world-endhouses', 'e3141f9', 'end_houses'),
     'dagashiya': ('world-dagashiya', 'c60b6da', 'dagashiya'),
-    'kirua_house': ('world-redhouse', '3c1a480', 'kirua_house'),
-    'center': ('world-corner', 'a7df643', 'center'),
+    'kirua_house': ('world-redhouse', '09e381e', 'kirua_house'),
+    'center': ('world-corner', 'bd8337c', 'center'),
     'char_obaachan': ('world-people', 'f6489a9', 'char_obaachan'),
     'char_cat': ('world-people', 'f6489a9', 'char_cat'),
     'char_coder': ('world-people', 'f6489a9', 'char_coder'),
 }
-OTHERS = {'far': ('world-far', 'a43d524'), 'trees': ('world-trees', '0d8742c')}
+OTHERS = {'far': ('world-far', 'a43d524'), 'trees': ('world-trees', '0d8742c'), 'ground': ('zealous-ptolemy-c0h5or', '35bff5d')}      # (ground: the assembly's street.py)
+GROUND = OTHERS['ground'][1]
 
 # what goes into one .glb: (its parts, the picture's side, triangles at most, samples)
 BAKES = {
@@ -100,7 +101,8 @@ def webp(a, **how):
 
 
 def write_glb(path, pieces, blend=True):
-    """pieces: (name, material's name, places (n, 3), picture coordinates (n, 2), indices, a WebP); unlit"""
+    """pieces: (name, material's name, places (n, 3), picture coordinates (n, 2), indices, a WebP and, if wanted, what its colours are
+    multiplied by at each place (n, 3)); unlit. blend: seen through; 'MASK': cut out"""
     import numpy as np
     blob, views, acc, mesh, nodes, mats, im, tex = bytearray(), [], [], [], [], [], [], []
 
@@ -109,7 +111,7 @@ def write_glb(path, pieces, blend=True):
         views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(b), **({'target': target} if target else {})))
         blob.extend(b)
         return len(views) - 1
-    for i, (name, mat, P, T, I, pic) in enumerate(pieces):
+    for i, (name, mat, P, T, I, pic, *tint) in enumerate(pieces):
         P, T = np.asarray(P, float), np.asarray(T, float)
         mid = P.mean(0)
         mid[2] = np.median(P[:, 2])                                        # (its depth, by which the page sorts what is seen through)
@@ -119,11 +121,20 @@ def write_glb(path, pieces, blend=True):
         acc += [dict(bufferView=view(q.tobytes(), 34962), componentType=5126, count=len(q), type='VEC3', min=q.min(0).tolist(), max=q.max(0).tolist()),
                 dict(bufferView=view(u.tobytes(), 34962), componentType=5123, normalized=True, count=len(u), type='VEC2'),
                 dict(bufferView=view(ix.tobytes(), 34963), componentType=5123 if ix.dtype == np.uint16 else 5125, count=len(ix), type='SCALAR')]
-        im.append(dict(mimeType='image/webp', bufferView=view(pic)))
-        tex.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=i))))
-        mats.append(dict(name=mat, doubleSided=True, **({'alphaMode': 'BLEND'} if blend else {}), extensions={'KHR_materials_unlit': {}},
-                         pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorTexture=dict(index=i))))
-        mesh.append(dict(name=name, primitives=[dict(attributes=dict(POSITION=n, TEXCOORD_0=n + 1), indices=n + 2, material=i)]))
+        two, k = (pic if isinstance(pic, tuple) else (pic,)), len(tex)          # (two pictures: the sky's light, the lamps')
+        for b in two:
+            im.append(dict(mimeType='image/webp', bufferView=view(b)))
+            tex.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(im) - 1))))
+        at, most = dict(POSITION=n, TEXCOORD_0=n + 1), 1
+        if tint:
+            most = float(tint[0].max())
+            c = np.ones((len(q), 4)) * 65535
+            c[:, :3] = tint[0] / most * 65535
+            acc.append(dict(bufferView=view(c.round().astype(np.uint16).tobytes(), 34962), componentType=5123, normalized=True, count=len(c), type='VEC4'))
+            at['COLOR_0'] = len(acc) - 1
+        mats.append(dict(name=mat, doubleSided=True, **({'alphaMode': blend if isinstance(blend, str) else 'BLEND'} if blend else {}), extensions={'KHR_materials_unlit': {}},
+                         pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorTexture=dict(index=k), baseColorFactor=[most, most, most, 1]), **({'extras': dict(sky=k, lamps=k + 1)} if len(two) > 1 else {})))
+        mesh.append(dict(name=name, primitives=[dict(attributes=at, indices=n + 2, material=i)]))
         nodes.append(dict(name=name, mesh=i, translation=[float(x) for x in mid]))
     blob.extend(b'\0' * (-len(blob) % 4))
     used = ['KHR_materials_unlit', 'EXT_texture_webp']

@@ -4549,7 +4549,8 @@ def _seen_faces(ob, clear, rays=44, skip=None, eye=None, glass=None, fine=None):
     pane = np.array(pane).reshape(-1, 3)
     ray = tree.ray_cast
     if eye is not None:                                                  # (only what is seen from about there, and what touches it)
-        framed, cm = np.ones(nv, bool), bpy.context.scene.camera
+        many = hasattr(eye[0], '__len__')                                # (places one walks to: all round each of them)
+        framed, cm = np.ones(nv, bool), None if many else bpy.context.scene.camera
         if cm and cm.data.type == 'PERSP':                               # (and in its picture, or a little round it)
             vf = np.array([tuple(v) for v in cm.data.view_frame(scene=bpy.context.scene)])
             vf = vf[:, :2] / -vf[:, 2:]
@@ -4575,6 +4576,34 @@ def _seen_faces(ob, clear, rays=44, skip=None, eye=None, glass=None, fine=None):
                         ids[h[2]] = True
                         if h[1][0] * v[0] + h[1][1] * v[1] + h[1][2] * v[2] > 0:
                             turned[h[2]] = True
+        if many:
+            front, lo_, hi_ = np.zeros(nf, bool), co.min(0), co.max(0)
+            some = co[::max(1, nv // 20000)]
+            gap = lambda e: float(np.linalg.norm(np.maximum(np.maximum(lo_ - e, np.array(e) - hi_), 0)))
+            at_ = [e for i, e in enumerate(eye) if gap(np.array(e)) < 9 or i % 4 == 0 and gap(np.array(e)) < 30]
+            plan_ = []
+            for e in at_:
+                w_ = some - np.array(e)
+                m_ = (lo_ + hi_) / 2 - np.array(e)
+                a0 = math.atan2(m_[1], m_[0])
+                az = (np.arctan2(w_[:, 1], w_[:, 0]) - a0 + np.pi) % (2 * np.pi) - np.pi
+                el = np.arctan2(w_[:, 2], np.hypot(w_[:, 0], w_[:, 1]))
+                plan_.append((e, a0 + az.min() - .01, a0 + az.max() + .01, el.min() - .01, el.max() + .01))
+            total = sum((b - a) * (d - c) for _, a, b, c, d in plan_)
+            st_ = max(math.radians(.13), math.sqrt(total / 1.4e7))       # (fourteen million rays at most)
+            for e, a, b, c, d in plan_:
+                aa, ee = np.meshgrid(np.arange(a, b, st_), np.arange(c, d, st_))
+                aa, ee = aa.ravel() + st_ * .5 * (np.arange(aa.size) // max(1, aa.shape[1]) % 2), ee.ravel()
+                E_ = Vector(e)
+                for v in np.stack([np.cos(ee) * np.cos(aa), np.cos(ee) * np.sin(aa), np.sin(ee)], 1).tolist():
+                    h = ray(E_, v)
+                    if h[2] is not None:
+                        ids[h[2]] = True
+                        if h[1][0] * v[0] + h[1][1] * v[1] + h[1][2] * v[2] > 0:
+                            turned[h[2]] = True
+                        else:
+                            front[h[2]] = True
+            turned &= ~front
         seen[back_[ids[:len(back_)]]] = True
         t_ = np.zeros(nf, np.int32)
         t_[back_[turned[:len(back_)]]] = 1                               # (a cloth, a tile's underside: seen from behind, it is that side which is baked)
@@ -4614,8 +4643,8 @@ def _seen_faces(ob, clear, rays=44, skip=None, eye=None, glass=None, fine=None):
             for i, f in enumerate(at_):
                 kd.insert(cen[f].tolist(), i)
             kd.balance()
-            to = np.array(eye) - cen
-            facing = (to * nor).sum(1) > -.25 * np.linalg.norm(to, axis=1)
+            to = np.array(eye[0] if many else eye) - cen
+            facing = np.ones(nf, bool) if many else (to * nor).sum(1) > -.25 * np.linalg.norm(to, axis=1)
             for f in np.where(lit & ~seen & facing)[0]:
                 seen[f] = kd.find(cen[f].tolist())[2] < .03
         if skip is not None:
@@ -4677,11 +4706,16 @@ def _room_in_picture(ob, pts, eye=None, clear=None, k=2.6):
     if eye is not None:
         clear = np.zeros(nf, bool) if clear is None else clear
         tree = BVHTree.FromPolygons(co.tolist(), [p for p, c in zip(polys, clear) if not c])
-        E = [Vector(eye) + Vector(q) for q in ((0, 0, 0), (-.11, 0, .06), (.11, 0, .06), (-.11, 0, -.06), (.11, 0, -.06))]
+        many = hasattr(eye[0], '__len__')
+        Es = np.array(eye, float).reshape(-1, 3)
+        E = [] if many else [Vector(eye) + Vector(q) for q in ((0, 0, 0), (-.11, 0, .06), (.11, 0, .06), (-.11, 0, -.06), (.11, 0, -.06))]
         for f in range(nf):
             q = co[polys[f]]
             c = q.mean(0)
-            d = float(np.linalg.norm(c - np.array(eye)))
+            d = np.linalg.norm(c - Es, axis=1)
+            if many:
+                E = [Vector(Es[i]) for i in np.argsort(d)[:7]]
+            d = float(d.min())
             ok = False
             for p in [c] + [c + (v - c) * .8 for v in q[:4]]:
                 p = Vector(p.tolist())
@@ -4694,7 +4728,7 @@ def _room_in_picture(ob, pts, eye=None, clear=None, k=2.6):
                         break
                 if ok:
                     break
-            size[f] = min(1.5, max(.45, 9.0 / d)) if ok else .24
+            size[f] = (min(1.5, max(.3, 3.0 / d)) if many else min(1.5, max(.45, 9.0 / d))) if ok else .24
     if len(pts):
         tree = BVHTree.FromPolygons(co.tolist(), polys)
         hit = set()
@@ -4833,7 +4867,7 @@ def _only_through(objs):
     return back
 
 
-def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest=0.014, name=None, keep=False, eye=None):
+def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest=0.014, name=None, keep=False, eye=None, over=2, sky=None, about=()):
     """a part (object, list or collection) as one light .glb for the browser: a single mesh of about `tris` triangles, and
     one picture (size x size, WebP) holding its colours AND the evening's light on them, already through AgX, so the page
     shows it as it is, without lamps nor shaders (unlit). What is hidden inside is taken out, what is under `smallest`
@@ -4845,6 +4879,12 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     The folder's manifest.json (its list of .glb, read by tools/world/viewer) is brought up to date.
     eye: (x, y, z), when the page looks from about one place only, as the painting does (0.15 m round it at most): the rest is
     left out, near things get more of the picture, and all shines as seen from the scene's camera.
+    Or a list of such places, about every 2 m, where one walks: what none of them sees is left out, in all directions, and the
+    picture's room goes by the distance to the nearest. over: baked that many times larger than `size`, then averaged (2, 1.5, 4/3).
+    about: with a list of places, more of them, from where the part must be whole too (its back, its roof), with less room in the picture.
+    sky: a regular expression, the names of the lamps which stand for the sky's light. The file then holds two pictures on the same
+    coordinates: what the sky lights, then what the lamps and lit things light (light_code); the page adds them, each times what it
+    wants, and shows the sum through the view's table (view_table). Materials: extras {"sky": texture, "lamps": texture}.
     Returns a dict (bytes, triangles, texture bytes). keep: leaves the light mesh in the scene, hidden."""
     import time
     T0, spent = [time.time()], {}
@@ -4853,6 +4893,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         spent[k] = round(time.time() - T0[0], 1)
         T0[0] = time.time()
     sc = bpy.context.scene
+    many = eye is not None and hasattr(eye[0], '__len__')
     bpy.context.view_layer.update()
     objs = [o for o in dict.fromkeys(_objects(part)) if o.type == 'MESH']
     lamps = [o for o in dict.fromkeys(_objects(part)) if o.type == 'LIGHT']
@@ -4909,7 +4950,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     skip = vflat[first] > .5
     skip[bf[:, 6:].ravel()] = True
     skip |= film[mi]
-    seen = _seen_faces(hi, isglass[mi] | film[mi], skip=skip, eye=eye, glass=isglass[mi], fine=fine[mi])
+    seen = _seen_faces(hi, isglass[mi] | film[mi], skip=skip, eye=[*eye, *about] if many else eye, glass=isglass[mi], fine=fine[mi])
     behind = None
     if 'kturn' in me.attributes:                                         # (the places of the faces seen from behind: turned in what is baked as well)
         t_, c_ = np.empty(nf, np.int32), np.empty(nf * 3, np.float32)
@@ -4973,7 +5014,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.0004)
     bare = {v for f in bm.faces if not fine[min(f.material_index, len(fine) - 1)] for v in f.verts}
     if eye is not None:                                                  # (under half a pixel of the painting, edges fold and flat ground is one)
-        for a_, e_ in ((0, 8), (8, 14), (14, 1e9)):
+        for a_, e_ in () if many else ((0, 8), (8, 14), (14, 1e9)):
             vs = [v for v in bm.verts if v in bare and a_ <= (v.co - Vector(eye)).length < e_]
             bmesh.ops.remove_doubles(bm, verts=vs, dist=.00025 * max(a_, 5.5))
         fs = [f for f in bm.faces if not fine[min(f.material_index, len(fine) - 1)]]
@@ -4990,7 +5031,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
                     left.discard(w)
                     st.append(w)
         P = np.array([tuple(v.co) for v in isl])
-        if np.linalg.norm(np.ptp(P, 0)) < (smallest if eye is None else max(smallest * .7, .0012 * np.linalg.norm(P[0] - np.array(eye)))):
+        if np.linalg.norm(np.ptp(P, 0)) < (smallest if eye is None else max(smallest * .7, .0012 * np.linalg.norm(P[0] - np.array(eye).reshape(-1, 3), axis=1).min())):
             dead += isl
     bmesh.ops.delete(bm, geom=dead, context='VERTS')
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
@@ -5038,8 +5079,15 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bpy.ops.object.mode_set(mode='OBJECT')
     clock('light mesh')
     # the baking: everything lit as in the scene, from the full part (without its panes) onto the light one
-    big = size * 2                                                       # (baked twice as large, then averaged: thin things stay whole)
+    big = round(size * over)                                             # (baked twice as large, then averaged: thin things stay whole)
     img = bpy.data.images.new(name + '_bake', big, big, float_buffer=True, is_data=True)
+    alone_ = [None] if sky is None else ['sky', 'lamps']                 # (the lights, all at once, or each kind alone)
+    rgbs = []
+
+    def light(what_):
+        px = np.empty(big * big * 4, np.float32)
+        img.pixels.foreach_get(px)
+        return np.maximum(px.reshape(-1, 4)[:, :3], 0)
     bmat = bpy.data.materials.new(name + '_bake')
     bmat.use_nodes = True
     tn = bmat.node_tree.nodes.new('ShaderNodeTexImage')
@@ -5124,11 +5172,10 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     sc.render.use_persistent_data = False                                # (kept from one baking to the next, the street fills the memory)
     choose(lo)
     bk = sc.render.bake
-    bk.view_from = 'ACTIVE_CAMERA' if eye is not None and sc.camera else 'ABOVE_SURFACE'
+    bk.view_from = 'ACTIVE_CAMERA' if eye is not None and not many and sc.camera else 'ABOVE_SURFACE'
     clock('joined')
     out_, in_ = (.016, .05) if eye is None else (.008, .03)             # (with an eye the light mesh is within 2 mm of the full one)
     bk.use_pass_direct = bk.use_pass_indirect = bk.use_pass_diffuse = bk.use_pass_glossy = bk.use_pass_transmission = bk.use_pass_emit = True
-    bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=in_, margin=6, margin_type='EXTEND', use_clear=True)
     lo2 = None
     if lettered.any():                                                   # (the letters stand 6 mm off a cloth that was simplified: reached from farther)
         me2 = lo.data.copy()
@@ -5147,8 +5194,17 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         choose(lo2)
         bpy.ops.object.bake(type=kind_, use_selected_to_active=True, cage_extrusion=.032, max_ray_distance=.08, margin=1, margin_type='EXTEND', use_clear=False)
         choose(lo)
-    again('COMBINED')
-    clock('light')
+    for what_ in alone_:
+        back = _only_light(sky, what_) if what_ else None
+        if what_:
+            sc.cycles.samples = max(2, samples // 3 - (what_ == 'sky'))
+        choose(lo)
+        bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=in_, margin=6, margin_type='EXTEND', use_clear=True)
+        again('COMBINED')
+        rgbs.append(light(what_))
+        if back:
+            back()
+        clock('light' if what_ is None else 'light: ' + what_)
     # the part of the pure colours that no light gives: baked apart (its opposite, as a light), then taken off
     less, back = None, _only_vivid(full)
     if back:
@@ -5168,7 +5224,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         bpy.data.meshes.remove(me2)
     clock('vivid')
     # the stains: their own light, and how much they let through of what is under them
-    film_, through = None, None
+    film_, through = [], None
     if films:
         for o in films:
             o.hide_render = False
@@ -5176,9 +5232,14 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         img3 = bpy.data.images.new(name + '_film', big, big, float_buffer=True, is_data=True)
         tn.image = img3
         sc.cycles.samples = max(1, samples // 6)
-        bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=out_ + .005, margin=0, use_clear=True)
-        film_ = np.empty(big * big * 4, np.float32)
-        img3.pixels.foreach_get(film_)
+        for what_ in alone_:
+            back = _only_light(sky, what_) if what_ else None
+            bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=out_ + .005, margin=0, use_clear=True)
+            f_ = np.empty(big * big * 4, np.float32)
+            img3.pixels.foreach_get(f_)
+            film_.append(np.maximum(f_.reshape(-1, 4)[:, :3], 0))
+            if back:
+                back()
         back = _only_through(films)
         sc.cycles.samples = 1
         show = _nothing_else(films + [lo])
@@ -5188,7 +5249,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         img3.pixels.foreach_get(through)
         back()
         bpy.data.images.remove(img3)
-        film_, through = film_.reshape(-1, 4), through.reshape(-1, 4)
+        through = through.reshape(-1, 4)
     for o, v in hidden:
         o.hide_render = v
     for o in full + films:
@@ -5199,26 +5260,37 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     stills = [_alone(o) for o in alone]
     bk.view_from = 'ABOVE_SURFACE'
     clock('bake')
-    px = np.empty(big * big * 4, np.float32)
-    img.pixels.foreach_get(px)
-    px = px.reshape(big, big, 4)
-    rgb = np.maximum(px[..., :3].reshape(-1, 3), 0)
-    if film_ is not None:
+    if film_:
         on = through[:, 3] > .5
-        rgb[on] = rgb[on] * np.clip(through[on, :3], 0, 1) + np.maximum(film_[on, :3], 0)
-    if less is not None:
-        rgb = rgb - less.reshape(-1, 4)[:, :3]
-    shown = np.clip(_view(rgb), 0, 1).reshape(size, 2, size, 2, 3)
-    shown = shown.mean((1, 3))
-    out = bpy.data.images.new(name + '_tex', size, size)
-    out.pixels.foreach_set(np.concatenate([shown, np.ones((size, size, 1), np.float32)], 2).astype(np.float32).ravel())
-    tmp = os.path.abspath(path) + '.webp'
-    os.makedirs(os.path.dirname(tmp), exist_ok=True)
-    out.filepath_raw, out.file_format = tmp, 'WEBP'
-    out.save(quality=quality)
-    with open(tmp, 'rb') as fh:
-        tex = fh.read()
-    os.remove(tmp)
+        for rgb, f_ in zip(rgbs, film_):
+            rgb[on] = rgb[on] * np.clip(through[on, :3], 0, 1) + f_[on]
+    if less is not None:                                                 # (from each light by its share)
+        less = less.reshape(-1, 4)[:, :3]
+        total = sum(rgbs).sum(1, keepdims=True) + 1e-9
+        part_ = [rgb.sum(1, keepdims=True) / total for rgb in rgbs]
+        rgbs = [rgb - less * q_ for rgb, q_ in zip(rgbs, part_)]
+    texs = []
+    for i_, rgb in enumerate(rgbs):
+        shown = (np.clip(_view(rgb), 0, 1) if sky is None else light_code(rgb)).reshape(big, big, 3)
+        for ax in (0, 1):                                                # (each pixel the mean of what it covers)
+            edge = np.arange(size + 1) * big / size
+            sums = np.concatenate([np.zeros_like(shown.take([0], ax), np.float64), np.cumsum(shown, ax, np.float64)], ax)
+            at_ = np.minimum(edge.astype(int), big - 1)
+            k_ = (edge - at_).reshape((-1, 1, 1) if ax == 0 else (1, -1, 1))
+            upto = sums.take(at_, ax) + k_ * shown.take(at_, ax)
+            shown = np.diff(upto, axis=ax) * size / big
+        del sums, upto
+        out = bpy.data.images.new(name + '_tex', size, size)
+        out.pixels.foreach_set(np.concatenate([shown, np.ones((size, size, 1), np.float32)], 2).astype(np.float32).ravel())
+        tmp = os.path.abspath(path) + '.webp'
+        os.makedirs(os.path.dirname(tmp), exist_ok=True)
+        out.filepath_raw, out.file_format = tmp, 'WEBP'
+        out.save(quality=quality)
+        with open(tmp, 'rb') as fh:
+            texs.append(fh.read())
+        os.remove(tmp)
+        bpy.data.images.remove(out)
+    tex = texs[0] if sky is None else texs
     # the file
     L = lo.data
     L.calc_loop_triangles()
@@ -5251,7 +5323,6 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         bpy.data.materials.remove(q)
     sc.render.engine = eng
     sc.cycles.samples, sc.cycles.use_denoising = quality_
-    bpy.data.images.remove(out)
     if keep:
         lo.hide_render = True
         lo.hide_set(True)
@@ -5261,6 +5332,60 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         bpy.data.materials.remove(bmat)
         bpy.data.images.remove(img)
     return info
+
+
+LIGHT_K, LIGHT_M, LIGHT_0, LIGHT_N, LIGHT_Q = 250.0, 16.0, 2 / 31, 30.0, 2.0
+
+
+def light_code(x):
+    """a light (linear, 0 to 16, a little under nought for the purest colours) as 0..1, in steps the eye sees as even: what the two
+    pictures of a part hold (bake_glb, sky=...)"""
+    x = np.asarray(x, np.float32)
+    up = LIGHT_0 + (1 - LIGHT_0) * np.log1p(np.clip(x, 0, LIGHT_M) * LIGHT_K) / math.log1p(LIGHT_M * LIGHT_K)
+    return np.where(x >= 0, up, LIGHT_0 - LIGHT_0 * np.log1p(np.clip(-x, 0, LIGHT_Q) * LIGHT_N) / math.log1p(LIGHT_Q * LIGHT_N)).astype(np.float32)
+
+
+def light_decode(c):
+    c = np.asarray(c, np.float32)
+    return np.where(c >= LIGHT_0, np.expm1((c - LIGHT_0) / (1 - LIGHT_0) * math.log1p(LIGHT_M * LIGHT_K)) / LIGHT_K,
+                    -np.expm1((LIGHT_0 - c) / LIGHT_0 * math.log1p(LIGHT_Q * LIGHT_N)) / LIGHT_N)
+
+
+def view_table(path, n=32):
+    """the view (AgX) as a table for the page: n x n x n colours of 3 bytes, red first, each axis a light_code from 0 to 1"""
+    x = light_decode(np.arange(n) / (n - 1))
+    b, g, r = np.meshgrid(x, x, x, indexing='ij')
+    (np.clip(_view(np.stack([r, g, b], -1).reshape(-1, 3)), 0, 1) * 255).round().astype(np.uint8).tofile(path)
+
+
+def _only_light(sky, what):
+    """the scene under the sky's light alone (the world, the lamps whose names match `sky`), or under the other lamps and what
+    shines by itself alone. Returns what puts all back"""
+    import re
+    lamps = [(o, o.hide_render) for o in bpy.context.scene.objects if o.type == 'LIGHT']
+    for o, v in lamps:
+        o.hide_render = v or bool(re.match(sky, o.name)) != (what == 'sky')
+    trees = [bpy.context.scene.world.node_tree] if what == 'lamps' else [m.node_tree for m in bpy.data.materials if m.node_tree] + [g for g in bpy.data.node_groups if g.bl_idname == 'ShaderNodeTree']
+    was = []
+    for t in trees:
+        for n in t.nodes:
+            i = n.inputs.get('Emission Strength') if n.type == 'BSDF_PRINCIPLED' else n.inputs.get('Strength') if n.type in ('EMISSION', 'BACKGROUND') else None
+            if i is None:
+                continue
+            src = i.links[0].from_socket if i.is_linked else None
+            was.append((t, i, i.default_value, src))
+            if src:
+                t.links.remove(i.links[0])
+            i.default_value = 0
+
+    def back():
+        for o, v in lamps:
+            o.hide_render = v
+        for t, i, v, src in was:
+            i.default_value = v
+            if src:
+                t.links.new(src, i)
+    return back
 
 
 def _alone(o):
@@ -5404,7 +5529,10 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=(), names=()):
         if i >= 3:
             own[-1] = (nm, own[-1])
         mats.append(m)
+    pair_ = None if isinstance(tex, bytes) else tex[1]                   # (the sky's picture, the lamps')
+    tex = tex if pair_ is None else tex[0]
     iv = view(tex)
+    iv2 = view(pair_) if pair_ is not None else None
     blob += b'\0' * (-len(blob) % 4)
     g = dict(asset=dict(version='2.0', generator='kit.py'), scene=0, scenes=[dict(nodes=[0])],
              nodes=[dict(name=name, mesh=0, translation=((lo + hi) / 2).tolist(), scale=[k] * 3, extras=dict(lamps=lamps))],
@@ -5412,6 +5540,12 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=(), names=()):
              images=[dict(mimeType='image/webp', bufferView=iv)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
              accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))],
              extensionsUsed=['KHR_materials_unlit', 'KHR_mesh_quantization', 'EXT_texture_webp'], extensionsRequired=['KHR_mesh_quantization', 'EXT_texture_webp'])
+    if pair_ is not None:
+        g['images'].append(dict(mimeType='image/webp', bufferView=iv2))
+        g['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=1))))
+        for m in mats:
+            if 'baseColorTexture' in m['pbrMetallicRoughness']:
+                m['extras'] = dict(sky=0, lamps=1)
     for nm, pr in own:                                                   # (light_*: in the same picture, each a node)
         g['meshes'].append(dict(name=nm, primitives=[pr]))
         g['nodes'].append(dict(name=nm, mesh=len(g['meshes']) - 1, translation=g['nodes'][0]['translation'], scale=[k] * 3))
@@ -5440,4 +5574,4 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=(), names=()):
     with open(path, 'wb') as fh:
         fh.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob)))
         fh.write(struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(blob), 0x004E4942) + blob)
-    return dict(bytes=os.path.getsize(path), triangles=nt, texture=len(tex))
+    return dict(bytes=os.path.getsize(path), triangles=nt, texture=len(tex) + len(pair_ or b''))

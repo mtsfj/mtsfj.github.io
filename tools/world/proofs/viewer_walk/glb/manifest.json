@@ -1,5 +1,33 @@
 {
- "near": ["sol.glb", "grey.glb", "ichiraku.glb", "dojo.glb", "arcade.glb", "dagashiya.glb", "vending.glb", "kirua_house.glb", "tower.glb", "pole.glb", "tree_dojo.glb", "tree_machines.glb", "halo.glb"],
- "then": ["oden.glb", "building_b.glb", "center.glb", "end_houses.glb", "tree_cherry.glb"],
- "people": ["char_obaachan.glb", "char_cat.glb", "char_coder.glb"]
+ "near": [
+  "sol.glb",
+  "ground.glb",
+  "grey.glb",
+  "ichiraku.glb",
+  "arcade.glb",
+  "dagashiya.glb",
+  "vending.glb",
+  "dojo.glb",
+  "kirua_house.glb",
+  "tower.glb",
+  "pole.glb",
+  "tree_dojo.glb",
+  "tree_dojo_wood.glb",
+  "tree_machines.glb",
+  "tree_machines_wood.glb",
+  "halo.glb"
+ ],
+ "then": [
+  "oden.glb",
+  "building_b.glb",
+  "center.glb",
+  "end_houses.glb",
+  "tree_cherry.glb",
+  "tree_cherry_wood.glb"
+ ],
+ "people": [
+  "char_obaachan.glb",
+  "char_cat.glb",
+  "char_coder.glb"
+ ]
 }
