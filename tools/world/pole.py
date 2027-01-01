@@ -43,15 +43,16 @@ def rim_glow():
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (120, 108, 132), (86, 79, 98), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=.72, damp=1.0, wear=(124, 116, 130), wear_amt=.5, crisp=(.8, 1.01), rings=tuple(BZ.values()), mottle=.9, broad=.45,
-      cracks=.22, spec=.05, tone=.04, stucco=.03, rise=(.5, .62, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .84),
+    P('concrete', (120, 108, 132), (86, 79, 98), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=.55, damp=.9, wear=(124, 116, 130), wear_amt=.5, crisp=(.8, 1.01), rings=tuple(BZ.values()), mottle=.9, broad=.45,
+      cracks=.60, rough_var=.40, spec=.10, tone=.04, stucco=.03, rise=(.5, .92, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .93),
       kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .140, .186, 5.45, 6.36, (212, 98, 60), 2.9))
+    P('mend', (132, 122, 138), (100, 93, 108), rough=.95, bump=.7, stucco=.4, grain=70, grain_amt=.4, streak=.7, grime=.6, mottle=.8, rise=(.5, .88, 6.5, 1.7), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .93))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (62, 66, 88), (46, 50, 70), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
-    P('band', (206, 202, 222), (170, 168, 192), wear=(222, 220, 230), rough=.45, metal=.45, streak=.25, bump=.03)
+    P('band', (172, 170, 196), (138, 138, 166), wear=(222, 220, 230), rough=.45, metal=.45, streak=.25, bump=.03)
     P('galv', (160, 162, 184), (126, 130, 154), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
     P('arm', (130, 140, 172), (104, 114, 146), wear=(156, 156, 176), rough=.42, metal=.35, streak=.8, bump=.06, crisp=.5, rough_var=.35)
-    P('hood', (104, 113, 142), (80, 88, 116), wear=(170, 160, 180), rough=.5, metal=.2, streak=.9, grime=.8, bump=.08, crisp=.45, rough_var=.35)
+    P('hood', (104, 113, 142), (80, 88, 116), wear=(176, 168, 186), wear_amt=1.0, rough=.5, metal=.2, streak=.9, grime=1.1, bump=.10, mottle=1.0, scale=7, crisp=(.7, 2.2), rough_var=.35)
     P('pvc', (132, 136, 142), (104, 108, 116), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
     P('box', (188, 178, 156), (160, 150, 132), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
@@ -69,7 +70,7 @@ def mats():
     N = Net('p_lens'); e = N.n('Emission'); t = N.attr('edge')
     r = N.n('ValToRGB'); N.put(r.inputs[0], t); el = r.color_ramp.elements
     el[0].position, el[0].color = 0, (*pc.seen((255, 250, 250)), 1); el[1].position, el[1].color = 1, (*pc.seen((240, 116, 100)), 1)
-    for q, c in ((.22, (255, 236, 230)), (.38, (255, 206, 186)), (.56, (250, 156, 132))):
+    for q, c in ((.24, (255, 240, 234)), (.33, (255, 212, 190)), (.50, (253, 182, 156)), (.60, (248, 140, 116))):
         k = el.new(q); k.color = (*pc.seen(c), 1)
     N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.0; N.put(N.out.inputs[0], e.outputs[0])
     N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .5); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .18); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = rim_glow()
@@ -124,10 +125,18 @@ def weather(g, M):
         q = a + r.uniform(-20, 20); run(g, M['stain'], q, q + r.uniform(10, 40), near(63), r.uniform(.15, .6))
     for z in (3.62, 1.92):                                   # where one cast length met the next
         g.lathe(M['concrete'], [[(R + .0002, z - .005), (R + .0010, z - .002), (R + .0010, z + .002), (R + .0002, z + .005)]], Matrix.Translation((PX, D, 0)), 90, .5)
-        for a in range(0, 360, 40):
-            q = a + r.uniform(-15, 15); run(g, M['stain'], q, q + r.uniform(14, 40), z - .006, r.uniform(.2, .6))
     for a, z, w, h in ((206, 1.55, 20, .16), (222, 1.22, 14, .22), (196, .92, 26, .12), (238, .72, 16, .10), (188, 1.95, 18, .20), (330, 1.4, 16, .15), (20, 1.1, 22, .14), (60, .8, 26, .12), (214, 3.3, 22, .3), (228, 4.9, 16, .35)):
         run(g, M['pale'], a, a + w, z, h, .0014)             # rubbed places, what is left of old bills
+    for a, z, w, h in ((222, 2.55, .15, .26), (20, 4.35, .13, .20), (118, 3.25, .16, .30), (300, 1.15, .12, .17), (70, 1.02, .17, .22), (196, 4.75, .10, .16)):
+        on(g, a, z); g.warp = pc.bent(R); f = [r.uniform(0, 6.28) for _ in range(3)]; q = []
+        for i in range(44):
+            t = 2 * math.pi * i / 44; k = 1 + .16 * math.sin(2 * t + f[0]) + .10 * math.sin(3 * t + f[1]) + .05 * math.sin(7 * t + f[2]) + r.uniform(-.03, .03); q.append((w / 2 * k * math.cos(t), h / 2 * k * math.sin(t)))
+        g.add(M['mend'], [(0, 0, .0016)] + [(x * .5, y * .5, .0016) for x, y in q] + [(x, y, .0013) for x, y in q] + [(x * 1.02, y * 1.02, -.001) for x, y in q], [(0, 1 + i, 1 + (i + 1) % 44) for i in range(44)] + [(1 + 44 * j + i, 1 + 44 * (j + 1) + i, 1 + 44 * (j + 1) + (i + 1) % 44, 1 + 44 * j + (i + 1) % 44) for j in (0, 1) for i in range(44)], None, True, .5)
+        g.tube(M['ink'], [(x * 1.015, y * 1.015, .0008) for x, y in q[5:24]], .0011, 5, flat=.5); g.warp = None; g.pop(); run(g, M['stain'], a - 14, a + 12, z - h / 2, .42, .0018)
+    for a in (205, 232, 258, 318, 344, 12):
+        z = r.uniform(.55, .95)
+        for k in range(3):
+            run(g, M['pale'], a + k * 3.5, a + k * 3.5 + r.uniform(2.5, 5), z + r.uniform(-.06, .06), r.uniform(.05, .13), .0019)
     n = 40; vs, ed = [], []                                  # the wet ring round its foot
     for t, k in ((.205, 1), (.30, .8), (.52, 0)):
         for i in range(n):
@@ -182,8 +191,6 @@ def cap(g, M):
     g.lathe(M['cap'], [['e', (r + .006, z0), (r + .016, z0 + .001), (r + .018, z0 + .006), (r + .017, z0 + .014), (r + .004, z0 + .022)], [(r + .004, z0 + .022), (r, zs - .006)],
                        ['e', (r, zs - .006), (r - .004, zs + .002)], [(max(a - .004, 0), b + .002) for a, b in dome]], Matrix.Translation((PX, D, 0)), 64)
     g.lathe(M['rubber'], [[(R + .0006, z0 - .020), (R + .0030, z0 - .016), (R + .0035, z0 + .002)]], Matrix.Translation((PX, D, 0)), 64)
-    for a in range(0, 360, 60):                              # pressed ribs up the dome, a lifting eye, what the crows leave
-        g.tube(M['cap'], [around(a + 20, r * math.cos(q) + .001, zs + (zt - zs) * math.sin(q) + .0015) for q in (math.pi / 2 * i / 10 * .93 for i in range(11))], .0035, 7)
     g.cyl(M['band'], (PX, D, zt - .002), (PX, D, zt + .006), .022, seg=6, bev=.002); g.tube(M['galv'], [(PX + .020 * math.cos(q), D, zt + .010 + .026 * math.sin(q)) for q in (math.pi * i / 12 for i in range(13))], .0042, 9)
     for a, q_, s_ in ((70, .75, .016), (82, .62, .010), (230, .9, .012)):
         splat(g, M, Vector(around(a, r * math.cos(q_), zs + (zt - zs) * math.sin(q_) + .0022)), s_)
@@ -191,7 +198,7 @@ def cap(g, M):
         nut(g, M['band'], around(a, r + .001, z0 + .035), around(a, r + .018, z0 + .035), .008)
 
 
-def strap(g, M, z, w=.017, buckle=100, lug=None):
+def strap(g, M, z, w=.0135, buckle=100, lug=None):
     """A steel band round the pole: rolled edges, a doubled tail, its screw buckle; rust under it."""
     t = .0035; r = R + .0075
     g.lathe(M['band'], [['e', (r, z - w / 2), (r + t, z - w / 2 + .003)], [(r + t, z - w / 2 + .003), (r + t * .6, z), (r + t, z + w / 2 - .003)],
@@ -453,6 +460,7 @@ def build(collection):
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 5, (255, 170, 140), .10)
     q = around(52, 1.0, 5.70)
     light(collection, 'p_edge', 'AREA', q, .9, (255, 104, 62), .10, to=(PX, D, 5.75), size_y=1.3, spread=80)     # the painted warm edge
+    light(collection, 'p_neck', 'POINT', (2.10, ZC - .03, 5.53), .8, (255, 158, 118), .05)
     light(collection, 'p_face', 'POINT', (2.62, D - .42, 5.28), 1.1, (255, 148, 112), .10)
     light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 3.6, (255, 150, 104), .05)
     return g.lay(collection)

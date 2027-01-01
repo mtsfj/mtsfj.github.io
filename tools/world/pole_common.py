@@ -142,7 +142,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         fr_ = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), -soot[3]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[2]))      # (its near half only)
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .10))
-        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.math('ADD', N.math('MULTIPLY', N.step(d, -.060, .020), .45), N.math('MULTIPLY', N.step(d, -.150, .100), .55)), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((14, 14, 22)))
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.math('ADD', N.math('MULTIPLY', N.step(d, -.046, -.016), .66), N.math('MULTIPLY', N.step(d, -.140, .100), .34)), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((14, 14, 22)))
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
         fine_ = dirt_scale >= 9
         if fine_:                                            # a small thing chips at its joints and rims
