@@ -24,7 +24,9 @@
   var KIT = { dojo: ['dojo'], sweets: ['dagashi'], machines: ['vending'], redhouse: ['kirua'], oden: ['oden'], arcade: ['arcade'], ichiraku: ['ramen', 'ramen_lantern_1', 'ramen_lantern_2'], tower: ['balcony', 'c_top'], building_b: ['b_shop', 'b_top'],
     lamp: ['lamp'], center: ['center'], study: ['study'], end_right: ['house9_up', 'house9_room', 'house9_hall', 'lantern9'] };
   // ---- the lit things kept apart in the baked pieces, by the light they follow (the arcade's cabinets never go out, as on the site)
-  var THINGS = { light_dojo_door: 'dojo', screen_dojo_tv: 'dojo', light_vending_logo: 'vending', screen_vending_red: 'vending', screen_giant: 'screen', screen_kirua_pc: 'kirua', screen_study: 'study', screen_center: 'center_screen', light_neon_painted: 'arcade_room', light_claw_1: 'arcade_room' };
+  // [its light, the page's zone it is in]: the page multiplies it by its zone, which another lamp may have put out; that is taken back
+  var THINGS = { light_dojo_door: ['dojo', 'dojo'], screen_dojo_tv: ['dojo', 'dojo'], light_vending_logo: ['vending', 'machines'], screen_vending_red: ['vending', 'machines'], screen_giant: ['screen', 'redhouse'], screen_kirua_pc: ['kirua', 'redhouse'],
+    screen_study: ['study', ''], screen_center: ['center_screen', 'center'], light_neon_painted: ['arcade_room', 'arcade'], light_claw_1: ['arcade_room', 'arcade'] };
   var INSIDE = { char_obaachan: 'dagashi', char_coder: 'study' };
   var GRADE = { city: [[0.93, 0.92, 0.97], [0.9, 0.95, 1.05]], sky: [[0.64, 0.6, 0.82], [0.78, 0.92, 1.25]], fuji: [[0.76, 0.74, 0.88], [0.86, 0.94, 1.12]], mist: [[0.8, 0.8, 0.9], [0.88, 0.96, 1.1]] };
   function grade(g, s, out) { var G = GRADE[g]; for (var i = 0; i < 3; i++) out[i] = (1 + (G[0][i] - 1) * s.n) * (1 + (G[1][i] - 1) * s.b); return out; }
@@ -60,7 +62,7 @@
     'void main() { vec2 q = vec2(-60. + vU.x * 1576., 660. - vU.y * 720.); vec3 c = texture2D(tA, vU).rgb, m = texture2D(tM, vU).rgb, add = vec3(0.);',
     '  float id = floor(m.b * 255. + .5); vec3 s = c;',
     '  if (id > 253.) { float x0 = (523. + 60.) / 1576., x1 = (585. + 60.) / 1576.; s = mix(sky0(vec2(x0, vU.y)), sky0(vec2(x1, vU.y)), clamp((vU.x - x0) / (x1 - x0), 0., 1.)); if (uMoon.x + uMoon.y < .5) { add = (c - s) * uMoon.z * uMoonT; } }',   // (the painted moon: its light apart from the sky under it)
-    '  else if (id > 1.) { vec2 d = vec2(9. / 2048., 0.); s = .5 * (sky0(vU - d) + sky0(vU + d)); add = (c - s) * texture2D(tStar, vec2((floor(id / 12. + .5) + .5) / 32., .5)).r * 3.; }',   // (each painted star: its own twinkle)
+    '  else if (id > 1.) { vec2 d = vec2(9. / 2048., 0.); s = min(sky0(vU - d), sky0(vU + d)); add = (c - s) * texture2D(tStar, vec2((floor(id / 12. + .5) + .5) / 32., .5)).r * 3.; }',   // (each painted star: its own twinkle)
     '  if (uMoon.x + uMoon.y >= .5) { vec2 r = q - uMoon.xy; if (uMoon.z > 0. && r.x > 525. && r.x < 583. && r.y > 35. && r.y < 137.) { vec2 w = vec2((r.x + 60.) / 1576., (660. - r.y) / 720.); float x0 = 583. / 1576., x1 = 645. / 1576.;',
     '    vec3 b = mix(sky0(vec2(x0, w.y)), sky0(vec2(x1, w.y)), clamp((w.x - x0) / (x1 - x0), 0., 1.)); add += max(sky0(w) - b, 0.) * uMoon.z * uMoonT; } }',   // (gone down its way, the same picture of it)
     '  float L = dot(s, W), lc = dot(c, W); vec3 a = s, b = c;',
@@ -78,7 +80,7 @@
     '    }',
     '  }',
     '  a += add; if (uFlash.x + uFlash.y > 0.) { vec2 g = vec2((q.x - 231.) / 760., (440. - q.y) / 380.); vec3 fl = g.x > 0. && g.x < 1. && g.y > 0. && g.y < 1. ? texture2D(tFlash, g).rgb * texture2D(tFlash, g).a : vec3(0.);',
-    '    a += fl * .38 * uFlash.x + vec3(.753, .824, 1.) * .065 * uFlash.y; float up = texture2D(tM, vU + vec2(0., 3. / 936.)).r; b += vec3(.62, .68, .9) * max(m.r - up, 0.) * .5 * uFlash.x * step(q.y, 420.) * step(300., q.x) * step(q.x, 1000.); }',
+    '    a += fl * .38 * uFlash.x + vec3(.753, .824, 1.) * .065 * uFlash.y; float up = texture2D(tM, vU + vec2(0., 3. / 936.)).r; b += vec3(.62, .68, .9) * max(m.r - up, 0.) * .5 * uFlash.x * step(q.y, 420.) * step(300., q.x) * step(q.x, 1000.) * (1. - step(q.y, 322.) * step(abs(q.x - 455.), 46.)) * (1. - step(q.y, 350.) * step(abs(q.x - 774.), 28.)); }',
     '  gl_FragColor = vec4(mix(a, b, m.r), uA); }'].join('\n');
   var TOWN = FS + [
     '', 'void main() { vec2 q = vec2(-60. + vU.x * 1576., 720. - vU.y * 300.); vec4 t = texture2D(tA, vU); vec3 c = t.rgb; if (t.a < .004) discard; vec4 i = texture2D(tId, vU); vec3 o = c, l = vec3(0.);',
@@ -113,7 +115,7 @@
     '    }',
     '  }',
     '  a += add; if (uFlash.x + uFlash.y > 0.) { vec2 g = vec2((q.x - 231.) / 760., (440. - q.y) / 380.); vec4 t = abs(lon) < 1.2 && g.x > 0. && g.x < 1. && g.y > 0. && g.y < 1. ? texture2D(tFlash, g) : vec4(0.);',
-    '    a += t.rgb * t.a * .38 * uFlash.x + vec3(.753, .824, 1.) * .065 * uFlash.y; float up = texture2D(tM, vU + vec2(0., 2. / 2048.)).r; b += vec3(.62, .68, .9) * max(m.r - up, 0.) * .5 * uFlash.x * step(q.y, 420.) * step(300., q.x) * step(q.x, 1000.); }',
+    '    a += t.rgb * t.a * .38 * uFlash.x + vec3(.753, .824, 1.) * .065 * uFlash.y; float up = texture2D(tM, vU + vec2(0., 2. / 2048.)).r; b += vec3(.62, .68, .9) * max(m.r - up, 0.) * .5 * uFlash.x * step(q.y, 420.) * step(300., q.x) * step(q.x, 1000.) * (1. - step(q.y, 322.) * step(abs(q.x - 455.), 46.)) * (1. - step(q.y, 350.) * step(abs(q.x - 774.), 28.)); }',
     '  gl_FragColor = vec4(mix(a, b, m.r) + l, uA); }'].join('\n');
   var VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
@@ -150,6 +152,7 @@
     });
     L.arcade_sign.next = 20 + live.random() * 40;
     L.narrow = core.add({ name: 'narrow', kind: 'follow', of: L.balcony, x: 1228 });
+    L.cabinets = core.add({ name: 'cabinets', kind: 'steady', x: 1406 });   // (the arcade's machines: never off, as on the site)
     L.arcade_room = core.add({ name: 'arcade_room', kind: 'steady', hours: 'arcade', x: 1406 });
     if (clk.sky.day < 1 && !still && live.random() < 0.6 && clk.within(17.5, 26)) { L.naru_room.on = true; L.naru_room.own = 1; L.naru_room.next = 240 * live.random(); }   // (later than the painted dusk: as a street under way)
 
@@ -227,21 +230,24 @@
       var f0 = g3[0], f1 = g3[1], f2 = g3[2], i;
       U.uNT.value = s.nt; U.uDW.value = s.dw; U.uDP.value = s.dp; U.uSun.value.set(s.sunY, s.sunSoft, s.sunK, s.sunOn); U.uGlw.value = s.nt * (1 - s.dw) * far.pow; U.uLit.value = s.far; U.uTime.value = still ? 0 : live.t % (20 * Math.PI);
       grade('city', s, g3); if (sky3[0] !== g3[0] || sky3[1] !== g3[1] || sky3[2] !== g3[2]) { for (i = 0; i < 3; i++) sky3[i] = g3[i]; v.sky(Math.pow(g3[0], 2.2), Math.pow(g3[1], 2.2), Math.pow(g3[2], 2.2), 1); for (i = 0; i < cherry.length; i++) cherry[i].set(Math.pow(f0 / g3[0], 2.2), Math.pow(f1 / g3[1], 2.2), Math.pow(f2 / g3[2], 2.2)); } v.sun(s.nt * (1 - s.dw), s.dw, Math.max(0, Math.min(1, s.dp - 1)));
-      if (bg) { var d = Math.min(1, s.dp), m = Math.max(0, s.dp - 1), mix = function (a, n, e, f, h) { var w = e + (f - e) * d + (h - f) * m; a += (n - a) * s.nt; return a + (w - a) * s.dw; };   // (what is behind everything: the zenith's colour)
-        bg.setRGB(mix(bg0.r, .0863, .1333, .2353, .2902), mix(bg0.g, .0784, .1569, .3216, .4235), mix(bg0.b, .2039, .3608, .5882, .7059)); }
+      if (bg) bg.setRGB(back(s, bg0.r, .0863, .1333, .2353, .2902), back(s, bg0.g, .0784, .1569, .3216, .4235), back(s, bg0.b, .2039, .3608, .5882, .7059));   // (what is behind everything: the zenith's colour)
     }
+    function back(s, a, n, e, f, h) { var w = e + (f - e) * Math.min(1, s.dp) + (h - f) * Math.max(0, s.dp - 1); a += (n - a) * s.nt; return a + (w - a) * s.dw; }
     var told = {};
-    function put(n, k, f) { if (told[n] === undefined || Math.abs(told[n] - k) > .006 || (k === 1 || k < .013) && told[n] !== k) { told[n] = k; f(n, k); } }   // (the page's own calls go over every picture: only when it shows)
+    function put(n, k, f, zone) { if (zone) k /= zone; var t = told[n]; if (t === undefined || Math.abs(t - k) > .006 * Math.max(1, k) || (k === 1 || k < .013) && t !== k) { told[n] = k; f(n, k); } }   // (the page's own calls go over every picture: only when it shows)
+    function dark(a, k) { return a + (1 - a) * k; }                                // (never black: the street's light on an unlit screen)
+    var pw = {}, cabs = v.info.screens.filter(function (n) { return /^screen_(arcade|claw|fuse)/.test(n); });
     function lightStep(dt) {
       for (var z in ZONES) v.fine(z, L[ZONES[z]].level);
-      for (z in KIT) { var K = KIT[z], a = 0; for (var i = 0; i < K.length; i++) a += L[K[i]].level; put(z, a / K.length, v.power); }
+      for (z in KIT) { var K = KIT[z], a = 0; for (var i = 0; i < K.length; i++) a += L[K[i]].level; put(z, pw[z] = Math.max(.04, a / K.length), v.power); }   // (never quite nothing: what has its own light divides by it)
       v.fine('b_mid', 1 + 1.2 * L.b_mid.level);                                   // (its room is baked nearly dark: a television's light comes over it)
       if (L.vending.fail) v.fine('vending', L.vending.level * (1 - 0.3 * L.vending.fail));
       v.fine('ramen_lanterns', (L.ramen_lantern_1.level + L.ramen_lantern_2.level) / 2);
-      for (var n in THINGS) put(n, .012 + .988 * L[THINGS[n]].level, v.light);
+      for (var n in THINGS) { var d = THINGS[n]; put(n, dark(n === 'screen_giant' ? .03 : .012, L[d[0]].level), v.light, pw[d[1]]); }
+      for (i = 0; i < cabs.length; i++) put(cabs[i], dark(.012, L.cabinets.level), v.light, pw.arcade);
       var S = L.arcade_sign, f = .03 + .97 * S.level, k;
-      put('light_game_letters', f, v.light); put('light_game_band', f, v.light); put('light_game_claw', f * S.claw, v.light);
-      for (k = 0; k < 3; k++) put(BULBS[k], .03 + .97 * S.bulbs * S.power * (still || S.chase === k ? 1 : .45), v.light);
+      put('light_game_letters', f, v.light, pw.arcade); put('light_game_band', f, v.light, pw.arcade); put('light_game_claw', f * S.claw, v.light, pw.arcade);
+      for (k = 0; k < 3; k++) put(BULBS[k], .03 + .97 * S.bulbs * S.power * (still || S.chase === k ? 1 : .45), v.light, pw.arcade);
       for (n in extra) { var u = L[n], m = extra[n], c = u.color; m.visible = u.level > .004; m.material.opacity = u.level; if (c) m.material.color.setRGB(c[0], c[1], c[2]); }
       for (k = 0; k < folk.length; k++) { var w = folk[k], o = w.o, lv = o.moved ? 1 : .04 + .96 * L[w.l].level; if (lv !== w.k) { w.k = lv; for (var j = 0; j < w.m.length; j++) w.m[j].setScalar(lv); } }
       stepHeal(dt);
@@ -260,7 +266,7 @@
       },
       show: function (on) {                                                        // (its switch: off, the painted dusk)
         was.forEach(function (w) { var m = on && far.ready ? w[2] : w[1]; m.opacity = w[0].material.opacity; w[0].material = m; }); if (on) return;
-        v.fineZones.forEach(function (z) { v.fine(z, 1); }); v.power('all', 1); v.sky(1, 1, 1, 1); told = {}; sky3[0] = 0; v.sun(0, 0, 0); for (var n in THINGS) v.light(n, 1); BULBS.concat('light_game_letters', 'light_game_band', 'light_game_claw').forEach(function (n) { v.light(n, 1); });
+        v.fineZones.forEach(function (z) { v.fine(z, 1); }); v.power('all', 1); v.sky(1, 1, 1, 1); told = {}; sky3[0] = 0; v.sun(0, 0, 0); for (var n in THINGS) v.light(n, 1); cabs.forEach(function (n) { v.light(n, 1); }); BULBS.concat('light_game_letters', 'light_game_band', 'light_game_claw').forEach(function (n) { v.light(n, 1); });
         cone.visible = false; mists.forEach(function (m) { m.visible = false; }); for (n in extra) extra[n].visible = false; heal.m.forEach(function (m) { m.visible = false; }); cherry.forEach(function (m) { m.set(1, 1, 1); }); if (bg) bg.copy(bg0); folk.forEach(function (w) { w.k = -1; w.m.forEach(function (m) { m.setScalar(1); }); });
       }
     };

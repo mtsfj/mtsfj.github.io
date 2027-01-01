@@ -52,9 +52,10 @@
         s.vertexShader = 'varying vec3 vZ;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vZ = (modelMatrix * vec4(transformed, 1.)).xyz;');
         var head = 'varying vec3 vZ; uniform vec3 zB[' + Math.max(2, 2 * N) + '], zU; uniform float zP[' + Math.max(1, N) + '];\n', F = s.fragmentShader;
         if (two) {                                                                 // (light as it is in the scene: the sky's own, the red boards' apart)
-          head += 'vec3 zSky(vec3 a) { float u = smoothstep(1.5, 2.6, a.r / max(max(a.g, a.b), 1e-4)) * smoothstep(.7, 1., a.b / max(a.g, 1e-4)); if (u * (zU.x + zU.y) <= 0.) return a; float L = dot(a, vec3(.3, .55, .15));\n'
+          head += 'float zRed(vec3 a) { return smoothstep(1.5, 2.6, a.r / max(max(a.g, a.b), 1e-4)) * smoothstep(.7, 1., a.b / max(a.g, 1e-4)); }\n'
+            + 'vec3 zSky(vec3 a) { float u = zRed(a); if (u * (zU.x + zU.y) <= 0.) return a; float L = dot(a, vec3(.3, .55, .15));\n'
             + ' a = mix(a, L * .18 * vec3(.61, .91, 3.2), u * zU.x); return mix(a, L * mix(.3, .375, zU.z) * mix(vec3(.65, .94, 2.6), vec3(.79, .94, 1.78), zU.z), u * zU.y); }\n';
-          F = F.replace('kDec(kA.rgb) * kSky', (sun ? 'zSky(kDec(kA.rgb))' : 'kDec(kA.rgb)') + ' * kSky').replace('diffuseColor.rgb = kShow(', '{ float w = 0., f = 0.; ' + find + 'kp = mix(kp, f / max(w, 1e-4), min(w, 1.)); }\ndiffuseColor.rgb = kShow(');
+          F = F.replace('kDec(kA.rgb) * kSky', (sun ? 'zSky(kDec(kA.rgb))' : 'kDec(kA.rgb)') + ' * kSky').replace('diffuseColor.rgb = kShow(', '{ float w = 0., f = 0.; ' + find + 'kp = mix(kp, f / max(w, 1e-4), min(w, 1.)); ' + (sun ? 'kp *= 1. - .8 * zU.x * zRed(kDec(kA.rgb)); ' : '') + '}\ndiffuseColor.rgb = kShow(');
         } else F = F.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 c = diffuseColor.rgb; float w = 0., f = 0.; ' + find + ' float pw = f / max(w, 1e-4); w = min(w, 1.);\n'
           + 'float m = max(c.r, max(c.g, c.b)), lit = w * (1. - .022 * (1. - exp(-m / .022)) / max(m, 1e-4));\n'                      // (the lamps' share of this pixel)
           + (sun ? 'float su = smoothstep(.015, .08, c.r - mix(1.12, 1.35, w) * max(c.g, c.b)) * mix(1., smoothstep(.75, 1.05, c.b / max(c.g, 1e-3)), w); lit *= 1. - su;\n' : '')
