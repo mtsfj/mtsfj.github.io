@@ -10,7 +10,7 @@ python3 run.py                        # everything, about 1 h 45 on four cores
 
 In order: `fetch` (the sources, by commit), `part:NAME` (a part built with its own branch's kit, as a .blend), `assemble` (all of
 them in one scene: what each shows only when alone is taken out, lamps set for the painted view, glass and stains named for the
-baking), `ground`, `bake:NAME`, `tree:NAME`, `halo`, `far:sky`, `far:town`, `finish` (copied to the page, with its list). Each
+baking), `ground`, `bake:NAME`, `tree:NAME`, `halo`, `far:sky`, `far:town`, `figures` (the four painted characters, below), `finish` (copied to the page, with its list). Each
 step says its time and its highest memory; logs in `$STREET_WORK/logs`, a small look at the whole in `street.png`.
 
 ## One part again
@@ -46,6 +46,9 @@ bake.py -- ichiraku 512`. The ground alone: `python3 run.py ground finish`.
 | far: sky, town | far a43d524 | 3, 2 min | 5 GB | 0.06, 0.08 MB |
 
 Before them, the parts take 10 minutes in all to build (the figures a minute and a half each), the assembly 5.
+
+`figures` (a second, 0.01 MB) cuts Kirua, Red, Luffy and the cook from the site's own sheets (`assets/` on main), their pixels
+untouched; the page stands them up as flat cards, each at its place in the painting and its depth: the table in `figures.py`.
 
 The cat's script fetches its base model (CC BY 4.0) once: `viewer_demo/CREDITS.md` names its author.
 

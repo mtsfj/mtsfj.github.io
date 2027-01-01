@@ -78,6 +78,21 @@
     });
   }
 
+  // ---- the painted characters, each its own drawing on a flat card at its depth (figures/figures.json, by tools/world/street/figures.py):
+  // its pixels as they are, no light, no smoothing
+  function figure(c) {
+    return new Promise(function (ok) {
+      new T.TextureLoader().load('figures/' + c.file, function (t) {
+        t.encoding = T.sRGBEncoding; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false;
+        var k = c.d / F, m = new T.Mesh(new T.PlaneGeometry(c.w * k, c.h * k), new T.MeshBasicMaterial({ map: t, alphaTest: 0.5, transparent: true }));
+        m.name = c.name; named[c.name] = m;
+        m.position.set(k * (c.x + c.w / 2 - CX), EYE + k * (CY - c.y - c.h / 2), -c.d);
+        m.renderOrder = 1;                                                         // (after the panes, as the trees: a door's glass would tint them)
+        scene.add(m); ok();
+      }, undefined, function () { info.errors.push('figures/' + c.file); ok(); });
+    });
+  }
+
   // ---- where one looks from: the mouse, the finger, the tilt
   var aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, drag = null, base = null, tilted = false, clamp = function (v) { return Math.max(-1, Math.min(1, v)); };
   var cv = gl.domElement;
@@ -150,7 +165,8 @@
     }).catch(function (e) { info.errors.push(f + ' : ' + (e.message || e)); });
   }
   get('glb/manifest.json', 'json').then(function (m) {
-    return Promise.all([card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true)].concat(m.files.map(load)));
+    return Promise.all([card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true),
+      get('figures/figures.json', 'json').then(function (l) { return Promise.all(l.map(figure)); })].concat(m.files.map(load)));
   }).then(function () {
     return get('screens/screens.json', 'json').catch(function () { return {}; });   // (none yet: each screen keeps the picture it has in its file)
   }).then(function (s) {

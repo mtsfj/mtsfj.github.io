@@ -13,7 +13,7 @@ import time
 from common import BAKES, HERE, PARTS, WORK, work
 
 BLENDER = [os.environ.get('BLENDER', 'blender'), '-b', '--factory-startup', '--python-exit-code', '1', '-P']
-ALL = ['fetch'] + ['part:' + p for p in PARTS] + ['assemble', 'ground'] + ['bake:' + b for b in BAKES] + ['tree:cherry', 'tree:dojo', 'tree:machines', 'halo', 'far:sky', 'far:town', 'finish']
+ALL = ['fetch'] + ['part:' + p for p in PARTS] + ['assemble', 'ground'] + ['bake:' + b for b in BAKES] + ['tree:cherry', 'tree:dojo', 'tree:machines', 'halo', 'far:sky', 'far:town', 'figures', 'finish']
 SCRIPT = {'part': 'part.py', 'bake': 'bake.py', 'tree': 'trees.py', 'far': 'far.py', 'assemble': 'assemble.py', 'ground': 'ground.py', 'halo': 'halo.py'}
 
 
@@ -21,8 +21,8 @@ def run(step):
     kind, _, what = step.partition(':')
     if kind == 'fetch':
         todo = [['sh', 'fetch.sh']]
-    elif kind == 'finish':
-        todo = [[sys.executable, 'finish.py']]
+    elif kind in ('finish', 'figures'):
+        todo = [[sys.executable, kind + '.py']]
     else:
         todo = [BLENDER + [SCRIPT[kind]] + (['--', what] if what else [])] + ([[sys.executable, 'halo.py']] if kind == 'halo' else [])
     log, t, most = work('logs', step.replace(':', '_') + '.log'), time.time(), 0
