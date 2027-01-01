@@ -35,7 +35,7 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | colours | `sample_colour` `albedo` `glow` `display_to_scene` |
 | scene | `new_scene` `painting_camera` `evening_light(strength, afterglow, fill, haze, bloom)` |
 | materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `tinted_glass` `water` `washi` `fabric` `neon` `lightbox` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
-| building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `puddle` `marking` |
+| building | `lit_room` `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `puddle` `marking` |
 | signs, lamps | `letters_from_poster` `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` `utility_pole` `cable`; `on_wall(wall, u, z)` hangs any of them, or a lamp or a sign, flush on a wall |
 | small things | `stock(w, h, d, rows, kinds)` (shelves already filled), `cup` `sake_set` `can` `plate(food)` `teapot` `snack_bag` `soy` `books` `framed_print` `pendant` `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
@@ -68,8 +68,15 @@ Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothi
 ## What the critics always ask
 - **No flat silhouettes.** Every small thing has its generator, real glass and liquid included; `stock()` fills a shelf,
   `room(w, d, h, 'ramen' | 'shop' | 'living')` a whole interior.
-- **A window looks into a room**: `window(..., lit='#f2b060', seed=3)` builds the corner of one, 0.5 m deep, with a shelf of
-  real things, a print and a lamp; another seed, another home. Behind a big opening use `room()`.
+- **Behind every lit window there is a room, never a picture of one** (the owner's rule: nothing that pretends on a window,
+  even if it departs from the painting). `window(..., lit='#f2b060', seed=3)` builds it: `lit_room`, 1.8 m deep by default,
+  furnished in volume, with its own lamp, its walls and its things drawn from the seed. Kinds (`room_kind=`): `kitchen`
+  `bedroom` `tatami` `office` `storage` `bathroom` (the window takes frosted glass) `stairs` `workshop` `library` `laundry`
+  `music` `dining`; `room=` its depth, `room_w=` its width, `sill_h=` the sill's height over its floor. One room behind
+  several openings: `lit_room(w, h, d, kind)` once, and the windows without `lit`. Nobody home: no `lit`, curtains drawn or
+  frosted glass. Shops: `room(w, d, h, 'ramen' | 'shop' | 'living')`. `proofs/kit/lit_rooms.png` shows the twelve.
+- **Prove it**: `render_proofs` also makes `window_angle.png` (each room through its window, at 45 degrees) and `room.png` (from
+  inside).
 - **Signs and screens keep their pure colours**: `emissive`, `lightbox` and `neon` given as `'#rrggbb'` or a poster box come out
   on the screen as that very colour, bright cyan, green and magenta included (yellow stops at about 205 190 60). Don't
   brighten them with `strength`, which bleaches them. Works once `evening_light()` has been called.
@@ -93,7 +100,7 @@ triangles, 1.8 MB (0.4 of it the picture), 3 draws, about 6 minutes on four core
 - A lit window (`lit=`) is a box `room` metres deep behind the wall: give `room=.04` where an interior stands behind.
 - One colour is never enough: give neighbouring boards, posts and trims two or three close tones, and put a lamp near
   anything that must be looked at.
-- `preview=True` is under 30 s a still on four cores; the full proofs stay under five minutes. The orbit is made only when
+- `preview=True` is under 30 s a still on four cores; the full proofs take about six minutes with the rooms. The orbit is made only when
   asked for (`only={'orbit'}`). `openings=[poster boxes]` adds `interior.png`: each opening x4 beside the painted one.
 - The materials are procedural and glTF has no such thing: `export_glb(part, path)` writes a light web version (shapes, lamps,
   plain colours, roughness, glow, the boards' tones), not the grain and the dirt.
