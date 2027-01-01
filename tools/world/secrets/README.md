@@ -8,6 +8,7 @@ street (`../live/`) come first, as they stand, then these. `?do=<name>` does a t
 |---|---|
 | `extract.js` | cuts the site's windows out of `origin/main` into `panels.js` and `panels.css` (run it again when the site changes; it stops if a piece has moved) |
 | `core.js` | plain logic: who answers a click first, how big a target is, the power cut's wave, the sky's angles |
+| `walls.js` | the walls in a flat grid: what one sees from where, at next to no cost |
 | `router.js` | the table of targets in metres, the click, the hint (E or a hand), the keys while a window is open |
 | `power.js` | the blackout and the wave of light |
 | `sky.js` | the code's fireworks, the gold shell, the sixteen stars, Mars |

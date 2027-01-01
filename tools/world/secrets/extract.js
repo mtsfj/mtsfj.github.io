@@ -51,13 +51,13 @@ const PIECES = [
   ['  function launchShell()', '  drawArcade();', [['const P = peony(150, 38, GOLD)', 'const P = H.shell(38, GOLD)']]],
   // ---- the card, the counter and its list, MATHIS-PC
   ['  // ---- easter egg: the graded card', '  function overWin(ev)'], ['  function showSlab(ev, on)'],
-  ['  const SECRETS = {', '  // ---- secrets-09:'],
+  ['  const SECRETS = {', '  // ---- secrets-09:', [["document.getElementById('bio').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });", "location.href = H.home + '#bio';"]]],
   // ---- the curious agent: in simulation until the drone exists here (its log in the terminal, its map in the trophies)
   ['  const XP_G = [', '  function xpBuild()'], ['  const xpGoal = ', '  function xpTarget(G)'], ['  function xpRecord(c, note)'], ['  function xpSave()'],
   ['  function xpLaunch()', '  function xpSimulate()', [
     ['if (reduced) { xpSimulate();', '{ xpSimulate();'], ["'(reduced motion: it ran in simulation. cat explore.log)' : '(mouvement réduit : il a couru en simulation. cat explore.log)'", "'(it ran in simulation. cat explore.log)' : '(il a couru en simulation. cat explore.log)'"]]],
   ['  function xpSimulate()'], ['  function xpLog()', '  // the terminal: a prompt'],
-  ['  // the terminal: a prompt', '  const ELX = '],
+  ['  // the terminal: a prompt', '  const ELX = ', [["document.getElementById('contact').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });", "location.href = H.home + '#contact';"]]],
   ['  const ELX = ', '  // the switch box: 9 x 14 px'],
   ['  function swOpen()', '  function stepSwitch()', [
     ["if (!nightSys()) return;\n", ''], ["    if (FIN.dawn >= 0) { finClear(true); return; }   // (after the finale: its morning goes, the chosen hour comes with the power)\n", '']]],

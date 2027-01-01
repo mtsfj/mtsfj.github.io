@@ -19,21 +19,22 @@
       return m;
     };
     W.scale = function () { return S.router.scale() / K.F; };                      // (CSS px for a px of the painting's sky)
-    W.sparkScale = function () { return 2.5 * Math.max(.75, W.scale()) * v.renderer.getPixelRatio() * big; };   // (twice: the light round the heart)
+    W.sparkScale = function () { return 2.4 * Math.max(.75, W.scale()) * v.renderer.getPixelRatio() * big; };   // (twice: the light round the heart)
 
     // ---- where the show goes: before the eyes, or the nearest way where the sky is open
     var big = 1, show = sheet(D), far = sheet(165), shelling = false, flash = [0, 0, 0], sky = [1, 1, 1, 1], lit = false;
     v.scene.add(show, far); show.renderOrder = far.renderOrder = 1;
     function open(yaw) {
-      var n = 0; [-.3, 0, .3].forEach(function (a) { [.26, .52].forEach(function (h) { var y = yaw + a, c = Math.cos(h); if (S.router.wall(e.toArray(), [-Math.sin(y) * c, Math.sin(h), -Math.cos(y) * c], 200, true) > 190) n++; }); }); return n;
+      var at = [v.me.x, v.me.h, -v.me.y], n = 0; [-.3, 0, .3].forEach(function (a) { [.26, .52].forEach(function (h) { var y = yaw + a, c = Math.cos(h); var d = [-Math.sin(y) * c, Math.sin(h), -Math.cos(y) * c]; if (S.router.wall(at, d, 200) > 190 && !S.walls.crown(at, d)) n++; }); }); return n;
     }
     var MID = [745, 150];                                                         // (the shows' middle, in the painting's px)
     W.aim = function () {
+      S.walls.finish();
       var y = v.me.yaw, best = y, n = open(y), i, j, q;
       for (i = 1; i <= 10 && n < 6 - i * .6; i++) for (j = -1; j < 2; j += 2) { q = open(y + j * i * .3) - i * .6; if (q > n) { n = q; best = y + j * i * .3; } }   // (a little aside for a clearer sky, not behind his back)
       // from the painting's place the show is where the painting would have it; on a walk, straight before the eyes and twice as wide (one sees
       // wider there: it would be a toy far off)
-      var d = v.me.draw > .5; big = d ? 1 : 2.1; W.yaw = d ? 0 : best; show.scale.setScalar(D / K.F * big); W.x = d ? undefined : -MID[0] * big; W.y = d ? undefined : 420 + MID[1] * big;
+      var d = v.me.draw > .5; big = d ? 1 : 2.5; W.yaw = d ? 0 : best; show.scale.setScalar(D / K.F * big); W.x = d ? undefined : -(MID[0] + 24) * big; W.y = d ? undefined : 405 + MID[1] * big;
     };
     W.scene = {                                                                    // what the site's shows call their scene
       add: function () { for (var i = 0; i < arguments.length; i++) { var o = arguments[i], B = S.panels && S.panels.PW.shell; o.renderOrder = 3; (shelling || (B && o === B.S.pts) ? far : show).add(o); if (o.material && !o.isPoints) plain(o.material); } },
@@ -46,7 +47,8 @@
         for (j = 0; j < 4; j++) { var k = 1 - j * .11, l = [1, .55, .3, .16][j]; P.push([Math.cos(a) * r * q * k, y * q * k, c[0] * l, c[1] * l * .9, c[2] * l * .62]); }
       } return P;
     };
-    W.shell = function () { shelling = true; try { S.panels.launchShell(); S.panels.PW.shell.S.pts.material.userData.far = true; } finally { shelling = false; } };
+    var until = 0; W.shell = function () { until = live.t + 30; };                 // (it asks its sky first, as a show does)
+    function rise() { if (live.t > until) { until = 0; return; } if (S.panels.PW.shell || S.panels.FWK.active || !live.stage.spot('shell', 4, { sky: true, prio: 2, area: [[863, 62, 947, 168], [901, 100, 909, 334]] })) return; until = 0; shelling = true; try { S.panels.launchShell(); S.panels.PW.shell.S.pts.material.userData.far = true; } finally { shelling = false; } }
     // its place in the street's world: behind the cherry tree, where the painting has it
     (function () { var k = far.scale.x, b = [(893 - K.CX) * k, K.EYE + (K.CY - 52) * k]; far.scale.setScalar(k * 2.1); far.position.set(b[0] - 905 * k * 2.1, b[1] + 104 * k * 2.1, -165); })();   // (a little higher and wider than painted: a crown one walks round hides more)
 
@@ -104,6 +106,7 @@
 
     W.step = function (dt) {
       var P = S.panels, px = W.sparkScale(), i; put(dome, 0); size(W.scale()); mars.material.color.setScalar(live.clock.sky.mars);
+      if (until) rise();
       if (stars.n) twinkle(dt, live.t);
       if (show.children.length) put(show, W.yaw, W.x, W.y);
       for (i = 0; i < mats.length; i++) mats[i].size = Math.max(3, mats[i].userData.sz * px * (mats[i].userData.far ? 1.5 / big : 1));

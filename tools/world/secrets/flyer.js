@@ -23,7 +23,7 @@
       var y = v.me.yaw, i, a, d, x, z, h;
       for (i = 0; i < 10; i++) {
         a = y + live.random.in(-.34, .34); d = live.random.in(1.8, 2.7); x = v.me.x - Math.sin(a) * d; z = -v.me.y - Math.cos(a) * d; h = ground(x, z);
-        if (h !== null && !(S.roof && S.roof(x, z) > h + 1)) break; h = null;
+        if (h !== null && !(live.fx.rain && live.fx.rain.roof(x, z) > h + 1)) break; h = null;
       }
       if (h === null || h === undefined) return false;
       if (!live.stage.ask('flyer', 6, { area: [[x - .9, -z - .9, x + .9, -z + .9]] })) return false;
@@ -67,7 +67,7 @@
 
     // calm: on the wet road, its four corners where the painting has them
     if (calm) {
-      var g = new T.PlaneGeometry(1, 1), A = g.attributes.position, C = [[605.72, 744.02], [663.56, 748.01], [647.41, 732.9], [701.3, 736.22]], x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      var g = new T.PlaneGeometry(1, 1), A = g.attributes.position, C = [[647.41, 732.9], [701.3, 736.22], [605.72, 744.02], [663.56, 748.01]], x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       C.forEach(function (c, i) { var d = K.EYE * K.F / (c[1] - K.CY), x = (c[0] - K.CX) * d / K.F; A.setXYZ(i, x, .014, -d); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, d); z1 = Math.max(z1, d); });
       build(g); mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = -4; mesh.material.polygonOffsetUnits = -16; U.uWet.value = .8; U.uBend.value.set(0, 0); mesh.visible = true; box = [x0, 0, z0, x1, .05, z1];
     }

@@ -15,7 +15,7 @@
     function ahead(u) { var q = PLACE[u.name] || u.metres; return q || [0, 6.4 + (1456 - u.x) / 902 * 40, 0]; }
 
     // ---- the band of light on the road, the sparks: built at the first cut
-    var band = null, pts = null, spark = [], N = 260, C = null;
+    var band = null, pts = null, spark = [], N = 200, TAIL = 4, C = null;
     function build() {
       var c = document.createElement('canvas'), g = c.getContext('2d'), i, k; c.width = 8; c.height = 128;
       k = g.createLinearGradient(0, 0, 0, 128); [[0, 0], [.3, .05], [.62, .22], [.8, .7], [.87, 1], [.92, .4], [1, 0]].forEach(function (q) { k.addColorStop(q[0], 'rgba(255,255,255,' + q[1] + ')'); });
@@ -30,10 +30,10 @@
         // (the wet road's grain in it, and nothing past the walls)
         fragmentShader: 'varying vec2 vU; varying vec3 vW; uniform sampler2D m; uniform float k; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1.)), f.x), f.y); }'
           + 'void main() { float a = texture2D(m, vec2(.5, 1. - vU.y)).r; float road = (1. - smoothstep(4.1, 4.9, abs(vW.x))) * step(vW.z, 4.); if (vW.z < -28.5 && vW.z > -43.) road = 1. - smoothstep(8., 14., abs(vW.x));'
-          + ' float g = .45 + .55 * n(vW.xz * vec2(9., 1.3)); float s = pow(n(vW.xz * vec2(3.1, .5) + 7.), 2.); gl_FragColor = vec4(mix(vec3(1., .42, .78), vec3(.72, .86, 1.), vU.y) * a * k * road * g * (.35 + 1.1 * s), 0.); }' }));
+          + ' float g = .6 + .4 * n(vW.xz * vec2(5., 1.7)); float s = pow(n(vW.xz * vec2(3.1, .5) + 7.), 2.); gl_FragColor = vec4(mix(vec3(1., .42, .72), vec3(1., .82, .86), vU.y) * a * k * road * g * (.62 + .6 * s), 0.); }' }));
       band.frustumCulled = false; band.renderOrder = 2; band.visible = false; v.scene.add(band);
-      geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3).fill(-99), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(N * 3), 3));
-      pts = new T.Points(geo, S.sparks(.032, new T.PointsMaterial({ size: 3, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }), true)); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 4; v.scene.add(pts);
+      geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * TAIL * 3).fill(-99), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(N * TAIL * 3), 3));
+      pts = new T.Points(geo, S.sparks(.026, new T.PointsMaterial({ size: 3, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }), true)); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 4; v.scene.add(pts);
       for (i = 0; i < N; i++) spark.push({ t: 9, life: 1, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, c: 0 });
       C = { next: 0 };
     }
@@ -46,10 +46,10 @@
       for (var i = 0; i < n; i++) { var s = spark[C.next = (C.next + 1) % N], a = Math.random() * 6.283, w = .4 + Math.random() * 1.5; s.t = -Math.random() * .12; s.life = .45 + Math.random() * .6; s.x = x; s.y = y; s.z = z; s.vx = Math.cos(a) * w * .8; s.vz = Math.sin(a) * w * .8; s.vy = .3 + Math.random() * 1.6; s.c = Math.random(); }
     }
     function fly(dt) {
-      var a = pts.geometry.attributes.position, c = pts.geometry.attributes.color, any = false;
-      for (var i = 0; i < N; i++) { var s = spark[i]; if (s.t > s.life) { if (a.array[i * 3 + 1] > -50) { a.array[i * 3 + 1] = -99; } continue; }
+      var a = pts.geometry.attributes.position, c = pts.geometry.attributes.color, any = false, i, j;
+      for (i = 0; i < N; i++) { var s = spark[i]; if (s.t > s.life) { for (j = 0; j < TAIL; j++) a.array[(i * TAIL + j) * 3 + 1] = -99; continue; }
         any = true; s.t += dt; if (s.t < 0) continue; s.vy -= 6.5 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < .17) { s.y = .17; s.vy *= -.35; s.vx *= .6; s.vz *= .6; }
-        var k = Math.max(0, 1 - s.t / s.life), h = Math.min(1, k * 1.6); a.setXYZ(i, s.x, s.y, s.z); c.setXYZ(i, h, h * (.55 + .4 * k), h * (.25 + .7 * k * k)); }
+        var k = Math.max(0, 1 - s.t / s.life), h = Math.min(1, k * 1.6); for (j = 0; j < TAIL; j++) { var q = h * (1 - j * .24), l = j * .016; a.setXYZ(i * TAIL + j, s.x - s.vx * l, s.y - s.vy * l, s.z - s.vz * l); c.setXYZ(i * TAIL + j, q, q * (.34 + .42 * k), q * (.08 + .4 * k * k)); } }   // (each with its short tail, orange as it cools)
       a.needsUpdate = c.needsUpdate = true; pts.visible = any; return any;
     }
 
@@ -63,7 +63,7 @@
     P.step = function (dt) {
       if (!P.on) { if (pts && pts.visible) fly(dt); return; }
       var u = P.u += dt, L = P.lights, i, e;
-      for (i = 0; i < L.length; i++) { e = L[i]; e.u.power = K.power(u, e.at, e.seed); if (!e.lit && u >= e.at) { e.lit = true; if (e.q[2]) burst(e.q[0], e.q[2], -e.q[1], live.lite ? 7 : 14); } }
+      for (i = 0; i < L.length; i++) { e = L[i]; e.u.power = K.power(u, e.at, e.seed); if (!e.lit && u >= e.at) { e.lit = true; if (e.q[2]) burst(e.q[0], e.q[2], -e.q[1], live.lite ? 4 : 8); } }
       if (far) far.pow = K.city(u);
       var r = (u - K.CUT.W0) * K.CUT.V + 1.5; ring(Math.max(0, r), u < K.CUT.W0 ? 0 : .85 * Math.min(1, (u - K.CUT.W0) * 5) * (1 - K.clamp((r - 44) / 14, 0, 1)));
       if (!P.boot && u > K.CUT.W0 + .4) { P.boot = true; S.panels.FZ.boot = 0; S.panels.FZ.state = 'boot'; }   // (the room lit: its screens boot)

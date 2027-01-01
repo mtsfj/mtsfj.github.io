@@ -37,9 +37,9 @@
       // each machine: its screen and its body round it. Game 0 the shooter (teal), 1 the sunset drive (pink), by the screen it shows; 3 the claw
       l.forEach(function (q) {
         if (q.claw) return; var k = +q.n.replace(/\D/g, ''), i = k < 8 ? (k % 2 ? 0 : 1) : TEAL.indexOf(k) >= 0 ? 0 : 1, c = q.c, w = .2;
-        R.add({ name: 'arcade-' + k, kind: 'arcade', box: [c.x - w, .15, -c.z - w, c.x + w, c.y + .42, -c.z + w], max: 26, through: .5, near: k < 7 ? 0 : 4.4, face: [-1, 0], on: lit, act: function (e) { P.arcPlay(k === 3 || k === 7 ? 2 : i, e.pointerType === 'key'); }, at: k < 8 ? [3.4, 6.1, -.98, .02] : [3.5, 6.2, -1.15, -.02] });
+        R.add({ name: 'arcade-' + k, kind: 'arcade', box: [c.x - w, .15, -c.z - w, c.x + w, c.y + .42, -c.z + w], max: 26, through: .5, near: 9, face: k < 8 ? [0, 1] : null, on: lit, act: function (e) { P.arcPlay(k === 3 || k === 7 ? 2 : i, e.pointerType === 'key'); }, at: k < 8 ? [3.4, 6.1, -.98, .02] : [3.5, 6.2, -1.15, -.02] });
       });
-      R.add({ name: 'claw', kind: 'arcade', box: [6.24, .15, 10.05, 7.14, 2.45, 10.96], max: 26, through: .8, near: 4.9, face: [-1, 0], on: lit, act: function (e) { P.arcPlay(3, e.pointerType === 'key'); }, at: [3.9, 6.5, -.62, .02] });
+      R.add({ name: 'claw', kind: 'arcade', box: [6.24, .15, 10.05, 7.14, 2.45, 10.96], max: 26, through: .8, near: 9, face: null, on: lit, act: function (e) { P.arcPlay(3, e.pointerType === 'key'); }, at: [3.9, 6.5, -.62, .02] });
       R.add({ name: 'fuses', kind: 'fuses', box: [7.76, 1.72, 11, 8, 2.14, 11.14], max: 26, through: .5, near: 8, face: [0, 1], act: function () { P.openFuse(); }, at: [7.75, 10.1, -.1, .36] });
       R.add({ name: 'fuses-grey', kind: 'fuses', box: [4.2, 1.02, 25.62, 4.56, 1.86, 26.1], max: 32, near: 2.6, through: .5, face: [-1, 0], act: function () { P.openFuse(); }, at: [3.2, 24.6, -.68, -.1] });
     })();
@@ -61,7 +61,7 @@
     function drink() {                                                             // the head tips back to drink, and gives a little at each gulp
       var Z = P.ZG, t = Z.drink, a = 0, h = 0, s = function (x) { x = K.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
       if (t >= 0) { var k = s((t - .95) / .4) * (1 - s((t - 2.2) / .45)), b = [1.4, 1.72, 2.02].reduce(function (q, g) { return q + Math.exp(-Math.pow((t - g - .05) / .08, 2)); }, 0); a = .13 * k + .012 * b * k; h = -.018 * b * k; }
-      if (a !== dip.a || h !== dip.h) { v.me.pitch = K.clamp(v.me.pitch + a - dip.a, -1.35, 1.35); v.me.h += h - dip.h; dip.a = a; dip.h = h; }
+      if (a !== dip.a || h !== dip.h) { var was = v.me.pitch; v.me.pitch = K.clamp(was + a - dip.a, -1.35, 1.35); a = dip.a + v.me.pitch - was; v.me.h += h - dip.h; dip.a = a; dip.h = h; }
     }
 
     // ==== the card in the Center's showcase: a graded card in its plastic case, standing on the counter's shelf ====
@@ -70,7 +70,7 @@
       var g = new T.Group(), t = tex(live.assets + 'slab_gyarados.webp'), w = .125, h = w * 640 / 372, face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .3 }));
       var back = new T.Mesh(new T.BoxGeometry(w * 1.05, h * 1.03, .009), new T.MeshBasicMaterial({ color: 0xb8bfd2 })), foot = new T.Mesh(new T.BoxGeometry(w * .8, .012, .05), new T.MeshBasicMaterial({ color: 0x2a2436 }));
       t.image || 0; face.position.z = .006; foot.position.set(0, -h / 2 - .004, .004); g.add(back, face, foot); g.position.set(SLAB[0], SLAB[1], -SLAB[2]); g.rotation.set(-.06, -.95, 0, 'YXZ'); v.scene.add(g); O.slab = { g: g, m: [back.material, face.material, foot.material], c: [new T.Color(0xb8bfd2), new T.Color(0xffffff), new T.Color(0x2a2436)] };
-      R.add({ name: 'slab', kind: 'slab', box: [SLAB[0] - .2, SLAB[1] - .22, SLAB[2] - .2, SLAB[0] + .2, SLAB[1] + .22, SLAB[2] + .2], max: 32, near: 2.8, through: 3.5, face: [-1, 1], at: [3.75, 24.62, -1.06, -.27], act: function (ev) { P.showSlab(ev, !document.querySelector('.slab-tip').classList.contains('on')); } });
+      R.add({ name: 'slab', kind: 'slab', box: [SLAB[0] - .2, SLAB[1] - .22, SLAB[2] - .2, SLAB[0] + .2, SLAB[1] + .22, SLAB[2] + .2], max: 32, near: 2.8, through: 3.5, face: [-1, 1], at: [3.75, 24.62, -1.06, -.27], act: function (ev) { P.showSlab(ev, !card.classList.contains('on')); O.stay(); } });
     })();
     // its picture under a mouse that stays on it, as on the site
     var hov = { t: 0, on: false };
@@ -78,26 +78,32 @@
       if (e.pointerType !== 'mouse' || e.buttons || e.timeStamp - hov.t < 90 || S.opened()) return; hov.t = e.timeStamp;
       var l = R.line(e.clientX, e.clientY), on = false, pl = false, k = R.scale(), s = R.get('slab'), q = R.get('plaque');
       if (e.target === v.renderer.domElement) { var h = near(SLAB[0], SLAB[2]) < 9 && K.hit(s.box, l[0], l[1], 12, k), b = near(3.46, 46.4) < 14 && K.hit(q.box, l[0], l[1], 12, k); if (h) on = R.wall(l[0], l[1], h.t) > h.t - 3.5; if (b) pl = R.wall(l[0], l[1], b.t) > b.t - .4; }
-      if (on || hov.on) P.showSlab(e, on); if (pl || hov.pl) P.e33Tip(e, pl); hov.on = on; hov.pl = pl;
+      if (on || hov.on) P.showSlab(e, on); if (pl || hov.pl) P.e33Tip(e, pl); hov.on = on; hov.pl = pl; if (on || pl) O.stay();
     });
+
+    // a tip (the card, the plaque) goes with a click elsewhere, Escape, a window that opens, or a step away
+    var stood = null, card = document.querySelector('.slab-tip'); O.stay = function () { stood = [v.me.x, v.me.y]; };
+    O.hush = function (but) { if (but !== 'slab' && card.classList.contains('on')) P.showSlab(null, false); if (but !== 'plaque' && P.E33.tipOn) P.e33Tip({ clientX: 0, clientY: 0 }, false); hov.on = hov.pl = false; };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') O.hush(); });
+    function tips() { if (stood && (S.opened() || Math.hypot(v.me.x - stood[0], v.me.y - stood[1]) > .8)) { stood = null; O.hush(); } }
 
     // ==== the bronze plaque by the end house's door: its words cast in it, in the page's language ====
     var PL = { x: 3.462, y: 2.056, a: 46.43, w: .18, h: .366 }, plate = null, words = '';
     function engrave() {
-      var c = plate.cv, g = c.getContext('2d'), W = c.width, H = c.height, en = document.documentElement.lang === 'en', L = en ? ['FOR THOSE', 'WHO COME', 'AFTER'] : ['POUR CEUX', 'QUI VIENDRONT', 'APRÈS'], i, k = g.createLinearGradient(0, 0, W * .6, H);
-      k.addColorStop(0, '#8d5a2c'); k.addColorStop(.35, '#a8733a'); k.addColorStop(.6, '#7a4a24'); k.addColorStop(1, '#5e381d'); g.fillStyle = k; g.fillRect(0, 0, W, H);
+      var c = plate.cv, g = c.getContext('2d'), W = c.width, H = c.height, en = document.documentElement.lang === 'en', L = en ? ['FOR', 'THOSE WHO', 'COME', 'AFTER'] : ['POUR', 'CEUX QUI', 'VIENDRONT', 'APRÈS'], i, k = g.createLinearGradient(0, 0, W * .6, H);
+      k.addColorStop(0, '#a06a35'); k.addColorStop(.4, '#c08a4a'); k.addColorStop(.7, '#9a6531'); k.addColorStop(1, '#74481f'); g.fillStyle = k; g.fillRect(0, 0, W, H);
       var r = LIVE.seeded(33); for (i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? 'rgba(20,8,10,' + r() * .16 + ')' : 'rgba(255,205,140,' + r() * .1 + ')'; g.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 2); }
       for (i = 0; i < 26; i++) { g.fillStyle = 'rgba(70,118,104,' + r() * .16 + ')'; g.beginPath(); g.ellipse(r() < .5 ? r() * 24 : W - r() * 24, H * r(), 4 + r() * 12, 8 + r() * 30, 0, 0, 7); g.fill(); }   // (the verdigris of its edges)
       var line = function (o, w, a, b) { g.lineWidth = w; g.strokeStyle = a; g.strokeRect(o, o, W - 2 * o, H - 2 * o); g.strokeStyle = b; g.strokeRect(o + 1.5, o + 1.5, W - 2 * o, H - 2 * o); };
       line(5, 5, 'rgba(255,214,150,.5)', 'rgba(20,8,8,.5)'); line(17, 2, 'rgba(24,10,10,.7)', 'rgba(255,214,150,.35)');
       [[28, 28], [W - 28, 28], [28, H - 28], [W - 28, H - 28]].forEach(function (q) { g.fillStyle = 'rgba(18,8,8,.55)'; g.beginPath(); g.arc(q[0] + 1, q[1] + 2, 7, 0, 7); g.fill(); g.fillStyle = '#c38f50'; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,230,180,.7)'; g.fillRect(q[0] - 3, q[1] - 3, 2, 2); });
-      var s = 54; g.textAlign = 'center'; g.textBaseline = 'middle'; do { g.font = '600 ' + s + 'px Georgia, "Times New Roman", serif'; s--; } while (Math.max.apply(null, L.map(function (q) { return g.measureText(q).width; })) > W - 58);
-      L.forEach(function (q, i) { var y = H / 2 + (i - 1) * s * 1.75; g.fillStyle = 'rgba(255,222,165,.62)'; g.fillText(q, W / 2 + 1.5, y + 1.8); g.fillStyle = '#1d0d0c'; g.fillText(q, W / 2, y); });
-      [H * .2, H * .8].forEach(function (y) { g.fillStyle = 'rgba(28,12,12,.8)'; g.fillRect(W / 2 - 44, y, 88, 3); g.fillStyle = 'rgba(255,222,165,.45)'; g.fillRect(W / 2 - 44, y + 3, 88, 1.5); });
+      var s = 72; g.textAlign = 'center'; g.textBaseline = 'middle'; do { g.font = '600 ' + s + 'px Georgia, "Times New Roman", serif'; s--; } while (Math.max.apply(null, L.map(function (q) { return g.measureText(q).width; })) > W - 52);
+      L.forEach(function (q, i) { var y = H / 2 + (i - 1.5) * s * 1.6; g.fillStyle = 'rgba(255,226,172,.85)'; g.fillText(q, W / 2 + 2, y + 2.4); g.fillStyle = '#1d0d0c'; g.fillText(q, W / 2, y); });
+      [H * .14, H * .86].forEach(function (y) { g.fillStyle = 'rgba(28,12,12,.8)'; g.fillRect(W / 2 - 44, y, 88, 3); g.fillStyle = 'rgba(255,222,165,.45)'; g.fillRect(W / 2 - 44, y + 3, 88, 1.5); });
       plate.t.needsUpdate = true; words = document.documentElement.lang;
     }
     R.add({ name: 'plaque', kind: 'plaque', box: [PL.x - PL.w / 2, PL.y - PL.h / 2, PL.a - .05, PL.x + PL.w / 2, PL.y + PL.h / 2, PL.a + .05], max: 60, near: 2.6, through: .5, face: [0, 1], at: [3.46, 45.62, 0, .5],
-      act: function (ev) { P.e33Tip(ev, ev.pointerType === 'mouse' || !P.E33.tipOn); if (ev.pointerType === 'mouse') { var h = near(PL.x, PL.a) >= 14; if (h) { clearTimeout(O.tip); O.tip = setTimeout(function () { P.e33Tip(ev, false); }, 3200); } } } });
+      act: function (ev) { P.e33Tip(ev, ev.pointerType === 'mouse' || !P.E33.tipOn); O.stay(); } });
     function plaque() {
       if (!plate) {
         if (near(PL.x, PL.a) > 22) return; var c = document.createElement('canvas'); c.width = 320; c.height = Math.round(320 * PL.h / PL.w); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
@@ -126,6 +132,7 @@
     // ==== the cherry tree: now and then one of its boughs shakes, as if something hid in it ====
     var TR = P.TREE, spots = P.CBM.tree.spots, tr = { t: -1, since: 99, cur: -1, tab: null, dur: 0, mats: null, at: new T.Vector4(0, 0, 0, 0), amp: new T.Vector3(), dir: new T.Vector3() }, tbox = [0, 99, 0, 0, 99, 0], U = { uS: { value: tr.at }, uA: { value: tr.amp }, uD: { value: tr.dir } }, petals = null;
     TR.next = 40 + live.random() * 50;
+    function crown() { if (!tr.mesh) v.scene.traverse(function (o) { if (o.isMesh && /^tree_cherry/.test(o.name || (o.parent && o.parent.name)) && o.material.name === 'leaves') tr.mesh = o; }); return tr.mesh; }
     function leaves() {                                                            // the leaves near one place follow the site's three springs: the bough, its twigs after it, the clusters last
       tr.mats = []; v.scene.traverse(function (o) { if (o.isMesh && /^tree_cherry/.test(o.name || (o.parent && o.parent.name)) && o.material.name === 'leaves' && tr.mats.indexOf(o.material) < 0) { tr.mats.push(o.material); tr.mesh = o; } });
       tr.mats.forEach(function (m) {
@@ -138,16 +145,17 @@
     }
     var depth = {};
     function spotAt(i) {                                                           // where a spot of the painting is in the built crown
-      if (depth[i]) return depth[i]; var s = spots[i], d = K.toward(s[0], s[1]), r = new T.Raycaster(new T.Vector3(0, K.EYE, 0), new T.Vector3(d[0], d[1], d[2]), 1, 120), h = tr.mesh ? r.intersectObject(tr.mesh, true)[0] : null, t = h ? h.distance + .5 : 50;
+      if (depth[i]) return depth[i]; var s = spots[i], d = K.toward(s[0], s[1]), r = new T.Raycaster(new T.Vector3(0, K.EYE, 0), new T.Vector3(d[0], d[1], d[2]), 1, 120), h = crown() ? r.intersectObject(tr.mesh, true)[0] : null, t = h ? h.distance + .5 : 50;
       return depth[i] = [d[0] * t, K.EYE + d[1] * t, d[2] * t];
     }
     function seen() {                                                              // on a walk: a place of the crown he sees from where he is, before his eyes if he looks at the tree
       var e = v.camera.position.toArray(), j, c, d, n, r, h, w = new T.Vector3(); v.camera.getWorldDirection(w);
-      for (j = 0; j < 8; j++) {
+      for (j = 0; j < 12; j++) {
         c = [live.random.in(7, 30), live.random.in(11, 27), -live.random.in(40, 66)]; d = [c[0] - e[0], c[1] - e[1], c[2] - e[2]]; n = Math.hypot(d[0], d[1], d[2]); d = [d[0] / n, d[1] / n, d[2] / n];
-        if (j < 5 && d[0] * w.x + d[1] * w.y + d[2] * w.z < .8) continue;
+        if (j < 8 && d[0] * w.x + d[1] * w.y + d[2] * w.z < .8) continue;
+        if (R.wall(e, d, n - 12) < 1e8) continue;                                  // (a house before it)
         r = new T.Raycaster(new T.Vector3(e[0], e[1], e[2]), new T.Vector3(d[0], d[1], d[2]), 1, 120); h = r.intersectObject(tr.mesh, true)[0];
-        if (h && R.wall(e, d, h.distance) > h.distance) return [h.point.x, h.point.y, h.point.z];
+        if (h) return [h.point.x, h.point.y, h.point.z];
       } return null;
     }
     O.shake = function (i) {
@@ -179,7 +187,7 @@
       act: function () { P.cbOpen('battle'); } });
 
     O.step = function (dt) {
-      screens(dt); drink(); plaque(); tree(dt);
+      tips(); screens(dt); drink(); plaque(); tree(dt);
       var c = live.lights.get('center').level, k = .1 + .85 * c; if (k !== O.slab.k) { O.slab.k = k; O.slab.m.forEach(function (m, i) { m.color.copy(O.slab.c[i]).multiplyScalar(k); }); }
       if (O.led) O.led.material.color.setRGB(S.power.on ? .1 : still || live.t % 2 < 1.7 ? 1 : .2, .12, .1);
     };

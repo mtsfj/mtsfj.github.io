@@ -6,7 +6,7 @@
   'use strict';
   var T = window.THREE, K = SECRETS;
   SECRETS.router = function (S) {
-    var v = S.viewer, cv = v.renderer.domElement, list = [], byName = {}, ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3(), p = new T.Vector3();
+    var v = S.viewer, cv = v.renderer.domElement, list = [], byName = {}, o = new T.Vector3(), d = new T.Vector3(), p = new T.Vector3();
     var R = { list: list, last: null, cost: 0 }, ptr = { x: 0, y: 0, type: 'mouse' }, due = null;
 
     // {name, kind, box: [x0, y0, ahead0, x1, y1, ahead1], max: metres, through: metres behind a pane, near: metres for the hint (least: not nearer than), face: [x, z] the
@@ -19,29 +19,23 @@
     R.project = function (x, y, z) { p.set(x, y, z).project(v.camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, front: p.z < 1 }; };
     R.middle = function (t) { var b = t.box; return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, -(b[2] + b[5]) / 2]; };
 
-    function solid(h, leaves) {
-      var m = h.object.material; if (!h.object.visible || !h.object.isMesh) return false;
-      if (m.name === 'leaves') return !!leaves;
-      if (m.transparent || m.name === 'glass' || m.name === 'halo' || h.object.renderOrder === -3) return false;
-      return true;
-    }
     R.line = function (x, y) {
       o.copy(v.camera.position); d.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).applyMatrix4(v.camera.projectionMatrixInverse).applyMatrix4(v.camera.matrixWorld).sub(o).normalize();
       return [o.toArray(), d.toArray()];
     };
-    R.wall = function (from, to, far, leaves) {                                            // how far one sees that way (panes let through, and leaves; `leaves`: not them)
-      ray.ray.origin.fromArray(from); ray.ray.direction.fromArray(to); ray.near = .05; ray.far = far || 300; ray.camera = v.camera;
-      var h = ray.intersectObjects(v.scene.children, true); for (var i = 0; i < h.length; i++) if (solid(h[i], leaves)) return h[i].distance; return 1e9;
-    };
+    R.wall = function (from, to, far) { return S.walls.far(from, to, far); };      // (how far one sees that way)
     R.at = function (x, y, type) {                                                 // the target under a point of the page
       var t0 = performance.now(), l = R.line(x, y), px = type === 'mouse' ? 24 : 44, k = R.scale(), L = [];
       list.forEach(function (t) { if (t.on && !t.on()) return; var h = t.pick ? t.pick(l[0], l[1], px, k) : K.hit(t.box, l[0], l[1], px, k); if (h) L.push({ kind: t.kind, t: h.t, off: h.off, on: h.on, far: h.far, max: t.max, through: t.through || .35, target: t, hit: h }); });
       var c = L.length ? K.choose(L, R.wall(l[0], l[1])) : null; R.cost = performance.now() - t0; return c;
     };
-    addEventListener('pointerup', function (e) { ptr = { x: e.clientX, y: e.clientY, type: e.pointerType || 'mouse' }; }, true);
+    addEventListener('pointerdown', function () { due = null; }, true);
+    addEventListener('pointerup', function (e) { ptr = { x: e.clientX, y: e.clientY, type: e.pointerType || 'mouse', ev: e }; }, true);
     v.on('click', function () {
       if (S.opened()) return true;                                                 // (a click beside an open window only closes it)
-      var c = R.at(ptr.x, ptr.y, ptr.type); due = c; return !!c;
+      var c = R.at(ptr.x, ptr.y, ptr.type), ev = ptr.ev; due = c; S.things.hush(c && c.target.name);
+      if (c && ptr.type !== 'mouse') setTimeout(function () { if (due === c) { due = null; run(c.target, ev, c.hit); } }, 120);   // (a finger while another one walks: the browser makes no click of it)
+      return !!c;
     });
     cv.addEventListener('click', function (e) { var c = due; due = null; if (c) run(c.target, e, c.hit); });   // (then, on the click itself: the windows that close on a click elsewhere see the same one)
     function run(t, e, hit) { R.last = t.name; t.act(e, hit || null); }
@@ -52,19 +46,26 @@
     R.stand = function (name) { var t = byName[name]; if (!t || !t.at) return false; v.stand.apply(v, t.at); return true; };
 
     // ---- the hint
-    var act = document.createElement('button'), now = null, wait = 0, touch = matchMedia('(pointer: coarse)').matches;
+    var act = document.createElement('button'), now = null, wait = 0, seen = {}, touch = matchMedia('(pointer: coarse)').matches;
     act.type = 'button'; act.id = 'act'; act.tabIndex = -1; act.setAttribute('aria-label', 'E');
     act.innerHTML = '<b>' + (touch ? '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 1h2v6h1V5h2v2h1V6h2v5h-1v2h-1v2H6v-2H5v-1H4v-1H3v-1H2V8h2v1h1v1h1z"/></svg>' : 'E') + '</b>'; S.hero.appendChild(act);
     act.addEventListener('click', function (e) { e.stopPropagation(); if (now) R.act(now.name); });
+    var SAY = { arcade: ["jouer à l'arcade", 'play the arcade'], fuses: ['la boîte à fusibles', 'the fuse box'], soda: ['le distributeur', 'the drinks machine'], slab: ['la carte en vitrine', 'the card in the showcase'], plaque: ['la plaque', 'the plaque'], dome: ['la caméra', 'the camera'], pc: ["l'ordinateur", 'the computer'],
+      'center-pc': ['le PC du Centre', "the Center's PC"], 'switch': ['le boîtier', 'the switch box'], flyer: ["attraper l'affiche", 'catch the flyer'] };
+    function clear(t) {                                                            // nothing but a pane between him and it (asked again as he moves)
+      var e = v.camera.position, k = Math.round(e.x * 4) + ' ' + Math.round(e.y * 4) + ' ' + Math.round(e.z * 4), q = seen[t.name]; if (q && q[0] === k) return q[1];
+      var m = R.middle(t), d = [m[0] - e.x, m[1] - e.y, m[2] - e.z], n = Math.hypot(d[0], d[1], d[2]), at = [e.x, e.y, e.z], h; d = [d[0] / n, d[1] / n, d[2] / n]; h = K.hit(t.box, at, d, 1, 1e6);
+      var ok = !h || R.wall(at, d, h.t) > h.t - .12; seen[t.name] = [k, ok]; return ok;
+    }
     function look() {
       var e = v.camera.position, best = null, bd = .82, k = innerWidth / innerHeight;
       if (!S.opened() && v.me.draw < .5) for (var i = 0; i < list.length; i++) {
         var t = list[i]; if (!t.near || (t.on && !t.on())) continue;
         var b = t.box, x = (b[0] + b[3]) / 2, y = (b[1] + b[4]) / 2, z = -(b[2] + b[5]) / 2;
         var far = Math.hypot(x - e.x, z - e.z); if (far > t.near || far < (t.least || 0) || (t.face && (e.x - x) * t.face[0] + (e.z - z) * t.face[1] < .15)) continue;
-        p.set(x, y, z).project(v.camera); var q = Math.hypot(p.x * Math.min(1, k), p.y); if (p.z < 1 && q < bd) { bd = q; best = t; }
+        p.set(x, y, z).project(v.camera); var q = Math.hypot(p.x * Math.min(1, k), p.y); if (p.z < 1 && q < bd && (!S.walls.ready || clear(t))) { bd = q; best = t; }
       }
-      if (best !== now) { now = best; act.classList.toggle('on', !!best); act.tabIndex = best ? 0 : -1; }
+      if (best !== now) { now = best; if (best && SAY[best.kind]) act.setAttribute('aria-label', SAY[best.kind][document.documentElement.lang === 'en' ? 1 : 0] + ' (E)'); act.classList.toggle('on', !!best); act.tabIndex = best ? 0 : -1; }
     }
     R.hinted = function () { return now && now.name; };
 

@@ -756,7 +756,7 @@ window.PANELS = function (H) {
   // the Documents folder: the thesis, the papers, the CV, as rows [icon, name, action] (action: a link {href}, or a
   // function). To add a paper later: one more line here
   const DOCS = [
-    [fileImg('folder'), 'these/', () => { closePC(); document.getElementById('bio').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }],
+    [fileImg('folder'), 'these/', () => { closePC(); location.href = H.home + '#bio'; }],
     [fileImg('pdf'), 'pinductor.pdf', { href: 'https://arxiv.org/abs/2605.13740' }],
     [fileImg('pdf'), 'CV.pdf', { href: A_ + '../cv.pdf?v=3' }]];
   function openDocs() {
@@ -964,7 +964,7 @@ window.PANELS = function (H) {
       },
       sudo: (a) => {
         const c = a.join(' ');
-        if (c === 'hire mathis') { slowly(['[sudo] password for recruiter: ********', 'checking references... ok', 'access granted. opening contact.'], () => setTimeout(() => { closePC(); document.getElementById('contact').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }, 600)); return []; }
+        if (c === 'hire mathis') { slowly(['[sudo] password for recruiter: ********', 'checking references... ok', 'access granted. opening contact.'], () => setTimeout(() => { closePC(); location.href = H.home + '#contact'; }, 600)); return []; }
         if (/^rm\s+-rf/.test(c)) return ['nice try.'];
         return ['sudo: ' + c + ': permission denied'];
       },

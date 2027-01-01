@@ -27,7 +27,7 @@
       if (!P) return false; if (P.SC.open || P.CBX.on || P.PK.on || (window.ARCADE && ARCADE.isOpen()) || P.ZG.drink >= 0 || (P.SWB.panel && !P.SWB.panel.hidden)) return true;
       return !!document.querySelector('.pc.on');
     };
-    S.router = K.router(S);
+    S.walls = K.walls(S); S.router = K.router(S);
 
     // ---- what the site's windows ask of the street
     var target = { ctx: null }, ag = new Proxy({}, { get: function (o, k) { var x = target.ctx[k]; return typeof x === 'function' ? x.bind(target.ctx) : x; }, set: function (o, k, x) { target.ctx[k] = x; return true; } });
@@ -35,7 +35,7 @@
     target.ctx = S.glass.fuse.g;
     var sky = { add: function () { S.show.scene.add.apply(null, arguments); }, remove: function (o) { S.show.scene.remove(o); } };
     P = S.panels = PANELS({
-      assets: A, hero: hero, live: live, reduced: live.reduced, coarse: matchMedia('(pointer: coarse)').matches, sky: sky,
+      assets: A, home: new URL(A + '../index.html', location.href).href, hero: hero, live: live, reduced: live.reduced, coarse: matchMedia('(pointer: coarse)').matches, sky: sky,
       sparks: function (sz, m) { return S.sparks(sz, m); }, sparkScale: function () { return S.show.sparkScale(); }, aim: function () { S.show.aim(); }, shell: function (R, cols) { return S.show.chrysanthemum(R, cols); }, scale: function () { return Math.max(.62, innerHeight / 816) * (innerWidth < 720 ? .8 : 1); },
       fuse: { w: S.glass.fuse.w, h: S.glass.fuse.h, g: ag }, boot: S.glass.boot, sodaTag: function (k) { return S.things.sodaTag(k); },
       cabinets: function () { }, powerCut: function () { P.FZ.state = 'dead'; P.FZ.boot = -1; S.power.cut(); }, treeStop: function () { S.things.rest(); },
@@ -54,7 +54,7 @@
     S.go = function (s) { for (var i = 0, n = Math.round(s * 60); i < n; i++) { live.frame(1 / 60); S.frame(1 / 60); } };
     S.frame = function (dt) {
       var t = performance.now(); if (dt > .1) dt = .1;
-      P.step(dt); S.power.step(dt); S.show.step(dt); S.flyer.step(dt); S.flyer.follow(); S.things.step(dt); S.router.step(dt);
+      P.step(dt); S.power.step(dt); S.show.step(dt); S.flyer.step(dt); S.flyer.follow(); S.things.step(dt); S.router.step(dt); S.walls.step();
       S.cost += (performance.now() - t - S.cost) * .05;
     };
     // ---- the hour kept from last time, once the eleventh is found (the switch box)
