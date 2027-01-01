@@ -189,11 +189,13 @@ def slope_and_wood(col):
     b.done(coll=col)
     b = B('wood', 5)
     k = 0
-    P = [(x, 47.5) for x in (47.5, 54, 63)] + [(48.5, 21.5), (54.5, 23.5), (62, 20), (70, 12), (68, -4), (70, -20), (62, -33), (47, -36), (33, -35), (24, -39)]
+    P = [(x, 47.5) for x in (47.5, 54, 63)] + [(48.5, 21.5), (54.5, 23.5), (62, 20), (70, 12), (68, -4), (70, -20), (62, -33), (33, -35)]
     for s in (-1, 1):                                                            # (single trees: between them one sees the town)
         for x, y in P:
             al.far_tree(b, (s * x + q.uniform(-2, 2), y + q.uniform(-1.5, 1.5), GL), q.uniform(5.5, 8.0), q.uniform(2.3, 3.1), 400 + k, ('green', 'bushy', 'maple', 'green', 'blossom')[k % 5], 112, .52)
             k += 1
+        for i, (x, y, z, h) in enumerate(((9, -66, -3.0, 2.6), (15, -61, -2.0, 2.3), (23, -69, -3.8, 4.0), (31, -60, -1.9, 3.2), (42, -66, -3.0, 4.4), (55, -62, -2.2, 4.2))):
+            al.far_tree(b, (s * x + q.uniform(-2, 2), y, z), h, h * .52, 450 + k + i, ('bushy', 'green', 'maple', 'green', 'blossom', 'bushy')[i], 60, .48)      # (on the slope under the railing, low: one sees over them)
         # a low hedge along the quarter's edge, and the fence at the back of the last gardens
         al.thicket(b, *sorted((s * 77.5, s * 79.0)), -48, 50, GL, 1.1, 90, 'bushy', 700 + (s > 0))
         al.thicket(b, *sorted((s * 22.0, s * 78)), -49.4, -48.2, GL, 1.1, 60, 'green', 710 + (s > 0))

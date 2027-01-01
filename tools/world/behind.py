@@ -329,7 +329,7 @@ def belvedere(col):
     b = B('behind_belvedere', 31)
     y0 = -39.7
     al.kerb(b, (-13.0, y0), (13.0, y0), WALK + .004)
-    al.paving(b, -13.0, 13.0, YR + .16, y0 - .18, WALK + .004, .80, .95, 'paver')
+    al.paving(b, -13.0, 13.0, YR + .16, y0 - .002, WALK + .004, .80, .95, 'paver')
     white_railing(b, -13.2, 13.2, YR)
     for s in (-1, 1):                                                            # on either side a hedge, and the wall under it all
         al.hedge(b, *sorted((s * 13.3, s * 21.0)), YR - .15, YR + .55, GL, 1.0, 'bushy', 38, .155)
