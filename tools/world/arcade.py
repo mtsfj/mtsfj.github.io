@@ -1627,7 +1627,7 @@ def dusk(front):
     """The kit's evening; the painted view adds the last red on the big unit's edge and keeps the doorway's spill low."""
     kit.evening_light(.95, .25, 1.1) if front else kit.evening_light(1.5, 3.2, 2.9); vivid_pass(); c = bpy.context.scene.collection
     if not front:
-        for n, k in (('sign', 1.0), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 2.4), ('room1', 2.4), ('room2', 2.2), ('room3', 2.2), ('flank', 2), ('farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
+        for n, k in (('sign', 1.0), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 3.4), ('room1', 3.6), ('room2', 3.0), ('room3', 3.0), ('pool', 1.6), ('flank', 2), ('farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
         o = lamp('low_sun', 'SUN', (0, 0, 9), '#ff7a4a', 3.2, .05, collection=c); o.rotation_euler = Vector((-.42, 1, .33)).to_track_quat('Z', 'Y').to_euler(); o.data.angle = .3      # the last sun down the street, where the painting has it
     if front:
         bpy.data.lights['arc_door'].energy *= .05; bpy.data.lights['arc_room0'].energy *= .3; bpy.data.lights['arc_room1'].energy *= .3; bpy.data.lights['arc_up1'].energy *= .2; bpy.data.lights['arc_room2'].energy *= .3; bpy.data.lights['arc_room3'].energy *= .45; bpy.data.lights['arc_cabfill'].energy *= .5; l_ = lamp('cool', 'AREA', (1.6, 9.6, 2.6), '#5f84c8', 5, 1.2, collection=c); l_.rotation_euler = Vector((-3.0, 2.2, 1.0)).to_track_quat('Z', 'Y').to_euler(); bpy.data.lights['arc_sign'].energy *= .2; bpy.data.lights['arc_signup'].energy *= .22; lamp('low', 'AREA', (4.35, 6.3, 2.64), '#cfe8dc', .6, .06, rot=(0, -30, 0), sy=1.3, collection=c)
