@@ -2,7 +2,7 @@
 
   blender -b --factory-startup -P tools/world/center.py -- [--out DIR] [--only front,close,door,hall,sign,alley,back,roof,views]
                                                            [--preview] [--glb [FILE]] [--blend FILE]
-  build() puts the building alone in the collection 'center'; context() is a stand-in street for the stills, never exported.
+  build(collection) puts the building alone in a collection (build(collection, True): with its pavers); context() is a stand-in street for the stills, never exported.
 
 WHERE IT STANDS (metres: x right of the eye's line, y ahead, z up, the eye at (0, 0, 1.41), road 0, sidewalk 0.15)
   front (towards the road)  x = 4.62, from y = 21.31 (corner on the alley, column 908) to y = 26.08 (column 870)
@@ -25,7 +25,7 @@ WHAT THE PAINTING SHOWS (poster column, row -> where it is built)
    9 its underside, brown, with four lit slots across it, hot in their middle (rows 542, 546, 549) -> y 21.75, 22.90, 24.10, 25.28
   10 the glazed front: columns 875..897, rows 544..658 -> y 22.51 to 25.33, z to 3.07; bars at 878, 885 (door only) and 891
   11 a dark band across it, rows 562..578 -> z 2.38 to 2.645
-  12 warm pink orange behind it, slanting glints on the panes, things on shelves
+  12 warm pink orange behind it, things on shelves (real ones; the painted glints are left to the glass)
   13 a screen, blue and white, in a dark frame: columns 877..890, rows 601..610 -> screen_center, on a stand at y = 25.35
   14 a red ledge under it, then a grey case (rows 618..633) with a small white card on it (887..890), a dark red base
   15 red-brown lower panels in the door, a thin pale line across the foot of the panes
@@ -538,8 +538,8 @@ def door(c):
     bx = lambda y0, y1, z0, z1, d0=.10, d1=-.014, mt=f, bv=.004: b.box(x + d1, x + d0, y0, y1, z0, z1, mt, bv)
     bx(DY0 - .025, DY0 + .030, .12, DZ1 + .03, .16, -.008)
     bx(DY1 - .012, DY1 + .025, .12, DZ1 + .03, .010, -.008)
-    for z0_, z1_ in ((.44, HZ0), (HZ1 + .01, DZ1 - .04)):                     # the far reveal, a lit salmon strip (columns 874..877)
-        b.box(x + .011, x + .047, DY1 - .004, DY1 + .004, z0_, z1_, kit.emissive((872 + 4, 585, 877, 640) and '#cf7c68', .95), .001)
+    for z0_, z1_ in ((.44, HZ0), (HZ1 + .01, DZ1 - .04)):                     # the far reveal, in the hall's plaster
+        b.box(x + .011, x + .047, DY1 - .004, DY1 + .004, z0_, z1_, m['peach'], .001)
     bx(DY0 - .025, DY1 + .025, DZ1 - .035, DZ1 + .03, .16, -.020)
     bx(DY0 + .02, DY1 - .02, HZ0, HZ1, .16, -.050, mt=m['lintel'], bv=.008)
     bx(DY0 + .02, DY1 - .02, HZ0 + .018, HZ0 + .022, .0, -.052, m['joint'], 0)
@@ -581,35 +581,6 @@ def door(c):
             b.box(xa, xb, y - .012, y + .012, 1.04, 1.40, m['steel'], .003)
             b.box(xa - .0005, xb + .0005, y - .005, y + .005, 1.08, 1.36, m['dark'], .001)
     ob = b.done(coll=c)
-    # the slanting glints on the panes: thin films on the glass, a little paler
-    def glint(g):
-        p = g.sep(g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'])
-        a = g.m('MULTIPLY', g.m('MULTIPLY', g.step(p[0], 0, .5), g.step(p[0], 1, .5)), .055)
-        a = g.m('MULTIPLY', a, g.step(g.sep(g.n('ShaderNodeNewGeometry').outputs['Position'])[2], 2.5, 2.6, 1.0, 3.0))
-        a = g.m('MULTIPLY', a, g.step(g.n('ShaderNodeLayerWeight', {'Blend': .5}).outputs['Facing'], .62, .80, 0, 1.6))
-        e = g.n('ShaderNodeEmission', {'Color': srgb(250, 196, 172), 'Strength': 1.0}).outputs[0]
-        return g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: e}).outputs[0]
-    gm = node_mat('glint', glint, (.9, .6, .5), .2)
-    gm['kit_glass'] = 'clear'
-    P, A, F = [], [], []
-    def streak(y0, y1, z0, z1, a, w, lean):
-        """a slanting band in the pane y0..y1, z0..z1, clipped to it"""
-        k = 14
-        base = len(P)
-        for i in range(k + 1):
-            z = z0 + (z1 - z0) * i / k
-            for u in (0, 1):
-                y = a + lean * (z - z0) + w * u
-                P.append((x + .008, min(max(y, y0), y1), z))
-                A.append((u if y0 <= y <= y1 else (0 if u == 0 else 1), i / k, 0))
-        for i in range(k):
-            q = base + 2 * i
-            if abs(P[q][1] - P[q + 1][1]) + abs(P[q + 2][1] - P[q + 3][1]) > .004:
-                F.append((q, q + 1, q + 3, q + 2))
-    for q in ((23.23, 24.83, 2.66, 3.03, 23.45, .22, -.8), (23.23, 24.83, 2.66, 3.03, 24.05, .34, -.8), (22.55, 23.17, 2.66, 3.03, 22.80, .14, -.8),
-              (24.06, 24.80, 1.85, 2.34, 24.60, .24, -.8), (23.25, 23.98, 1.85, 2.34, 23.80, .18, -.8), (22.55, 23.17, 1.7, 2.37, 23.05, .14, -.5)):
-        streak(*q)
-    raw_mesh('center_glints', P, F, gm, c, A, smooth=False).visible_shadow = False
     return ob
 
 
@@ -1286,10 +1257,6 @@ def furnish(c, b):
     quad(c, 'center_card', P['card'], (4.955, 25.3425, .975), (.125, 0, 0), (0, 0, .185))
     # above the stand: a shelf and its things (rows 585..598), a tall reddish banner at its right (892..896)
     framed(b, c, P['hill'], 'x', (5.56, y1, 1.45), .24, .42, -1)
-    b.tube([(5.385, y1 - .05, 2.62), (5.385, y1 - .05, 1.50)], .002, m['dark'], 6)      # a string of red paper discs (columns 892..896)
-    b.cyl((5.385, y1 - .05, 2.615), .006, .05, m['steel'], axis='Y', seg=8)
-    for i, (z, q_) in enumerate(((2.46, .044), (2.33, .034), (2.20, .048), (2.05, .036), (1.91, .046), (1.76, .034), (1.62, .042))):
-        b.cyl((5.385 + .006 * (-1) ** i, y1 - .054, z), q_, .006, kit.cardboard(('#c8402e', '#e08a5a', '#b8342c')[i % 3]), axis='Y', seg=24)
     # two small spots over the stand
     for x, t_ in ((5.06, (-.03, 1, -1.05)), (5.34, (-.10, 1, -2.05)), (5.70, (-.35, 1, -1.2))):
         q0 = V((x, 24.35, CEIL - .16))
@@ -1298,8 +1265,11 @@ def furnish(c, b):
         b.lathe([(.025, -.06), (.045, -.05), (.048, .06), (.042, .062), (.040, .03), (0, .03)], m['dark'], 20, m=Matrix.Translation(q0) @ R_)
         b.lathe([(0, .034), (.039, .034)], kit.emissive('#fff0d8', 2.0), 20, m=Matrix.Translation(q0) @ R_)
         b.light(tuple(q0 + V(t_).normalized() * .09), {5.06: 150, 5.34: 420, 5.70: 190}[x], (1.0, .50, .36), .05, 'SPOT', to=t_, spread=66)
-    pr.quad('mural', (4.685, y1 - .004, 1.42), (.765, 0, 0), (0, 0, 1.35))
-    pr.quad('frieze', (4.685, y1 - .004, 2.82), (.765, 0, 0), (0, 0, .38))
+    for z_, s_ in ((1.925, 4), (2.245, 14), (2.80, 23)):                    # three real shelves of goods over the stand, up to the transom
+        b.box(4.69, 5.44, y1 - .23, y1, z_, z_ + .022, m['wood'], .003)
+        for x_ in (4.74, 5.38):
+            b.box(x_ - .008, x_ + .008, y1 - .20, y1, z_ - .09, z_, m['dsteel'], .002)
+        stock(b, pr, __import__('random').Random(s_), 'x', 4.70, 5.43, y1 - .003, z_ + .022, -1, .25)
     # the near wall: a bench, two pictures, a plant at each end
     for x0, x2 in ((5.75, 7.15), (7.35, 8.75)):
         def pad(cx, cy, cz, sx, sy, sz, e1=.22):                              # a stuffed cushion, a little sunk in its middle
@@ -1657,12 +1627,6 @@ def furnish(c, b):
         b.tube(kit.smooth_path([(x1, y_, 3.33), (x1 - .10, y_, 3.40), (x1 - .20, y_, 3.36)], 5), .006, m['dark'], 8)
         b.lathe([(.035, 0), (.030, .03), (.012, .06), (0, .062)], m['dark'], 16, m=Matrix.Translation((x1 - .205, y_, 3.315)))
         b.light((x1 - .20, y_, 3.30), 6, (1.0, .70, .42), .03, 'SPOT', to=(.35, 0, -1), spread=100)
-    for w0, _, w1, zt_ in FWIN[:2]:                                          # warm roller blinds, half drawn, in the hall's far windows
-        b.box(w0 + .02, w1 - .02, y1 - .012, y1 + .012, zt_ - .09, zt_ - .03, m['white'], .006)
-        b.sheet(lambda u, v, w0=w0, w1=w1, zt_=zt_: (w0 + .03 + u * (w1 - w0 - .06), y1 + .002 + .003 * np.sin(u * 8), zt_ - .78 + v * .70), 14, 6, kit.washi('#d07850', .55, (.10, .7)), .0015)
-        b.box(w0 + .03, w1 - .03, y1 - .004, y1 + .008, zt_ - .795, zt_ - .775, m['wood'], .004)
-        b.tube([((w0 + w1) / 2, y1 - .002, zt_ - .79), ((w0 + w1) / 2, y1 - .002, zt_ - .93)], .0015, m['paper'], 5)
-        b.lathe([(0, -.018), (.008, -.012), (.009, .0), (0, .012)], m['wood'], 10, m=Matrix.Translation(((w0 + w1) / 2, y1 - .002, zt_ - .94)))
     for x_ in (6.80, 8.04):                                                  # two sconces on the near wall: a pool above, a pool below
         b.box(x_ - .035, x_ + .035, y0 - .002, y0 + .016, 2.02, 2.16, m['steel'], .006)
         b.tube([(x_, y0 + .01, 2.09), (x_, y0 + .075, 2.09)], .009, m['steel'], 10)
@@ -1862,12 +1826,16 @@ def roof(c):
     return ob
 
 
-def build():
-    c = bpy.data.collections.new('center')
-    bpy.context.scene.collection.children.link(c)
-    shell(c), drips(c), awning(c), door(c), wall_lights(c), sign(c), alley(c), ground(c), screen(c)
+def build(collection, ground_too=False):
+    """the building alone, in the collection given: its objects, materials and lamps, no camera, sky, people nor ground.
+    ground_too: also its ramp of pavers and the alley's ground (x 3.42 to 14.2, y 18.3 to 27.2)"""
+    c = collection
+    mats.m = None                                                            # (a scene emptied since the last call has lost them)
+    shell(c), drips(c), awning(c), door(c), wall_lights(c), sign(c), alley(c), screen(c)
     furnish(c, hall(c))
     far_and_back(c), roof(c)
+    if ground_too:
+        ground(c)
     return c
 
 
@@ -2102,6 +2070,8 @@ SHOTS = {  # name: (eye, target, lens, size)
     'door': ((2.35, 22.1, 1.62), (5.6, 24.2, 1.62), 24, (1280, 960)),
     'hall': ((4.95, 22.0, 1.95), (8.4, 24.4, 1.35), 19, (1280, 900)),
     'hall2': ((9.15, 25.5, 2.1), (5.6, 22.6, 1.30), 19, (1280, 900)),
+    'window_angle': ((3.15, 21.55, 1.60), (5.75, 24.15, 1.55), 24, (1280, 900)),      # through the door's glass, at 45 degrees
+    'room': ((8.95, 21.95, 1.72), (5.6, 24.6, 1.45), 19, (1280, 900)),
     'office': ((11.95, 23.5, 1.95), (10.45, 21.9, 1.42), 15, (1120, 800)),
     'store': ((12.5, 24.85, 1.85), (10.0, 24.72, 1.42), 15, (1120, 800)),
     'sign': ((2.05, 20.1, 3.5), (4.35, 22.9, 4.35), 34, (1280, 960)),
@@ -2159,12 +2129,14 @@ def main():
     val = lambda f, d=None: a[a.index(f) + 1] if f in a and len(a) > a.index(f) + 1 and not a[a.index(f) + 1].startswith('--') else d
     out = val('--out', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'proofs', 'center'))
     os.makedirs(out, exist_ok=True)
-    only = (val('--only') or 'front,close,door,hall,hall2,office,store,sign,alley,back,far,roof').split(',')
+    only = (val('--only') or 'front,close,door,hall,hall2,window_angle,room,office,store,sign,alley,back,far,roof').split(',')
     pre = '--preview' in a
     kit.new_scene()
     mats.m = None
     kit.painting_camera()
-    part = build()
+    part = bpy.data.collections.new('center')
+    bpy.context.scene.collection.children.link(part)
+    build(part, True)
     print('bounds', *kit.bounds(part))
     if '--glb' in a:
         export(part, val('--glb', os.path.join(kit.ASSETS, 'world_parts', 'center.glb')))
