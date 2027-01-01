@@ -4881,7 +4881,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     film = np.array([bool(m and m.get('kit_film')) for m in mats] or [False])      # (stains: on what is under them, in the picture only)
     islit = np.array([bool(m and m.get('kit_emit') is not None) for m in mats] or [False])
     own = [apart.get(m) for m in mats]
-    fine = islit | np.array([bool(m and m.node_tree and any(n.type == 'EMISSION' for n in m.node_tree.nodes)) for m in mats] or [False])   # (neons, lamps)
+    fine = islit | np.array([bool(n) for n in own] or [False]) | np.array([bool(m and m.node_tree and any(n.type == 'EMISSION' for n in m.node_tree.nodes)) for m in mats] or [False])   # (neons, lamps)
     clock('merge')
     # the kit's own boxes: 24 vertices and 26 faces each, in a row, their six sides first
     nvx = len(me.vertices)

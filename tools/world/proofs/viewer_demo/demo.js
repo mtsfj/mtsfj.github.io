@@ -1,4 +1,4 @@
-/* The right side of the street, baked (tools/world/KIT.md, "To the browser"), seen through the painting's window: the glass is a
+/* The street, baked (tools/world/KIT.md, "To the browser"), seen through the painting's window: the glass is a
    fixed plane 8.89 m ahead, the eye moves by at most 0.11 m sideways and 0.06 m in height, with the phone's tilt, a finger or the
    mouse. A narrow page shows a part of the painting, as the site does (its full height, in a window 560 px wide at most); dragging
    glides that window along the street.
@@ -64,6 +64,19 @@
     m.renderOrder = -1;
     scene.add(m);
   })();
+
+  // ---- the far: the sky with Fuji, then the town, each baked as one picture from the street's place (nothing there moves with the eye)
+  function card(file, x0, y0, x1, y1, d, clear) {                                  // (x0..y1: painting px; d: metres ahead)
+    return new Promise(function (ok) {
+      new T.TextureLoader().load('far/' + file, function (t) {
+        t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+        var m = new T.Mesh(new T.PlaneGeometry(d * (x1 - x0) / F, d * (y1 - y0) / F), new T.MeshBasicMaterial({ map: t, transparent: !!clear, depthWrite: false }));
+        m.position.set(d * ((x0 + x1) / 2 - CX) / F, EYE + d * (CY - (y0 + y1) / 2) / F, -d);
+        m.renderOrder = clear ? -0.5 : -0.8;
+        scene.add(m); ok();
+      }, undefined, function () { info.errors.push('far/' + file); ok(); });
+    });
+  }
 
   // ---- where one looks from: the mouse, the finger, the tilt
   var aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }, drag = null, base = null, tilted = false, clamp = function (v) { return Math.max(-1, Math.min(1, v)); };
@@ -133,7 +146,7 @@
     }).catch(function (e) { info.errors.push(f + ' : ' + (e.message || e)); });
   }
   get('glb/manifest.json', 'json').then(function (m) {
-    return Promise.all(m.files.map(load));
+    return Promise.all([card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true)].concat(m.files.map(load)));
   }).then(function () {
     return get('screens/screens.json', 'json').catch(function () { return {}; });   // (none yet: each screen keeps the picture it has in its file)
   }).then(function (s) {
