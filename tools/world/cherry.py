@@ -344,11 +344,13 @@ def skin(sk, name, mats, coll, thick=.16, seed=0, gnarl=.10, u=1.0, great=None):
                 w0 = sk.R[c[0]] * u
                 R = R * (1 + .24 * np.exp(-np.maximum(0, w - .7 * w0) / (.9 * R[min(len(R) - 1, 3)] + .25 * w0))) * np.clip(.35 + .65 * w / (.95 * w0), 0, 1)
         else:
-            sides = 7 if R.max() > .07 else 5
+            sides = 10 if R.max() > .05 else 6
             if len(P) > 1:                                # (a crooked twig, not a broken line)
-                Z = spline(np.c_[P, R], .17)
-                P, R = Z[:, :3] + (.030 * noise3(Z[:, :3] * 2.6, seed + 2) + .012 * noise3(Z[:, :3] * 7, seed + 4)) * np.minimum(1, np.arange(len(Z)) / 3)[:, None], np.maximum(Z[:, 3], .003)
-                R = R * (1 - .55 * np.linspace(0, 1, len(R)) ** 1.5)            # (each twig thins to its end)
+                for _ in range(2):                                           # (elbows rounded, its two ends kept)
+                    P = np.vstack([P[:1], .25 * P[:-2] + .5 * P[1:-1] + .25 * P[2:], P[-1:]]) if len(P) > 2 else P
+                Z = spline(np.c_[P, R], .075 if R.max() > .03 else .15)
+                P, R = Z[:, :3] + (.034 * noise3(Z[:, :3] * 2.2, seed + 2) + .012 * noise3(Z[:, :3] * 6, seed + 4)) * np.minimum(1, np.arange(len(Z)) / 3)[:, None], np.maximum(Z[:, 3], .003)
+                R = R * (1 - .68 * np.linspace(0, 1, len(R)) ** 1.2) * (1 + .16 * gnoise(Z[:, :3] * 9, seed + 6))            # (each twig thins to its end)
         if R[-1] > .002:                                                     # every limb ends in a point
             P = np.vstack([P, P[-1] + unit(P[-1] - P[-2]) * np.array([[R[-1] * 3], [R[-1] * 6]])])
             R = np.r_[R, R[-1] * .6, R[-1] * .08]
@@ -882,7 +884,7 @@ def blossom_mat(name='cherry_blossom'):
     c = g.mix(g.m('GREATER_THAN', kp, 1.5), c, g.mix(g.m('GREATER_THAN', kp, 1.95), kit.hexcol('#8a3a50'), kit.hexcol('#c98078')))
     c = g.mix(g.m('GREATER_THAN', kp, 2.5), c, kit.hexcol('#5a2c3c'))
     c = g.mix(g.m('GREATER_THAN', kp, 3.5), c, g.mix(tone, kit.hexcol('#3c2030'), kit.hexcol('#a85c4c')))
-    col = g.mix(1.0, c, (1.42, 1.66, 1.98), 'MULTIPLY')
+    col = g.mix(1.0, c, (.82, .98, 1.14), 'MULTIPLY')
     di = g.n('ShaderNodeBsdfDiffuse', {'Color': col})
     tr = g.n('ShaderNodeBsdfTranslucent', {'Color': g.mix(1.0, col, (1.05, .95, 1.0), 'MULTIPLY')})
     mx = g.n('ShaderNodeMixShader', {0: .55, 1: di.outputs[0], 2: tr.outputs[0]})
@@ -898,7 +900,7 @@ def blossom_mat(name='cherry_blossom'):
     return m
 
 
-EMIT, GLOW = .38, .50
+EMIT, GLOW = .64, .42
 
 
 def bark_mat(name='cherry_bark', high=None, dark='#46323c', light='#8f7280', lenticel='#a87c78', moss=.0, twig=False, cracked=0.0):
@@ -1151,9 +1153,9 @@ def drawn(rng, vis):
         i = int(rng.integers(3, 5))
         while i < len(L) - 3:
             d = unit(L[i + 2, :2] - L[i - 2, :2])
-            an = side * rng.uniform(.55, 1.05)
+            an = side * rng.uniform(.45, .85)
             d = np.array([d[0] * math.cos(an) - d[1] * math.sin(an), d[0] * math.sin(an) + d[1] * math.cos(an)])
-            m = rng.uniform(9, 30) * (1 - .35 * i / len(L))
+            m = rng.uniform(10, 30) * (1 - .35 * i / len(L))
             t = np.linspace(0, 1, 7)
             q = L[i, :2] + np.outer(t * m, d) + np.outer(t * t * m * .35, [-.45, -.5 * side * np.sign(d[1] + 1e-6)])
             q += np.c_[gnoise(np.c_[t * 3, t * 0 + i, t * 0 + n], 54), gnoise(np.c_[t * 3, t * 0 + i, t * 0 + n], 55)] * 2.6 * t[:, None]
@@ -1329,8 +1331,8 @@ def build(seed=4, density=2.5, log=True):
     u_ = d / np.maximum(far, 1e-6)[:, None]
     u_[:, 2] += .22
     u_ = unit(u_ + .35 * rng.normal(size=u_.shape) * (far < .05)[:, None])
-    rag = 1 + .30 * gnoise(T[ti] * 5 + u_ * 1.7, 12)                            # (ragged, never a ball)
-    to = T[ti] + u_ * (sz * rag * rng.uniform(.45, 1.0, len(c)) ** .5)[:, None] * [1.08, 1.08, .80]
+    rag = 1 + .22 * gnoise(T[ti] * 5 + u_ * 1.5, 12)                            # (ragged, never a ball)
+    to = T[ti] + u_ * (sz * rag * rng.uniform(.62, 1.0, len(c)) ** .5)[:, None] * [1.08, 1.08, .80]
     ok = loose | (rng.uniform(size=len(c)) < .92)
     c = np.where(loose[:, None], c, to)
     ax = np.where(loose[:, None], ax, unit(u_ + .25 * ax))
@@ -1384,7 +1386,7 @@ def build(seed=4, density=2.5, log=True):
     cap = np.clip((cap + .10 + .05 * gnoise(c * 4.5, 41)) / .18, 0, 1)          # (the edge between cap and base is crisp)
     tone = (.07 + .30 * q) * (1 - cap) + (.42 + .52 * q) * cap + .24 * rim * (.35 + .65 * cap)
     tone *= 1 - .10 * np.clip((c[:, 2] - 23) / 7, 0, 1)                          # (the top sinks a little in the violet sky)
-    tone = np.clip(tone - .03 + rng.normal(0, .012, len(c)), 0, 1)
+    tone = np.clip(tone - .085 + rng.normal(0, .012, len(c)), 0, 1)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 7) + .5) / 7, 0, 1)                         # (flat touches: seven tones)
     mat = blossom_mat()
     kinds = [spray('s%d' % i, n, mat, i + 1, rc, buds=b, leaves=l) for i, (n, rc, b, l) in enumerate([(7, .078, 1, 0), (8, .078, 2, 0), (6, .086, 1, 1), (9, .092, 0, 0), (5, .070, 3, 0), (7, .098, 1, 0), (4, .078, 3, 2), (2, .070, 4, 1)])]
