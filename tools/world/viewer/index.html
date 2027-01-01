@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The street, baked: a trial page</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #4e3761; overflow: hidden }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none }
+  #stats, #tilt { position: fixed; left: 12px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #f4e9e4; background: rgba(20, 14, 28, .78); border: 0; border-radius: 6px; padding: 8px 10px }
+  #stats { top: 12px; white-space: pre; pointer-events: none }
+  #tilt { bottom: 12px; min-height: 44px; cursor: pointer }
+  #tilt:focus-visible { outline: 2px solid #ffb48c; outline-offset: 2px }
+</style>
+<div id="stats" role="status">loading…</div>
+<button id="tilt" hidden>Follow the phone's tilt</button>
+<script src="../../../assets/three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="viewer.js"></script>
+</html>

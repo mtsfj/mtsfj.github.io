@@ -84,17 +84,27 @@ Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothi
   the painting has it.
 
 ## To the browser
-`kit.bake_glb(part, 'x.glb', size=2048, tris=42000)` makes one light mesh and one WebP with the colours and the evening's
-light in it, already in screen colours: the page needs no lamp and no shader. The demo shop: 315 000 faces to 42 000
-triangles, 1.8 MB (0.4 of it the picture), 3 draws, about 6 minutes on four cores; `size=1024` takes 3, for a try
-(`proofs/kit/web_vs_blender.png`: left the page, right Blender).
+`kit.bake_glb(part, 'folder/x.glb', size=2048, tris=42000)` makes one light mesh and one WebP with the colours and the
+evening's light in it, already in screen colours: the page needs no lamp and no shader. The demo shop with its four
+furnished rooms: 396 000 faces to 60 000 triangles (`tris=60000`), 2.3 MB (0.5 of it the picture), 3 draws, about 9 minutes
+on four cores; `size=1024, samples=6` takes 4, for a try.
 - It bakes the light of the scene as it stands: do it in the assembled street. The ground goes apart.
-- Hidden faces go, the kit's boxes are folded to six exact sides, the rest is thinned. Flat lettering, lantern ribs and nails
-  are only in the picture; faces with lettering get more room in it. `b.flat = True` does it for your own details.
-- Read by the site's three.js (r128) with that version's `examples/js/loaders/GLTFLoader.js`, which the site does not have
-  yet; `renderer.outputEncoding = THREE.sRGBEncoding`, no tone mapping. Materials: `body`, `lit` (to bloom or put out),
-  `glass`; the lamps are listed in the node's `userData.lamps`.
+- Hidden faces go, the kit's boxes are folded to six exact sides, the rest is thinned. The rooms stay, in volume: each of
+  their faces is asked whether it is seen through a pane (`glass()`) or an opening. Flat lettering, lantern ribs and nails are
+  only in the picture, where faces with lettering get more room; `b.flat = True` does it for your own details. A cloth with
+  lettering is kept as it hangs (`b.sheet(..., whole=True)`).
+- **Objects named `screen_*` and `light_*` are left apart**, not baked, under their names: `Build('screen_tv')`, a plain
+  `emissive` face. They light the scene while the rest is baked. A screen's picture coordinates go from 0 to 1 over its face.
 - Lost: what moves with the eye (the shine of wet stone, reflections in the panes).
+
+**`viewer/`, the trial page.** Serve the repository and open `tools/world/viewer/?dir=folder/`: it shows every `.glb` of the
+folder (from `manifest.json`, which `bake_glb` writes) from the painting's exact camera, through a window: the glass is a
+fixed plane 8.89 m ahead, the eye moves by 0.11 m sideways and 0.06 m in height with the pointer or the phone's tilt. It
+gives images a second, triangles, draws and weight; `?bench=10` leaves them in `window.result`, `?free=1` turns round,
+`?stats=0` hides them. Screens: put strips of pictures in the folder with a `screens.json`
+(`{"screen_tv": {"sheet": "tv.webp", "cols": 4, "rows": 2, "frames": 8, "fps": 12, "pixel": true}}`), or from a script, after the
+event `viewer-ready`: `viewer.sheet(name, {...})`, `viewer.frame(name, i)`, `viewer.light(name, 0..1)`, `viewer.find(name)`.
+`GLTFLoader.js` is three.js r128's own, the site's version (MIT, `LICENSE-three.txt`).
 
 ## Good to know
 - A lit window (`lit=`) is a box `room` metres deep behind the wall: give `room=.04` where an interior stands behind.
