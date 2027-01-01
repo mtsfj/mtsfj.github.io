@@ -4559,7 +4559,7 @@ def _seen_faces(ob, clear, rays=44, skip=None, eye=None, glass=None, fine=None):
             a_, b_ = vf.min(0), vf.max(0)
             framed = ((xy > a_ - .06) & (xy < b_ + .06)).all(1) & (pc[:, 2] < 0)
         # a ray for every pixel of it, from where the eye may stand: what stops one is seen
-        back_, ids = np.where(~np.asarray(clear))[0], np.zeros(nf, bool)
+        back_, ids, turned = np.where(~np.asarray(clear))[0], np.zeros(nf, bool), np.zeros(nf, bool)
         inside = framed if cm is not None else np.ones(nv, bool)
         if cm is not None and inside.any():
             a_, b_ = np.maximum(xy[inside].min(0), vf.min(0) - .06), np.minimum(xy[inside].max(0), vf.max(0) + .06)
@@ -4570,10 +4570,15 @@ def _seen_faces(ob, clear, rays=44, skip=None, eye=None, glass=None, fine=None):
                 gx, gy = np.meshgrid(np.arange(a_[0] - .03, b_[0] + .03, st_), np.arange(a_[1] - .03, b_[1] + .03, st_))
                 d_ = np.stack([gx.ravel(), gy.ravel(), -np.ones(gx.size)], 1) @ R_.T
                 for v in d_.tolist():
-                    h = ray(e_, v)[2]
-                    if h is not None:
-                        ids[h] = True
+                    h = ray(e_, v)
+                    if h[2] is not None:
+                        ids[h[2]] = True
+                        if h[1][0] * v[0] + h[1][1] * v[1] + h[1][2] * v[2] > 0:
+                            turned[h[2]] = True
         seen[back_[ids[:len(back_)]]] = True
+        t_ = np.zeros(nf, np.int32)
+        t_[back_[turned[:len(back_)]]] = 1                               # (a cloth, a tile's underside: seen from behind, it is that side which is baked)
+        me.attributes.new('kturn', 'INT', 'FACE').data.foreach_set('value', t_)
         for f in np.where(clear)[0]:
             seen[f] = framed[list(polys[f])].any()
         # what is laid on something else, within 4 mm (letters, a picture in its frame), is baked onto it
@@ -4904,6 +4909,12 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     skip[bf[:, 6:].ravel()] = True
     skip |= film[mi]
     seen = _seen_faces(hi, isglass[mi] | film[mi], skip=skip, eye=eye, glass=isglass[mi], fine=fine[mi])
+    behind = None
+    if 'kturn' in me.attributes:                                         # (the places of the faces seen from behind: turned in what is baked as well)
+        t_, c_ = np.empty(nf, np.int32), np.empty(nf * 3, np.float32)
+        me.attributes['kturn'].data.foreach_get('value', t_)
+        me.polygons.foreach_get('center', c_)
+        behind = {tuple(r) for r in np.round(c_.reshape(-1, 3)[t_ > 0] * 2000).astype(int).tolist()}
     clock('seen')
     # the light mesh: the boxes with their bevels folded, as they are; the rest thinned to what is left of the budget
     corner, axis, faces, _ = _BOX
@@ -4952,6 +4963,11 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bm = bmesh.new()
     bm.from_mesh(lo.data)
     bm.faces.ensure_lookup_table()
+    lt_ = bm.faces.layers.int.get('kturn')
+    if lt_ is not None:
+        for f in bm.faces:
+            if f[lt_]:
+                f.normal_flip()
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not seen[f.index] or isbf[f.index] or skip[f.index]], context='FACES')
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.0004)
     bare = {v for f in bm.faces if not fine[min(f.material_index, len(fine) - 1)] for v in f.verts}
@@ -4980,7 +4996,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bm.to_mesh(lo.data)
     n0 = len(bm.faces)
     bm.free()
-    for a in ('kc', 'ktone', 'kon', 'kedge', 'kflat', 'kbox', 'custom_normal'):
+    for a in ('kc', 'ktone', 'kon', 'kedge', 'kflat', 'kbox', 'kturn', 'custom_normal'):
         if a in lo.data.attributes:
             lo.data.attributes.remove(lo.data.attributes[a])
     bpy.ops.object.select_all(action='DESELECT')
@@ -5061,6 +5077,16 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
         bm.from_mesh(q.data)
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if g_[min(f.material_index, len(g_) - 1)]], context='FACES')
         bm.to_mesh(q.data)
+        if behind:
+            bm.faces.ensure_lookup_table()
+            c_ = np.empty(len(q.data.polygons) * 3, np.float32)
+            q.data.polygons.foreach_get('center', c_)
+            back_ = [i for i, r in enumerate(np.round(c_.reshape(-1, 3) * 2000).astype(int).tolist()) if tuple(r) in behind]
+            if back_:
+                bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in back_])
+                bm.to_mesh(q.data)
+                if 'custom_normal' in q.data.attributes:
+                    q.data.attributes.remove(q.data.attributes['custom_normal'])
         bm.free()
         for k in ks:
             k.objects.link(q)
