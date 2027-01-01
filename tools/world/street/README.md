@@ -76,6 +76,9 @@ python3 walk_finish.py                # all of it copied to the page, with its l
 - The tableware of the oden bar and of Ichiraku is set apart while they are built (`near.py`, called by `part.py`): objects `near_NAME`
   and `near_NAME_detail` (labels, letters: in the picture only). `walk_bake.py` leaves them out, `walk_near.py` bakes them into `near_oden.glb`
   and `near_ramen.glb`. A building baked before that still holds its own: lay the two files only beside one baked again.
+- To do, tableware: modelled and set apart (`near.py`: `run.py part:oden part:ichiraku assemble`), on the kit's materials, not to be baked any more;
+  the oden bar's still has to be looked at and rendered, and the ramen counter's small dumplings rounded. `near_ramen.glb` is an old bake: take it out.
+- To do, trees: ground round the cherry's mound (the page has none there). All three are painted by `walk_crowns.py`, not by the kit's materials.
 - The trees are read as the screen shows them: the sky's light only.
 
 ## Good to know
