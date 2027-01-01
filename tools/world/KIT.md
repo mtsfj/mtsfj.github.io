@@ -68,7 +68,7 @@ Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothi
 ## What the critics always ask
 - **No flat silhouettes.** Every small thing has its generator, real glass and liquid included; `stock()` fills a shelf,
   `room(w, d, h, 'ramen' | 'shop' | 'living')` a whole interior.
-- **A window looks into a room**: `window(..., lit='#f2b060', seed=3)` builds the corner of one, 0.42 m deep, with a shelf of
+- **A window looks into a room**: `window(..., lit='#f2b060', seed=3)` builds the corner of one, 0.5 m deep, with a shelf of
   real things, a print and a lamp; another seed, another home. Behind a big opening use `room()`.
 - **Signs and screens keep their pure colours**: `emissive`, `lightbox` and `neon` given as `'#rrggbb'` or a poster box come out
   on the screen as that very colour, bright cyan, green and magenta included (yellow stops at about 205 190 60). Don't

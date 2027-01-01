@@ -94,7 +94,7 @@ def build():
     kit.wall_lamp('cone', at=B(-.75, 2.40), **b)
     kit.step(1.1, .34, .14, at=B(-.75, 0, .01), **b)
     kit.awning(1.2, .5, .18, '#5a3a44', at=B(.85, 2.25), valance=.10, **b)
-    kit.pipes([[(0, -.13, 1.0), (0, -.13, 5.0)]], r=.10, elbow=.2, mat=kit.galvanised(), at=B(1.55, 0), **b)
+    kit.pipes([[(0, -.13, 1.0), (0, -.13, 5.0)]], r=.065, elbow=.14, clips=.8, mat=kit.galvanised(), at=B(1.55, 0), **b)
     kit.vent(.26, .26, 'hood', at=B(-1.52, 2.4), **b)
     kit.ac_unit(.72, .5, .28, stand='feet', at=B(.85, 0, .06), **b)
     kit.crate(kind='plastic', mat='#8a3a34', at=B(.10, 0, .30), **b)
