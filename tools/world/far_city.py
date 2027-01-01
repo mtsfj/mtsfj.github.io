@@ -1053,6 +1053,9 @@ def main():
         for k, (e, t, l) in V.items():
             if k in only:
                 fc.look(free, e, t, l); fc.shoot(free, j(k), (1280, 720))
+        if 'views' in only:                                               # round the town, then from above, then down in a street
+            v = [((-10 + 430 * math.cos(p), 560 + 660 * math.sin(p), 120 + 30 * (i % 3)), (-5, 540, 20), 30) for i, p in enumerate(math.radians(-110 + 360 * i / 6) for i in range(6))]
+            fc.views(free, j('views'), v + [((-5, 430, 620), (-5, 560, 0), 30), ((26, 236, 20), (-14, 330, 8), 28)])
         if 'orbit' in only:
             poses = []
             for i in range(120):

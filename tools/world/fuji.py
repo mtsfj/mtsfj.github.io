@@ -621,6 +621,9 @@ def main():
         for n_, deg, R, z in (('a1', -52, 12600, 4900), ('a2', 20, 12800, 5000), ('a3', 115, 12800, 5200), ('a4', 205, 12400, 4700)):
             if n_ in only:
                 orbit(n_, deg, R, z)
+        if 'views' in only:                                               # seven round it, one from above
+            v = [((X0 + 12500 * math.cos(p), D0 + 12500 * math.sin(p), 4200 + 500 * (i % 3)), T, 35) for i, p in enumerate(math.radians(-75 + 360 * i / 7) for i in range(7))]
+            fc.views(free, j('views'), v + [((X0 - 300, D0 - 3200, 15500), (X0, D0, 0), 32)])
         if 'orbit' in only:
             n = 120; poses = []
             for i in range(n):

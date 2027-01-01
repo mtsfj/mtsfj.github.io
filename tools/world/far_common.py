@@ -317,7 +317,7 @@ def fresh():
 
 def ambient():
     """the kit's evening light (its stars left out: the painted ones are in far_sky.py)"""
-    kit.evening_light(stars=False)
+    kit.evening_light(stars=False, afterglow=0.31, fill=0.67)                # (each far part has its own last light)
 
 
 def camera(name='painting'):
@@ -354,6 +354,15 @@ def shoot(cam, path, size, crop=None, samples=None, scale=100):
         s.cycles.samples = samples
     r.filepath = path
     bpy.ops.render.render(write_still=True)
+
+
+def views(cam, path, poses, samples=10):
+    """eight small views on one sheet, two by two; poses: (eye, target, lens)"""
+    ims = []
+    for i, (e, t, l) in enumerate(poses):
+        look(cam, e, t, l); p = '%s.%d.png' % (path, i); shoot(cam, p, (800, 450), samples=samples); ims.append(pixels(p)); os.remove(p)
+    g = np.ones((450, 8, 3), np.float32); rows = [np.concatenate([ims[i], g, ims[i + 1]], 1) for i in range(0, len(ims), 2)]
+    save(path, np.concatenate([np.concatenate([r, np.ones((8, r.shape[1], 3), np.float32)], 0) for r in rows], 0))
 
 
 def film(cam, path, poses, tmp, samples=8, fps=12):

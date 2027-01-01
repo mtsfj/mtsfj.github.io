@@ -507,6 +507,10 @@ def main():
         for k, (e, t, l) in V.items():
             if k in only:
                 fc.look(free, e, t, l); fc.shoot(free, j(k), (1280, 720))
+        if 'views' in only:                                               # three round each tower, then each from above
+            r = lambda c, rad, deg, z, t, l: (c + (rad * math.cos(math.radians(deg)), rad * math.sin(math.radians(deg)), z), c + (0, 0, t), l)
+            fc.views(free, j('views'), [r(P, 980, -130, 1420, 1190, 30), r(P, 980, 0, 1300, 1150, 30), r(P, 980, 110, 1200, 1100, 30), r(P, 620, -60, 1750, 1130, 30),
+                                        r(M, 820, -125, 1340, 1170, 34), r(M, 820, -10, 1300, 1150, 34), r(M, 820, 110, 1250, 1130, 34), r(M, 560, -60, 1760, 1160, 32)])
         if 'orbit' in only:
             poses = []
             for i in range(120):
