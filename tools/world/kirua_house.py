@@ -65,8 +65,10 @@ def mats():
         post=kit.painted_wood('#1a1c2a', wear=.3),
         reveal=kit.plaster('#120a0e', grime=0, wear=0),
         navy=kit.painted_metal('#222a3a', wear=.3, rough=.3),
+        black=kit.plaster('#050608', grime=0, wear=0),
+        copper=kit.painted_metal('#6a3426', wear=.5, rough=.4),
         tile=kit.kawara('#4a5a78', rough=.28),
-        soffit=kit.varnished_wood('#0c1216', wear=.2),
+        soffit=kit.plaster('#06080a', grime=0, wear=0),
         slate=kit.painted_wood('#2a3040', wear=.3),
         corner=kit.painted_wood('#14161f', wear=.3),
         plinth=kit.concrete('#4a4650'),
@@ -158,7 +160,7 @@ def walls(c, M):
     b.box(XB, XW + 0.02, YN - 0.02, YF + 0.02, Z1 - 0.22, Z1, M['soffit'], .01)
     b.box(XB - 0.05, XWING + 0.05, YW0 - 0.05, YN, 0.0, 0.42, M['plinth'], .01)
     b.box(XB - 0.05, XB + 0.1, YN, YF + 0.05, 0.0, 0.42, M['plinth'], .01)
-    b.box(XWING - 0.02, XWING + 0.09, YN - 0.1, YN, Z1 - 0.2, ZTW, M['corner'], .006)
+    b.box(XWING - 0.02, XWING + 0.04, YN - 0.06, YN, Z1 - 0.2, ZTW, M['siding_wing'], .006)
     b.box(XW - 0.02, XW + 0.06, YF - 0.08, YF + 0.02, Z1 - 0.2, ZT, M['corner'], .006)
     b.box(XB - 0.06, XB + 0.02, YF - 0.08, YF + 0.02, 0.15, ZT, M['corner'], .006)
     b.box(XB - 0.06, XB + 0.02, YW0 - 0.02, YW0 + 0.06, 0.15, ZTW, M['corner'], .006)
@@ -214,6 +216,7 @@ def big_window(c, M):
     r.light((-7.0, 12.2, ZC - 0.25), 60, (1.0, 0.60, 0.28), size=0.8)
     r.light((XW - 0.8, 11.6, ZC - 0.5), 30, (1.0, 0.62, 0.30), size=0.6)
     r.light((XW - 1.2, 12.9, 5.3), 35, (1.0, 0.64, 0.32), size=0.8)
+    r.light((XW - 0.45, 13.1, 5.6), 20, (1.0, 0.64, 0.32), size=0.3)
     r.light((XW - 0.6, POST - 0.15, 5.6), 12, (1.0, 0.60, 0.28), size=0.2)
     r.light((XW - 0.25, (y0 + y1) / 2, 5.0), 15, (1.0, 0.62, 0.30), size=0.8)
     # the picture on the far wall: near-black frame, ochre mat, a painted mountain with its snow, clouds, trees
@@ -323,12 +326,12 @@ def roofs(c, M):
     mid = (YN + YF + 0.35) / 2
     b = kit.Build(PART + '_eaves', 6)                # the soffits under the street eaves: dark boards, rafter tails
     for (x0, x1, ya, yb, z) in ((XW, XE, YN, YF + 0.35, ZE), (XWING, XEW, YW0 - 0.35, YN - 0.05, ZEW)):
-        b.box(x1 - 0.06, x1 + 0.06, ya, yb, z - 0.36, z + 0.10, M['navy'], .012)          # the heavy dark fascia
+        b.box(x1 - 0.06, x1 + 0.06, ya, yb, z - 0.40, z + 0.10, M['black'], .012)         # the heavy dark fascia
         zt = z + (x1 - x0) * 0.445
         b.add(np.array([(x0, ya, zt - 0.02), (x1, ya, z - 0.02), (x1, yb, z - 0.02), (x0, yb, zt - 0.02)]), [[0, 1, 2, 3]], M['soffit'])
     # the lower roof's return at the near corner: a level fascia and its gutter (rows 62-80, columns 141-205)
     b.box(XWING + 0.02, XE + 0.05, YN - 0.41, YN - 0.385, ZE + 0.04, ZE + 0.12, M['navy'], .004)
-    b.box(XWING + 0.05, XE + 0.08, YN - 0.52, YN - 0.42, ZE + 0.0, ZE + 0.09, M['navy'], .008)
+    b.tube([(XWING + 0.06, YN - 0.47, ZE + 0.05), (XE + 0.08, YN - 0.47, ZE + 0.05)], 0.04, M['copper'], 10)
     o.append(b.done(coll=c))
     o.append(kit.kawara_roof(YF + 0.35 - YN, run, PITCH, mat=M['tile'], both=True, gable=M['siding'], overhang=0.35,
                              at=(XE, mid, ZE), face='+X', coll=c, seed=11, name=PART + '_roof'))
@@ -351,9 +354,9 @@ def roofs(c, M):
     # the wing's downpipe down its far corner from its elbow at (185, 45); the far end's hopper box under the eave
     xp = XWING + 0.07
     o.append(kit.pipes([[(XEW + 0.07, YN - 0.42, ZEW - 0.07), (xp, YN - 0.12, ZEW - 0.32), (xp, YN - 0.12, 0.3), (xp + 0.2, YN - 0.12, 0.2)]],
-                       r=0.04, mat=M['navy'], elbow=0.09, coll=c, name=PART + '_downpipe_wing'))
+                       r=0.032, mat=M['copper'], elbow=0.09, coll=c, name=PART + '_downpipe_wing'))
     hb = kit.Build(PART + '_wing_hopper', 10)
-    hb.box(XEW - 0.02, XEW + 0.14, YN - 0.5, YN - 0.36, ZEW - 0.2, ZEW - 0.04, M['navy'], .01)
+    hb.box(XEW - 0.02, XEW + 0.14, YN - 0.5, YN - 0.36, ZEW - 0.2, ZEW - 0.04, M['copper'], .01)
     o.append(hb.done(coll=c))
     return o
 
