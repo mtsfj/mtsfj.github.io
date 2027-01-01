@@ -906,7 +906,7 @@ def bush(b, c, r, n, m_='bushy', size=.075, core=True, flat=.8, sides_=None, ful
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     d[:, 2] = d[:, 2] * .95 if full else np.abs(d[:, 2]) - .18
     rr = np.array(r if hasattr(r, '__len__') else (r, r, r * flat), float)
-    k = q.uniform(.80, 1.04, n)[:, None] * (1 + .12 * np.sin(d[:, :1] * 7 + d[:, 1:2] * 5))
+    k = q.uniform(.60 if full else .74, 1.05, n)[:, None] * (1 + .12 * np.sin(d[:, :1] * 7 + d[:, 1:2] * 5))
     P = np.array(c, float) + d * rr * k
     b.leaves(P, size, m_, .25, tone=.25 + .6 * np.clip(d[:, 2], 0, 1))
     if core:
@@ -914,7 +914,7 @@ def bush(b, c, r, n, m_='bushy', size=.075, core=True, flat=.8, sides_=None, ful
         for i in range(3):
             for j in range(g):
                 a, e = 2 * math.pi * j / g, math.radians((-42 if full else -28) + 46 * i)
-                V.append((c[0] + rr[0] * .84 * math.cos(a) * math.cos(e), c[1] + rr[1] * .84 * math.sin(a) * math.cos(e), c[2] + rr[2] * .84 * math.sin(e)))
+                V.append((c[0] + rr[0] * (.62 if full else .70) * math.cos(a) * math.cos(e), c[1] + rr[1] * (.62 if full else .70) * math.sin(a) * math.cos(e), c[2] + rr[2] * (.62 if full else .70) * math.sin(e)))
         for i in range(2):
             F += [[i * g + j, i * g + (j + 1) % g, (i + 1) * g + (j + 1) % g, (i + 1) * g + j] for j in range(g)]
         F.append([2 * g + j for j in range(g)])
@@ -928,7 +928,7 @@ def pot(b, p, r=.14, h=None, plant=.28, m_='terra', leaf='green', n=90, T=I4, fl
     h = h or r * 1.5
     b.lathe([(0, 0), (r * .72, 0), (r * .96, h * .82), (r * 1.06, h * .84), (r * 1.06, h), (r * .9, h), (r * .88, h * .9), (0, h * .9)], mat(m_), 14, m=T @ T_(p))
     c = T @ Vector((p[0], p[1], p[2] + h + plant * .45))
-    bush(b, tuple(c), (plant * .75, plant * .75, plant), n, leaf, .06, True)
+    bush(b, tuple(c), (plant * .78, plant * .78, plant), round(n * 1.5), leaf, .085, True)
     if flowers:
         q = np.random.default_rng(int(b.r.random() * 1e9))
         d = q.normal(size=(14, 3))
@@ -1464,10 +1464,25 @@ def neighbour(b, at, face, w, d, floors=2, axis='x', m_='grey', roof='tile', pit
 
 
 def far_tree(b, p, h=8.0, r=2.6, seed=0, m_='green', n=100, size=None):
-    """a tree of the wood round the quarter: its trunk, its dark heart, its broad sprays of leaves (some 130 triangles)"""
+    """a tree of the quarter's edge: its trunk, five limbs, its broad leaves in clumps round their ends, the sky between them"""
     q = np.random.default_rng(seed)
-    b.tube([(p[0], p[1], p[2] - .3), (p[0] + q.normal(0, .2), p[1], p[2] + h * .55)], [.17, .09], mat('bark'), 4, caps=False)
-    bush(b, (p[0] + q.normal(0, r * .1), p[1], p[2] + h * .58), (r, r * q.uniform(.85, 1.1), h * .42), n, m_, size or r * .42, sides_=5, full=True)
+    p = np.array(p, float)
+    fork = p + (q.normal(0, .15), q.normal(0, .15), h * .36)
+    top = p + (q.normal(0, r * .1), q.normal(0, r * .1), h * .80)
+    b.tube([tuple(p - (0, 0, .3)), tuple(fork), tuple(top)], [.17, .11, .03], mat('bark'), 5, caps=False)
+    ends, a0 = [(top, r * .56)], q.uniform(0, 6)
+    for i in range(5):
+        a = a0 + i * 1.257 + q.uniform(-.3, .3)
+        e = p + (math.cos(a) * r * .60, math.sin(a) * r * .60, h * q.uniform(.50, .70))
+        b.tube([tuple(fork + (top - fork) * (i % 3) * .2), tuple(e)], [.07, .03], mat('bark'), 3, caps=False)
+        ends.append((e, r * q.uniform(.46, .58)))
+    V = sum(c ** 2 for _, c in ends)
+    for e, c in ends:
+        m = round(n * c ** 2 / V)
+        d = q.normal(size=(m, 3))
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        d *= q.uniform(.15, 1.0, m)[:, None] ** .55
+        b.leaves(e + d * (c, c, c * .78), size or r * .42, m_, .30, tone=np.clip(.45 + .45 * d[:, 2], 0, 1))
 
 
 def thicket(b, x0, x1, y0, y1, z, h, n, m_='bushy', seed=0):

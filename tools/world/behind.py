@@ -360,7 +360,7 @@ def belvedere(col):
     al.grass(b, -12.6, XL - .4, -39.0, -26.6, GL, 160)
     b.done(coll=col)
     b = B('behind_cherry', 33)
-    al.tree(b, (-7.9, -33.4, GL - .05), 6.2, 3.1, 'blossom', 'bark_c', 6350, .108, (1.3, -.5), .21, 9, seed=7, flat=.60, first=.36)
+    al.tree(b, (-7.9, -33.4, GL - .05), 6.2, 3.1, 'blossom', 'bark_c', 5650, .114, (1.3, -.5), .21, 9, seed=7, flat=.60, first=.36)
     q = np.random.default_rng(5)
     P = np.stack([q.normal(-5.0, 2.2, 420), q.normal(-34.5, 3.4, 420)], 1)
     Z = np.where((P[:, 0] > -2.8), .012, WALK + .006)
@@ -368,7 +368,7 @@ def belvedere(col):
     b.leaves(np.column_stack([P, Z])[ok], .035, 'blossom', .97)
     b.done(coll=col)
     b = B('behind_maple', 34)
-    al.tree(b, (7.4, -35.4, GL - .05), 5.0, 2.3, 'maple', 'bark', 4200, .113, (-.6, .3), .15, 8, seed=12, flat=.46, first=.38)
+    al.tree(b, (7.4, -35.4, GL - .05), 5.0, 2.3, 'maple', 'bark', 3700, .12, (-.6, .3), .15, 8, seed=12, flat=.46, first=.38)
     b.done(coll=col)
 
 
