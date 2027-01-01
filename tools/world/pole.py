@@ -452,7 +452,7 @@ def build(collection):
     for r, b in zip(BANDS, (100, 60, 60, 172, 75, 164)):
         k = 0 if r in (183, 215) else g.rnd.uniform(-.012, .012); g.push(Matrix.Translation((PX, D, BZ[r])) @ Matrix.Rotation(k, 4, Vector((math.cos(r), math.sin(r), 0))) @ Matrix.Translation((-PX, -D, -BZ[r]))); strap(g, M, BZ[r], buckle=b); g.pop()
     arm(g, M); head(g, M); back(g, M)
-    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 3200, (255, 178, 138), .10, to=(XL, ZC, 0), spot=58)
+    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 2800, (255, 178, 138), .05, to=(XL - 1.45, ZC - .2, 0), spot=50)      # (thrown on the road, clear of the shaft)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 5, (255, 170, 140), .10)
     q = around(52, 1.0, 5.70)
     light(collection, 'p_edge', 'AREA', q, .9, (255, 104, 62), .10, to=(PX, D, 5.75), size_y=1.3, spread=80)     # the painted warm edge
