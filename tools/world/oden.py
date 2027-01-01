@@ -535,7 +535,7 @@ def weather(fr, a, z):
             k = k * np.clip((a - a0) / .05, 0, 1) * np.clip((a1 - a) / .05, 0, 1) * (.35 + .9 * vnoise(a * 37, 5.5))
             c = c * (1 - .88 * np.clip(k, 0, 1))[..., None]
     c = c * (1 - .35 * np.clip((z - 2.75) / .3, 0, 1) * (z < 3.1))[..., None]
-    return .84 + (np.clip(c, .3, 3) - 1) * (.46 + .44 * np.clip(1 - (z - PL) / .5, 0, 1))[..., None] if fr is FRONT else c           # (the painted front: one near-black navy)
+    return .84 + (np.clip(c, .3, 3) - 1) * (.26 + .34 * np.clip(1 - (z - PL) / .5, 0, 1))[..., None] if fr is FRONT else c           # (the painted front: one near-black navy)
 
 
 def planks(fr, a0, a1, b0, b1, holes, mat, w=0.15, c0=0.0, c1=0.028, t=1.0, var=0.2, top=None, gap=0.004, foot=None, batten=None, bev=0.005):
@@ -546,7 +546,7 @@ def planks(fr, a0, a1, b0, b1, holes, mat, w=0.15, c0=0.0, c1=0.028, t=1.0, var=
         if a1 - x1 < w * 0.35:
             x1 = a1
         z = R.uniform(-0.002, 0.004) if gap < .006 else R.choice((-.004, .002, .008)) + R.uniform(-.002, .002)
-        tt = tone(t, var)
+        tt = tone(t, var * (.5 if fr is FRONT else 1))
         if fr in WALLS and c1 > .02:                            # (no two boards aged alike: greyer, browner, a newer one)
             tt = tt * (1.45 if fr is NEAR else 1)
             tt = tt * (np.array((1, 1, 1)) if fr is FRONT else 1) * np.array((1, 1, 1) if fr is FRONT else R.choice([(1, 1, 1), (1, 1, 1), (1.10, 1.03, .95), (.89, .91, .95), (1.07, 1.06, 1.03), (1.24, 1.12, .98), (.80, .82, .87)]))
@@ -561,7 +561,7 @@ def planks(fr, a0, a1, b0, b1, holes, mat, w=0.15, c0=0.0, c1=0.028, t=1.0, var=
                 e, sh = top(m), (top(r[1]) - top(r[0])) / (r[1] - r[0])
                 if e - r[2] < 0.02:
                     continue
-            box(fr, r[0] + gap / 2, r[1] - gap / 2, r[2], e, c0, c1 + z, mat, bev, tt, 0.03, shear=sh, foot=foot if r[2] <= b0 + 0.01 else None, grain=1)
+            box(fr, r[0] + gap / 2, r[1] - gap / 2, r[2], e, c0, c1 + z, mat, bev, tt, 0.03, 1.15 if fr is FRONT else 1.8, shear=sh, foot=foot if r[2] <= b0 + 0.01 else None, grain=1)
             if fr in WALLS and c1 > .02 and mat in ('board', 'board_d', 'board_g', 'door_d'):        # (its face again, finer, to carry the weather)
                 nz = max(3, int((e - r[2]) / .11))
                 q = [r[0] + gap / 2 + .001, r[0] + gap / 2 + .012, (r[0] + r[1]) / 2, r[1] - gap / 2 - .012, r[1] - gap / 2 - .001]
@@ -971,8 +971,17 @@ def shell():
     # the plinth: brick, its concrete cap, its vents
     for f, a0, a1 in ((FRONT, Y0, Y1), (NEAR, XB, XF), (FAR, -XF, -XB), (BACK, -Y1, -Y0)):
         if f in (FRONT, NEAR):                                  # (the painted sides: a dark strip at the foot, one pale edge)
-            box(f, a0 - .01, a1 + .01, TR - .10, PL - .016, -.16, .030, 'post', .003, .55, 0)
-            box(f, a0 - .012, a1 + .012, PL - .016, PL, -.16, .040, 'stone', .003, (1.5, 1.45, 1.7), 0)
+            m_ = round((a1 - a0) / .84)
+            for i in range(m_):                                 # (a low course of dark stone, block by block)
+                x0, x1 = a0 - .01 + i * (a1 - a0 + .02) / m_, a0 - .01 + (i + 1) * (a1 - a0 + .02) / m_
+                box(f, x0 + .0015, x1 - .0015, TR - .10, PL - .016, -.16, .036, 'stone', .006, (.62, .56, .66), .16)
+            if f is FRONT:                                      # (earth and wet leaves swept into the angle)
+                A, T_ = np.meshgrid(np.linspace(a0, a1, 220), np.linspace(0, 1, 5))
+                w_ = .030 + .085 * vnoise(A * 3.1, 4.4) * (.5 + vnoise(A * 17, 2.1))
+                c_ = .034 + T_ * w_
+                h_ = ground(XF + c_, A) + .0015 + .030 * (1 - T_) ** 2 * (.3 + vnoise(A * 7, 1.3))
+                grid(f, np.stack([A, h_, c_], -1), 'yard', 1, 0, C=(.20 + .30 * vnoise(A * 31, T_ * 3))[..., None] * np.array([1.0, .86, .84]))
+            box(f, a0 - .012, a1 + .012, PL - .020, PL, -.16, .050, 'stone', .005, (1.25, 1.18, 1.38), .05)
             continue
         box(f, a0 - .03, a1 + .03, TR - .10, PL - .035, -.16, .035, 'concrete', .006, (1.15, .95, .92), 0, 1.15, grain=0)
         box(f, a0 - .045, a1 + .045, PL - .035, PL, -.16, .055, 'stone', .008, (1.5, 1.4, 1.42), .04, 1.3)
@@ -1078,7 +1087,7 @@ def roof():
     tz = np.linspace(0, 1, 11)
 
     def prof(t):
-        return np.where(t < .68, -.016 * np.sin(np.pi * t / .68), .026 * np.sin(np.pi * (t - .68) / .32))
+        return np.where(t < .64, -.020 * np.sin(np.pi * t / .64), .036 * np.sin(np.pi * (t - .64) / .36))
     hp = prof(tz)
     for f, s0 in ((fs, YA), (bs, -YZ)):
         s1 = s0 + YZ - YA
@@ -1094,8 +1103,8 @@ def roof():
                 L = e + .05
                 xs = a + tz * (w + .012)
                 q = lambda yy, lift, k=0: np.stack([xs, np.full(11, yy), hp + lift + dz + tl * (tz - .5) - k], 1)
-                top = [q(b + dy, .034), q(b + dy + .010, .040), q(b + L * .5, .028), q(b + L, .012)]
-                tn = tone((1, 1, 1), .10) * (.46 + .74 * vnoise(a * .38 + (9 if f is bs else 0), b * .55) + .34 * vnoise(a * 1.1 + 4, b * .9 + (5 if f is bs else 0))) * R.choice([(1, 1, 1)] * 24 + [(1.12, 1.0, .88), (.72, .76, .84), (.80, .82, .88), (1.5, 1.38, 1.2), (1.25, 1.02, .84)])
+                top = [q(b + dy, .040), q(b + dy + .012, .050), q(b + L * .5, .034), q(b + L, .012)]
+                tn = tone((1, 1, 1), .06) * (1 - .22 * np.clip(1 - b / .9, 0, 1)) * (.40 + .84 * vnoise(a * .38 + (9 if f is bs else 0), b * .55) + .34 * vnoise(a * 1.1 + 4, b * .9 + (5 if f is bs else 0))) * R.choice([(1, 1, 1)] * 24 + [(1.12, 1.0, .88), (.72, .76, .84), (.80, .82, .88), (1.5, 1.38, 1.2), (1.25, 1.02, .84)])
                 tn = tn * (1 - .34 * np.clip(vnoise(a * 4.3, 2.2) * 2 - 1, 0, 1) * np.clip((b - SL * .45) / (SL * .55), 0, 1))       # (runs under the ridge)
                 soot = math.exp(-((a + 20.0) / .30) ** 2) * (b / SL < .50) * .62 if f is bs else .14 * sum(math.exp(-((a - q_) / .10) ** 2) for q_ in (20.84, 21.96, 23.08)) * (b < .7)     # (under the flue)
                 edge = np.ones((4, 11, 3)) * tn * (1 - soot) * (1 - .28 * math.exp(-b / .22))
@@ -1107,7 +1116,7 @@ def roof():
                 if False:
                     ball(f, (a + w * .34, b + .02, .040), R.uniform(.018, .034), 'moss', 8, .45, var=.3, sx=1.5)
                 grid(f, np.array(top), 'kawara', 1, 0, C=edge)
-                grid(f, np.array([q(b + dy, .034, .020), q(b + dy, .034)]), 'kawara_d', tn * .9, 0)
+                grid(f, np.array([q(b + dy, .040, .032), q(b + dy, .040)]), 'kawara_d', tn * .9, 0)
         if True:                                                # the eave's end tiles: a round disc and a drop on each
             for i in range(nx):
                 a = s0 + (i + .84) * w
@@ -1607,7 +1616,7 @@ def room_by_the_street():
         k = Fr((x, 23.18, 2.86), (1, 0, 0), (0, 0, 1)).at(0, -.05, 0, 0, -52)
         lathe(k, (0, 0, 0), [(.05, -.10), (.052, -.095), (.048, .0), (.02, .03), (0, .032)], 'black', 'v', 20, 1.6)
         ball(k, (0, -.07, 0), .034, 'bulb', 12, t=.7)
-        light('oden_l_corner_%d' % int(-x * 100), 'SPOT', (x, 23.28, 2.74), 52, (1, .62, .34), .05, aim=(x, 24.35, 1.86), spot=84, blend=.9)
+        light('oden_l_corner_%d' % int(-x * 100), 'SPOT', (x, 23.28, 2.74), 60, (1, .55, .25), .05, aim=(x, 24.35, 1.86), spot=84, blend=.9)
 
     # the windows' inner ledge, low things on it only
     group('oden_ledge')
@@ -1636,7 +1645,7 @@ def painted_side():
     # over the doors: closed boards, dark plum, nothing behind
     planks(Fr(f.w((0, 0, -.045)), -f.u, f.v), -a1, -a0, zt + .08, b1, [], 'plank_in', .14, .0, .018, 1, .12)
     box(f, a0, a1, zt + .08, b1, -.045, -.035, 'black', .001, .4)
-    planks(f, a0, a1, zt + .08, b1, [], 'plum', .118, -.035, -.012, 1.25, .16, gap=.003)
+    planks(f, a0, a1, zt + .08, b1, [], 'plum', .118, -.035, -.012, .95, .12, gap=.003)
     for z in (zt + .10, (zt + .08 + b1) / 2, b1 - .03):         # (the transom's rails and its uprights)
         box(f, a0, a1, z - .020, z + .020, -.012, .010, 'plum', .004, .95)
     for i in range(7):
@@ -3120,7 +3129,7 @@ MATS.update({'ctx_road': ('concrete', '#3c3c50', .35, {}), 'ctx_leaf': ('plain',
 
 def dusk(sc, k=1.0):
     """the kit's evening: as it is for the painting's camera, stronger for the views from round it"""
-    kit.evening_light(strength=k)
+    kit.evening_light(strength=k, bloom=.55)
 
 
 def camera(sc, name, loc=None, aim=None, lens=35):
