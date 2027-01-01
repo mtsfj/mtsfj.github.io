@@ -24,7 +24,7 @@ def ridge(x, k=3):
     return (1 - np.abs(np.sin(x))) ** k
 
 BOX = (511, 502, 598, 556)
-HOODIE, TROUSERS, HAIR, SKIN, SHOE, PHONES = '#3b6373', '#3a3d48', '#452c1c', '#d9a582', '#23262e', '#17181c'
+HOODIE, TROUSERS, HAIR, SKIN, SHOE, PHONES = '#50809a', '#3a3d48', '#452c1c', '#d9a582', '#23262e', '#17181c'
 FL, SEAT, DESK = 4.40, 4.925, 5.183             # the study's floor, the seat's top, the desk's top
 HIP = V(-7.320, 48.67, SEAT + .085)
 
@@ -116,7 +116,7 @@ def head(P):
     q = np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)
     d = skull(p)
     d = cut(d, ellipsoid(q, (.0320, -.1150, .0020), (.0200, .0150, .0150)), .040)
-    d = join(d, chain(p, [(0, -.0740, .0300), (0, -.0830, .0040), (0, -.0965, -.0250)], (.0090, .0085, .0100)), .030)
+    d = join(d, chain(p, [(0, -.0740, .0300), (0, -.0830, .0040), (0, -.0965, -.0250)], (.0120, .0115, .0120)), .036)
     d = join(d, ellipsoid(p, (0, -.0785, -.0560), (.0240, .0085, .0170)), .020)
     R = rot(0, 0, -22)
     e = ellipsoid(q, (.0745, .0120, -.0040), (.0070, .0160, .0280), R)
@@ -146,9 +146,9 @@ def hair(P):
     # where it grows: over the brow's line, round the ears, to the nape
     y = p[:, 1]
     line = np.interp(y, (-.10, -.075, -.050, -.034, -.022, -.008, .018, .034, .050, .100), (.074, .070, .058, .030, -.022, .020, .030, -.034, -.082, -.092))
-    d = -join(-d, -(line + .004 * np.sin(p[:, 1] * 120 + 4 * p[:, 0]) * np.clip((p[:, 1] + .02) / .05, 0, 1) - p[:, 2]), .010)
-    for a, c, r0, r1 in (((-.050, -.046, .076), (-.050, -.074, .060), .015, .0065), ((-.028, -.058, .088), (-.026, -.0885, .070), .017, .0068), ((-.002, -.062, .092), (.004, -.0925, .073), .018, .0070),
-                         ((.024, -.058, .090), (.032, -.0865, .070), .017, .0068), ((.046, -.046, .080), (.054, -.068, .060), .014, .0060)):
+    d = -join(-d, -(line + .0012 * np.sin(p[:, 1] * 120 + 4 * p[:, 0]) * np.clip((p[:, 1] + .02) / .05, 0, 1) - p[:, 2]), .010)
+    for a, c, r0, r1 in (((-.050, -.046, .076), (-.050, -.074, .060), .019, .0100), ((-.028, -.058, .088), (-.026, -.0885, .070), .020, .0105), ((-.002, -.062, .092), (.004, -.0925, .073), .020, .0100),
+                         ((.024, -.058, .090), (.032, -.0865, .070), .019, .0095), ((.046, -.046, .080), (.054, -.068, .060), .017, .0085)):
         d = join(d, chain(p, [a, (np.array(a) + np.array(c)) / 2 + V(0, -.006, .007), c], (r0, (r0 + r1) * .58, r1)), .012)
     return d
 
@@ -262,7 +262,7 @@ def leg(P, s):
     d = cone(P, h, k + V(.012, 0, -.006), .080, .0630)
     d = join(d, cone(P, h + V(.02, 0, -.004), h + (k - h) * .35, .082, .077), .03)
     sh = chain(P, [k + V(.012, 0, -.006), k + (e - k) * .38 + V(.010, 0, 0), e], (.0620, .0600, .0515), .03)
-    d = join(d, sh, .035)
+    d = join(d, sh, .055)
     o = np.cross(u, v); o /= length(o)                                                               # across the knee
     b = -(u - v) / length(u - v)                                                                      # the back of the knee
     b = b if b @ V(0, 0, -1) > 0 else -b
@@ -356,7 +356,7 @@ def build(collection=None):
         pts = spline(pts, 6); d = torso(pts); pts = pts - gradient(torso, pts, .004) * (d - .004)[:, None]
         parts.append(tube('t', pts, .0032, coll, m['cord'], 3))
     N_ = lambda *p: to(TORSO, p)
-    arc = spline([N_(.083, -.058, .540), N_(.104, .004, .562), N_(.084, .072, .576), N_(0, .108, .572), N_(-.084, .072, .576), N_(-.104, .004, .562), N_(-.083, -.058, .540)], 14)
+    arc = spline([N_(.083, -.058, .540), N_(.104, .004, .556), N_(.086, .072, .566), N_(0, .108, .559), N_(-.086, .072, .566), N_(-.104, .004, .556), N_(-.083, -.058, .540)], 14)
     parts.append(tube('t', arc, np.interp(np.linspace(-1, 1, 14), (-1, -.5, 0, .5, 1), (.0060, .0075, .0105, .0075, .0060)), coll, m['black'], 5))
     for s in (-1, 1):
         c0, n0 = N_(s * .066, -.085, .512), TORSO[1] @ (V(s * .62, -.70, .35) / length(V(s * .62, -.70, .35)))
@@ -382,7 +382,7 @@ def build(collection=None):
         nm, side, org, par = 'coder_forearm.', 1, ELB[s], 'coder_torso'
         if True:
             o = fore[s]
-            ball = sculpt('a', lambda P: sphere(P, ELB[s] + (WRI[s] - ELB[s]) * .04, .043), ELB[s] - .07, ELB[s] + .07, .008, 40, coll, m['jersey'])      # (inside: no hole when it bends)
+            ball = sculpt('a', lambda P: sphere(P, ELB[s] + (WRI[s] - ELB[s]) * .04, .034), ELB[s] - .07, ELB[s] + .07, .008, 40, coll, m['jersey'])      # (inside: no hole when it bends)
             wrap_uv(ball, ELB[s], WRI[s], .06, 6)
             obs = [o, ball]
             if side > 0:

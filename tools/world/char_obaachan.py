@@ -147,7 +147,7 @@ def tex_face(far=False):
     for z, w, k in ((.0440, .025, .60), (.0520, .028, .52), (.0595, .018, .30)):                                                       # the forehead
         stroke(a, [(-w, z - .003), (-w * .5, z + .0006), (0, z - .0008), (w * .5, z + .0008), (w, z - .0028)], (.0003, .0008, .0007, .0008, .0003), line, k)
     # the lips, the smile's line
-    stroke(a, [(-.016, -.0505), (-.008, -.0528), (0, -.0536), (.008, -.0528), (.016, -.0505)], (.0008, .0022, .0020, .0022, .0008), '#cc6f62', .66)
+    stroke(a, [(-.016, -.0505), (-.008, -.0528), (0, -.0536), (.008, -.0528), (.016, -.0505)], (.0012, .0030, .0027, .0030, .0012), '#cc6f62', .72)
     stroke(a, [(-.014, -.0565), (0, -.0598), (.014, -.0565)], (.0010, .0028, .0010), '#d67a69', .62)
     stroke(a, [(-.0250, -.0500), (-.0180, -.0535), (-.009, -.0559), (0, -.0566), (.009, -.0559), (.0180, -.0535), (.0250, -.0500)], (.0006, .0008, .0008, .0008, .0008, .0008, .0006), '#7d352b', .85, .9)
     stroke(a, [(-.008, -.069), (0, -.0705), (.008, -.069)], (.0005, .0012, .0005), line, .28)
@@ -224,8 +224,8 @@ def head(P):
     e = join(e, ellipsoid(q, (.0680, -.0050, -.0340), (.0055, .0066, .0066)), .006)
     d = join(d, e, .005)
     # the neck, the top of her chest in her collar
-    d = join(d, cone(p, (0, .030, -.055), (0, .052, -.140), .0405, .0425), .018)
-    d = join(d, np.maximum(torso(P) + .0045, P[:, 2] - 1.082), .010)
+    d = join(d, cone(p, (0, .030, -.055), (0, .050, -.140), .0385, .0360), .018)
+    d = join(d, np.maximum(torso(P) + .0075, P[:, 2] - 1.060), .010)
     return np.maximum(d, .985 - P[:, 2])
 
 
@@ -553,7 +553,7 @@ def collars(coll, navy, pale):
         # below the crossing the pale one is inside, and the under one goes behind the over one
         n = 6 + int(np.argmax(s * C[5:, 0] < -.004))
         tp = np.interp(np.arange(n), (n - 6, n - 1), (1, 0))                        # (it slips under, to a point)
-        out.append(band('collar_pale', C[:n] + (S * .0125 * k)[:n] * (.25 + .75 * tp[:, None]), N[:n], .006 + .012 * tp, .0020, coll, pale, lift=((.0034 + up) * low)[:n], round_=.0014, side=S[:n]))
+        out.append(band('collar_pale', C[:n] + (S * .0150 * k)[:n] * (.25 + .75 * tp[:, None]), N[:n], .008 + .022 * tp, .0020, coll, pale, lift=((.0034 + up) * low)[:n], round_=.0014, side=S[:n]))
         n = int(np.argmax(C[:, 2] < .938)) if s > 0 else n + 2                        # (down behind the bib's edge)
         out.append(band('collar_navy', (C - S * .0130)[:n], N[:n], .036, .0028, coll, navy, lift=((.0036 + up) * low - .006 * (1 - low))[:n], round_=.0020, side=S[:n]))
         map_uv(out[-1], lambda P, fi, ls: chest_uv(P))
@@ -683,7 +683,7 @@ def hand(P, M, W, curl, B, spread=1.0, marks=None):
     palm = join(cone(p, (.012, .012, 0), (.064, .019, .001), .0125, .0115), cone(p, (.012, -.011, -.001), (.060, -.019, -.001), .0125, .0105), .020)
     palm = join(palm, cone(p, (.010, 0, .002), (.066, 0, .003), .0125, .0115), .014)
     d = join(d, palm, .018)
-    for i, (y, l, r) in enumerate(((.0245, .056, .0069), (.0083, .064, .0071), (-.0083, .060, .0068), (-.0240, .048, .0061))):
+    for i, (y, l, r) in enumerate(((.0228, .053, .0075), (.0077, .060, .0077), (-.0077, .056, .0074), (-.0222, .046, .0067))):
         a = math.radians(curl[i])
         q = V(.060 - .003 * abs(i - 1.2), y, .0018)
         n = [q]
@@ -724,8 +724,8 @@ def hands(coll, mat, nail):
     lo = lambda P: np.maximum(hand(P, MR, WR_, (6, 8, 8, 10), V(-.128, -.221, TOP + .036)), TOP + .0004 - P[:, 2])
     SK_ = '#ffc698'
     mk = {'R': [], 'L': []}
-    hand(WR_[None], MR, WR_, (6, 8, 8, 10), WR_ + V(-.04, .02, 0), 1.0, mk['R']); hand(WL_[None], ML, WL_, (12, 15, 17, 20), WL_ + V(.04, .02, 0), .85, mk['L'])
-    up = lambda P: hand(P, ML, WL_, (12, 15, 17, 20), V(.118, -.222, TOP + .038), .85)
+    hand(WR_[None], MR, WR_, (6, 8, 8, 10), WR_ + V(-.04, .02, 0), 1.0, mk['R']); hand(WL_[None], ML, WL_, (12, 15, 17, 20), WL_ + V(.04, .02, 0), .45, mk['L'])
+    up = lambda P: hand(P, ML, WL_, (12, 15, 17, 20), V(.118, -.222, TOP + .038), .45)
     out['hand.R'] = sculpt('obaachan_hand.R', lo, (-.15, -.32, TOP - .005), (.075, -.15, TOP + .07), .0014, 1500, coll)
     bake(out['hand.R'], sculpt('H', lo, (-.15, -.32, TOP - .005), (.075, -.15, TOP + .07), .0008, 160000, coll), 'oba_hand_R', SK_, 1024, rough=.62, spec=.2, grain=.012, ao=.62, extrude=.0035)
     out['hand.L'] = sculpt('obaachan_hand.L', up, (-.085, -.35, TOP - .005), (.15, -.15, TOP + .09), .0014, 1600, coll)
@@ -855,7 +855,7 @@ def build(collection=None, light=False):
         lash=material('oba_lash', '#2b1a17', rough=.6), metal=material('oba_metal', '#7d6449', rough=.45, metal=.8),
         lens=material('oba_lens', '#050505', rough=.05, spec=.5, alpha=.035),
         knit=material('oba_knit', WOOL, knit, knit_n, rough=.92, spec=.15, sheen=.35, sheen_col='#d08078'), rib=material('oba_rib', WOOL, rib, rib_n, rough=.92, spec=.15, sheen=.35, sheen_col='#d08078'),
-        navy=material('oba_navy', NAVY, tex_kimono('oba_kimono', fl, .5), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), chest=material('oba_chest', NAVY, tex_kimono('oba_kimono_top', ft_, .4, 6), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), pale=material('oba_pale', '#dcd5d4', rough=.75, spec=.2),
+        navy=material('oba_navy', NAVY, tex_kimono('oba_kimono', fl, .5), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), chest=material('oba_chest', NAVY, tex_kimono('oba_kimono_top', ft_, .4, 6), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), pale=material('oba_pale', '#ece5e2', rough=.75, spec=.2),
         linen=material('oba_linen', LINEN, lin, lin_n, rough=.88, spec=.15), linen_dark=material('oba_seam', '#a9835f', rough=.9, spec=.1),
         tabi=material('oba_tabi', '#e4dcdc', rough=.85, spec=.15), zori=material('oba_zori', '#6b4025', rough=.7), strap=material('oba_strap', '#8e2a2e', rough=.7, sheen=.2),
         pin=material('oba_pinwood', '#4e2f1f', rough=.45), ball=material('oba_ball', RED, rough=.18, spec=.55, coat=.6),

@@ -26,9 +26,10 @@ URL = 'https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-0
 SHA = '6053ce7aae62bd15b0ba8bb75ac5f03dcbd97ebbce32991ccee0f4ff36d15348'
 CACHE = os.environ.get('WORLD_CACHE') or os.path.join(os.path.expanduser('~'), '.cache', 'world_parts', 'cat')
 BOX = (806, 606, 862, 640)
-AT = (6.548, 46.80, .39)                        # on the house's floor, 0.24 m behind its doors
+SIZE = 1.10                                     # drawn 0.38 m high, brought to 0.42: its eyes, 9 cm apart as painted, sit closer on its face
+AT = (6.548, 46.80, .363)                        # on the house's floor, 0.24 m behind its doors
 FUR, EYES = '#0c0c12', '#c4e678'
-EYE, RE = V(.0468, -.0750, .2800), .0185        # an eye's middle, its radius
+EYE, RE = V(.0425, -.0750, .2800), .0185        # an eye's middle, its radius
 NECK = V(0, -.030, .225)
 
 
@@ -106,12 +107,12 @@ def body(P):
     d = np.maximum(BASE[0](P), P[:, 2] - .200)
     d = common(d, ellipsoid(P, (0, .012, .105), (.084, .122, .142)), .02)                          # (the statue's tail off, its rump rounded)
     d = join(d, ellipsoid(P, (0, .032, .088), (.072, .084, .088), rot(x=-10)), .03)
-    d = join(d, cone(P, (0, .010, .158), (0, .058, .084), .046, .068), .04)                          # the slope of its back
+    d = join(d, cone(P, (0, .010, .158), (0, .056, .084), .040, .064), .04)                          # the slope of its back
     d = join(d, ellipsoid(P, (0, -.045, .172), (.056, .050, .066)), .035)                            # a full chest
     d = join(d, cone(P, (0, -.030, .180), (0, -.032, .245), .054, .045), .03)
-    d = join(d, cone(P, (0, .026, .170), (0, -.014, .262), .046, .036), .03)                         # its nape                        # a short thick neck
+    d = join(d, cone(P, (0, .022, .170), (0, -.018, .262), .042, .033), .03)                         # its nape                        # a short thick neck
     d = join(d, ellipsoid(q, (.043, -.006, .156), (.022, .030, .052), rot(x=-22)), .006)              # its shoulder blades
-    th = join(ellipsoid(q, (.063, .030, .070), (.040, .058, .064), rot(x=-18, z=10)), ellipsoid(q, (.074, -.016, .052), (.026, .034, .038)), .02)
+    th = join(ellipsoid(q, (.063, .030, .070), (.042, .057, .063), rot(x=-18, z=10)), ellipsoid(q, (.074, -.016, .052), (.026, .034, .038)), .02)
     d = join(d, th, .0025)                                                                            # its thighs, folded, their knees
     s = np.where(P[:, 0] > 0, -.007, 0)                                                              # (one paw a little ahead)
     leg = chain(q - np.stack([0 * s, s, 0 * s], 1), [(.028, -.056, .150), (.0265, -.076, .080), (.0255, -.078, .036), (.0255, -.085, .018)], (.027, .0178, .0120, .0150), .008)
@@ -122,7 +123,7 @@ def body(P):
         for k in (-1, 1): f = join(f, ellipsoid(g, (c[0] + k * .0048, c[1] - rr[1] * .62, .0095), (.0056, .0115, .0102)), .0004)
         for k in (-1, 1): f = join(f, ellipsoid(g, (c[0] + k * .0125, c[1] - rr[1] * .48, .0090), (.0054, .0110, .0097)), .0004)
         d = join(d, f, .008)
-    d = cut(d, ellipsoid(P, (0, .098, .226), (.090, .056, .052), rot(x=28)), .035)                    # the dip of its nape
+    d = cut(d, ellipsoid(P, (0, .092, .228), (.090, .056, .052), rot(x=28)), .035)                    # the dip of its nape
     d = join(d, ellipsoid(P, (0, .016, .186), (.040, .026, .022)), .025)                            # its withers
     d = cut(d, ellipsoid(q, (.101, -.004, .126), (.032, .028, .048)), .018)                         # the flank, tucked in before the thigh
     d = join(d, cone(P, (0, -.066, .238), (0, -.058, .180), .034, .044), .025)                      # its throat
@@ -169,11 +170,11 @@ def ear(s, grow=0.0):
     R = np.array(Matrix.Rotation(math.radians(s * 24), 3, 'Z') @ Matrix.Rotation(math.radians(s * 17), 3, 'Y') @ Matrix.Rotation(math.radians(8), 3, 'X'))
     t, a = np.meshgrid(1 - 1.24 * np.linspace(1, 0, 15) ** 1.25, np.linspace(-1, 1, 13), indexing='ij')
     T = np.clip(t, 0, 1)
-    w = .0335 * np.sqrt(np.clip(1 - T ** 1.75, 0, 1)) * (1 - .30 * T) + .0032 * (1 - .92 * T ** 5)
+    w = .0345 * np.sqrt(np.clip(1 - T ** 1.75, 0, 1)) * (1 - .30 * T) + .0032 * (1 - .92 * T ** 5)
     w = w * np.clip(1 + 2.6 * np.minimum(t, 0), .3, 1)                     # (its base rolls into the fur)
     x = w * np.sin(a * 1.35) / math.sin(1.35) + s * .005 * T
     y = -(.027 * (1 - .40 * T)) * w / .0357 * (1 - np.cos(a * 1.35)) / (1 - math.cos(1.35)) + .012 * T ** 2
-    z = .0690 * t - .006 * a ** 2 * (1 - T)
+    z = .0640 * t - .006 * a ** 2 * (1 - T)
     G = np.stack([x, y, z], -1) @ R.T + V(s * .0385, -.0220, .3180)
     return G
 
@@ -226,12 +227,12 @@ def comb(P, N, what):
     if what == 'tail':
         C = spline(TAIL, 60); i = np.argmin(length(P[:, None] - C[None]), 1)
         t = np.gradient(C, axis=0)[i]
-        l = np.interp(i, (0, 10, 40, 59), (.0085, .0115, .0120, .0100))
+        l = np.interp(i, (0, 10, 40, 59), (.0078, .0092, .0095, .0085))
     elif what == 'body':
         front = np.clip((-.01 - P[:, 1]) / .05, 0, 1)
         t = np.stack([P[:, 0] * 3, .55 - .95 * front, np.full(len(P), -1.0)], 1)
         l = .0075 + .0022 * front * np.clip((P[:, 2] - .10) / .05, 0, 1)
-        l = np.where(P[:, 2] < .045, .0016 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
+        l = np.where(P[:, 2] < .045, .0030 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
     else:
         t = P - NOSE
         t = t / length(t)[:, None] + V(0, .25, -.15)
@@ -343,7 +344,7 @@ def build(collection=None, light=False):
     hd = sculpt('cat_h', head, (-.12, -.14, .20), (.12, .06, .36), .0019, 7200, coll, m)
     for o in (bd, tl, hd): fur_uv(o)
     k = .10 if light else 1
-    fur_b = [coat('cat_coat_body', bd, 'body', int(125000 * k), coll, strand, light, clump=.30, lock=7, w=.00010), coat('cat_coat_tail', tl, 'tail', int(30000 * k), coll, strand, light, 2, .42, clump=.35, w=.00011)]
+    fur_b = [coat('cat_coat_body', bd, 'body', int(125000 * k), coll, strand, light, clump=.30, lock=7, w=.00010), coat('cat_coat_tail', tl, 'tail', int(30000 * k), coll, strand, light, 2, .26, clump=.30, w=.00011)]
     fur_h = [coat('cat_coat_head', hd, 'head', int(62000 * k), coll, strand, light, 3, .50)]
     bits = [hd]
     r = np.random.default_rng(6)
@@ -412,7 +413,7 @@ def build(collection=None, light=False):
         mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = 1.0, 5.0
         mu = T_.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'
         T_.links.new(lp.outputs['Ray Length'], mr.inputs['Value']); T_.links.new(mr.outputs[0], mu.inputs[0]); T_.links.new(lp.outputs['Is Camera Ray'], mu.inputs[1]); T_.links.new(mu.outputs[0], b.inputs['Emission Strength'])
-        pl = T_.nodes.new('ShaderNodeMapRange'); pl.inputs['From Min'].default_value, pl.inputs['From Max'].default_value = 3, 40; pl.inputs['To Max'].default_value = .85
+        pl = T_.nodes.new('ShaderNodeMapRange'); pl.inputs['From Min'].default_value, pl.inputs['From Max'].default_value = 3, 40; pl.inputs['To Max'].default_value = 1.0
         mx = T_.nodes.new('ShaderNodeMixRGB'); mx.inputs[2].default_value = (.62, .64, .60, 1)
         bw = T_.nodes.new('ShaderNodeMixRGB'); bw.blend_type = 'MULTIPLY'; bw.inputs[0].default_value = 1; bw.inputs[2].default_value = (1.0, .93, 2.9, 1)
         T_.links.new(t.outputs['Color'], bw.inputs[1]); T_.links.new(lp.outputs['Ray Length'], pl.inputs['Value']); T_.links.new(pl.outputs[0], mx.inputs[0]); T_.links.new(t.outputs['Color'], mx.inputs[1]); T_.links.new(bw.outputs[0], mx.inputs[2])
@@ -450,7 +451,7 @@ def build(collection=None, light=False):
         o.parent = hd
         if o.type != 'MESH': o.location = -Vector(NECK)
     for o in parts: o.location = Vector(o.location) - Vector(NECK); o.parent = hd
-    root.location = AT
+    root.location, root.scale = AT, (SIZE,) * 3
     blink(0)
     return coll
 
