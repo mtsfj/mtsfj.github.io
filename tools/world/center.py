@@ -45,7 +45,7 @@ T = 0.30                                         # the walls' thickness
 Z_BASE, Z_BAND0, Z_BAND1, Z_TOP, Z_ROOF, Z_CEIL = 0.55, 4.42, 4.87, 5.29, 4.95, 4.0
 DOOR = (22.5, 25.3, 3.10)
 TRANSOM = (2.20, 2.55)
-AWN = dict(y0=21.75, y1=25.4, z_wall=3.90, z_lip=3.30, out=0.90, valance=0.15)
+AWN = dict(y0=21.75, y1=25.4, z_wall=3.95, z_lip=3.28, out=0.95, valance=0.15)
 BALL = dict(c=(4.09, 23.1, 4.90), r=0.48, half=0.13)
 EXIT = (5.10, 5.95, 2.20)
 FAR_WINS = [(6.1, 7.7), (8.3, 9.9)]
@@ -76,11 +76,11 @@ P_GREYBOX = (865, 605, 870, 622)
 def M():
     if not hasattr(M, 'm'):
         M.m = dict(
-            clad=kit.painted_metal(P_SIDE, wear=.25, flakes=0, streaks=.3, tone=.25),
-            clad_front=kit.painted_metal(kit.albedo(P_FRONT, 1.25), wear=.25, flakes=0, streaks=.3, tone=.25),
+            clad=kit.painted_metal(P_SIDE, wear=.3, flakes=0, streaks=.6, tone=.25),
+            clad_front=kit.painted_metal(kit.albedo(P_FRONT, 1.6), wear=.3, flakes=0, streaks=.6, tone=.25),
             band=kit.painted_metal(kit.albedo(P_BAND, 1.0), wear=.2, streaks=.2, coat=.3),
             coping=kit.painted_metal(kit.albedo(P_COPING, .75), wear=.3),
-            base=kit.stone(kit.albedo(P_BASE, .3)),
+            base=kit.stone(kit.albedo(P_BASE, .45)),
             alu=kit.painted_metal('#2a2c34', wear=.15),
             steel=kit.galvanised('#8a8e98'),
             dark=kit.painted_metal('#24262e'),
@@ -88,7 +88,7 @@ def M():
             frost=kit.glass(kind='frosted', dirt=.2),
             roof=kit.concrete('#4a4c54', streaks=.1),
             membrane=kit.rubber('#3e4048'),
-            peach=kit.plaster('#e8b8a0', grime=.2, streaks=0, splash=0),
+            peach=kit.plaster('#e89070', grime=.2, streaks=0, splash=0),
             ceiling=kit.plaster('#f0e4d8', grime=.1, streaks=0, splash=0),
             tile=kit.ceramic('#d8ccc0'),
             red=kit.enamel('#c8303c'),
@@ -262,7 +262,7 @@ def ball_sign(c):
     b.lathe(band, dark, 8, axis='Y', m=Tm, arc=(84, 96))
     b.lathe(band, dark, 8, axis='Y', m=Tm, arc=(264, 276))
     b.cyl((cx, cy - hf - .02, cz), .23, 2 * hf + .04, dark, seg=48, axis='Y')
-    b.cyl((cx, cy - hf - .045, cz), .16, 2 * hf + .09, kit.emissive(P_BUTTON, 1.0), seg=48, axis='Y')
+    b.cyl((cx, cy - hf - .045, cz), .16, 2 * hf + .09, kit.emissive(P_BUTTON, 2.0), seg=48, axis='Y')
     b.box(X0 - .03, X0, cy - .12, cy + .12, cz - .12, cz + .12, m['steel'], .004)
     b.tube([(X0 - .01, cy, cz), (cx + r - .02, cy, cz)], .03, m['steel'], 12)
     top, post = (cx + r * .62, cy, cz + r * .78), (5.05, cy, Z_TOP + .32)
@@ -277,7 +277,7 @@ def ball_sign(c):
 
 def lamps(c):
     for y, z in ((22.03, 2.65), (25.95, 2.68)):
-        kit.wall_lamp('cone', at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
+        kit.wall_lamp('cone', watts=9.0, at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
 
 
 # ---------------------------------------------------------------- the hall, as the door shows it
@@ -291,12 +291,12 @@ def interior(c):
     for x in np.arange(XP + .15, XB - T, .5):
         b.box(x + .002, min(x + .5, XB - T) - .002, yi0, yi1, .14, .16, kit.concrete('#6a6a70', streaks=0), .002)
     b.box(xi, XB - T, yi0, yi1, Z_CEIL, Z_CEIL + .04, m['ceiling'], 0)
-    panel = kit.emissive('#ffe6cc', 3.0)
+    panel = kit.emissive('#ffa878', 1.5)
     for y in (22.2, 23.6, 25.0):
         for x in (5.6, 7.4, 9.2):
             b.box(x, x + 1.2, y - .3, y + .3, Z_CEIL - .02, Z_CEIL, panel, .003)
     for x in (6.2, 9.6):
-        b.light((x, YM, Z_CEIL - .1), 600.0, (1.0, .74, .58), (2.4, 3.0), 'AREA')
+        b.light((x, YM, Z_CEIL - .1), 380.0, (1.0, .5, .3), (2.4, 3.0), 'AREA')
     b.light((5.25, 23.9, 2.3), 380.0, (1.0, .70, .52), .3)
     b.light((5.6, 24.9, 3.0), 200.0, (1.0, .70, .52), .3)
     # the walls' inner skins: warm peach over a red dado, a white rail; open at the openings
@@ -320,21 +320,24 @@ def interior(c):
         b.box(XP, XP + .15, p0, p1, q0, q1, m['back'], 0)                        # the partition, its door
     # ---- the painting's display stand right behind the glass: dark red base, grey glass-fronted case with a card, red
     # rail, the blue screen over it (rows 600..632 of the door)
-    sx0, sx1, sy0, sy1 = X0 + .14, X0 + .32, 23.9, 25.25
-    b.box(sx0, sx1, sy0, sy1, .16, .97, kit.painted_metal((880, 636, 890, 648)), .01)
-    b.box(sx0, sx1, sy0, sy1, .97, 1.36, kit.painted_metal(P_CASE), .01)
-    b.box(sx0 - .006, sx0, sy0 + .05, sy1 - .05, 1.0, 1.33, m['glass'], 0)
-    b.box(sx0 + .05, sx0 + .07, 24.3, 24.6, 1.02, 1.17, kit.cardboard('#f0ece4'), .002)
-    b.box(sx0 + .045, sx0 + .05, 24.36, 24.54, 1.05, 1.14, kit.enamel('#3a8a4a'), .001)
-    b.box(sx0 + .044, sx0 + .045, 24.40, 24.50, 1.11, 1.13, kit.enamel('#e8c840'), .001)
-    b.box(sx0 - .02, sx1, sy0 - .02, sy1 + .02, 1.36, 1.51, kit.painted_metal(P_RAIL), .008)
-    b.box(sx0 + .04, sx0 + .1, 24.15, 25.24, 1.51, 1.84, m['dark'], .006)
-    b.box(sx0 + .035, sx0 + .04, 24.2, 25.19, 1.54, 1.80, kit.emissive(P_SCREEN, 2.6), .002)
-    b.light((sx0 - .1, 24.7, 1.65), 6.0, (.55, .75, 1.0), (.9, .25), 'AREA', to=(-1, 0, 0))
-    b.box(sx0 + .02, sx1 - .02, sy0 + .02, sy1 - .02, 1.33, 1.345, kit.emissive('#fff0e0', 4.0), .001)   # the case's own light
-    b.light((sx0 + .15, 24.6, 1.3), 12.0, (1.0, .9, .8), .1)
-    b.light((sx1 + .4, 23.6, 1.2), 260.0, (1.0, .66, .48), (.6, .6), 'AREA', to=(0, 1, .1))   # the far wall by the door, lit
-    b.light((sx1 + .6, 24.2, 2.0), 160.0, (1.0, .66, .48), (.6, .6), 'AREA', to=(-1, .3, -.3))
+    # (its face toward the eye, -y, is what the painting draws frontally through the lower panes)
+    sx0, sx1, sy0, sy1 = X0 + .10, X0 + .44, 25.0, 25.78
+    f = sy0 - .004
+    b.box(sx0, sx1, sy0, sy1, .16, .97, kit.painted_metal((880, 636, 890, 648)), .01)                  # the dark red base
+    b.box(sx0, sx1, sy0, sy1, .97, 1.36, kit.enamel('#d8d0d4'), .01)                                  # the white case
+    b.box(sx0 + .03, sx1 - .03, f - .004, f, 1.0, 1.33, kit.painted_metal('#9a8a90'), .002)          # its frame
+    b.box(sx0 + .04, sx1 - .04, f - .006, f - .004, 1.02, 1.32, kit.emissive('#f4eee8', 1.2), .001)         # the white panel
+    b.box(sx0 + .13, sx1 - .1, f - .008, f - .006, 1.06, 1.2, kit.enamel('#b8302c'), .001)           # a red card on it
+    b.cyl((sx0 + .2, f - .008, 1.15), .035, .004, kit.enamel('#f0f0f0'), seg=20, axis='Y')
+    b.cyl((sx0 + .2, f - .010, 1.15), .012, .004, kit.enamel('#3a8a4a'), seg=12, axis='Y')
+    b.box(sx0 + .17, sx0 + .23, f - .0095, f - .009, 1.08, 1.1, kit.enamel('#e8c840'), .0005)
+    b.box(sx0 - .02, sx1 + .02, sy0 - .02, sy1, 1.36, 1.51, kit.painted_metal(P_RAIL), .008)         # the red rail
+    b.box(sx0 + .02, sx1 - .02, sy0 + .02, sy0 + .1, 1.51, 1.84, m['dark'], .006)                    # the screen's case
+    b.box(sx0 + .035, sx1 - .035, sy0 + .015, sy0 + .02, 1.54, 1.80, kit.emissive(P_SCREEN, 4.0), .002)
+    b.light((sx0 + .2, sy0 - .3, 1.65), 10.0, (.55, .8, 1.0), (.3, .25), 'AREA', to=(0, -1, 0))
+    b.box(sx0 + .02, sx1 - .02, sy0 + .02, sy1 - .02, 1.33, 1.345, kit.emissive('#fff0e0', 4.0), .001)
+    b.light((sx0 + .2, sy0 - .25, 1.2), 8.0, (1.0, .9, .8), (.3, .3), 'AREA', to=(0, -1, 0))
+    b.light((sx1 + .4, 23.6, 1.2), 200.0, (1.0, .55, .36), (.6, .6), 'AREA', to=(0, 1, .1))
     # ---- the rest of the hall: the counter with its machine, shelves of goods, a bench, a rug
     cx0, cx1, cy0, cy1 = 8.4, 9.1, 22.4, 25.0
     b.box(cx0 + .05, cx1, cy0, cy1, .22, 1.0, m['red'], .01)
@@ -503,6 +506,16 @@ def build():
     return c
 
 
+def street_context():
+    """for the painting's shot only (not of the part, not exported): dark stand-ins for what the door's glass mirrors and
+    what stands behind the Center in the painting: the left side's fronts across the street, the end house beyond"""
+    b = kit.Build('context_street')
+    dark = kit.plaster('#1c1c2c', streaks=0, splash=0)
+    b.box(-12.0, kit.XL, 0.0, 40.0, 0, 7.0, dark, 0)
+    b.box(-6.0, X0 - .5, 28.0, 34.0, 0, 6.0, dark, 0)
+    return b.done()
+
+
 # ---------------------------------------------------------------- the stills
 def interior_png(out):
     """each opening of the painting x4 beside the same box of the render"""
@@ -548,7 +561,11 @@ if __name__ == '__main__':
     kit.road(60, 60, at=(0, 20, 0))
     part = build()
     kit.export_glb(part, os.path.join(ROOT, 'assets', 'world_parts', 'center.glb'))
-    std = {k for k in only if k in ('front', 'close', 'back')}
+    if 'front' in only:
+        ctx = street_context()
+        kit.render_proofs(part, out, BOX, preview=preview, only={'front'}, face='-X')
+        bpy.data.objects.remove(ctx)
+    std = {k for k in only if k in ('close', 'back')}
     if std:
         kit.render_proofs(part, out, BOX, preview=preview, only=std, face='-X')
     if 'interior' in only and os.path.exists(os.path.join(out, 'front.png')):
