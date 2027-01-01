@@ -194,6 +194,18 @@ def fading(col, k_, sx=26.0):
     return make
 
 
+def steam(mt, g):
+    wp = g.n('ShaderNodeNewGeometry').outputs['Position']
+    e = g.n('ShaderNodeAttribute', attribute_name='kedge')
+    q = g.sep(e.outputs['Vector'])
+    side = g.m('MULTIPLY', g.step(q[0], 0, .06), g.step(q[1], 0, .06))
+    up = g.m('MULTIPLY', g.step(q[2], 0, .05), g.step(e.outputs['Alpha'], 0, .30))
+    n = g.step(g.noise(g.v('MULTIPLY', wp, (16, 16, 6)), 1.0, 4, .55, 1.6), .44, .72)
+    a = g.m('MULTIPLY', g.m('MULTIPLY', side, up), g.m('MULTIPLY', n, .34))
+    out(g, mt, g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: g.n('ShaderNodeBsdfTranslucent', {'Color': (.9, .88, .84)}).outputs[0]}).outputs[0], (.9, .9, .9), .9)
+    mt['kit_glass'] = 'clear'
+
+
 def frost(mt, g):
     """a frosted pane lit from a room: hot by the lamp, what stands on the sill behind it in soft shapes"""
     wp = g.n('ShaderNodeNewGeometry').outputs['Position']
@@ -269,8 +281,8 @@ def palette():
     M = dict(
         plank=[k.painted_wood(c, under='#5b5358', flakes=.16, wear=.35, grime=.75, streaks=.55, splash=.9, tone=.8, vary=.34, bump=.9)
                for c in ('#5b4c46', '#4a3f3c', '#6a574b', '#544842', '#5f4b43')],
-        back=[k.painted_wood(c, under='#6b5f58', flakes=.28, wear=.5, grime=.8, streaks=.9, splash=.9, tone=.7, vary=.34, bump=.9)
-              for c in ('#4c484e', '#3b3a44', '#5a5250', '#67594f', '#454a52')],
+        back=[k.painted_wood(c, under='#6b5f58', flakes=.28, wear=.5, grime=.8, streaks=.9, splash=.9, tone=.5, vary=.34, bump=.9)
+              for c in ('#4b474a', '#413f45', '#514a49', '#564d48', '#45464c')],
         dark=k.painted_metal((.012, .011, .014), wear=0), post=k.varnished_wood('#7c4430', grime=.5, streaks=.3, vary=.35),
         beam=k.varnished_wood('#2f211a', grime=.7, streaks=.4, coat=.3), beam2=k.varnished_wood('#3b271c', grime=.5, coat=.35),
         slat=k.varnished_wood('#5d1f14', grime=.2, streaks=0), door=k.varnished_wood('#85402a', grime=.35, streaks=0, splash=.25, coat=.35),
@@ -284,7 +296,7 @@ def palette():
         floor=k.concrete('#5d4438', rough=.45, streaks=0, splash=0), wood=k.varnished_wood('#8f4f2a', streaks=0, splash=0, grime=.5), woodd=k.varnished_wood('#4e2819', streaks=0, splash=0, grime=.5),
         ctop=k.varnished_wood('#c07c46', streaks=0, splash=0, grime=.2, coat=.8, rough=.28), cpan=k.varnished_wood('#dd9c82', streaks=0, splash=0, grime=.45, tone=.5),
         cfr=k.varnished_wood('#a05a46', streaks=0, splash=0, grime=.4), ink=k.fabric('#3a100c', thin=0, grime=0), brass=k.bare_metal('#b88a44'),
-        cop=k.bare_metal('#8a3c22', rough=.27), black=k.painted_metal('#211a1c', wear=.5), inox=k.bare_metal('#a9a7a4', rough=.28), white=k.ceramic('#ece4d6', grime=.1),
+        cop=k.bare_metal('#6e2c18', rough=.36), black=k.painted_metal('#211a1c', wear=.5), inox=k.bare_metal('#a9a7a4', rough=.28), white=k.ceramic('#ece4d6', grime=.1),
         rope=k.fabric('#a88a5c', thin=0), noren=raw('crimson', crimson), glass=raw('glass', door_glass), paper=raw('paper', lit_paper), bell=raw('bell', bell_glass), granite=raw('granite', granite),
         red=k.ceramic('#a8281c', grime=.2), cord=k.rubber('#0e0d0f'))
     return M
@@ -475,11 +487,13 @@ def shelf(b, x0, x1, y, z, dep, kinds, s=1.0, mat='wood', brackets=True):
 
 def pan(b, x, y, z, r, mat, handle=.16, m=None, lid=False):
     """a round pan hung by its handle, its bottom to us; z: its hook"""
-    q = (m or Matrix()) @ T((x, y, z)) @ Ry(b.r.uniform(-4, 4))
+    q = (m or Matrix()) @ T((x, y, z)) @ Ry(b.r.uniform(-9, 9)) @ Rx(b.r.uniform(-5, 2))
     c = T((0, 0, -handle - r))
     b.lathe([(0, .030), (r * .80, .030), (r * .88, .026), (r, .004), (r * 1.03, 0), (r * 1.0, -.002), (0, .012)][::-1] if False else [(r, 0), (r * 1.03, .002), (r * .98, .008), (r * .86, .032), (r * .80, .036), (0, .036)], mat, 30, m=q @ c @ Rx(90))
     b.lathe([(r * .66, .0362), (r * .64, .0372), (0, .0372)], kit.rusty_metal('#241a1a', wear=.2), 26, m=q @ c @ Rx(90))             # the fire's black
-    b.lathe([(r * .44, .0374), (r * .44, .0384), (r * .38, .0384), (r * .38, .0374)], mat, 26, m=q @ c @ Rx(90))
+    if b.r.random() < .5:
+        k_ = b.r.uniform(.30, .50)
+        b.lathe([(r * k_, .0374), (r * k_, .0384), (r * (k_ - .05), .0384), (r * (k_ - .05), .0374)], mat, 26, m=q @ c @ Rx(90))
     b.tube([(r * 1.02 * math.cos(t), -.003, r * 1.02 * math.sin(t)) for t in np.linspace(0, 6.283, 33)[:-1]], .0028, M['brass'] if mat is M['cop'] else M['steel'], 6, closed=True, m=q @ c)
     b.box(-.011, .011, -.012, -.006, -handle - .012, -.014, M['woodd'] if lid else mat, .003, m=q)
     b.tube([(.007 * math.cos(t), -.009, -.008 + .007 * math.sin(t)) for t in np.linspace(0, 6.28, 13)[:-1]], .0022, M['iron'], 6, closed=True, m=q)
@@ -646,7 +660,7 @@ def noren(c):
     uc, zc = -at[1] * k, EYE + (at[2] - EYE) * k
     b.text('@ichiraku_noren', h, ink, (0, 0, 0), .0006, 0, -.0016, length=L,
            warp=lambda v: np.stack([v[:, 0] + uc, cloth(v[:, 0] + uc, v[:, 2] + zc) - .0030 + np.where(v[:, 1] > -.0002, .0004, 0), v[:, 2] + zc], 1))
-    b.done(coll=c)
+    return b.done(coll=c)
 
 
 def sign(c):
@@ -701,7 +715,7 @@ def sign(c):
         b.tube([(u, f + .05, z0 - .016), (u, -.030, z0 - .088)], .008, M['steel'], 10)
         for z in (z0 - .07, z0 - .035):
             b.lathe([(.008, 0), (.008, .005), (0, .006)], M['zinc'], 6, m=T((u, -.030, z)) @ Rx(90))
-    G = kit.painted_metal('#4b4d52', wear=.9, streaks=.8, grime=.8, wear_col=(.16, .07, .035), wear_metal=0)
+    G = kit.painted_metal('#1d1c20', wear=.5, streaks=.6, grime=.8, wear_col=(.07, .035, .022), wear_metal=0)
     ue = -D0 - .42                                                               # its frame: two channels from the wall, rails which run past the corner, a cross
     for z in (z0 + .075, z1 - .085):
         for u in (ue, -D0 - .06):
@@ -713,10 +727,10 @@ def sign(c):
     for a_, c_ in ((z0 + .10, z1 - .11), (z1 - .11, z0 + .10)):
         b.tube([(-D0 + .0, f + .128, a_), (u1 - .09, f + .128, c_)], .008, G, 8)
     b.box(-D0 - .50, u1 - .05, f + .020, f + .060, z0 - .030, z0 - .002, G, .004)                                     # a shoe under it, and the stay to the wall
-    b.tube([(u1 - .10, f + .05, z0 - .028), (-D0 - .06, -.03, z0 - .36)], .020, G, 12)
+    b.tube([(u1 - .10, f + .05, z0 - .028), (-D0 - .04, -.03, z0 - .34)], .012, G, 12)
     b.box(u1 - .30, u1 - .20, f + .02, f + .09, z0 - .040, z0 - .028, M['steel'], .002)
-    b.tube([(u1 - .25, f + .06, z0 - .010), (-D0 - .05, -.03, z0 - .20)], .018, M['steel'], 10)
-    b.box(-D0 - .11, -D0 - .004, -.036, -.014, z0 - .42, z0 - .04, M['steel'], .002)
+    b.tube([(u1 - .25, f + .06, z0 - .010), (-D0 - .04, -.03, z0 - .32)], .010, M['steel'], 10)
+    b.box(-D0 - .070, -D0 - .012, -.030, -.014, z0 - .40, z0 - .27, G, .002)
     for z in (z0 + .05, z1 - .06):                                                    # the arms which carry its near end past the corner
         b.box(-D0 - .05, u1 - .10, -.045, -.020, z - .016, z + .016, M['steel'], .002)
         b.tube([(u1 - .12, f + .09, z), (-D0 - .03, -.012, z)], .013, M['steel'], 10)
@@ -752,10 +766,13 @@ def sign(c):
         ln5 = kit.smooth_path(pt[:-1] if cl else pt, 5, cl) if sm_ else (pt[:-1] if cl else pt)
         b.tube(ln5, tr_, tube, 12, closed=cl)
         hb.tube(ln5, .019, halo, 14, closed=cl, caps=False)
-        for p in ([] if cl else (pt[0], pt[-1])):
-            b.lathe([(tr_ * math.cos(t), tr_ * math.sin(t)) for t in np.linspace(-1.57, 1.57, 9)], tube, 12, m=T(p), sharp=80)
-            hb.lathe([(.019 * math.cos(t), .019 * math.sin(t)) for t in np.linspace(-1.57, 1.57, 9)], halo, 14, m=T(p), sharp=80)
-    b.light((A.x, A.y - .09, A.z), 1.9, (1, .09, .035), (1.8, .2), 'AREA', to=(0, 1, 0))
+        for p, p_ in ([] if cl else ((ln5[0], ln5[1]), (ln5[-1], ln5[-2]))):
+            p, p_ = Vector(p), Vector(p_)
+            qd = T(p) @ (p - p_).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
+            b.lathe([(tr_ * math.cos(t), tr_ * math.sin(t)) for t in np.linspace(0, 1.57, 5)], tube, 12, m=qd, sharp=80)
+            hb.lathe([(.019 * math.cos(t), .019 * math.sin(t)) for t in np.linspace(0, 1.57, 6)], halo, 14, m=qd, sharp=80)
+            b.cyl((p.x, p.y + tr_ * .8, p.z), .0050, .013, M['dark'], axis='Y', seg=10, bevel=.001)
+    b.light((A.x, A.y - .09, A.z), 3.2, (1, .09, .035), (1.8, .2), 'AREA', to=(0, 1, 0))
     ho = hb.done(coll=c)
     ho.visible_diffuse = ho.visible_glossy = ho.visible_shadow = ho.visible_transmission = False
     # ---- the emblem: a cream disc, a red bowl, its noodles, two sticks, three curls of steam
@@ -895,7 +912,7 @@ def paving(c):
     """the wet slabs in front of the shop, jointed, with their kerb"""
     b = B('paving', 12)
     mats = [raw('walk', wet_walk)]
-    b.box(2.80, 4.64, 7.2, 11.4, 0, W0 - .012, kit.concrete('#1c1a1e'), 0)
+    b.box(2.84, 4.64, 7.2, 11.4, 0, W0 - .012, kit.concrete('#1c1a1e'), 0)
     rows = 6
     for j in range(rows):                                        # courses along the street, broken joints
         x0, x1 = 2.96 + (4.63 - 2.96) * j / rows, 2.96 + (4.63 - 2.96) * (j + 1) / rows
@@ -1105,6 +1122,11 @@ def room(c):
     b.box(hx0 - .004, hx1, hy0 - .004, yd - .01, hz - .045, hz + .002, M['inox'], .003)
     b.cyl((5.99, 10.43, 2.35), .095, CEIL - 2.35, M['zinc'], seg=28)
     b.light((5.97, 10.33, 1.88), 4.5, (.80, .90, 1.0), (.25, .15), 'AREA', to=(0, 0, -1))
+    st_ = B('steam', 21)
+    for x_, y_, a_ in ((5.915, 10.40, 20), (5.915, 10.38, 75), (6.095, 10.42, -30), (6.095, 10.40, 40)):
+        st_.sheet(lambda u, v, a_=a_: ((u - .5) * (.17 + .10 * v) + .02 * np.sin(v * 6 + a_), .02 * np.sin(v * 5 + u * 3), v * .62), 8, 14, raw('steam', steam), 0, m=T((x_, y_, 1.24)) @ Rz(a_))
+    so_ = st_.done(coll=c)
+    so_.visible_shadow = False
     # a cutting board, a knife, a caddy on the short worktop behind the counter
     b.box(5.36, 5.66, CB - .018, CB + .012, .92, .95, M['inox'], .003)
     # ---- the strip by the street: a glass-doored fridge, a magazine rack, hooks, a calendar, a clock, the window
@@ -1184,6 +1206,10 @@ def room(c):
     b.lathe([(.050, -.050), (.052, -.048), (.030, -.018), (.012, -.004), (0, 0)], kit.enamel('#2c4a40'), 26, m=w @ T((-9.02, -.13, 1.985)))
     b.lathe([(0, -.056), (.014, -.050), (.016, -.036), (.008, -.02)], kit.emissive('#ffdca6', 1.4), 14, m=w @ T((-9.02, -.13, 1.985)))
     b.light(tuple(w @ Vector((-9.02, -.13, 1.90))), 1.6, (1, .70, .42), .012)
+    bm_ = b.M.copy()
+    b.M = b.M @ w
+    shelf(b, -8.86, -8.22, -.002, 1.262, .085, ('jar', 'plant', 'daruma', 'shoyu', 'cups', 'cat', 'canister', 'plant', 'sticks', 'jar'), .82)
+    b.M = bm_
     # its frosted pane, glowing with the yard's last light
     b.box(-8.86, -8.22, -.016, .0, 1.20, 1.235, M['woodd'], .003, m=w)
     b.box(-8.86, -8.22, -.016, .0, 1.925, 1.96, M['woodd'], .003, m=w)
@@ -1192,12 +1218,11 @@ def room(c):
     # the kitchen door seen from inside, a half curtain before it, an apron on its hook
     w = rb @ T((0, -.012, 0))
     b.box(-10.34, -9.26, .031, .036, FL - .01, 2.42, M['woodd'], 0, 0, 2, m=w)
-    b.box(-10.30, -10.10, -.006, .031, 2.02, 2.30, M['woodd'], .002, 0, 0, m=w)
     for i in range(5):
         b.box(-10.12 + i * .144 + .001, -9.976 + i * .144 - .001, .0, .03, FL, 2.15, kit.varnished_wood('#6e4630', streaks=0, splash=.3, grime=.6, vary=.18, scale=2.2, tone=.4), .004, 0, 2, m=w)
     b.box(-10.12, -9.40, -.008, .004, 1.02, 1.12, M['woodd'], .004, 0, 0, m=w)
-    for u0, u1, z0, z1 in ((-10.18, -10.08, FL, 2.20), (-9.44, -9.34, FL, 2.20), (-10.18, -9.34, 2.12, 2.20)):
-        b.box(u0, u1, -.012, .03, z0, z1, M['woodd'], .004, m=w)
+    for u0, u1, z0, z1 in ((-10.18, -10.08, FL, 2.119), (-9.44, -9.34, FL, 2.119), (-10.20, -9.32, 2.12, 2.215)):
+        b.box(u0, u1, -.012 if z0 < 1 else -.017, .03, z0, z1, M['woodd'], .004, m=w)
     b.tube([(-10.16, -.03, 2.10), (-9.36, -.03, 2.10)], .008, M['woodd'], 8, m=w)
     for i in range(2):
         b.sheet(lambda u, v, i=i: (-10.13 + i * .385 + .37 * u, -.03 + .016 * np.sin(u * 24 + i) * (.4 + .6 * (1 - v)), 1.45 + .65 * v), 40, 8, kit.fabric('#2f4560', thin=.3), .002, m=w)
@@ -1207,10 +1232,10 @@ def room(c):
     globe(b, 5.60, 9.93, 1.86, .060, CEIL, 40)
     globe(b, 4.96, 8.62, 2.20, .070, CEIL, 16)
     warm = (1, .70, .46)
-    b.light((5.30, 9.78, 2.80), 24, warm, (.9, .25), 'AREA', to=(0, .12, -1))                      # a tube on the joist
+    b.light((5.30, 9.78, 2.80), 34, warm, (.9, .25), 'AREA', to=(0, .12, -1))                      # a tube on the joist
     b.box(4.85, 5.75, 9.745, 9.775, 2.925, 2.955, kit.emissive('#ffdca0', 1.2), .004)
     b.light((4.98, 9.32, 2.50), 46, warm, (.5, .2), 'AREA', to=(0, .45, -1))                           # on the counter's front
-    b.light((4.90, 9.02, 2.02), 70, warm, (.45, 1.0), 'AREA', to=(-1, 0, -.12))                    # what shines through the noren
+    b.light((4.90, 9.02, 2.02), 7, warm, (.45, 1.0), 'AREA', to=(-1, 0, -.12))
     return b.done(coll=c)
 
 
@@ -1233,7 +1258,7 @@ def shell(c):
             (T((0, DS, 0)), XA, XB, []),
             (T((XB, 0, 0)) @ Rz(90), DS, D1, [dw]),
             (T((0, D1, 0)) @ Rz(180), -XB, -XF, [])]
-    K2 = [k_ for k_ in (kit.painted_wood(c_, under='#4a4a50', flakes=.3, wear=.5, grime=1.0, streaks=1.0, splash=1.0, tone=.9, vary=.34, bump=.9) for c_ in ('#333a40', '#2c323b', '#3a4044', '#454346', '#30373f', '#3a4044', '#333a40', '#5c4b3e', '#4d443d'))]
+    K2 = [k_ for k_ in (kit.painted_wood(c_, under='#4a4a50', flakes=.3, wear=.5, grime=1.0, streaks=1.0, splash=1.0, tone=.6, vary=.34, bump=.9) for c_ in ('#393c41', '#33363d', '#3e4145', '#434144', '#36393f', '#3e4145', '#393c41', '#47403d', '#433f3e'))]
     for m, u0, u1, h in runs:
         b.M = m
         planks(b, u0, u1, .47, TOP - .03, h, K2 if u0 < 0 else K, rails=rl, thick=.08, lo=.11, hi=.15)
@@ -1535,6 +1560,8 @@ def roof(c):
     for pts, r in (([(5.02, 10.36, DECK), (5.02, 10.36, DECK + .10), (5.55, 10.36, DECK + .10), (5.55, 10.50, DECK + .10), (5.55, 10.50, DECK)], .016),
                    ([(5.14, 10.30, DECK), (5.14, 10.30, DECK + .07), (5.62, 10.30, DECK + .07), (5.62, 9.5, DECK + .07), (6.18, 9.5, DECK + .07)], .012)):
         b.tube(kit.bend_path(pts, .04), r, M['pipe'], 12)
+    for pts in ([(4.86, 10.30, DECK + .10), (5.05, 10.18, DECK + .006), (5.5, 10.22, DECK + .006), (5.66, 9.98, DECK + .006), (5.62, 9.72, DECK + .12)], [(5.02, 9.30, DECK + .006), (5.25, 9.5, DECK + .006), (5.46, 9.62, DECK + .05), (5.56, 9.70, DECK + .16)]):
+        b.tube(kit.smooth_path(pts, 7), .0065, M['cord'], 7)
     for x, y in ((5.3, 10.33), (5.62, 9.9), (5.95, 9.5)):
         b.box(x - .045, x + .045, y - .05, y + .05, DECK, DECK + .05, M['conc'], .005)
     b.lathe([(.05, 0), (.05, .22), (.07, .225), (.07, .245), (0, .27)], M['pipe'], 20, m=T((4.86, 10.30, DECK)))
@@ -1577,7 +1604,7 @@ def town(coll):
     return b.done(coll=coll)
 
 
-def helpers(c, jamb, door, stp, walk):
+def helpers(c, jamb, door, stp, walk, cl_):
     """two lamps which stand for the glow of the doorway: on the near post, and on the step"""
     def lamp(name, kind, loc, to, watts, col, size, only=None, spread=None):
         d = bpy.data.lights.new('ichiraku_' + name, kind)
@@ -1602,7 +1629,8 @@ def helpers(c, jamb, door, stp, walk):
     lamp('post_glow', 'SPOT', (4.34, 8.02, 1.92), (.28, .36, -.04), 36, (1, .72, .50), .03, [jamb], 125)
     lamp('door_glow', 'AREA', (4.572, 8.86, .955), (.16, 0, -1), .50, (1, .50, .24), (.78, .015), [door], 160)
     lamp('step_gleam', 'SPOT', (4.49, 8.62, 1.05), (-.02, .0, -1), 70, (1, .42, .09), .02, [stp], 44)
-    lamp('walk_glow', 'SPOT', (4.40, 8.25, 1.55), (-.42, -.50, -1), 62, (1, .46, .18), .05, [walk], 70)
+    lamp('noren_glow', 'AREA', (4.90, 9.02, 2.02), (-1, 0, -.12), 125, (1, .70, .46), (1.0, .45), [cl_])
+    lamp('walk_glow', 'SPOT', (4.40, 8.25, 1.55), (-.42, -.50, -1), 80, (1, .46, .18), .05, [walk], 70)
     lamp('step_glow', 'SPOT', (4.49, 8.84, 1.50), (-.02, .0, -1), 330, (1, .34, .07), .03, [stp], 46)
 
 
@@ -1610,7 +1638,7 @@ def build(collection):
     M.clear()
     M.update(palette())
     jamb, door = front(collection)
-    noren(collection)
+    cl_ = noren(collection)
     sign(collection)
     lamps(collection)
     st = step(collection)
@@ -1618,7 +1646,7 @@ def build(collection):
     room(collection)
     shell(collection)
     roof(collection)
-    helpers(collection, jamb, door, st, walk)
+    helpers(collection, jamb, door, st, walk, cl_)
     return collection
 
 
@@ -1652,7 +1680,7 @@ def ground(coll):
                 if q - p > .03:
                     b.box(a + .003, min(x1, a + w) - .003, p + .003, q - .003, .02, W0 - .004 + b.r.uniform(-.002, .001), b.r.choice(mats), .005, .001, 1)
                 y += d
-    b.box(2.81, 9.7, 4.6, 13.9, 0, W0 - .03, kit.concrete('#1c1a1e'), 0)
+    b.box(2.84, 9.7, 4.6, 13.9, 0, W0 - .03, kit.concrete('#1c1a1e'), 0)
     w = (4.63 - 2.96) / 6
     lay(2.96, 4.64, 4.6, 7.198, w, .42)
     lay(2.96, 4.64, 11.402, 13.9, w, .42)
