@@ -365,7 +365,7 @@ def evening_light(strength=1.0, afterglow=1.0, fill=1.0, haze=0.0, bloom=0.35, s
     # (mirrored in a puddle or a pane the sky keeps its coral, dimmer: the painted road stays dark)
     lp = g.n('ShaderNodeLightPath')
     gls = lp.outputs['Is Glossy Ray']
-    b2 = g.n('ShaderNodeBackground', {'Color': g.mix(gls, soft, g.mix(0.74, sky, g.v('SCALE', (0.62, 0.66, 1.22), lum))), 'Strength': g.m('SUBTRACT', 1.35 * strength, g.m('MULTIPLY', gls, 0.97 * strength))})
+    b2 = g.n('ShaderNodeBackground', {'Color': g.mix(gls, soft, g.mix(0.74, sky, g.v('SCALE', (0.62, 0.66, 1.22), lum))), 'Strength': g.m('SUBTRACT', 1.35 * strength, g.m('MULTIPLY', gls, 1.08 * strength))})
     mx = g.n('ShaderNodeMixShader', {0: lp.outputs['Is Camera Ray'], 1: b2.outputs[0], 2: b1.outputs[0]})
     nt.links.new(mx.outputs[0], g.n('ShaderNodeOutputWorld').inputs[0])
     wd.cycles.sampling_method = 'NONE'                                       # (smooth: found by the surfaces' own rays)
@@ -632,7 +632,7 @@ def rusty_metal(c=None, **kw):
 def kawara(c=None, **kw):
     """smoked clay roof tile: blue black, a silvery sheen"""
     return surface('kawara', colour(c, '#667080'), **_kw(dict(grain='blotch', vary=0.22, rough=0.40, rough_var=0.3, metal=0.45, bump=0.3, wear=0.45,
-                   wear_width=0.004, tone=0.75, coat=0.15, coat_rough=0.3, streaks=0.0, splash=0), kw))
+                   wear_width=0.004, tone=0.38, coat=0.25, coat_rough=0.3, streaks=0.0, splash=0), kw))
 
 
 def corrugated_metal(c=None, **kw):
@@ -681,7 +681,7 @@ def leaf(c=None, **kw):
 def asphalt(c=None, wet=0.6, puddles=0.4, fade=None, **kw):
     """road or paving in place: wet 0 (dry) .. 1; puddles: how much of it stands under water (mirrors);
     fade: (x, y, r0, r1), gone into the haze from r0 to r1 metres round (x, y)"""
-    col = colour(c, '#4a4c62')
+    col = colour(c, '#34364a')
 
     def make(mt, g):
         p = g.n('ShaderNodeNewGeometry').outputs['Position']
@@ -692,8 +692,8 @@ def asphalt(c=None, wet=0.6, puddles=0.4, fade=None, **kw):
         c1 = g.v('SCALE', c1, g.step(big, 0.3, 0.7, 0.75, 1.15))
         pud = g.noise(g.v('MULTIPLY', p, (0.62, 0.26, 1.0)), 1.0, 3, 0.42, 0.5)
         pud = g.m('ADD', pud, g.m('MULTIPLY', g.m('SUBTRACT', a, 0.5), 0.035))
-        lim = 0.70 - 0.28 * puddles
-        pm = g.m('MULTIPLY', g.step(pud, lim - 0.012, lim + 0.055), 1.0 if wet else 0.0)
+        lim = 0.69 - 0.28 * puddles
+        pm = g.m('MULTIPLY', g.step(pud, lim - 0.008, lim + 0.035), 1.0 if wet else 0.0)
         damp = g.step(pud, lim - 0.20, lim + 0.01, wet * 0.45, wet)
         c2 = g.v('SCALE', c1, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', damp, 0.6)))
         r = g.m('SUBTRACT', 0.88, g.m('MULTIPLY', damp, 0.58))
@@ -1525,7 +1525,7 @@ def kawara_roof(w, run, pitch=24, mat=None, tile=(0.27, 0.235), ridge=True, eave
     nx, ny = max(1, round(w / tile[0])), max(1, round(slope / tile[1]))
     tw, tl = w / nx, slope / ny
     lap = tl * 1.28
-    sect = lambda u: np.where(u < 0.68, -0.024 * np.sin(np.pi * u / 0.68), 0.046 * np.abs(np.sin(np.pi * (u - 0.68) / 0.32)) ** 0.85)
+    sect = lambda u: np.where(u < 0.68, -0.024 * np.sin(np.pi * u / 0.68), 0.056 * np.abs(np.sin(np.pi * (u - 0.68) / 0.32)) ** 0.85)
     for back in ((0, 1) if both else (0,)):
         S = Matrix.Translation((0, 2 * run, 0)) @ Matrix.Rotation(math.pi, 4, 'Z') if back else Matrix()
         R = S @ Matrix.Rotation(a, 4, 'X')
@@ -1672,8 +1672,18 @@ def window(w, h, cols=2, rows=1, frame=None, glass_mat=None, frame_w=0.05, bar=0
                     60, 10, cm, 0.002)
         b.tube([(ix0, d + .02, iz1 - .015), (ix1, d + .02, iz1 - .015)], .007, fm, 8)
     if lit is not None:
-        lm = lit if isinstance(lit, bpy.types.Material) else washi(lit)
+        lm = lit if isinstance(lit, bpy.types.Material) else washi(lit, 1.0, (min(w, h) * .45, .38))
         rd = d + (room or 0.35)
+        # what stands inside against the light: a shelf and its bottles, jars and boxes
+        dk, zs, x = varnished_wood('#24140e', streaks=0, splash=0), h * b.r.uniform(.36, .46), x0 + fw + .05
+        b.box(x0, x1, rd - .035, rd - .004, zs - .014, zs, dk, .002)
+        while x < x1 - fw - .07:
+            q, ww = b.r.uniform(.10, .24) * min(1, h), b.r.uniform(.022, .045)
+            if b.r.random() < .72:
+                k = b.r.random()
+                pr = [(0, 0), (ww, 0), (ww, q * .55), (ww * .35, q * .75), (ww * .35, q), (0, q)] if k < .45 else [(0, 0), (ww * 1.3, 0), (ww * 1.3, q * .6), (ww, q * .66), (0, q * .68)]
+                b.lathe(pr, dk, 12, m=Matrix.Translation((x + ww, rd - .019, zs)) @ Matrix.Diagonal((1, .3, 1, 1)))
+            x += ww * 2 + b.r.uniform(.02, .10)
         b.sheet(lambda u, v: (x0 + u * w, rd + 0 * u, v * h), 1, 1, lm)
         rm = plaster('#8a6a48', grime=0)
         for q in ((x0, x0, 0, h), (x1, x1, 0, h)):
@@ -2491,7 +2501,7 @@ def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, at=(0, 0, 0
     """a piece of sidewalk: slabs, joints, a kerb on its front (-Y) edge. Origin: its front edge's middle, at ROAD height;
     its top is `thick` higher"""
     b = Build(name, seed)
-    mt = _mat(mat, lambda c: stone(c or '#726c7c', rough=.5, wet=wet))
+    mt = _mat(mat, lambda c: stone(c or '#645f70', rough=.45, wet=wet))
     k0 = .15 if kerb else 0
     b.box(-w / 2, w / 2, .01, d, 0, thick - .012, concrete('#2a262a'), 0)
     ny, nx = max(1, round((d - k0) / slab[1])), max(1, round(w / slab[0]))
