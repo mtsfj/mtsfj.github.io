@@ -119,7 +119,7 @@ def mats():
         """The faint slanting sheen on the shop's far pane."""
         line = N.math('ADD', z, N.math('MULTIPLY', y, .62)); q = N.math('SUBTRACT', line, 12.32)
         return N.math('MULTIPLY', N.math('MULTIPLY', N.step(q, -.03, .02), N.step(q, .22, .16)), N.math('GREATER_THAN', y, 16.1))
-    m['pane_shop'] = glass('b_pane_shop', reflect=.5, dust=.05, painted=(shaft, (70, 54, 60), (150, 122, 128), .13, 'add'))
+    m['pane_shop'] = glass('b_pane_shop', reflect=.5, dust=.018, painted=(shaft, (70, 54, 60), (150, 122, 128), .13, 'add'))
 
     def beam(N, y, z):
         """The soft amber halo the painting lays round the lamp, and its faint slant of light below."""
