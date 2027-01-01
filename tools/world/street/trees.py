@@ -114,6 +114,10 @@ def relief(name, i, a, z):
                 s, m = s + np.roll(vd * vn, q, ax), m + np.roll(vn, q, ax)
         vd, vn = np.where(m > 0, s / np.maximum(m, 1e-9), vd), np.maximum(vn, np.where(m > 0, .05, 0))
     vd = np.where(vd <= 0, np.median(vd[vd > 0]), vd)
+    if name == 'machines':                                                   # (its lowest leaves pass behind the oden bar's front, its lantern and noren)
+        u, v = np.meshgrid(u0 + np.arange(nx + 1) * cell, v0 + np.arange(ny + 1) * cell)
+        low = (u >= 394) & (v >= 532)
+        vd[low] = np.maximum(vd, 5.07 * F / np.maximum(700 - u, 1) + .5)[low]
     ys, xs = np.where(on)
     r0, r1, q0, q1 = ys.min() * c, min(h, (ys.max() + 1) * c), xs.min() * c, min(w, (xs.max() + 1) * c)
     P, T, I, index = [], [], [], {}

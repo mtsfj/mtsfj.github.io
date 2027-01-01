@@ -33,7 +33,7 @@ PARTS = {
     'char_cat': ('world-people', 'f6489a9', 'char_cat'),
     'char_coder': ('world-people', 'f6489a9', 'char_coder'),
 }
-OTHERS = {'far': ('world-far', 'a43d524'), 'trees': ('world-trees', '039b7b5')}
+OTHERS = {'far': ('world-far', 'a43d524'), 'trees': ('world-trees', '0d8742c')}
 
 # what goes into one .glb: (its parts, the picture's side, triangles at most, samples)
 BAKES = {

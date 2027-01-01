@@ -41,7 +41,7 @@ bake.py -- ichiraku 512`. The ground alone: `python3 run.py ground finish`.
 | end_houses | endhouses e3141f9, cat and coder of people f6489a9 | 3 min | 13 GB | 0.9 MB |
 | center | corner a7df643 | 5 min | 12 GB | 0.5 MB |
 | sol (ground.py) | this folder | 5 min | 8 GB | 0.1 MB |
-| tree_cherry, tree_dojo, tree_machines | trees 039b7b5 | 3, 5, 1 min | 3 GB | 0.6, 0.5, 0.2 MB |
+| tree_cherry, tree_dojo, tree_machines | trees 0d8742c (the machines' tree), 039b7b5 (the two others) | 3, 5, 1 min | 3 GB | 0.6, 0.5, 0.2 MB |
 | halo | the whole scene | 5 min | 13 GB | 0.01 MB |
 | far: sky, town | far a43d524 | 3, 2 min | 5 GB | 0.06, 0.08 MB |
 
