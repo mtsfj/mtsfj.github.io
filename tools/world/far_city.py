@@ -1032,12 +1032,67 @@ def build(collection):
     return objs
 
 
+def crown(seed, n, sub, kind='round'):
+    """a tree of a few heads only, for the page"""
+    import bmesh
+    rng = np.random.default_rng(seed); B = Build(); lo, hi = lin((44, 34, 62)), lin((104, 66, 96))
+    for i in range(n):
+        if kind == 'round':
+            a = 6.28 * i / max(n - 1, 1) + rng.normal() * .3; c = (0, 0, 5.1) if i == 0 else (1.35 * math.cos(a), 1.35 * math.sin(a), 4.1 + rng.uniform(-.4, .6)); r = (1.75 if i == 0 else 1.45) * rng.uniform(.9, 1.1); st = .9
+        else:
+            c = (0, 0, 2.2 + 3.6 * i / max(n - 1, 1)); r = 1.25 - .65 * i / max(n - 1, 1); st = 1.7
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+        for f in bm.faces:
+            p = [(v.co.x * r + c[0], v.co.y * r + c[1], v.co.z * r * st + c[2]) for v in f.verts]; t = np.clip(.35 + .4 * f.normal.z + .08 * (c[2] - 4), 0, 1)
+            B.face(p, WALL, (lo + (hi - lo) * t ** 1.4) * rng.uniform(.75, 1.25))
+        bm.free()
+    return B
+
+
+def lighten(objs, mats):
+    """the same town for a browser: by distance, the faces too small to be seen from the street left out, the trees and the woods in a few heads"""
+    def prune(me, least):
+        me = me.copy(); n = len(me.polygons); a = np.empty(n, np.float32); me.polygons.foreach_get('area', a); import bmesh
+        m = np.empty(n, np.int32); me.polygons.foreach_get('material_index', m); bad = a < np.where(m == LIT, least * .5, least)
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.flatnonzero(bad)], context='FACES'); bm.to_mesh(me); bm.free(); return me
+    cache = {}; out = []; far_t = [to_mesh('far_tree_%d' % i, crown(i, 3, 1 if i < 4 else 1, 'round' if i % 3 else 'cypress'), mats) for i in range(4)]; near_t = [to_mesh('near_tree_%d' % i, crown(10 + i, 4, 2, 'round' if i % 3 else 'cypress'), mats) for i in range(4)]
+    bush = [to_mesh('bush_%d' % i, crown(30 + i, 1, 1), mats) for i in range(3)]; woods = []
+    for i in range(4):
+        rng = np.random.default_rng(50 + i); B = Build()
+        for _ in range(9):
+            a, r = rng.uniform(0, 6.28), 9.5 * math.sqrt(rng.random()); B.add(crown(rng.integers(99), 1, 1), r * math.cos(a), r * math.sin(a), rng.uniform(-2.0, .6), rng.uniform(0, 6))
+        woods.append(to_mesh('wood_%d' % i, B, mats))
+    for i, o in enumerate(objs):
+        nm, y = o.name.split('.')[0], o.location.y; seen_ = abs(o.location.x) < 14 + .085 * y                                # (what the painting's gap shows)
+        if nm in ('town_shrub', 'town_tufts') and (y > 300 or not seen_):
+            continue
+        if nm == 'town_shrub':
+            o.data = bush[i % 3]; o.location.z += -1.2 * o.scale[2]
+        elif nm == 'town_tree':
+            o.data = near_t[i % 4] if y < 330 and seen_ or y > 1120 and seen_ else far_t[i % 4]
+        elif nm == 'town_grove':
+            o.data = woods[i % 4]
+        elif nm in ('town_yard', 'town_plot', 'town_garden', 'town_field', 'town_props', 'town_house', 'town_shed', 'town_temple', 'town_lamp', 'town_pole'):
+            k = 0 if y < 235 and seen_ else 1 if y < 420 and seen_ else 2 if y < 620 and seen_ else 3
+            if nm in ('town_plot', 'town_props', 'town_garden', 'town_field') and k >= 2 and i % 3:
+                continue
+            least = dict(town_yard=(.02, .12, .6, 1.2), town_house=(.012, .07, .42, 1.1), town_temple=(.02, .07, .3, 1.0), town_garden=(.02, .1, .5, .8), town_field=(.05, .2, 1.0, 1.0), town_plot=(.05, .2, .7, 1.0), town_lamp=(0, .01, .03, .03)).get(nm, (.01, .05, .2, .3))[k]
+            if (o.data.name, k) not in cache:
+                cache[(o.data.name, k)] = prune(o.data, least)
+            o.data = cache[(o.data.name, k)]
+            if not len(o.data.polygons):
+                continue
+        out.append(o)
+    return out
+
+
 CROP = (604, 440, 768, 640)
 
 
 def main():
     a, g = fc.args(); col = fc.fresh(); objs = build(col)
     if '--glb' in a:
+        mats = [bpy.data.materials[n] for n in ('town_wall', 'town_tile', 'town_lit')]; objs = lighten(objs, mats)
         fc.write_glb(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_city.glb'), unlit=('lit',), smooth_=('ground',)); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True); only = g('--only', 'front,close,a1,a2,a3,a4').split(',')
