@@ -1336,7 +1336,7 @@ def room_by_the_street():
         q = R.uniform(.008, .022)
         k = E.at((x0 + x1) / 2, z1, c, R.uniform(-5, 5), 0, R.uniform(-1.5, 1.5))
         fo = lambda b: .004 * math.sin(b * 23) + q * (b / h) ** 2
-        grid(k, np.stack([A, B, .004 * np.sin(B * 23) + q * (B / h) ** 2], -1), 'tpaper', al(col), .06, two=.0012)
+        grid(k, np.stack([A, B, .004 * np.sin(B * 23) + q * (B / h) ** 2], -1), 'tpaper', al(col, .50), .06, two=.0012)
         n = len(tx)
         for i, ch in enumerate(tx):
             b = -h * (.10 + .84 * (i + .5) / n)
@@ -2548,10 +2548,20 @@ def interior():
     for y in np.linspace(c0 + .1, c1 - .1, 7):
         box(p, y - .02, y + .02, zf, zf + .84, xc - 1.0, xc - .96, 'steel', .004)
     box(p, c0 + .08, c1 - .08, zf + .30, zf + .325, xc - .98, xc - .48, 'steel', .004)
+    box(p, c0 + .05, c1 - .05, zf, zf + .085, xc - .965, xc - .94, 'dark_in', .004, 1)
+    for a0, a1 in ((c0 + .06, 17.914), (21.186, 22.13), (22.14, c1 - .06)):    # (and boards at both ends of them)
+        planks(p, a0, a1, zf + .085, zf + .835, [], 'plank_in', .13, xc - .990, xc - .968, 1.1, .14)
     for i, y in enumerate((18.45, 19.55, 20.65)):
         oden_pot(p, y, zf + .84, xc - .74)
         box(p, y - .46, y + .46, zf + .66, zf + .84, xc - 1.0, xc - .5, 'steel_br', .008, .9)
-        box(p, y - .46, y + .46, zf + .34, zf + .50, xc - .99, xc - .97, 'steel', .004, .9)
+        for s_ in (-1, 1):                                      # (two boarded doors under each pot, their pulls)
+            a0, a1 = sorted((y + s_ * .006, y + s_ * .530))
+            for j in range(4):
+                w_ = (a1 - a0) / 4
+                box(p, a0 + j * w_ + .0015, a0 + (j + 1) * w_ - .0015, zf + .085, zf + .648, xc - .990, xc - .968, 'plank_in', .003, 1.15, .14, grain=1)
+            for z_ in (zf + .13, zf + .56):
+                box(p, a0 + .012, a1 - .012, z_, z_ + .05, xc - 1.000, xc - .989, 'dark_in', .003, 1.3)
+            tube(p, [(y + s_ * .06, zf + .32, xc - .99), (y + s_ * .06, zf + .32, xc - 1.02), (y + s_ * .06, zf + .44, xc - 1.02), (y + s_ * .06, zf + .44, xc - .99)], .007, 'brass', 7)
         for q in (-.2, .2):                                     # (a gas ring under each half, its hose to the bottle)
             lathe(p, (y + q, zf + .58, xc - .72), [(.03, 0), (.10, .01), (.11, .03), (.09, .045), (.03, .04)], 'iron', 'v', 18, 1.6)
             lathe(p, (y + q, zf + .625, xc - .72), [(.094, 0), (.097, .012), (.090, .014)], 'led', 'v', 18, (.25, .35, 1.2))
