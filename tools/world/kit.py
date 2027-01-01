@@ -4834,7 +4834,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     shows it as it is, without lamps nor shaders (unlit). What is hidden inside is taken out, what is under `smallest`
     metres too; the grain, the wear, the bevels' light are baked from the full part onto the light one.
     In the file: 'body', 'lit' (what shines: lamps, neons, lit paper; apart, for the page to make it bloom or go out) and
-    'glass' (clear panes). What is of a material with m['kit_film'] = True (a stain laid on a wall) is in the picture only. Objects named light_* are baked too but stay objects of their own, under their names (the page
+    'glass' (clear panes). m['kit_fine'] = True keeps every vertex of what is of it (a face). What is of a material with m['kit_film'] = True (a stain laid on a wall) is in the picture only. Objects named light_* are baked too but stay objects of their own, under their names (the page
     dims them); those named screen_* keep their own picture, as it is at rest, on coordinates going from 0 to 1 over their face; the lamps (place, colour, watts) are listed in the node's extras. Axes: y up, -z ahead.
     The light baked is that of the scene as it stands: bake in the assembled street, so that neighbours shade each other.
     The folder's manifest.json (its list of .glb, read by tools/world/viewer) is brought up to date.
@@ -4881,7 +4881,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     film = np.array([bool(m and m.get('kit_film')) for m in mats] or [False])      # (stains: on what is under them, in the picture only)
     islit = np.array([bool(m and m.get('kit_emit') is not None) for m in mats] or [False])
     own = [apart.get(m) for m in mats]
-    fine = islit | np.array([bool(n) for n in own] or [False]) | np.array([bool(m and m.node_tree and any(n.type == 'EMISSION' for n in m.node_tree.nodes)) for m in mats] or [False])   # (neons, lamps)
+    fine = islit | np.array([bool(n) for n in own] or [False]) | np.array([bool(m and m.get('kit_fine')) for m in mats] or [False]) | np.array([bool(m and m.node_tree and any(n.type == 'EMISSION' for n in m.node_tree.nodes)) for m in mats] or [False])   # (neons, lamps)
     clock('merge')
     # the kit's own boxes: 24 vertices and 26 faces each, in a row, their six sides first
     nvx = len(me.vertices)
