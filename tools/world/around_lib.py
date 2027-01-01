@@ -49,7 +49,7 @@ def mat(k):
             _M[k].cycles.emission_sampling = 'NONE'
         if k in STROKES and not _M[k].get('brushed'):
             _M[k] = brushed(_M[k].copy(), *STROKES[k])
-            _M[k]['brushed'], _M[k].name = True, 'around_' + k
+            _M[k]['brushed'] = True                                              # (its name stays the kit's: kit_plaster.001...)
     return _M[k]
 
 
