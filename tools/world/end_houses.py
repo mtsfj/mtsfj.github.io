@@ -4,7 +4,7 @@
     blender -b --factory-startup -P tools/world/end_houses.py -- --render DIR      previews (front, angles, close-ups)
     ... -- --render DIR --views front,study --quality 0.5                          some of them, faster
     ... -- --glb PATH                                                              the glb (assets/world_parts/end_houses.glb)
-    ... -- --orbit DIR --from 0 --to 240                                           the orbit's frames
+    ... -- --orbit DIR --from 0 --to 120                                           the orbit's frames
     (a module: build(collection) puts everything in a collection)
 
 Axes in Blender: x right, y the depth from the eye, z up (metres), the road at 0; the painting's eye at (0, 0, 1.41) looking
@@ -1837,9 +1837,9 @@ def orbit(d, n, a, b):
     """300 degrees round the pair, from the plaza's left round the front to the back"""
     os.makedirs(d, exist_ok=True)
     for i in range(a, min(b, n)):
-        t = i / (n - 1); e = t * t * (3 - 2 * t) * .35 + t * .65; q = math.radians(-120 + 300 * e); R = 21.5 + 1.5 * math.cos(2 * q); p = Vector((-.3 + R * math.sin(q), 49.4 - R * math.cos(q), 6.2 + 3.2 * math.sin(math.pi * t + .4) ** 2 + 2.0 * t)); g = Vector((-.3, 49.4, 4.0))
+        t = i / (n - 1); e = t * t * (3 - 2 * t) * .35 + t * .65; q = math.radians(-120 + 300 * e); R = 26.0 - 3.5 * math.cos(2 * q); p = Vector((-.3 + R * math.sin(q), 49.4 - R * math.cos(q), 6.2 + 3.2 * math.sin(math.pi * t + .4) ** 2 + 2.0 * t)); g = Vector((-.3, 49.4, 4.0))
         f = os.path.join(d, f'{i:04d}.png')
-        if not os.path.exists(f): kit.shot(f, kit.view_camera(p, g, 30), (960, 540), 1, 24)
+        if not os.path.exists(f): kit.shot(f, kit.view_camera(p, g, 30), (960, 540), 1, 18)
 
 
 def main():
@@ -1849,7 +1849,7 @@ def main():
     if '--glb' in a: export(os.path.abspath(opt(a, '--glb')), objs); return
     if '--render' in a or '--orbit' in a:
         s = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(s); stage(s); dusk()
-        if '--orbit' in a: orbit(opt(a, '--orbit'), int(opt(a, '--frames', '240')), int(opt(a, '--from', '0')), int(opt(a, '--to', '9999'))); return
+        if '--orbit' in a: orbit(opt(a, '--orbit'), int(opt(a, '--frames', '120')), int(opt(a, '--from', '0')), int(opt(a, '--to', '9999'))); return
         render(opt(a, '--render'), opt(a, '--views', 'front,close,study,left34,right34,back,top').split(','), float(opt(a, '--quality', '1')), int(opt(a, '--samples', '64')))
 
 
