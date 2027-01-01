@@ -91,9 +91,10 @@ def relief(phi, r, prof):
     dg0 = dg; dg = dg - arete(r)
     h = h + smooth(190, 700, r) * smooth(3600, 2200, r) * (95 * np.exp(-(dg / 7.0) ** 2) - 70 * np.exp(-((dg - 17) / 10.0) ** 2))
     # on the lit side: outcrops standing out of the snow, drifts and shallow runnels between them
-    side = smooth(186, 212, dg0) * smooth(262, 250, dg0) * smooth(200, 420, r) * smooth(2900, 2200, r)
+    side = smooth(203, 226, dg0) * smooth(262, 250, dg0) * smooth(200, 420, r) * smooth(2900, 2200, r)
     crag_ = fbm2(u * 300, q * 48, 94, 300, 4); shelf = 1 - np.abs(2 * fbm2(u * 110, q * 20, 95, 110, 3) - 1)
     near_ = smooth(200, 420, r) * smooth(3200, 2300, r)                    # seracs, shelves and broken rock, all round the cap
+    near_ = near_ * (1 - 0.85 * np.maximum(smooth(160, 176, dg0) * smooth(228, 206, dg0), np.maximum(smooth(312, 328, dg0), smooth(28, 10, dg0))))      # (the painted ridge stays clean)
     h = h + near_ * (17 * (shelf - 0.62) + 15 * (crag_ - 0.5))
     h = h + side * (46 * islands(u, q, h, dg0) * (0.35 + 1.5 * crag_) + 10 * (fbm2(u * 120, q * 5, 91, 120, 4) - 0.5) + 5 * (ridge(260, 2.2, 92) - 0.5))
     # the crater: a notched rim, its bowl
@@ -450,13 +451,13 @@ def billow(col, name, seed, L=520.0, W=230.0, H=150.0, vox=5.0):
     tall = lambda x, y: max(k * math.exp(-(((x - a) / .34) ** 2 + ((y - c) / .5) ** 2)) for a, c, k in core) * .85 + .15
     for i in range(190):
         x, y = rng.uniform(-1, 1), rng.uniform(-1, 1); e = math.hypot(x, y)
-        if e > 1 or e > .78 + .22 * rng.random():
+        if e > .92 or e > .74 + .18 * rng.random():
             continue
         h = tall(x, y) * (1 - e ** 3); r = H * (.10 + .34 * h) * rng.uniform(.75, 1.25); z = rng.uniform(.0, .8) * h * H; b.append((x * L, y * W, z, r))
         for _ in range(int(2 + 4 * h)):
             a, t = rng.uniform(0, 6.28), rng.uniform(.0, 1.4); q = r * rng.uniform(.34, .62); b.append((x * L + r * .75 * math.cos(a) * math.cos(t), y * W + r * .75 * math.sin(a) * math.cos(t), z + r * .75 * math.sin(t), q))
-    for _ in range(26):                                                   # wisps that trail from it
-        a = rng.uniform(0, 6.28); k = rng.uniform(.95, 1.3); b.append((L * k * math.cos(a), W * k * math.sin(a), rng.uniform(-4, 14), rng.uniform(7, 20)))
+    for _ in range(18):                                                   # wisps that trail from it
+        a = rng.uniform(0, 6.28); k = rng.uniform(.80, .98); b.append((L * k * math.cos(a), W * k * math.sin(a), rng.uniform(-4, 8), rng.uniform(20, 40)))
     b = np.array(b); v, f = _ico(2); V = (v[None] * b[:, 3, None, None] + b[:, None, :3]).reshape(-1, 3); low = V[:, 2] < 0; V[low, 2] *= .22       # the flat base
     T = (f[None] + (np.arange(len(b)) * len(v))[:, None, None]).reshape(-1, 3); o = fc.mesh('tmp', V, T, col)
     m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 4
