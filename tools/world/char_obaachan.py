@@ -6,8 +6,9 @@
 build(collection) puts her at her place in the street: an armature 'obaachan' (at rest: her pose of the painting), the parts
 skinned to it, and her stool. Her frame: she looks towards -Y, X is the viewer's right, z from the floor of the street; the
 armature is turned 25 degrees towards the painting's eye. She is drawn at 1.45 m (standing), 15.3 m away, and brought to the
-shop's true depth by the armature's scale K: her seat at 12.25 m, her forearms on the counter's top at 0.92 m (COUNTER), her
-soles at 0.40 m: the stool stands on a raised floor.
+shop's true depth (tools/world/dagashiya.py) by the armature's scale K, the same on the screen: her seat at 13.01 m, just behind
+the counter, her forearms on its top at 0.859 m (COUNTER), her soles at 0.34 m, on the platform there.
+The proofs show her in the shop itself: --room tools/world/dagashiya.py, or the variable DAGASHIYA.
 Measured on assets/poster_settled.webp (columns 184-223, rows 617-655) and drawn from tools/src/planches/obaa_*.png.
 """
 import math
@@ -21,10 +22,10 @@ from char_common import V  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOX = (164, 604, 244, 668)
-K = 12.25 / 15.30                               # she is drawn 15.3 m away, 1.45 m tall, then brought to the shop's true depth, 12.25 m, along
+K = .8505                                       # she is drawn 15.3 m away, 1.45 m tall, then brought to the shop's true depth, 13.01 m, along
 DRAWN, TURN = V(-7.896, 15.30, 0.0), 25.0       # the eye's rays: smaller by K, the same in the painting
 AT = tuple(V(0, 0, 1.41) + K * (DRAWN - V(0, 0, 1.41)))
-COUNTER = .92                                   # the true counter's top, and as drawn:
+COUNTER = .859                                  # the true counter's top, and as drawn:
 FLOOR, TOP = .15, (COUNTER - AT[2]) / K
 E = V(0, -.050, 1.195)                          # between her eyes' height, the middle of her head
 HAIR, SKIN, WOOL, NAVY, PINK, LINEN, PALE, RED = '#bcb3b3', '#f4be96', '#822c2d', '#44435c', '#e4a3a4', '#d7b28c', '#c0b9ba', '#c14037'
@@ -152,7 +153,7 @@ def tex_face(far=False):
     stroke(a, [(-.008, -.069), (0, -.0705), (.008, -.069)], (.0005, .0012, .0005), line, .28)
     if far:
         for s in (-1, 1):
-            q = np.clip((1 - np.hypot((X - s * (EYE[0] - .0042)) / .0160, (Z - .0012) / .0135)) * 3.5, 0, 1)[..., None]
+            q = np.clip((1 - np.hypot((X - s * (EYE[0] - (.0042 if s > 0 else .0100))) / .0172, (Z - .0012) / .0140)) * 3.5, 0, 1)[..., None]
             a = a * (1 - q) + srgb('#1c0a05') * q
     return image('oba_face_far' if far else 'oba_face', a)
 
@@ -184,9 +185,9 @@ def skull(p):
     """her head with no ears, no eyes' sockets (p from E): what her hair lies on"""
     q = np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)
     d = ellipsoid(p, (0, .008, .036), (.0695, .092, .083))
-    d = join(d, ellipsoid(p, (0, -.016, -.036), (.0525, .0635, .062)), .035)
+    d = join(d, ellipsoid(p, (0, -.016, -.036), (.0550, .0635, .062)), .035)
     d = join(d, ellipsoid(q, (.0325, -.047, -.030), (.0290, .029, .027)), .024)
-    d = join(d, ellipsoid(q, (.0215, -.038, -.0585), (.0215, .028, .021)), .024)
+    d = join(d, ellipsoid(q, (.0235, -.037, -.0575), (.0240, .028, .022)), .024)
     return join(d, ellipsoid(p, (0, -.0585, -.0795), (.0195, .0175, .0150)), .026)
 
 
@@ -357,7 +358,7 @@ def arm_t(q):
 
 def sleeve(P):
     q = np.abs(P) * V(1, 0, 0) + P * V(0, 1, 1)
-    d = join(cone(q, SH, EL, .054, .050), cone(q, EL, WR, .054, .0385), .030)
+    d = join(cone(q, SH, EL, .054, .050), cone(q, EL, WR, .054, .0360), .030)
     # its folds: rings that slant round the elbow, softer up the arm
     t, _ = arm_t(q)
     ax = (q - EL) @ V(.2, -.75, -.62)
@@ -498,7 +499,7 @@ def ribbing(coll, mat):
         a = np.arange(n) * 2 * math.pi / n
         s1 = np.cross(T, V(0, 0, 1)); s1 /= length(s1); s2 = np.cross(s1, T)
         G = []
-        for l, r in ((-.033, .0350), (-.029, .0425), (-.017, .0440), (-.002, .0425), (.010, .0408), (.0140, .0385), (.0120, .0345), (-.012, .0325)):
+        for l, r in ((-.033, .0330), (-.029, .0390), (-.017, .0395), (-.002, .0370), (.010, .0345), (.0140, .0318), (.0120, .0275), (-.012, .0250)):
             p = WR + T * l + r * (np.cos(a)[:, None] * s1 + np.sin(a)[:, None] * s2)
             p[:, 2] = np.maximum(p[:, 2], TOP + .001)
             G.append(p * V(s, 1, 1))
@@ -587,6 +588,13 @@ def lap_point(s, a, g=0.0):
     return np.stack([X_, y + tz * h2 * 1.0, z - ty * h2], -1)
 
 
+def bib_folds(x, z):
+    """the bib's cloth, drawn in by its belt: soft pleats that open upwards, a slack under the hem; x -1 to 1 across it"""
+    u = np.clip((.905 - z) / .11, 0, 1)
+    f = .0042 * u * (np.abs(np.sin(x * 5.2 + .5 * np.sin(z * 30) + .4)) ** 1.5 - .4)
+    return (f + .0030 * np.exp(-((z - .868 + .030 * x * x) / .012) ** 2) * np.cos(x * 1.4) + .0022 * np.exp(-((z - .925 + .018 * x) / .008) ** 2)) * np.clip((1 - np.abs(x)) / .2, 0, 1)
+
+
 def lower(coll, m):
     out = {}
     r, c = 25, 36
@@ -613,14 +621,21 @@ def lower(coll, m):
     ap = grid('obaachan_apron', G[:, ::-1], coll, m['linen'], uv, thick=.0028)
     hem = [tube('h', lap_point(np.full(24, .85), np.radians(np.linspace(17, 163, 24)), .0096 + .0100 * (1 - np.abs(np.sin(np.radians(np.linspace(17, 163, 24)) * 5.5 + .85 * 2.5))) ** 1.6), .0011, coll, m['linen_dark'], 5)]
     # its bib, with its band and its pocket's seams
-    X_, Z_ = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(.640, .948, 13))
+    X_, Z_ = np.meshgrid(np.linspace(-1, 1, 27), np.linspace(.640, .948, 27))
     w = np.interp(Z_, (.64, .80, .90, .948), (.124, .116, .109, .098))
     G = on_body(X_ * w, Z_, .0140)
-    G[..., 1] -= .0030 * np.sin(X_ * 8 + Z_ * 26) * (1 - X_ ** 2) * np.clip((.90 - Z_) / .08, 0, 1)
+    G = G - bib_folds(X_, Z_)[..., None] * V(0, 1, 0)
     bib = grid('b', G, coll, m['linen'], np.stack([X_ * w / .12, Z_ / .12], -1), thick=.0028)
-    line = lambda x, z, r=.0010, g=.0148: tube('h', on_body(np.asarray(x, float), np.asarray(z, float), g), r, coll, m['linen_dark'], 5)
+    def line(x, z, r=.0010, g=.0150):
+        x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+        return tube('h', on_body(x, z, g) - bib_folds(x / np.interp(z, (.64, .80, .90, .948), (.124, .116, .109, .098)), z)[:, None] * V(0, 1, 0), r, coll, m['linen_dark'], 5)
+    def stitches(x0, z0, x1, z1, n):
+        t = np.linspace(0, 1, n)[:, None]
+        for i in range(n): parts.append(line(x0 + (x1 - x0) * np.array([i, i + .55]) / n, z0 + (z1 - z0) * np.array([i, i + .55]) / n, .0007, .0152))
     q = np.linspace(-1, 1, 13)
     parts = [bib, line(q * .106, np.full(13, .898), .0012), line(np.full(8, -.045), np.linspace(.898, .80, 8)), line(np.full(8, .045), np.linspace(.898, .80, 8))]
+    stitches(-.094, .9405, .094, .9405, 26); stitches(-.103, .892, .103, .892, 28)
+    for s_ in (-1, 1): stitches(s_ * .0500, .888, s_ * .0500, .800, 12)
     top = band('b', on_body(q * .0975, np.full(13, .9485), .0136), np.tile(V(0, -1, .1), (13, 1)), .004, .0012, coll, m['linen'], uvs=(.12, .12), side=np.tile(V(0, 0, 1.0), (13, 1)))
     # the straps, up to her shoulders under the cardigan
     for s_ in (-1, 1):
@@ -658,14 +673,17 @@ def bow(coll, mat):
 
 
 # ================================================================ her hands, her feet, her glasses
+HS = 1.07                                       # her hands' size
+
+
 def hand(P, M, W, curl, B, spread=1.0, marks=None):
     """a small old hand: P points; M (3 x 3, its columns: the fingers, the thumb's side, its back), W its wrist, B a point in its sleeve"""
-    p = (P - W) @ M / 1.07
-    d = cone(p, (B - W) @ M / 1.07, (.002, 0, .001), .0215, .0172)
+    p = (P - W) @ M / HS
+    d = cone(p, (B - W) @ M / HS, (.002, 0, .001), .0165, .0160)
     palm = join(cone(p, (.012, .012, 0), (.064, .019, .001), .0125, .0115), cone(p, (.012, -.011, -.001), (.060, -.019, -.001), .0125, .0105), .020)
     palm = join(palm, cone(p, (.010, 0, .002), (.066, 0, .003), .0125, .0115), .014)
     d = join(d, palm, .018)
-    for i, (y, l, r) in enumerate(((.0238, .054, .0074), (.0080, .061, .0076), (-.0080, .057, .0073), (-.0232, .046, .0066))):
+    for i, (y, l, r) in enumerate(((.0245, .056, .0069), (.0083, .064, .0071), (-.0083, .060, .0068), (-.0240, .048, .0061))):
         a = math.radians(curl[i])
         q = V(.060 - .003 * abs(i - 1.2), y, .0018)
         n = [q]
@@ -675,22 +693,22 @@ def hand(P, M, W, curl, B, spread=1.0, marks=None):
             b = a * (.55 + .75 * j)
             q = q + l * k * V(t[0] * math.cos(b), t[1] * math.cos(b), -math.sin(b)); n.append(q)
         f = chain(p, n, (r, r * .96, r * .90, r * .80), .003)
-        f = join(f, sphere(p, n[1] + V(0, 0, .0008), r * 1.03), .004)
-        d = join(d, f, .0016)
+        f = join(f, sphere(p, n[1] + V(0, 0, .0010), r * 1.07), .003)
+        d = join(d, f, .0009)
         d = join(d, ellipsoid(p, V(*n[0]) + V(-.002, 0, .0050), (.0070, .0060, .0072)), .005)          # the knuckle
-        d = join(d, sphere(p, n[2], r * 1.04), .003)
-        d = join(d, cone(p, (.014, y * .35, .0095), V(*n[0]) + V(-.006, 0, .0055), .0022, .0022), .008)      # its tendon
+        d = join(d, sphere(p, n[2], r * 1.05), .002)
+        d = join(d, cone(p, (.014, y * .35, .0095), V(*n[0]) + V(-.006, 0, .0066), .0024, .0024), .005)      # its tendon
         if marks is not None:
-            w = lambda q: W + M @ V(*q) * 1.07
+            w = lambda q: W + M @ V(*q) * HS
             e = (n[3] - n[2]) / length(n[3] - n[2])
             marks += [('k', w(n[0] + V(0, 0, r)), .0095), ('k', w(n[1] + V(0, 0, r)), .0070), ('n', w(n[3] - e * .0030), M @ e, M @ np.cross(e, V(0, 1, 0)), r)]
-    th = chain(p, [(.010, .016, -.003), (.036, .034, -.006), (.056, .035, -.008), (.072, .029, -.0095)], (.0125, .0098, .0086, .0070), .004)
-    return join(d, th, .008) * 1.07
+    th = chain(p, [(.010, .016, -.003), (.034, .031, -.007), (.046, .030, -.014), (.054, .026, -.022)], (.0120, .0090, .0076, .0058), .004)
+    return join(d, th, .008) * HS
 
 
 def tex_hand():
     t = np.linspace(0, 1, 64)[None, :, None]
-    return image('oba_hand', np.repeat(srgb('#f4c090') * (1 - t * .55) + srgb('#e39a7c') * t * .55, 4, 0))
+    return image('oba_hand', np.repeat(srgb('#ffd2a6') * (1 - t * .55) + srgb('#eda184') * t * .55, 4, 0))
 
 
 def hands(coll, mat, nail):
@@ -702,20 +720,19 @@ def hands(coll, mat, nail):
     g = V(-.940, -.338, -.03); g /= length(g)
     b = V(-.06, -.22, 1.0); b -= g * (b @ g); b /= length(b)
     ML = np.stack([g, -np.cross(b, g), b], 1)
-    WL_ = V(.064, -.246, TOP + .0455)
+    WL_ = V(.064, -.246, TOP + .0440)
     lo = lambda P: np.maximum(hand(P, MR, WR_, (6, 8, 8, 10), V(-.128, -.221, TOP + .036)), TOP + .0004 - P[:, 2])
+    SK_ = '#ffc698'
     mk = {'R': [], 'L': []}
-    hand(WR_[None], MR, WR_, (6, 8, 8, 10), WR_ + V(-.04, .02, 0), 1.0, mk['R']); hand(WL_[None], ML, WL_, (18, 21, 23, 25), WL_ + V(.04, .02, 0), .5, mk['L'])
-    up = lambda P: hand(P, ML, WL_, (18, 21, 23, 25), V(.118, -.222, TOP + .040), .5)
-    out['hand.R'] = sculpt('obaachan_hand.R', lo, (-.15, -.32, TOP - .005), (.075, -.15, TOP + .07), .0014, 1500, coll, mat)
-    out['hand.L'] = sculpt('obaachan_hand.L', up, (-.085, -.35, TOP - .005), (.15, -.15, TOP + .09), .0014, 1600, coll, mat)
-    # nails; the knuckles a little redder (the picture is a ramp: 0 her skin, 1 a knuckle)
+    hand(WR_[None], MR, WR_, (6, 8, 8, 10), WR_ + V(-.04, .02, 0), 1.0, mk['R']); hand(WL_[None], ML, WL_, (12, 15, 17, 20), WL_ + V(.04, .02, 0), .85, mk['L'])
+    up = lambda P: hand(P, ML, WL_, (12, 15, 17, 20), V(.118, -.222, TOP + .038), .85)
+    out['hand.R'] = sculpt('obaachan_hand.R', lo, (-.15, -.32, TOP - .005), (.075, -.15, TOP + .07), .0014, 1500, coll)
+    bake(out['hand.R'], sculpt('H', lo, (-.15, -.32, TOP - .005), (.075, -.15, TOP + .07), .0008, 160000, coll), 'oba_hand_R', SK_, 1024, rough=.62, spec=.2, grain=.012, ao=.62, extrude=.0035)
+    out['hand.L'] = sculpt('obaachan_hand.L', up, (-.085, -.35, TOP - .005), (.15, -.15, TOP + .09), .0014, 1600, coll)
+    bake(out['hand.L'], sculpt('H', up, (-.085, -.35, TOP - .005), (.15, -.15, TOP + .09), .0008, 160000, coll), 'oba_hand_L', SK_, 1024, rough=.62, spec=.2, grain=.012, ao=.62, extrude=.0035)
+    # nails
     for n in 'RL':
         o = out['hand.' + n]
-        def ramp(P, fi, ls, q=[v for v in mk[n] if v[0] == 'k']):
-            k = np.max(np.stack([v[2] / v[2] * np.exp(-(length(P - v[1]) / v[2]) ** 2) for v in q], 1), 1)
-            return np.stack([.02 + .96 * k, np.full(len(P), .5)], 1)
-        map_uv(o, ramp)
         nl = []
         fld = lo if n == 'R' else up
         for _, c, e, u, r_ in (v for v in mk[n] if v[0] == 'n'):
@@ -833,12 +850,12 @@ def build(collection=None, light=False):
           (.040, .350, .024, 2.2), (.180, .375, .021, .5), (.325, .385, .024, 1.3), (.455, .345, .021, 2.6), (.100, .470, .020, .1), (.265, .480, .022, .8), (.400, .475, .023, 1.9)]
     ft_ = [(x + .2, z - .75, R, t) for x, z, R, t in ((.056, 1.048, .0135, 1.0), (.030, 1.000, .0105, .5), (-.054, 1.022, .0140, 1.6), (-.030, .972, .0110, 2.2), (.060, .945, .0130, .1), (-.06, .86, .013, .4), (.05, .84, .013, .9))]
     m = dict(
-        skin=material('oba_skin', SKIN, tex_face(), rough=.62, spec=.22, sss=.05), nail=material('oba_nail', '#edb99c', rough=.5), hand=material('oba_hand', SKIN, tex_hand(), rough=.62, spec=.22, sss=.05),
+        skin=material('oba_skin', SKIN, tex_face(), rough=.70, spec=.14, sss=.05), nail=material('oba_nail', '#edb99c', rough=.5), hand=material('oba_hand', SKIN, tex_hand(), rough=.62, spec=.22, sss=.05),
         hair=material('oba_hair', HAIR, hr, hr_n, rough=.62, spec=.28), brow=material('oba_brow', '#a09a98', rough=.85, spec=.1), eye=material('oba_eye', '#3a1d10', tex_eye(), rough=.12, spec=.6),
         lash=material('oba_lash', '#2b1a17', rough=.6), metal=material('oba_metal', '#7d6449', rough=.45, metal=.8),
         lens=material('oba_lens', '#050505', rough=.05, spec=.5, alpha=.035),
         knit=material('oba_knit', WOOL, knit, knit_n, rough=.92, spec=.15, sheen=.35, sheen_col='#d08078'), rib=material('oba_rib', WOOL, rib, rib_n, rough=.92, spec=.15, sheen=.35, sheen_col='#d08078'),
-        navy=material('oba_navy', NAVY, tex_kimono('oba_kimono', fl, .5), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), chest=material('oba_chest', NAVY, tex_kimono('oba_kimono_top', ft_, .4, 6), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), pale=material('oba_pale', PALE, rough=.75, spec=.2),
+        navy=material('oba_navy', NAVY, tex_kimono('oba_kimono', fl, .5), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), chest=material('oba_chest', NAVY, tex_kimono('oba_kimono_top', ft_, .4, 6), lin_n, strength=.3, rough=.80, spec=.25, sheen=.15), pale=material('oba_pale', '#dcd5d4', rough=.75, spec=.2),
         linen=material('oba_linen', LINEN, lin, lin_n, rough=.88, spec=.15), linen_dark=material('oba_seam', '#a9835f', rough=.9, spec=.1),
         tabi=material('oba_tabi', '#e4dcdc', rough=.85, spec=.15), zori=material('oba_zori', '#6b4025', rough=.7), strap=material('oba_strap', '#8e2a2e', rough=.7, sheen=.2),
         pin=material('oba_pinwood', '#4e2f1f', rough=.45), ball=material('oba_ball', RED, rough=.18, spec=.55, coat=.6),
@@ -876,9 +893,9 @@ def build(collection=None, light=False):
     # (all drawn at the character sheets' size, then brought to the painting's 6.5 heads: smaller, from the chin up)
     for o in [hd] + only_head:
         p = verts(o)
-        k = 1 - .075 * np.clip((p[:, 2] - 1.055) / .05, 0, 1)
+        k = 1 - .045 * np.clip((p[:, 2] - 1.055) / .05, 0, 1)
         c0 = V(0, E[1] + .02, 1.098)
-        q = c0 + (p - c0) * k[:, None]; q[:, 2] += .007 * np.clip((p[:, 2] - 1.055) / .05, 0, 1)
+        q = c0 + (p - c0) * k[:, None]; u_ = np.clip((p[:, 2] - 1.070) / .045, 0, 1); u_ = u_ * u_ * (3 - 2 * u_); q[:, 2] -= .003 * u_; q[:, 1] -= .012 * u_
         nn = None
         if o is hd: nn = [tuple(l.vector) for l in o.data.corner_normals]
         set_verts(o, q)
@@ -931,57 +948,15 @@ def build(collection=None, light=False):
 
 
 # ================================================================ the proofs
-def stage():
-    """what stands round her in the painting, for the proofs only: the counter, the shelves of jars, the door's posts, the lamp"""
-    before = set(bpy.data.objects)
+def stage(room=None):
+    """the shop itself round her (tools/world/dagashiya.py, built on its own branch), for the proofs only"""
+    import importlib.util
+    room = room or os.environ.get('DAGASHIYA') or os.path.join(HERE, 'dagashiya.py')
     c = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(c)
-    b = kit.Build('stage_wood', 3)
-    wood, dark, navy = kit.varnished_wood('#6b3a22'), kit.aged_boards('#3f2016'), kit.painted_wood('#1c2036')
-    X = lambda px, d: (px - 700) * d / 959.5
-    Z = lambda py, d: 1.41 + (615 - py) * d / 959.5
-    y0, y1 = 14.70, 15.215
-    x0, x1 = X(150, 15), X(232, 15)
-    b.box(x0, x1, y0, y1, TOP - .037, TOP, wood, .006)
-    for i in range(12):
-        w = (x1 - x0) / 12
-        b.box(x0 + w * i + .003, x0 + w * (i + 1) - .003, y0 + .03, y0 + .05, .15, TOP - .037, dark, .004)
-    b.box(x0 - .8, x1 + .8, 14.0, 17.0, .10, .15, kit.varnished_wood('#4a2c1c'), .004)
-    yb = 16.45
-    b.box(x0 - .3, x1 + .5, yb + .30, yb + .34, .15, 2.6, kit.varnished_wood('#2a1410'), .004)
-    b.box(x0 - .9, x0 - .8, 12.0, 17.0, .1, 2.7, dark, .004); b.box(x0 - .9, x1 + .9, 11.2, 17.0, 2.6, 2.7, dark, .004); b.box(x0 - .9, x1 + .9, 16.95, 17.0, .1, 2.7, dark, .004)
-    w = kit.Build('stage_side'); w.box(x1 + .8, x1 + .9, 11.2, 17.0, .1, 2.7, dark, .004); w.done().visible_camera = False
-    rows = [Z(q, yb) for q in (589, 606, 623, 640, 655)]
-    for z in rows: b.box(x0 - .3, x1 + .5, yb, yb + .30, z - .03, z, wood, .004)
-    b.box(X(208, yb), X(208, yb) + .035, yb, yb + .30, .15, 2.6, wood, .004)
-    b.done(coll=c) if 'coll' in b.done.__code__.co_varnames else b.done()
-    r = np.random.default_rng(2)
-    cols = ['#c8503a', '#d89a50', '#b83a34', '#d8b080', '#c87850', '#d88a8a', '#a86038']
-    for z in rows:
-        x = x0 - .2
-        while x < x1 + .4:
-            j = kit.jar(h=.20 + .03 * r.random(), r=.060, content=[cols[i] for i in r.integers(0, 7, 2)], lid='#5a4a44', at=(x, yb + .12, z), seed=int(r.integers(99)))
-            x += .150
-    for q0, q1 in ((177, 181), (220.5, 226)):
-        g = kit.Build('stage_post', 1); g.box(X(q0, 11.0), X(q1, 11.0), 11.0, 11.05, .15, 2.4, navy, .004); g.done()
-    lamp((DRAWN[0] + .45, 14.0, 2.30), 84, '#ffe4c0', .16)
-    lamp((DRAWN[0] + 1.3, 13.2, 1.55), 96, '#ffe2bc', .45)
-    lamp((DRAWN[0] - .9, 15.6, 2.35), 70, '#ffd8a8', .12)
-    # (drawn at the old depth too, then brought along the eye's rays with her)
-    bpy.context.view_layer.update()
-    H = Matrix.Translation((0, 0, 1.41)) @ Matrix.Scale(K, 4) @ Matrix.Translation((0, 0, -1.41))
-    for o in set(bpy.data.objects) - before:
-        if o.parent: continue
-        o.matrix_world = H @ o.matrix_world
-    for o in set(bpy.data.objects) - before:
-        if o.type == 'LIGHT': o.data.energy *= K * K; o.data.shadow_soft_size *= K
+    sp = importlib.util.spec_from_file_location('dagashiya', room); R = importlib.util.module_from_spec(sp); sp.loader.exec_module(R)
+    R.build(c); R.neighbours(None, c)
     kit.evening_light()
     return c
-
-
-def lamp(at, watts, col, r):
-    l = bpy.data.lights.new('stage_lamp', 'POINT'); l.energy, l.color, l.shadow_soft_size = watts, kit.hexcol(col), r
-    o = bpy.data.objects.new('stage_lamp', l); o.location = at; bpy.context.scene.collection.objects.link(o)
-    return o
 
 
 def studio():
@@ -1006,7 +981,7 @@ def around(deg, dist, up, target, lens):
     return (t + Vector((math.cos(a) * dist, math.sin(a) * dist, up)) * K, t, lens)
 
 
-def proofs(dir, only, preview):
+def proofs(dir, only, preview, room=None):
     os.makedirs(dir, exist_ok=True)
     s = 22 if preview else 128
     if only & {'views', 'face', 'hands', 'chest', 'orbit'}:
@@ -1028,7 +1003,7 @@ def proofs(dir, only, preview):
             orbit(os.path.join(dir, 'orbit.mp4'), t, 1.95 * K, .22 * K, a0=-90 + TURN, lens=52, samples=16 if preview else 28)
         for o in lights + [fl, w]: bpy.data.objects.remove(o)
     if only & {'compare', 'front', 'close', 'hd'}:
-        stage()
+        stage(room)
         if 'compare' in only: compare(dir, BOX, 512 if preview else 2048)
         if 'hd' in only: zoom_shot(os.path.join(dir, 'hd.png'), BOX, 8, s)
         if 'front' in only: kit.shot(os.path.join(dir, 'front.png'), kit.painting_camera(), samples=s)
@@ -1045,4 +1020,4 @@ if __name__ == '__main__':
         if o.type == 'MESH': print('  ', o.name, len(o.data.polygons), triangles([o]))
     if '--glb' in a: export(c, os.path.join(kit.ROOT, 'assets', 'world_parts', 'char_obaachan.glb'))
     d = val('--render')
-    if d: proofs(d, set((val('--only') or 'front,compare,close,views,orbit').split(',')), '--preview' in a)
+    if d: proofs(d, set((val('--only') or 'front,compare,close,views,orbit').split(',')), '--preview' in a, val('--room'))

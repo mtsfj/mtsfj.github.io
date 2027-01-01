@@ -420,6 +420,79 @@ def material(name, colour='#808080', img=None, normal=None, rough=.6, metal=0.0,
     return m
 
 
+# ================================================================ a fine sculpture baked on a light mesh
+def bake(low, high, name, colour, size=1024, rough=.9, spec=.15, sheen=0.0, grain=.06, ao=.75, seed=1, extrude=.022):
+    """unwraps `low` and bakes on it the relief (a normal map) and the hollows' shade of `high`, which is then removed; gives
+    `low` its material: the colour, its shade, a fine grain"""
+    sc = bpy.context.scene
+    vl = bpy.context.view_layer
+    bpy.ops.object.select_all(action='DESELECT'); low.select_set(True); vl.objects.active = low
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=.006, margin_method='FRACTION')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    low.data.uv_layers.active.name = 'UVMap'
+    ims = {}
+    for k in ('normal', 'ao'):
+        old = bpy.data.images.get(name + '_' + k)
+        if old: bpy.data.images.remove(old)
+        im = ims[k] = bpy.data.images.new(name + '_' + k, size, size, float_buffer=False)
+        im.colorspace_settings.name = 'Non-Color'
+    m = bpy.data.materials.new(name + '_bake'); m.use_nodes = True
+    low.data.materials.clear(); low.data.materials.append(m)
+    nd = m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active = nd
+    old = sc.render.engine, sc.cycles.samples
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False
+    high.select_set(True); low.select_set(True); vl.objects.active = low
+    for k, t, n in (('normal', 'NORMAL', 4), ('ao', 'AO', 24)):
+        nd.image = ims[k]; sc.cycles.samples = n
+        bpy.ops.object.bake(type=t, use_selected_to_active=True, cage_extrusion=extrude, max_ray_distance=0, margin=6, normal_space='TANGENT')
+    sc.render.engine, sc.cycles.samples = old
+    A = np.empty(size * size * 4, np.float32); ims['ao'].pixels.foreach_get(A); A = A.reshape(size, size, 4)[::-1, :, :1]
+    N = np.empty(size * size * 4, np.float32); ims['normal'].pixels.foreach_get(N); N = N.reshape(size, size, 4)
+    bad = ((N[..., 2] < .62) | (A[::-1, :, 0] < .10))[..., None]                                      # rays that began inside a neighbour (arm against trunk)
+    for _ in range(3): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
+    for T, at, flat in ((N, bad, np.float32((.5, .5, 1, 1))), (A, bad[::-1], np.float32((.72,)))):    # filled from their surroundings
+        w = (~at).astype(np.float32); t = T * w
+        for _ in range(24):
+            sw = w + np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1)
+            st = t + np.roll(t, 1, 0) + np.roll(t, -1, 0) + np.roll(t, 1, 1) + np.roll(t, -1, 1)
+            new = (w == 0) & (sw > 0)
+            t = np.where(new, st / np.maximum(sw, 1e-6), t); w = np.where(new, 1, w)
+        T[:] = np.where(at, np.where(w > 0, t, flat), T)
+    ims['normal'].pixels.foreach_set(N.ravel()); ims['normal'].update()
+    g = np.random.default_rng(seed).random((size, size)); g = (g + np.roll(g, 1, 0) + np.roll(g, 1, 1)) / 3 - .5
+    c = np.ones((size, size, 1)) * srgb(colour)
+    c = c * (1 - ao + ao * np.clip(A * 1.12, 0, 1) ** 1.25) * (1 + grain * 4 * g[..., None])
+    col = image(name + '_colour', c)
+    bpy.data.images.remove(ims['ao']); ims['normal'].pack()
+    low.data.materials.clear()
+    low.data.materials.append(material(name, colour, col, ims['normal'], rough=rough, spec=spec, sheen=sheen))
+    bpy.data.materials.remove(m)
+    me = high.data; bpy.data.objects.remove(high); bpy.data.meshes.remove(me)
+    return low
+
+
+def crease(P, folds, mirror=None):
+    """cloth folds drawn as lines: folds = (points, depth, width); to be added to a field: a hollow along the line, its crest
+    beside it, both dying at the line's ends"""
+    out = np.zeros(len(P))
+    for pts, dep, w in folds:
+        C = spline(pts, 12)
+        m = np.nonzero(((P > C.min(0) - 4.2 * w) & (P < C.max(0) + 4.2 * w)).all(1))[0]
+        if not len(m): continue
+        Q = P[m]
+        best, at = np.full(len(m), 9.0), np.zeros(len(m))
+        for i in range(11):
+            ab = C[i + 1] - C[i]
+            t = np.clip((Q - C[i]) @ ab / (ab @ ab), 0, 1)
+            d = length(Q - C[i] - t[:, None] * ab)
+            k = d < best
+            best[k], at[k] = d[k], (i + t[k]) / 11
+        e = np.sin(np.pi * np.clip(at, 0, 1)) ** .6
+        out[m] += dep * e * (np.exp(-(best / w) ** 2) - .75 * np.exp(-((best - 2.1 * w) / (1.1 * w)) ** 2))
+    return out
+
+
 # ================================================================ skeleton
 def armature(name, bones, coll):
     """bones: name -> (head, tail, parent)"""
