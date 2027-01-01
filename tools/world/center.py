@@ -78,7 +78,7 @@ def M():
         M.m = dict(
             clad=kit.painted_metal(P_SIDE, wear=.3, flakes=0, streaks=.6, tone=.25),
             clad_front=kit.painted_metal(kit.albedo(P_FRONT, 1.6), wear=.3, flakes=0, streaks=.6, tone=.25),
-            band=kit.painted_metal(kit.albedo(P_BAND, 1.0), wear=.2, streaks=.2, coat=.3),
+            band=kit.painted_metal('#a41a2c', wear=.2, streaks=.3, coat=.3),
             coping=kit.painted_metal(kit.albedo(P_COPING, .75), wear=.3),
             base=kit.stone(kit.albedo(P_BASE, .45)),
             alu=kit.painted_metal('#2a2c34', wear=.15),
@@ -87,9 +87,9 @@ def M():
             glass=kit.glass(kind='clear', dirt=.1),
             frost=kit.glass(kind='frosted', dirt=.2),
             roof=kit.concrete('#4a4c54', streaks=.1),
-            membrane=kit.rubber('#3e4048'),
+            membrane=kit.concrete('#44464e', streaks=.4, grime=.9),
             peach=kit.plaster('#e89070', grime=.2, streaks=0, splash=0),
-            ceiling=kit.plaster('#f0e4d8', grime=.1, streaks=0, splash=0),
+            ceiling=kit.plaster('#e8b898', grime=.1, streaks=0, splash=0),
             tile=kit.ceramic('#d8ccc0'),
             red=kit.enamel('#c8303c'),
             white=kit.enamel('#ece8e2'),
@@ -204,7 +204,7 @@ def awning(c):
     ends, white piping, a steel frame under it and two downlights over the door"""
     m = M()
     a = AWN
-    cloth = kit.fabric(kit.albedo(P_AWNING, .5), thin=.25)
+    cloth = kit.fabric('#a8203a', thin=.25)
     b = kit.Build('center_awning')
     L = a['y1'] - a['y0']
 
@@ -215,14 +215,13 @@ def awning(c):
     def canvas(u, v):
         y = a['y0'] + u * L
         x, z = prof(v)
-        fold = .018 * np.sin(2 * np.pi * (y - a['y0']) / .46) * np.sin(v * math.pi / 2)
+        fold = .008 * np.sin(2 * np.pi * (y - a['y0']) / .46) * np.sin(v * math.pi / 2)
         return x - fold, y, z
     b.sheet(canvas, 90, 18, cloth, thick=.02)
 
     def valance(u, v):
         y = a['y0'] + u * L
-        ph = ((y - a['y0']) / .3) % 1.0
-        zb = a['z_lip'] - a['valance'] + .05 * (1 - np.sin(np.pi * ph))
+        zb = a['z_lip'] - a['valance'] + 0 * y
         return X0 - a['out'] + 0 * u, y, a['z_lip'] - v * (a['z_lip'] - zb)
     b.sheet(valance, 90, 3, cloth, thick=.02)
     hub_z = a['z_lip'] - a['valance']
@@ -242,6 +241,7 @@ def awning(c):
     for y in (22.9, 24.9):
         b.cyl((X0 - .35, y, a['z_lip'] + .08), .05, .03, kit.emissive('#ffe2c8', 6.0), seg=16)
         b.light((X0 - .35, y, a['z_lip'] + .02), 25.0, (1.0, .78, .6), .05)
+    b.light((X0 - .5, (a['y0'] + a['y1']) / 2, 2.6), 30.0, (1.0, .6, .45), (.5, 2.8), 'AREA', to=(0, 0, 1))   # the door's glow up under it
     b.done(coll=c)
 
 
@@ -262,7 +262,7 @@ def ball_sign(c):
     b.lathe(band, dark, 8, axis='Y', m=Tm, arc=(84, 96))
     b.lathe(band, dark, 8, axis='Y', m=Tm, arc=(264, 276))
     b.cyl((cx, cy - hf - .02, cz), .23, 2 * hf + .04, dark, seg=48, axis='Y')
-    b.cyl((cx, cy - hf - .045, cz), .16, 2 * hf + .09, kit.emissive(P_BUTTON, 2.0), seg=48, axis='Y')
+    b.cyl((cx, cy - hf - .045, cz), .16, 2 * hf + .09, kit.emissive('#d8ecff', 2.2), seg=48, axis='Y')
     b.box(X0 - .03, X0, cy - .12, cy + .12, cz - .12, cz + .12, m['steel'], .004)
     b.tube([(X0 - .01, cy, cz), (cx + r - .02, cy, cz)], .03, m['steel'], 12)
     top, post = (cx + r * .62, cy, cz + r * .78), (5.05, cy, Z_TOP + .32)
@@ -297,8 +297,8 @@ def interior(c):
             b.box(x, x + 1.2, y - .3, y + .3, Z_CEIL - .02, Z_CEIL, panel, .003)
     for x in (6.2, 9.6):
         b.light((x, YM, Z_CEIL - .1), 380.0, (1.0, .5, .3), (2.4, 3.0), 'AREA')
-    b.light((5.25, 23.9, 2.3), 380.0, (1.0, .70, .52), .3)
-    b.light((5.6, 24.9, 3.0), 200.0, (1.0, .70, .52), .3)
+    b.light((5.8, 23.9, 2.3), 220.0, (1.0, .62, .42), .3, 'AREA', to=(1, .2, -.2))
+    b.light((6.0, 24.9, 3.0), 150.0, (1.0, .62, .42), .3)
     # the walls' inner skins: warm peach over a red dado, a white rail; open at the openings
 
     def skin(axis, plane, lo, hi, z0, z1, cuts, mat, d):
@@ -337,7 +337,7 @@ def interior(c):
     b.light((sx0 + .2, sy0 - .3, 1.65), 10.0, (.55, .8, 1.0), (.3, .25), 'AREA', to=(0, -1, 0))
     b.box(sx0 + .02, sx1 - .02, sy0 + .02, sy1 - .02, 1.33, 1.345, kit.emissive('#fff0e0', 4.0), .001)
     b.light((sx0 + .2, sy0 - .25, 1.2), 8.0, (1.0, .9, .8), (.3, .3), 'AREA', to=(0, -1, 0))
-    b.light((sx1 + .4, 23.6, 1.2), 200.0, (1.0, .55, .36), (.6, .6), 'AREA', to=(0, 1, .1))
+    b.light((sx1 + .4, 23.6, 1.2), 150.0, (1.0, .55, .36), (.6, .6), 'AREA', to=(0, 1, .1))
     # ---- the rest of the hall: the counter with its machine, shelves of goods, a bench, a rug
     cx0, cx1, cy0, cy1 = 8.4, 9.1, 22.4, 25.0
     b.box(cx0 + .05, cx1, cy0, cy1, .22, 1.0, m['red'], .01)
@@ -433,14 +433,18 @@ def sides(c):
     b.done(coll=c)
     kit.wall_lamp('cone', at=(9.0, YF, 4.22), face='+Y', coll=c)
     # the alley: the steel exit door, its sign, a bulkhead light, the high windows, an AC unit, a meter, a vent, downpipes
-    kit.wooden_door(EXIT[1] - EXIT[0], EXIT[2] - .15, mat=kit.painted_metal('#4e5262', wear=.4), style='panel',
+    kit.wooden_door(EXIT[1] - EXIT[0], EXIT[2] - .15, mat=kit.painted_metal(kit.albedo(P_SIDE, .6), wear=.4), style='boards',
                     at=((EXIT[0] + EXIT[1]) / 2, YN, .15), face='-Y', coll=c, name='center_exit_door')
     kit.step(EXIT[1] - EXIT[0] + .2, .34, .15, mat=m['base'], at=((EXIT[0] + EXIT[1]) / 2, YN, 0), face='-Y', coll=c)
-    kit.sign_box(.32, .14, .07, face_mat=kit.lightbox(P_EXIT, 2.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
+    kit.sign_box(.32, .14, .07, face_mat=kit.lightbox(P_EXIT, 3.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
                  at=(5.29, YN, 2.37), face='-Y', coll=c, name='center_exit_sign')
-    kit.wall_lamp('cone', at=(6.4, YN, 2.6), face='-Y', coll=c)
+    b = kit.Build('center_exit_glow')
+    b.light((5.29, YN - .25, 2.37), 6.0, (.25, 1.0, .55), (.35, .2), 'AREA', to=(0, -1, -.6))
+    b.light((5.29, YN - .06, 2.2), 3.0, (.25, 1.0, .55), .05)
+    b.box(5.1, 5.48, YN - .01, YN, 2.27, 2.47, m['steel'], .002)                                  # its wall plate
+    b.done(coll=c)
     for i, (a, b_) in enumerate(ALLEY_WINS):
-        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'], lit='#f0c8a8', room=.25,
+        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'],
                    at=((a + b_) / 2, YN, 2.7), face='-Y', coll=c, name='center_alley_window_%d' % i)
     kit.ac_unit(at=(12.6, YN, 1.5), face='-Y', coll=c)
     kit.electric_meter(at=(10.7, YN, 1.5), face='-Y', coll=c)
@@ -454,7 +458,7 @@ def sides(c):
                     at=(XB, yd, .15), face='+X', coll=c, name='center_staff_door')
     kit.step(1.1, .4, .15, mat=m['base'], at=(XB, yd, 0), face='+X', coll=c)
     kit.wall_lamp('bell', at=(XB, yd, 2.45), face='+X', coll=c)
-    kit.window(1.0, .8, 2, 1, frame=m['alu'], glass_mat=m['frost'], lit='#e8d0b8', room=.3, at=(XB, 24.8, 1.4), face='+X', coll=c)
+    kit.window(1.0, .8, 2, 1, frame=m['alu'], glass_mat=m['frost'], at=(XB, 24.8, 1.4), face='+X', coll=c)
     b = kit.Build('center_back_things')
     b.box(XB, XB + .7, BACK_DOOR[0] - .3, BACK_DOOR[1] + .3, BACK_DOOR[2] + .25, BACK_DOOR[2] + .3, m['steel'], .004)
     for y in (BACK_DOOR[0] - .25, BACK_DOOR[1] + .25):
@@ -486,6 +490,12 @@ def sides(c):
         b.cyl((x, y, z), .12, .05, m['dark'], seg=20)
         b.cyl((x, y, z), .06, h, m['steel'], seg=20)
         b.lathe([(0, 0), (.13, 0), (.02, .07), (0, .07)], m['steel'], 20, m=kit.xform((x, y, z + h + .04)))
+    b.tube([(11.5, 22.7, z + .06), (11.9, 22.7, z + .06), (11.9, 22.0, z + .06), (X0 + .5, 22.0, z + .06)], .02, m['steel'], 8)
+    for x in (10.4, 11.4):
+        for y in (22.2, 25.35):
+            b.box(x - .06, x + .14, y - .06, y + .1, z - .01, z + .01, m['dark'], .002)            # the frame's pads
+    for (x, y) in ((9.7, YN + .3), (13.9, YN + .3), (XB - .3, 25.5)):
+        b.cyl((x, y, z - .01), .09, .02, m['dark'], seg=16)                                   # the roof drains
     b.box(12.7, 13.6, 23.0, 23.9, z, z + .3, m['dark'], .008)
     b.box(12.66, 13.64, 22.96, 23.94, z + .3, z + .36, m['steel'], .008)
     b.done(coll=c)
