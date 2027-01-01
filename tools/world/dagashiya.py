@@ -136,7 +136,7 @@ def glint(k=.5):
 
 def sign_face():
     """the lit acrylic: warm, hot behind the letters, duller to its ends, a fine uneven grain, as painted"""
-    hot, mid, low = (kit.display_to_scene([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in ('ffc274', 'ea8c52', '9a5240'))
+    hot, mid, low = (kit.display_to_scene([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in ('fdbd72', 'e8894f', '984e3c'))
 
     def make(mt, g):
         q = g.sep(g.n('ShaderNodeNewGeometry').outputs['Position'])
@@ -156,16 +156,16 @@ def sign_face():
 def mats():
     wood = lambda c, **k: kit.varnished_wood(c, **dict(dict(grime=.5, streaks=0, splash=0), **k))
     return dict(
-        navy=kit.painted_wood((.002, .022, .075), under='#3c4c78', flakes=.16, rough=.70, spec=.25, wear=.62, grime=.8, splash=.7),
+        navy=kit.painted_wood((.0015, .032, .070), under='#3c4c78', flakes=.16, rough=.70, spec=.25, wear=.62, grime=.8, splash=.7),
         post=kit.painted_wood('#8a92c4', under='#a09ab0', flakes=.10, wear=.35, grime=.4, splash=.2),
         violet=kit.painted_wood((.012, .055, .215), under='#3c4c90', flakes=.05, wear=.3, grime=.3),
         navyb=kit.painted_wood((.004, .016, .11), under='#1a2448', flakes=.05, wear=.25, grime=.5),
         band=kit.painted_wood((.003, .008, .035), under='#3a3c50', flakes=.08, wear=.3),
-        corner=kit.painted_wood('#4a4464', under='#5a5470', flakes=.08, wear=.25),
-        red=kit.painted_wood((165, 150, 210, 230), under='#5c4440', flakes=.30, wear=.22, tone=.75, streaks=.45, grime=1.0, splash=1.0, bump=.7),
+        corner=kit.painted_wood('#413c52', under='#423e50', flakes=.08, wear=.25),
+        red=kit.painted_wood((165, 150, 210, 230), under='#5c4440', flakes=.30, wear=.22, tone=1.0, streaks=.45, grime=1.0, splash=1.0, bump=.7),
         red2=kit.aged_boards('#6a4f4c', streaks=.8, splash=.8),
         shelf=wood('#7c4c30', vary=.35), shelf2=wood('#5e331b', vary=.4), dark=wood('#24110a', vary=.4, coat=.1, rough=.75),
-        slat=wood('#673322', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#b98a64', vary=.3),
+        slat=wood('#613826', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#b98a64', vary=.3),
         floor=wood('#94603f', vary=.34, tone=.42, coat=.5, coat_rough=.24, rough=.42, rough_var=.3, wear=.35, wear_width=.003, wear_col=(.10, .050, .028), grime=.7), sill=wood('#4a2c14', vary=.4), backs=wood('#472412', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
         beam=wood('#38251a', rough=.6, coat=.2), ceil=wood('#20160f', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#8f5c3a', vary=.35, wear=.8), wall=wood('#70533c', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e2a470', vary=.35, grime=.4, streaks=0, splash=0),
         crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.2), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
@@ -544,12 +544,12 @@ def jar_shelves(b, M, x0, x1, z, y, rnd, kinds=None, hmax=.205):
          ('twist', ((RED, CREAM), (GRN, CREAM))), ('cookie', (TAN, BRN, GOLD)), ('ring', (GOLD, CREAM, TAN)), ('nut', (BRN, TAN, CHO)), ('ball', (BLU, GRN, YEL, RED)), ('star', (YEL, GRN, ORANGE)))
     x = x0 + .008
     while x < x1 - .11:
-        r = rnd.uniform(.058, .071)
-        if rnd.random() < .07:
+        r = rnd.uniform(.050, .073)
+        if rnd.random() < .09:
             x += .10
             continue
         k = rnd.choice(K)
-        jar(b, M, x + r, y + rnd.uniform(-.006, .006), z, r, hmax * rnd.uniform(.90, 1.0), k[0], k[1], rnd.choice(('steel', 'steel', 'steel', '#b02c22', '#2f5f90')), rnd, rnd.choice((.80, .84, .74, .62, .48)), seg=18)
+        jar(b, M, x + r, y + rnd.uniform(-.006, .006), z, r, hmax * rnd.uniform(.76, 1.0), k[0], k[1], rnd.choice(('steel', 'steel', 'steel', '#b02c22', '#2f5f90')), rnd, rnd.choice((.80, .84, .74, .62, .48)), seg=18)
         x += 2 * r + rnd.uniform(.006, .016)
 
 
@@ -613,7 +613,7 @@ def far_wall(c, M):
     x = xa
     while x < xz:                                                        # the boards of the wall over the shelves
         w = b.r.uniform(.10, .14)
-        b.box(x + .0015, min(x + w, xz) - .0015, YW - .024, YW - .010, zs[0], CEIL, M['dark'], .002, along=2)
+        b.box(x + .0015, min(x + w, xz) - .0015, YW - .024, YW - .010, zs[0], CEIL, M['dark'] if X(141, YW) < x < X(222, YW) else M['shelf2'], .002, along=2)
         x += w
     for z in zs:
         b.box(xa, xz, YS, YW - .01, z - .020, z, M['shelf'], .003, .001, 0)
@@ -889,7 +889,7 @@ def lamp(c, M):
     """the only light: a clear bulb, warm, under its wide enamelled shade, gold inside (columns 173-199, rows 541-562)"""
     b = kit.Build(PART + '_lamp', 4)
     d = 12.20
-    x, zr, r = X(186.0, d), Z(558.6, d), .163
+    x, zr, r = X(186.0, d), Z(558.6, d), .155
     gold = kit.emissive('#e0a038', 1.15)
     gold.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
     gold.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
@@ -940,7 +940,7 @@ def counter(c, M):
     zb = Z(697.0, DC)
     b.box(x0, x1, DC + .045, DC + .06, zb, zt - .03, M['slatgap'], 0)
     for c0, c1 in ((159.6, 165.0), (166.4, 171.4), (172.8, 177.8), (179.2, 183.6), (185.2, 190.4), (192.0, 196.8), (198.2, 203.6), (205.0, 210.0), (211.4, 216.0), (217.4, 222.4), (223.8, 228.8), (230.2, 235.0), (236.4, 241.4), (242.6, 247.6), (249.0, 254.0), (255.4, 260.4), (261.8, 266.6), (268, 273), (274.4, 279)):
-        p, q = X(c0, DC + .02), X(c1, DC + .02)
+        p, q = X(c0 - .35, DC + .02), X(c1 + .35, DC + .02)
         if q < x1:
             b.box(p, q, DC + .024, DC + .046, zb + b.r.uniform(-.003, .003), zt - .034, M['slat'], .004, .0012, 2)
     b.box(x0, x1, DC + .030, DC + .05, zb - .014, zb + .012, M['slat'], .003, along=0)
@@ -970,8 +970,8 @@ def soda_case(c, M):
     zi0, zi1 = .52, zt - .035
     inn = kit.emissive((.20, .29, .28), 1.0)
     b.box(x0 + .02, x1 - .02, d + dp - .03, d + dp - .02, .50, zi1, inn, 0)
-    fr = sweet('#f0f2ea', .3, .5, .34)
-    for p, q, r0, r1 in ((x0, x0 + .035, .50, zi1), (x1 - .034, x1 + .001, .50, zi1), (x0, x1, .50, .525), (x0, x1, zi1 - .024, zi1)):
+    fr = sweet('#dfe3da', .3, .5, .07)
+    for p, q, r0, r1 in ((x0, x0 + .035, .50, zi1), (x1 - .026, x1 + .001, .50, zi1), (x0, x1, .50, .525), (x0, x1, zi1 - .024, zi1)):
         b.box(p, q, d - .012, d + .010, r0, r1, fr, .004)
     b.box(x0 + .035, x1 - .05, d - .002, d + .002, .52, zi1 - .02, M['glass'], 0)
     b.box(x0 + .05, x0 + .062, d - .034, d - .012, .62, .82, fr, .004)
@@ -979,7 +979,7 @@ def soda_case(c, M):
     zs = ((zi0 + .004), (zi0 + zi1) / 2 - .004)
     for z in zs:
         b.box(x0 + .02, x1 - .02, d + .03, d + dp - .03, z - .006, z, M['steel'], .001)
-    teal = jar_glass('#8fc8c0', 1.5, .05)
+    teal = jar_glass('#a8dcd4', 1.5, .05)
     for k, z in enumerate(zs):
         for row in range(2):
             for i in range(7):
@@ -990,11 +990,11 @@ def soda_case(c, M):
                 o = T((px, py, z))
                 s = (zi1 - zi0) / .44
                 b.lathe([(r * 1.12, h * s) for r, h in ((0, 0), (.024, 0), (.026, .006), (.026, .078), (.020, .088), (.018, .096), (.024, .106), (.025, .128), (.014, .150), (.012, .166), (.014, .170))], teal, 12, m=o)
-                b.lathe([(r * 1.05, h * s) for r, h in ((0, .001), (.022, .004), (.022, .076), (.016, .09), (.020, .11), (.016, .126), (0, .128))], sweet('#2f605c', .12, 1.0), 10, m=o)
+                b.lathe([(r * 1.05, h * s) for r, h in ((0, .001), (.022, .004), (.022, .076), (.016, .09), (.020, .11), (.016, .126), (0, .128))], sweet('#3c7c76', .12, 1.0), 10, m=o)
                 b.lathe([(r * 1.1, h * s) for r, h in ((0, .164), (.0155, .164), (.0155, .182), (.010, .188), (0, .188))], sweet(('#e8e4da', '#3f78b0')[(i + k) % 2], .35, .4), 10, m=o)
                 b.box(-.027, .027, -.0295, -.0285, .030 * s, .060 * s, sweet('#ecebe0', .5, .1), 0, m=o)
     b.light(((x0 + x1) / 2, d + .05, zi1 - .03), 2.3, (.75, 1.0, .96), (.45, .03), 'AREA', to=(0, .25, -1))
-    b.light(((x0 + x1) / 2, d - .03, .80), 1.6, (.70, 1.0, .95), (.45, .30), 'AREA', to=(0, -1, -.6))
+    b.light(((x0 + x1) / 2, d - .03, .80), 4.5, (.70, 1.0, .95), (.45, .30), 'AREA', to=(0, -1, -.6))
     gl = sweet('#f4f6ee', .2, .5, .9)                                       # the white points on the bottles
     for z in zs:
         for i in range(7):
@@ -1138,7 +1138,8 @@ def shop_room(c, M):
         for a in ((px - w / 2 - .02, px - w / 2, pz - .02, pz + hh + .02), (px + w / 2, px + w / 2 + .02, pz - .02, pz + hh + .02), (px - w / 2, px + w / 2, pz + hh, pz + hh + .02), (px - w / 2, px + w / 2, pz - .02, pz)):
             b.box(a[0], a[1], -.022, 0, a[2], a[3], M['shelf'], .003)
         b.box(px - w / 2, px + w / 2, -.010, 0, pz, pz + hh, M['paper'], 0)
-        flat(b, art, w, hh, T((px, -.0104, pz)))
+        flat(b, [(tuple(.70 * v + .30 * q for v, q in zip(shade_hex(k0, .78), (.26, .15, .07))), q0) for k0, q0 in art], w, hh, T((px, -.0104, pz)))
+        b.box(px - w / 2, px + w / 2, -.0165, -.0155, pz, pz + hh, jar_glass('#fbfbfc', .35, .03), 0)
     b.box(-.45, .72, -.15, 0, .86, .88, M['shelf'], .003, along=0)
     for px in (-.36, .62):
         b.prism([(px, .86), (px + .018, .86), (px + .018, .74), (px, .74)], .10, M['shelf'])
@@ -1316,6 +1317,13 @@ def back_room(c, M):
     b.tube([(o @ Vector(p))[:] for p in kit.smooth_path(((-.095, 0, .16), (-.08, 0, .25), (0, 0, .285), (.08, 0, .25), (.095, 0, .16)), 6)], .006, M['black'], 8)
     for i, cc in enumerate(('#c8d0c0', '#a8402c', '#d8c8b0')):
         b.lathe([(0, 0), (.026, 0), (.036, .03), (.038, .07), (.034, .07), (0, .01)], kit.ceramic(cc), 16, m=T((x0 + .56 + .075 * i, y1 - .20, zt + .42)))
+    for k, yy in enumerate((11.98, 12.06, 12.17, 12.62, 12.74, 12.86)):        # things on the window's sill, their shapes on its paper panes
+        m = T((x0 + .055, yy, 1.135))
+        if k in (0, 1, 4):
+            b.lathe([(0, 0), (.030, 0), (.034, .01), (.034, .15 + .02 * k), (.012, .20 + .02 * k), (.012, .25 + .02 * k), (0, .25 + .02 * k)], sweet(('#3a5a40', '#5a3020', '#2a2a30', '#2a2a30', '#3a5a40')[k], .2, .8), 14, m=m)
+        else:
+            b.lathe([(0, 0), (.040, 0), (.046, .06), (.040, .11), (0, .11)], kit.ceramic(('#a8b0a0', '#6a4a3a')[k % 2]), 14, m=m)
+    b.box(x0 + .005, x0 + .10, 11.88, 13.00, 1.115, 1.135, M['shelf'], .003, along=1)
     # the stock: a rack of cartons and tins on the near wall
     rx0, rx1 = x0 + .55, x1 - .04
     for z in (FL + .12, .82, 1.32, 1.82):
@@ -1339,7 +1347,8 @@ def back_room(c, M):
     b.lathe([(.168, .002), (.10, .055), (.03, .08)], sweet('#f0e4c8', .4), 32, m=T((lx, ly, 1.98)))
     b.lathe([(0, -.035), (.02, -.03), (.03, -.01), (.025, .01), (.014, .03)], kit.emissive((6.0, 3.9, 1.6), 1.0), 16, m=T((lx, ly, 1.99)))
     b.tube([(lx, ly, 2.1), (lx, ly, CEIL)], .004, M['black'], 6)
-    b.light((lx, ly, 1.93), 34, (1.0, .60, .28), .04)
+    b.light((XB + .75, 10.35, 2.15), 11, (1.0, .62, .30), .06)
+    b.light((lx, ly, 1.93), 46, (1.0, .60, .28), .04)
     ob = b.done(coll=c)
     for q in ob.children:
         q.visible_camera = q.visible_glossy = False
@@ -1421,7 +1430,7 @@ def front(c, M):
         b.box(sx - .004, sx + .004, *a, M['black'], .001)
     b.box(sx - .008, sx - .002, s0 + w, s1 - w, z0 + w, z1 - w, sign_face(), 0)
     b.light((sx + .02, (s0 + s1) / 2, (z0 + z1) / 2), 12.0, (1.0, .52, .28), (1.4, .30), 'AREA', to=(1, 0, -.9))
-    b.light((xo + .02, 10.42, 1.45), 34, (1.0, .62, .32), (.75, 1.2), 'AREA', to=(.8, .0, -1.0), spread=130)
+    b.light((xo + .02, 10.42, 1.45), 22, (1.0, .62, .32), (.75, 1.2), 'AREA', to=(.8, .0, -1.0), spread=130)
     ob = b.done(coll=c)
     obs.append(ob)
     ink = kit.emissive('#480a10', 1.0)
@@ -1453,10 +1462,10 @@ def siding(c, name, L, mats_, at, face, seed, ops=(), board=.150, thick=.065, ru
             ed = [xa] + [q for q in js if xa + .5 < q < xb - .5] + [xb]
             for e0, e1 in zip(ed, ed[1:]):
                 mt = mats_[0] if b.r.random() > .12 or e1 - e0 > 3.0 else mats_[1]
-                m = T((0, 0, p)) @ Rx(-8.5)                                      # (the foot out, the head in under the next)
-                b.box(e0 + .0008, e1 - .0008, -.023, 0, b.r.uniform(-.0015, .0015), bw + .012, mt, .0035, .0012, 0, m=m)
+                m = T((0, 0, p)) @ Rx(-6.5)                                      # (the foot out, the head in under the next)
+                b.box(e0 + .0008, e1 - .0008, -.018, 0, b.r.uniform(-.0015, .0015), bw + .012, mt, .0035, .0012, 0, m=m)
                 for x in np.arange(e0 + .06, e1 - .02, .62):
-                    b.lathe([(.006, -.001), (.006, .0014), (0, .0026)], nail, 7, m=m @ T((x, -.0235, .024)) @ Rx(90))
+                    b.lathe([(.006, -.001), (.006, .0014), (0, .0026)], nail, 7, m=m @ T((x, -.0185, .024)) @ Rx(90))
     return b.done(at, face, c)
 
 
@@ -1631,13 +1640,14 @@ def neighbours(ctx, coll):
     """stand-ins for the stills: the road, the walk, and what the other parts have published (read in ctx, never kept)"""
     K = dict(coll=coll)
     kit.road(60, 60, .5, .25, at=(0, 12, 0), **K)
-    kit.paving(18.0, 2.65, slab=(.42, .30), mat=kit.stone('#b86a78', wet=.2), at=(-2.80, 9.0, 0), face='+X', **K)
+    kit.paving(18.0, 2.65, slab=(.42, .30), mat=kit.stone('#94525f', wet=.12), at=(-2.80, 9.0, 0), face='+X', **K)
     red, dark = kit.painted_wood((165, 150, 210, 230), flakes=.06, wear=.3, tone=.18), kit.painted_wood('#3a3048', flakes=.05)
     siding(coll, 'storey', YF - YN, (red, red), (-5.44, (YN + YF) / 2, ZT), '+X', 7, h=2.3)
     siding(coll, 'storey', 5.4, (red, red), ((XB - 5.5) / 2, YF, ZT), '+Y', 8, h=2.3)
     siding(coll, 'storey', YF - YN, (red, red), (XB, (YN + YF) / 2, ZT), '-X', 9, h=2.3)
     siding(coll, 'storey', 5.4, (dark, dark), ((XB - 5.5) / 2, YN, ZT), '-Y', 10, h=2.3)
     b = kit.Build('stand_ins')
+    b.box(X(132.8, 9.31), X(139.9, 9.31), 9.31, 9.386, 2.765, 4.74, mats()['post'], .007, .001, 2)     # (the post runs on up the storey above)
     b.box(XB - .1, -5.3, YN, YF + .1, 4.74, 4.84, dark, .01)
     b.box(XB, -5.95, 4.0, 8.9, 0, 4.8, dark, .01)                        # the dojo's place
     b.done(coll=coll)
