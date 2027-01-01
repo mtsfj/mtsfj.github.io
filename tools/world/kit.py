@@ -1,0 +1,2899 @@
+"""The shared kit of the 3D street (Blender 5.3, one importable file, nothing to install). Read KIT.md first.
+
+    import sys; sys.path.insert(0, 'tools/world'); import kit
+    kit.new_scene(); kit.painting_camera(); kit.evening_light()
+    wall = kit.boards_wall(3, 2.8, colour=(1130, 480, 1150, 700), at=(4.62, 9, .15), face='-X')
+    kit.render_proofs(wall, 'tools/world/proofs/wall', (1100, 300, 1290, 760), preview=True)
+
+Axes: X right, Y ahead into the street, Z up, metres; road z = 0, sidewalks z = 0.15. Every generator is built around its
+own origin with its FRONT TOWARDS -Y, X along its width, then put at `at` and turned to `face` ('-Y' faces the painting's
+eye, '-X' is a right-hand shop front, '+X' a left-hand one, or an angle in degrees).
+A colour is a poster rectangle (x0, y0, x1, y1), '#rrggbb', or a linear (r, g, b) albedo.
+"""
+import math
+import os
+import random
+import shutil
+import subprocess
+import warnings
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+warnings.filterwarnings('ignore', category=DeprecationWarning)
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ASSETS = os.path.join(ROOT, 'assets')
+F, CX, CY, EYE = 959.5, 700.0, 615.0, 1.41
+W, H = 1456, 816
+ROAD, WALK = 0.0, 0.15
+KERB = 2.80            # |X| of both kerbs
+XR, XL = 4.62, -5.45   # the right-hand and left-hand shop fronts
+VIEW, LOOK = 'AgX', 'None'
+
+
+# =====================================================================================================================
+# 1. the painting's camera and its pixels
+# =====================================================================================================================
+def new_scene():
+    """an empty scene (every object, mesh, material removed)"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _MATS.clear()
+    _TEXT.clear()
+    sc = bpy.context.scene
+    sc.unit_settings.system = 'METRIC'
+    sc.view_settings.view_transform = VIEW
+    sc.view_settings.look = LOOK
+    return sc
+
+
+def painting_camera(name='painting_camera'):
+    """the painting's exact camera, made the scene's; 1456 x 816"""
+    sc = bpy.context.scene
+    ob = bpy.data.objects.get(name)
+    if ob is None:
+        ob = bpy.data.objects.new(name, bpy.data.cameras.new(name))
+        sc.collection.objects.link(ob)
+    c = ob.data
+    c.sensor_fit, c.sensor_width, c.lens = 'HORIZONTAL', 36.0, F * 36.0 / W
+    c.shift_x, c.shift_y = (W / 2 - CX) / W, (CY - H / 2) / W
+    c.clip_start, c.clip_end = 0.05, 40000
+    ob.location, ob.rotation_euler = (0, 0, EYE), (math.pi / 2, 0, 0)
+    sc.camera = ob
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+    return ob
+
+
+def px_ray(px, py):
+    """(origin, unit direction) of the ray through a poster pixel"""
+    return Vector((0, 0, EYE)), Vector(((px - CX) / F, 1.0, (CY - py) / F)).normalized()
+
+
+def on_depth(px, py, depth):
+    """the point seen at the pixel, `depth` metres ahead (Y = depth)"""
+    return Vector(((px - CX) * depth / F, depth, EYE + (CY - py) * depth / F))
+
+
+def on_ground(px, py, z=ROAD):
+    """the ground point (height z) seen at the pixel; the pixel must be under the horizon (row 615)"""
+    return on_depth(px, py, F * (EYE - z) / (py - CY))
+
+
+def on_x(px, py, x=XR):
+    """the point seen at the pixel on the vertical plane X = x (a street front: XR = 4.62, XL = -5.45)"""
+    return on_depth(px, py, F * x / (px - CX))
+
+
+def to_px(p):
+    """the poster pixel where a 3D point is seen"""
+    return CX + F * p[0] / p[1], CY - F * (p[2] - EYE) / p[1]
+
+
+def front_rect(box, x=XR):
+    """a poster rectangle read on the street front X = x: (at, width, height), ready for a generator's at / w / h with
+    face '-X' (right) or '+X' (left). Heights are read in the rectangle's middle column."""
+    x0, y0, x1, y1 = box
+    a, b = on_x(x0, y1, x), on_x(x1, y1, x)
+    m = on_x((x0 + x1) / 2, y1, x)
+    top = on_x((x0 + x1) / 2, y0, x)
+    return Vector((x, (a.y + b.y) / 2, m.z)), abs(a.y - b.y), top.z - m.z
+
+
+# =====================================================================================================================
+# 2. the painting's colours
+# =====================================================================================================================
+_POSTER = None
+_OCIO = None
+
+
+def poster():
+    """the poster, float sRGB, rows from the top (816, 1456, 3)"""
+    global _POSTER
+    if _POSTER is None:
+        img = bpy.data.images.load(os.path.join(ASSETS, 'poster_settled.webp'))
+        w, h = img.size
+        a = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(a)
+        _POSTER = a.reshape(h, w, 4)[::-1, :, :3].copy()
+        bpy.data.images.remove(img)
+    return _POSTER
+
+
+def srgb_to_lin(c):
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def lin_to_srgb(c):
+    c = np.clip(np.asarray(c, float), 0, None)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def _box(box):
+    x0, y0, x1, y1 = (int(round(v)) for v in box)
+    return poster()[max(0, y0):max(y0 + 1, y1), max(0, x0):max(x0 + 1, x1)].reshape(-1, 3)
+
+
+def sample_colour(box):
+    """the poster rectangle's mean colour (x0, y0, x1, y1), linear RGB, as painted (its light in it)"""
+    return tuple(float(v) for v in srgb_to_lin(_box(box)).mean(0))
+
+
+def _view(lin):
+    """scene linear -> what the screen shows (sRGB 0..1), through the kit's AgX"""
+    global _OCIO
+    if _OCIO is None:
+        import PyOpenColorIO as o
+        cfg = o.Config.CreateFromFile(os.path.join(bpy.utils.system_resource('DATAFILES'), 'colormanagement', 'config.ocio'))
+        t = o.GroupTransform()
+        if LOOK != 'None':
+            t.appendTransform(o.LookTransform('scene_linear', 'scene_linear', LOOK))
+        t.appendTransform(o.DisplayViewTransform('scene_linear', 'sRGB', VIEW))
+        _OCIO = cfg.getProcessor(t).getDefaultCPUProcessor()
+    a = np.ascontiguousarray(np.atleast_2d(lin), np.float32).copy()
+    _OCIO.applyRGB(a)
+    return a
+
+
+def display_to_scene(srgb):
+    """the scene radiance that the screen shows as this sRGB colour (0..1) through AgX: what a light, a lit sign or the
+    sky must emit to look as painted"""
+    want = np.clip(np.asarray(srgb, float), 0.004, 0.985)
+    x = np.log(np.clip(srgb_to_lin(want), 1e-4, None))
+    lam, err = 1e-3, None
+    f = lambda q: _view(np.exp(q))[0].astype(float)
+    cur = f(x)
+    for _ in range(40):
+        J = np.stack([(f(x + d) - cur) / 0.02 for d in np.eye(3) * 0.02], 1)
+        r = want - cur
+        step = np.linalg.solve(J.T @ J + lam * np.eye(3), J.T @ r)
+        nx = np.clip(x + np.clip(step, -1, 1), math.log(1e-4), math.log(12))
+        n = f(nx)
+        if ((want - n) ** 2).sum() < (r ** 2).sum():
+            x, cur, lam = nx, n, max(lam * 0.4, 1e-6)
+        else:
+            lam *= 6
+        if lam > 1e3:
+            break
+    return tuple(float(v) for v in np.exp(x))
+
+
+# what a white (albedo 1) wall sends back to the eye under evening_light(): measured on a grey wall facing the street
+WALL_LIGHT = (0.12, 0.135, 0.28)
+
+
+def albedo(box, k=1.0):
+    """the surface colour which, under evening_light(), looks as the poster rectangle does (its lighting removed)"""
+    s = np.array(display_to_scene(_box(box).mean(0)))
+    e = np.array(WALL_LIGHT)
+    e = 0.5 * e + 0.5 * e.mean()
+    return tuple(float(v) for v in np.clip(s / e * k, 0.012, 0.82))
+
+
+def glow(box, k=1.0):
+    """the emission which looks as the poster rectangle does (lamps, screens, lit windows); give it to emissive()"""
+    return tuple(v * k for v in display_to_scene(_box(box).mean(0)))
+
+
+def hexcol(h):
+    h = h.lstrip('#')
+    return tuple(float(v) for v in srgb_to_lin([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]))
+
+
+def colour(c, default='#808080'):
+    """any colour the kit accepts -> linear RGB albedo"""
+    if c is None:
+        c = default
+    if isinstance(c, str):
+        return hexcol(c)
+    if len(c) == 4 and max(c) > 1.5:
+        return albedo(c)
+    return tuple(float(v) for v in c[:3])
+
+
+def emit_colour(c, default='#ffd9a0'):
+    """a light's colour: a poster box or '#rrggbb' (it will look so on the screen), or a radiance"""
+    c = default if c is None else c
+    if isinstance(c, str):
+        c = c.lstrip('#')
+        return display_to_scene([int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+    return glow(c) if len(c) == 4 else tuple(map(float, c))
+
+
+def shade(c, k):
+    return tuple(min(0.9, v * k) for v in c)
+
+
+# =====================================================================================================================
+# 3. the evening
+# =====================================================================================================================
+class Nodes:
+    """short hand for shader nodes; sockets and plain values mix freely"""
+
+    def __init__(self, nt):
+        self.nt = nt
+
+    def n(self, kind, ins=None, **props):
+        q = self.nt.nodes.new(kind)
+        for k, v in props.items():
+            setattr(q, k, v)
+        for k, v in (ins or {}).items():
+            self.set(q.inputs[k], v)
+        return q
+
+    def set(self, sock, v):
+        if v is None:
+            return
+        if isinstance(v, bpy.types.NodeSocket):
+            self.nt.links.new(v, sock)
+        elif sock.type == 'RGBA':
+            sock.default_value = (*v[:3], 1) if hasattr(v, '__len__') else (v, v, v, 1)
+        elif sock.type == 'VECTOR':
+            sock.default_value = tuple(v) if hasattr(v, '__len__') else (v, v, v)
+        else:
+            sock.default_value = v
+
+    def m(self, op, a, b=None, c=None, clamp=False):
+        q = self.n('ShaderNodeMath', operation=op, use_clamp=clamp)
+        for i, v in enumerate((a, b, c)):
+            self.set(q.inputs[i], v)
+        return q.outputs[0]
+
+    def v(self, op, a, b=None):
+        q = self.n('ShaderNodeVectorMath', operation=op)
+        self.set(q.inputs[0], a)
+        if op == 'SCALE':
+            self.set(q.inputs[3], b)
+        else:
+            self.set(q.inputs[1], b)
+        return q.outputs[1 if op in ('DOT_PRODUCT', 'LENGTH') else 0]
+
+    def step(self, x, a, b, lo=0.0, hi=1.0):
+        """smoothstep of x from a (gives lo) to b (gives hi)"""
+        q = self.n('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
+        for i, v in enumerate((x, a, b, lo, hi)):
+            self.set(q.inputs[i], v)
+        return q.outputs[0]
+
+    def mix(self, f, a, b, mode='MIX'):
+        q = self.n('ShaderNodeMix', data_type='RGBA', blend_type=mode)
+        self.set(q.inputs[0], f)
+        self.set(q.inputs[6], a)
+        self.set(q.inputs[7], b)
+        return q.outputs[2]
+
+    def noise(self, vec, scale=1.0, detail=3.0, rough=0.55, dist=0.0):
+        return self.n('ShaderNodeTexNoise', {'Vector': vec, 'Scale': scale, 'Detail': detail, 'Roughness': rough,
+                                             'Distortion': dist}).outputs[0]
+
+    def sep(self, v):
+        return self.n('ShaderNodeSeparateXYZ', {0: v}).outputs
+
+    def ramp(self, f, stops):
+        q = self.n('ShaderNodeValToRGB', {0: f})
+        r = q.color_ramp
+        while len(r.elements) < len(stops):
+            r.elements.new(0.5)
+        for e, (p, c) in zip(r.elements, stops):
+            e.position = p
+        for e, (p, c) in zip(r.elements, stops):
+            e.color = (*c, 1)
+        return q.outputs[0]
+
+
+def _sky_stops():
+    """(sin elevation, radiance) read on the poster's open sky, row by row"""
+    out = []
+    for y in list(range(366, 250, -13)) + list(range(240, 0, -24)) + [6]:
+        b = (345, y - 5, 400, y + 5) if y > 235 else (600, y - 5, 780, y + 5)
+        t = (CY - y) / F
+        out.append((t / math.sqrt(1 + t * t), display_to_scene(np.median(_box(b), 0))))
+    return out
+
+
+def evening_light(strength=1.0, afterglow=1.0, fill=1.0, haze=0.0, bloom=0.35, stars=True):
+    """the painting's dusk: its own sky, read row by row on the poster and put through AgX backwards, so the camera shows
+    the painted colours; the same sky lights the scene (coral ahead, blue violet behind), with a low soft afterglow from
+    ahead right (it warms the left-hand fronts, the right-hand ones stay in cool shade) and a faint cool fill.
+    haze: 0 none, ~0.3 light mist with the distance (a compositor mist, free); bloom: the lamps' halo (0 = none)."""
+    sc = bpy.context.scene
+    sc.view_settings.view_transform, sc.view_settings.look, sc.view_settings.exposure = VIEW, LOOK, 0.0
+    wd = bpy.data.worlds.get('evening') or bpy.data.worlds.new('evening')
+    sc.world = wd
+    wd.use_nodes = True
+    nt = wd.node_tree
+    nt.nodes.clear()
+    g = Nodes(nt)
+    d = g.n('ShaderNodeTexCoord').outputs['Generated']
+    x, y, z = g.sep(d)[:3]
+    st = _sky_stops()
+    top, low = np.array(st[-1][1]), np.array(st[0][1])
+    haze_c = np.array(display_to_scene((0.37, 0.25, 0.37)))                 # (the painted town's mist)
+    stops = [(0.0, tuple(haze_c)), (0.07, tuple(low * 0.14 + haze_c * 0.82)), (0.14, tuple(low * 0.45 + haze_c * 0.45)), (0.20, tuple(low * 0.84 + haze_c * 0.12))] + st + [
+        (0.72, tuple(top * (0.72, 0.72, 0.9))), (1.0, tuple(top * (0.45, 0.5, 0.75)))]
+    back = [(0.0, tuple(top * (0.8, 0.75, 0.9))), (0.25, tuple(top * (1.15, 0.9, 1.05))), (0.6, tuple(top * (0.6, 0.65, 0.95))),
+            (1.0, tuple(top * (0.45, 0.5, 0.75)))]
+    streak = g.noise(g.v('MULTIPLY', d, (1.5, 1.5, 26)), 2.0, 3)
+    # the height is read on the painting's plane straight ahead (flat bands, as painted), on a cylinder around it elsewhere
+    hyp = g.m('SQRT', g.m('ADD', g.m('MULTIPLY', x, x), g.m('MULTIPLY', y, y)))
+    flat = g.step(g.m('DIVIDE', y, g.m('MAXIMUM', hyp, 1e-4)), 0.35, 0.78)
+    den = g.m('ADD', g.m('MULTIPLY', y, flat), g.m('MULTIPLY', hyp, g.m('SUBTRACT', 1.0, flat)))
+    tt = g.m('DIVIDE', z, g.m('MAXIMUM', den, 1e-4))
+    zz = g.m('DIVIDE', tt, g.m('SQRT', g.m('ADD', 1.0, g.m('MULTIPLY', tt, tt))))
+    zz = g.m('ADD', zz, g.m('MULTIPLY', g.m('SUBTRACT', streak, 0.5), 0.035))
+    ahead = g.step(y, -0.35, 0.55)
+    sky = g.mix(ahead, g.ramp(zz, back), g.ramp(zz, stops))
+    sky = g.mix(g.step(z, 0.02, -0.40), sky, tuple(top * (0.30, 0.34, 0.5)))
+    cam_sky = sky
+    if stars:
+        vo = g.n('ShaderNodeTexVoronoi', {'Vector': d, 'Scale': 26.0})
+        pick = g.m('GREATER_THAN', g.sep(vo.outputs['Color'])[0], 0.90)
+        dot = g.m('MULTIPLY', g.step(vo.outputs['Distance'], 0.030, 0.012), pick)
+        dot = g.m('MULTIPLY', dot, g.step(z, 0.36, 0.46))
+        cam_sky = g.mix(dot, sky, (1.5, 1.2, 1.3))
+    b1 = g.n('ShaderNodeBackground', {'Color': cam_sky, 'Strength': 1.0})
+    # what lights the scene: the same sky, most of its red taken out (as painted, the shade is navy, not crimson)
+    lum = g.v('DOT_PRODUCT', sky, (0.33, 0.45, 0.22))
+    soft = g.mix(0.88, sky, g.v('SCALE', (0.44, 0.66, 1.42), lum))
+    # (more of it from behind the eye, so what faces the painting's camera reads)
+    soft = g.v('SCALE', soft, g.m('SUBTRACT', 2.6, g.m('MULTIPLY', ahead, 1.6)))
+    # (mirrored in a puddle or a pane the sky keeps its coral, dimmer: the painted road stays dark)
+    lp = g.n('ShaderNodeLightPath')
+    gls = lp.outputs['Is Glossy Ray']
+    b2 = g.n('ShaderNodeBackground', {'Color': g.mix(gls, soft, g.mix(0.5, sky, g.v('SCALE', (0.62, 0.60, 1.05), lum))), 'Strength': g.m('SUBTRACT', 1.35 * strength, g.m('MULTIPLY', gls, 1.0 * strength))})
+    mx = g.n('ShaderNodeMixShader', {0: lp.outputs['Is Camera Ray'], 1: b2.outputs[0], 2: b1.outputs[0]})
+    nt.links.new(mx.outputs[0], g.n('ShaderNodeOutputWorld').inputs[0])
+    wd.cycles.sampling_method = 'NONE'                                       # (smooth: found by the surfaces' own rays)
+    for nm, e, c, ang, to in (('afterglow', 0.60 * afterglow, (1.0, 0.42, 0.34), 14, (-0.62, -1.0, -0.30)),
+                              ('cool_fill', 0.60 * fill, (0.36, 0.55, 1.0), 60, (0.45, 0.9, -0.75))):
+        old = bpy.data.objects.get(nm)
+        if old:
+            bpy.data.objects.remove(old)
+        ld = bpy.data.lights.new(nm, 'SUN')
+        ld.energy, ld.color, ld.angle = e * strength, c, math.radians(ang)
+        ob = bpy.data.objects.new(nm, ld)
+        ob.rotation_euler = Vector(to).to_track_quat('-Z', 'Y').to_euler()
+        ob.location = (0, 0, 30)
+        ob.visible_glossy = False                                            # (no disc of light mirrored in the wet ground)
+        sc.collection.objects.link(ob)
+    _compositor(haze, bloom, tuple(haze_c))
+    return wd
+
+
+def _compositor(haze, bloom, haze_c):
+    sc = bpy.context.scene
+    ng = bpy.data.node_groups.get('kit_comp')
+    if ng:
+        bpy.data.node_groups.remove(ng)
+    if not haze and not bloom:
+        sc.compositing_node_group = None
+        return
+    ng = bpy.data.node_groups.new('kit_comp', 'CompositorNodeTree')
+    ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    g = Nodes(ng)
+    vl = sc.view_layers[0]
+    rl = g.n('CompositorNodeRLayers')
+    img = rl.outputs['Image']
+    if haze:
+        vl.use_pass_mist = True
+        sc.world.mist_settings.start, sc.world.mist_settings.depth = 12, 140
+        sc.world.mist_settings.falloff = 'LINEAR'
+        f = g.m('MULTIPLY', g.m('MULTIPLY', rl.outputs['Mist'], g.m('LESS_THAN', rl.outputs['Mist'], 0.9999)), haze)
+        img = g.mix(f, img, haze_c)
+    if bloom:
+        gl = g.n('CompositorNodeGlare', {'Image': img, 'Type': 'Bloom', 'Threshold': 1.4, 'Smoothness': 0.4,
+                                         'Strength': bloom, 'Size': 0.45, 'Maximum': 8.0, 'Clamp': True})
+        img = gl.outputs[0]
+    ng.links.new(img, g.n('NodeGroupOutput').inputs[0])
+    sc.compositing_node_group = ng
+
+
+# =====================================================================================================================
+# 4. materials
+# =====================================================================================================================
+_MATS = {}
+
+
+def _cached(name, key, make):
+    k = (name, repr(key))
+    m = _MATS.get(k)
+    if m is None:
+        m = bpy.data.materials.new('kit_' + name)
+        m.use_nodes = True
+        m.node_tree.nodes.clear()
+        make(m, Nodes(m.node_tree))
+        _MATS[k] = m
+    return m
+
+
+def _coords(g):
+    """the part's own coordinates in metres, X along its grain, shifted at random part by part (attribute kc); a mesh not
+    made by the kit falls back on its object coordinates"""
+    a = g.n('ShaderNodeAttribute', attribute_name='kc').outputs['Vector']
+    has = g.n('ShaderNodeAttribute', attribute_name='kon').outputs['Fac']
+    o = g.n('ShaderNodeTexCoord').outputs['Object']
+    p = g.mix(has, o, a)
+    e = g.n('ShaderNodeAttribute', attribute_name='kedge')
+    s = g.sep(e.outputs['Vector'])
+    d = g.m('MINIMUM', g.m('MINIMUM', s[0], s[1]), g.m('MINIMUM', s[2], e.outputs['Alpha']))
+    d = g.m('ADD', d, g.m('MULTIPLY', g.m('SUBTRACT', 1.0, has), 9.0))
+    tone = g.n('ShaderNodeAttribute', attribute_name='ktone').outputs['Fac']
+    return p, d, tone, has
+
+
+def surface(name, col, grain='speckle', scale=1.0, vary=0.35, rough=0.6, rough_var=0.18, metal=0.0, bump=0.25,
+            wear=0.5, wear_col=None, wear_width=0.006, wear_metal=0.0, grime=0.6, grime_col=(0.012, 0.010, 0.010),
+            streaks=0.35, splash=0.5, tone=0.35, coat=0.0, coat_rough=0.15, spec=0.5, flakes=0.0, sheen=0.0,
+            thin=0.0, extra=None, wet=0.0):
+    """the kit's one physical surface, which every opaque material below is a setting of.
+    grain: 'wood' (fibres along the part), 'brushed', 'speckle', 'blotch', 'spangle' (galvanised), 'weave'; wear: how much
+    the edges are rubbed to wear_col; flakes: paint gone in patches; grime: dirt in the corners and creases; streaks: rain
+    marks down the walls; splash: dirt near the ground; tone: how much each board / tile differs from its neighbour; wet: rain on what lies
+    flat (dark, shiny patches, puddles near 1)."""
+    col = tuple(col)
+    wear_col = tuple(wear_col) if wear_col else shade(col, 1.9)
+
+    def make(mt, g):
+        p, d, tn, has = _coords(g)
+        geo = g.n('ShaderNodeNewGeometry')
+        wp = geo.outputs['Position']
+        s = scale
+        big = g.noise(p, 2.3 * s, 3)
+        if grain == 'wood':
+            warp = g.n('ShaderNodeTexNoise', {'Vector': g.v('MULTIPLY', p, (1.1, 5, 5)), 'Scale': s, 'Detail': 2.0}).outputs[1]
+            q = g.v('ADD', g.v('MULTIPLY', p, (1.6, 26, 26)), g.v('SCALE', warp, 5.0))
+            fib = g.noise(q, s, 4, 0.6)
+            fine = g.noise(g.v('MULTIPLY', p, (9, 330, 330)), s, 2, 0.6)
+            f = g.m('ADD', g.m('MULTIPLY', fib, 0.72), g.m('MULTIPLY', fine, 0.28))
+            lo, hi = 0.33, 0.67
+        elif grain == 'brushed':
+            f = g.noise(g.v('MULTIPLY', p, (4, 260, 260)), s, 3, 0.6)
+            lo, hi = 0.25, 0.75
+        elif grain == 'spangle':
+            f = g.sep(g.n('ShaderNodeTexVoronoi', {'Vector': p, 'Scale': 55 * s}).outputs['Color'])[0]
+            lo, hi = 0.0, 1.0
+        elif grain == 'weave':
+            q = g.sep(p)
+            wx = g.m('SINE', g.m('MULTIPLY', q[0], 2200 * s))
+            wz = g.m('SINE', g.m('MULTIPLY', q[2], 2200 * s))
+            f = g.m('ADD', g.m('MULTIPLY', g.m('MULTIPLY', wx, wz), 0.18), g.noise(p, 38 * s, 4, 0.65))
+            lo, hi = 0.2, 0.8
+        elif grain == 'blotch':
+            f = g.m('ADD', g.m('MULTIPLY', g.noise(p, 5 * s, 5, 0.65, 0.6), 0.65), g.m('MULTIPLY', g.noise(p, 90 * s, 3), 0.35))
+            lo, hi = 0.32, 0.68
+        else:
+            f = g.m('ADD', g.m('MULTIPLY', g.noise(p, 14 * s, 5, 0.7), 0.5), g.m('MULTIPLY', g.noise(p, 210 * s, 2, 0.6), 0.5))
+            lo, hi = 0.3, 0.7
+        t = g.step(f, lo, hi)
+        c = g.mix(t, shade(col, 1 - vary), shade(col, 1 + vary * 0.8))
+        # each part its own tone, a slow drift over it
+        k = g.m('ADD', 1 - tone * 0.5, g.m('MULTIPLY', tn, tone))
+        k = g.m('MULTIPLY', k, g.step(big, 0.25, 0.75, 0.84, 1.14))
+        c = g.v('SCALE', c, k)
+        r = g.m('ADD', rough - rough_var / 2, g.m('MULTIPLY', g.noise(p, 9 * s, 4, 0.65), rough_var))
+        r = g.m('ADD', r, g.m('MULTIPLY', g.m('SUBTRACT', t, 0.5), rough_var * 0.5))
+        met = metal
+        h = f
+        if flakes:
+            fl = g.noise(g.v('MULTIPLY', p, (1, 5.5, 5.5)) if grain == 'wood' else p, 11 * s, 7, 0.78)
+            near = g.step(d, 0.05, 0.0, 0.0, 0.16)
+            fl = g.m('ADD', fl, g.m('MULTIPLY', g.m('SUBTRACT', big, 0.5), 0.35))
+            lim = 0.74 - 0.22 * flakes
+            fm = g.step(g.m('ADD', fl, near), lim, lim + 0.02)
+            under = g.mix(t, shade(wear_col, 0.55), wear_col)
+            c = g.mix(fm, c, under)
+            r = g.m('ADD', r, g.m('MULTIPLY', fm, 0.2))
+            h = g.m('SUBTRACT', h, g.m('MULTIPLY', fm, 1.2))
+        if wear:
+            rag = g.noise(p, 34 * s, 4, 0.7)
+            ww = g.m('MULTIPLY', g.step(rag, 0.36, 0.66), wear_width * (0.4 + 1.6 * wear))
+            wm = g.m('MULTIPLY', g.step(d, g.m('ADD', ww, 0.0006), g.m('MULTIPLY', ww, 0.35)), min(1.0, 0.35 + wear * 0.6))
+            c = g.mix(wm, c, wear_col)
+            if wear_metal:
+                met = g.m('MAXIMUM', metal, g.m('MULTIPLY', wm, wear_metal))
+        dirt = None
+        if grime:
+            ao = g.n('ShaderNodeAmbientOcclusion', {'Distance': 0.16}, samples=3, only_local=False).outputs['AO']
+            br = g.noise(wp, 11, 4, 0.7)
+            dirt = g.m('MULTIPLY', g.step(g.m('ADD', ao, g.m('MULTIPLY', g.m('SUBTRACT', br, 0.5), 0.5)), 0.92, 0.30), grime)
+        if streaks:
+            up = g.m('SUBTRACT', 1.0, g.m('ABSOLUTE', g.sep(geo.outputs['Normal'])[2]))
+            sk = g.noise(g.v('MULTIPLY', wp, (13, 13, 0.55)), 1.0, 4, 0.65)
+            sk = g.m('MULTIPLY', g.m('MULTIPLY', g.step(sk, 0.50, 0.74), up), streaks * 0.75)
+            dirt = sk if dirt is None else g.m('MAXIMUM', dirt, sk)
+        if splash:
+            z = g.m('ADD', g.sep(wp)[2], g.m('MULTIPLY', g.noise(wp, 9, 4), -0.35))
+            sp = g.m('MULTIPLY', g.step(z, 0.42, -0.05), splash)
+            dirt = sp if dirt is None else g.m('MAXIMUM', dirt, sp)
+        if dirt is not None:
+            c = g.mix(dirt, c, g.mix(0.22, grime_col, col))
+            r = g.m('ADD', r, g.m('MULTIPLY', dirt, 0.22))
+        nrm = None
+        if bump:
+            nrm = g.n('ShaderNodeBump', {'Strength': min(1.0, bump), 'Distance': 0.0022 * max(1.0, bump), 'Height': h}).outputs[0]
+        if wet:
+            lies = g.step(g.sep(geo.outputs['Normal'])[2], 0.75, 0.95)
+            pw = g.noise(g.v('MULTIPLY', wp, (0.8, 0.45, 1.0)), 1.0, 4, 0.5, 0.4)
+            film = g.m('MULTIPLY', lies, g.step(g.m('ADD', pw, g.m('MULTIPLY', g.m('SUBTRACT', t, 0.5), 0.05)), 0.62 - 0.30 * wet, 0.76 - 0.30 * wet))
+            c = g.v('SCALE', c, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', film, 0.5)))
+            r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1.0, film)), g.m('MULTIPLY', film, g.m('ADD', 0.09, g.m('MULTIPLY', t, 0.20))))
+            r = g.m('SUBTRACT', r, g.m('MULTIPLY', lies, 0.24 * wet))
+        ins = {'Base Color': c, 'Roughness': g.m('ADD', r, 0.0, clamp=True), 'Metallic': met, 'Normal': nrm,
+               'Specular IOR Level': spec}
+        if coat:
+            ins.update({'Coat Weight': coat, 'Coat Roughness': coat_rough})
+        if sheen:
+            ins.update({'Sheen Weight': sheen, 'Sheen Roughness': 0.5})
+        b = g.n('ShaderNodeBsdfPrincipled', ins)
+        sh = b.outputs[0]
+        if extra:
+            extra(g, b, p, d, c)
+        if thin:                                                     # light through a cloth or a paper
+            tr = g.n('ShaderNodeBsdfTranslucent', {'Color': c})
+            sh = g.n('ShaderNodeMixShader', {0: thin, 1: sh, 2: tr.outputs[0]}).outputs[0]
+        g.nt.links.new(sh, g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*col, 1)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = col, float(rough), float(metal)
+
+    return _cached(name, (col, grain, scale, vary, rough, rough_var, metal, bump, wear, wear_col, wear_width, wear_metal, grime,
+                          grime_col, streaks, splash, tone, coat, coat_rough, spec, flakes, sheen, thin, bool(extra), wet), make)
+
+
+def _kw(base, kw):
+    base.update(kw)
+    return base
+
+
+def aged_boards(c=None, **kw):
+    """weathered bare boards, grey on their edges"""
+    c = colour(c, '#5a4030')
+    return surface('aged_boards', c, **_kw(dict(grain='wood', vary=0.5, rough=0.72, bump=0.8, wear=0.6, tone=0.6,
+                   wear_col=tuple(min(.7, v * 1.3 + 0.05) for v in c)), kw))
+
+
+def painted_wood(c=None, under=None, **kw):
+    """painted wood, the paint rubbed off its edges and flaking to the timber"""
+    return surface('painted_wood', colour(c, '#7a3038'), **_kw(dict(grain='wood', vary=0.16, rough=0.55, bump=0.4, wear=0.55,
+                   wear_col=colour(under, '#8a6a50'), flakes=0.25, tone=0.7, streaks=0.5), kw))
+
+
+def varnished_wood(c=None, **kw):
+    """a door's varnished timber"""
+    return surface('varnished_wood', colour(c, '#6b3a1e'), **_kw(dict(grain='wood', vary=0.45, rough=0.42, bump=0.25, wear=0.35,
+                   coat=0.55, coat_rough=0.16, streaks=0.12, tone=0.3), kw))
+
+
+def plaster(c=None, **kw):
+    return surface('plaster', colour(c, '#b9ab98'), **_kw(dict(grain='blotch', vary=0.12, rough=0.88, bump=0.6, wear=0.25, tone=0.1,
+                   streaks=0.5, spec=0.3), kw))
+
+
+def concrete(c=None, **kw):
+    return surface('concrete', colour(c, '#77757a'), **_kw(dict(grain='blotch', vary=0.22, rough=0.82, bump=0.8, wear=0.4, tone=0.2,
+                   streaks=0.6, wear_width=0.012, spec=0.35), kw))
+
+
+def stone(c=None, **kw):
+    """kerb stones, steps, paving"""
+    return surface('stone', colour(c, '#6d6a70'), **_kw(dict(grain='speckle', vary=0.35, rough=0.6, rough_var=0.35, bump=0.7, wear=0.5,
+                   tone=0.4, streaks=0, wear_width=0.012), kw))
+
+
+def painted_metal(c=None, **kw):
+    """painted steel, chipped to bare metal on its edges"""
+    return surface('painted_metal', colour(c, '#3a4048'), **_kw(dict(grain='blotch', vary=0.10, rough=0.42, bump=0.12, wear=0.45,
+                   wear_col=(0.42, 0.40, 0.38), wear_width=0.003, wear_metal=0.9, coat=0.2, tone=0.12), kw))
+
+
+def bare_metal(c=None, **kw):
+    """brushed steel, aluminium; pass a warm colour for brass or copper"""
+    return surface('bare_metal', colour(c, '#a5a5a8'), **_kw(dict(grain='brushed', vary=0.12, rough=0.36, metal=1.0, bump=0.15, wear=0.3,
+                   tone=0.1, streaks=0.2, splash=0.2), kw))
+
+
+def galvanised(c=None, **kw):
+    """zinc-coated steel with its spangle"""
+    return surface('galvanised', colour(c, '#8d949a'), **_kw(dict(grain='spangle', vary=0.10, rough=0.48, metal=0.85, bump=0.0, wear=0.3,
+                   tone=0.12, streaks=0.4), kw))
+
+
+def rusty_metal(c=None, **kw):
+    """painted steel going to rust"""
+    return surface('rusty_metal', colour(c, '#4a4a50'), **_kw(dict(grain='blotch', vary=0.2, rough=0.6, bump=0.5, wear=0.9, flakes=0.6,
+                   wear_col=(0.16, 0.055, 0.022), streaks=0.7), kw))
+
+
+def kawara(c=None, **kw):
+    """smoked clay roof tile: blue black, a silvery sheen"""
+    return surface('kawara', colour(c, '#667080'), **_kw(dict(grain='blotch', vary=0.22, rough=0.40, rough_var=0.3, metal=0.45, bump=0.3, wear=0.45,
+                   wear_width=0.004, tone=0.75, coat=0.15, coat_rough=0.3, streaks=0.0, splash=0), kw))
+
+
+def corrugated_metal(c=None, **kw):
+    """the paint of a corrugated sheet (the waves: corrugated_sheet())"""
+    return surface('corrugated', colour(c, '#59646e'), **_kw(dict(grain='blotch', vary=0.15, rough=0.5, metal=0.35, bump=0.2, wear=0.5,
+                   flakes=0.15, wear_col=(0.20, 0.08, 0.04), streaks=0.8), kw))
+
+
+def fabric(c=None, thin=0.35, **kw):
+    """noren, awning, curtain: woven, a little light through it"""
+    return surface('fabric', colour(c, '#7a1a22'), **_kw(dict(grain='weave', vary=0.22, rough=0.9, bump=0.5, wear=0.2, tone=0.1, grime=0.35,
+                   streaks=0.1, splash=0, sheen=0.25, spec=0.2, thin=thin), kw))
+
+
+def ceramic(c=None, **kw):
+    """glazed: bowls, jars, insulators"""
+    return surface('ceramic', colour(c, '#d8d0c4'), **_kw(dict(grain='speckle', vary=0.08, rough=0.2, rough_var=0.12, bump=0.05, wear=0.0,
+                   coat=0.8, coat_rough=0.06, grime=0.35, streaks=0, splash=0.1, tone=0.15), kw))
+
+
+def enamel(c=None, **kw):
+    """enamelled steel: lamp shades, old signs; chipped to rust on the rim"""
+    return surface('enamel', colour(c, '#2d4a45'), **_kw(dict(grain='speckle', vary=0.05, rough=0.22, bump=0.05, wear=0.5, wear_width=0.003,
+                   wear_col=(0.05, 0.02, 0.012), coat=0.8, coat_rough=0.08, streaks=0.3, tone=0.05), kw))
+
+
+def cardboard(c=None, **kw):
+    return surface('cardboard', colour(c, '#a37a52'), **_kw(dict(grain='brushed', vary=0.10, rough=0.9, bump=0.2, wear=0.4, tone=0.25,
+                   streaks=0, spec=0.2, thin=0.0), kw))
+
+
+def plastic(c=None, **kw):
+    return surface('plastic', colour(c, '#d6d6d2'), **_kw(dict(grain='speckle', vary=0.05, rough=0.38, bump=0.08, wear=0.2, tone=0.06), kw))
+
+
+def rubber(c=None, **kw):
+    return surface('rubber', colour(c, '#141416'), **_kw(dict(grain='speckle', vary=0.2, rough=0.8, bump=0.2, wear=0.2, streaks=0), kw))
+
+
+def leaf(c=None, **kw):
+    """foliage: each leaf its tone, light through it"""
+    return surface('leaf', colour(c, '#3f5a34'), **_kw(dict(grain='speckle', vary=0.2, rough=0.5, bump=0.1, wear=0.0, grime=0, streaks=0,
+                   splash=0, tone=0.9, thin=0.35), kw))
+
+
+def asphalt(c=None, wet=0.6, puddles=0.4, **kw):
+    """road or paving in place: wet 0 (dry) .. 1; puddles: how much of it stands under water (mirrors)"""
+    col = colour(c, '#2e2d3a')
+
+    def make(mt, g):
+        p = g.n('ShaderNodeNewGeometry').outputs['Position']
+        a = g.noise(p, 170, 3, 0.7)
+        v = g.n('ShaderNodeTexVoronoi', {'Vector': p, 'Scale': 95.0}).outputs['Distance']
+        big = g.noise(p, 1.1, 5, 0.6)
+        c1 = g.mix(g.step(a, 0.35, 0.7), shade(col, 0.6), shade(col, 1.45))
+        c1 = g.v('SCALE', c1, g.step(big, 0.3, 0.7, 0.75, 1.15))
+        pud = g.noise(g.v('MULTIPLY', p, (0.62, 0.26, 1.0)), 1.0, 3, 0.42, 0.5)
+        pud = g.m('ADD', pud, g.m('MULTIPLY', g.m('SUBTRACT', a, 0.5), 0.035))
+        lim = 0.70 - 0.28 * puddles
+        pm = g.m('MULTIPLY', g.step(pud, lim - 0.012, lim + 0.055), 1.0 if wet else 0.0)
+        damp = g.step(pud, lim - 0.20, lim + 0.01, wet * 0.45, wet)
+        c2 = g.v('SCALE', c1, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', damp, 0.6)))
+        r = g.m('SUBTRACT', 0.88, g.m('MULTIPLY', damp, 0.58))
+        r = g.m('ADD', r, g.m('MULTIPLY', g.m('SUBTRACT', a, 0.5), 0.25))
+        r = g.m('ADD', g.m('MULTIPLY', r, g.m('SUBTRACT', 1.0, pm)), g.m('MULTIPLY', pm, 0.035), clamp=True)
+        hh = g.m('ADD', v, g.m('MULTIPLY', a, 0.6))
+        st = g.m('MULTIPLY', g.m('SUBTRACT', 1.0, pm), 0.55)
+        nr = g.n('ShaderNodeBump', {'Strength': st, 'Distance': 0.004, 'Height': hh}).outputs[0]
+        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c2, 'Roughness': r, 'Normal': nr,
+                                             'Coat Weight': g.m('ADD', pm, g.m('MULTIPLY', damp, 0.25), clamp=True), 'Coat Roughness': g.m('SUBTRACT', 0.22, g.m('MULTIPLY', pm, 0.20))})
+        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*col, 1)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = col, 0.6, 0.0
+    return _cached('asphalt', (col, wet, puddles), make)
+
+
+def glass(c=None, kind='clear', dirt=0.5):
+    """kind 'clear' (one sees through, it mirrors the sky at a slant), 'frosted' (light, no shapes), 'dirty'; dust gathers on
+    its edges. Made for thin panes: no caustics, lamps shine through it."""
+    col = colour(c, '#e6eef0')
+    if kind == 'dirty':
+        kind, dirt = 'clear', max(dirt, 1.0)
+
+    def make(mt, g):
+        p, d, tn, has = _coords(g)
+        ge = g.n('ShaderNodeNewGeometry')
+        fr = g.n('ShaderNodeFresnel', {'IOR': 1.5}).outputs[0]
+        wob = g.n('ShaderNodeBump', {'Strength': 0.12, 'Distance': 0.01, 'Height': g.noise(p, 3.5, 2)}).outputs[0]
+        gl = g.n('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1), 'Roughness': 0.02 if kind == 'clear' else 0.25, 'Normal': wob}).outputs[0]
+        if kind == 'clear':
+            tr = g.n('ShaderNodeBsdfTransparent', {'Color': col}).outputs[0]
+        else:
+            t1 = g.n('ShaderNodeBsdfTranslucent', {'Color': col}).outputs[0]
+            t2 = g.n('ShaderNodeBsdfTransparent', {'Color': col}).outputs[0]
+            tr = g.n('ShaderNodeMixShader', {0: 0.22, 1: t1, 2: t2}).outputs[0]
+        sh = g.n('ShaderNodeMixShader', {0: g.m('ADD', g.m('MULTIPLY', fr, 0.55), 0.02, clamp=True), 1: tr, 2: gl}).outputs[0]
+        if dirt:
+            edge = g.step(g.m('ADD', d, g.m('MULTIPLY', g.noise(p, 16, 4, 0.7), -0.10)), 0.06, -0.05)
+            film = g.step(g.noise(p, 5, 5, 0.7), 0.45, 0.85, 0.0, 0.06)
+            f = g.m('MULTIPLY', g.m('ADD', g.m('MULTIPLY', edge, 0.5), film), dirt, clamp=True)
+            du = g.n('ShaderNodeBsdfDiffuse', {'Color': (0.20, 0.17, 0.15)}).outputs[0]
+            sh = g.n('ShaderNodeMixShader', {0: f, 1: sh, 2: du}).outputs[0]
+        g.nt.links.new(sh, g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*col, 0.3)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_glass'] = col, 0.1, 0.0, kind
+    return _cached('glass', (col, kind, dirt), make)
+
+
+def washi(c=None, strength=1.0, ends=(0.07, 0.80)):
+    """paper lit from behind: its fibres, a hot middle, darker towards the frame. c: a poster box (it will glow as painted)
+    or an emission colour; ends: the paper darkens over that many metres to its frame, to that share"""
+    e = emit_colour(c, '#ffb45a')
+
+    def make(mt, g):
+        p, d, tn, has = _coords(g)
+        fib = g.noise(g.v('MULTIPLY', p, (1, 1, 1)), 60, 5, 0.75, 1.5)
+        cloud = g.noise(p, 3.0, 3)
+        k = g.m('MULTIPLY', g.step(d, 0.0, ends[0], ends[1], 1.05), g.step(cloud, 0.25, 0.75, 0.78, 1.15))
+        k = g.m('MULTIPLY', k, g.step(fib, 0.35, 0.7, 0.88, 1.08))
+        k = g.m('MULTIPLY', k, g.m('ADD', 0.36, g.m('MULTIPLY', tn, 0.92)))
+        warm = g.mix(g.step(k, 0.6, 1.1), tuple(v * w for v, w in zip(e, (0.9, 0.66, 0.45))), e)
+        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': tuple(min(0.8, v / max(e) * 0.35) for v in e), 'Roughness': 0.9,
+                                             'Emission Color': warm, 'Emission Strength': g.m('MULTIPLY', k, strength)})
+        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*[min(1, v) for v in e], 1)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (0.6, 0.5, 0.4), 0.9, 0.0, [v * strength for v in e]
+    return _cached('washi', (e, strength, ends), make)
+
+
+def emissive(c=None, strength=1.0, core=0.0):
+    """a lit surface. c: a poster box (looks as painted), '#rrggbb' (looks as that colour) or a radiance; core > 0: hotter
+    and whiter where it faces the eye (neon tubes)"""
+    e = emit_colour(c)
+
+    def make(mt, g):
+        cc, st = e, strength
+        if core:
+            face = g.n('ShaderNodeLayerWeight', {'Blend': 0.4}).outputs['Facing']
+            k = g.step(face, 0.55, 0.0)
+            cc = g.mix(g.m('MULTIPLY', k, min(1.0, core)), e, tuple(v * 0.45 + 0.75 * max(e) for v in e))
+            st = g.m('MULTIPLY', strength, g.m('ADD', 0.8, g.m('MULTIPLY', k, core)))
+        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': tuple(min(0.8, v / max(max(e), 1e-3) * 0.6) for v in e), 'Roughness': 0.3,
+                                             'Emission Color': cc, 'Emission Strength': st})
+        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*[min(1, v) for v in e], 1)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (0.5, 0.5, 0.5), 0.3, 0.0, [v * strength for v in e]
+    return _cached('emissive', (e, strength, core), make)
+
+
+def lightbox(c='#ffe0b0', strength=1.0):
+    """an acrylic sign face lit from inside: even, a little hotter over its tubes, darker along the casing"""
+    e = emit_colour(c)
+
+    def make(mt, g):
+        p, d, tn, has = _coords(g)
+        tubes = g.m('ADD', 0.93, g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', g.sep(p)[2], 38.0)), 0.07))
+        k = g.m('MULTIPLY', g.step(d, -0.02, 0.13, 0.42, 1.06), tubes)
+        k = g.m('MULTIPLY', k, g.step(g.noise(p, 6, 4, 0.7), 0.3, 0.75, 1.03, 0.90))
+        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': tuple(min(0.7, v / max(e) * 0.5) for v in e), 'Roughness': 0.22,
+                                             'Emission Color': e, 'Emission Strength': g.m('MULTIPLY', k, strength)})
+        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*[min(1, v) for v in e], 1)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (0.5, 0.5, 0.5), 0.25, 0.0, [v * strength for v in e]
+    return _cached('lightbox', (e, strength), make)
+
+
+def neon(c='#ff6a3c', strength=1.15):
+    """a lit neon tube: saturated glass, a hotter core"""
+    return emissive(c, strength, core=0.2)
+
+
+# =====================================================================================================================
+# 5. the builder: every solid of the kit goes through it
+# =====================================================================================================================
+def rng(seed):
+    return random.Random(repr(seed))
+
+
+def turn(face):
+    """'-Y', '-X', '+X', '+Y' or degrees -> the rotation about Z that turns a generator's front there"""
+    return math.radians({'-Y': 0, '-X': -90, '+X': 90, '+Y': 180}.get(face, face) if isinstance(face, str) else face)
+
+
+def xform(at=(0, 0, 0), rx=0.0, ry=0.0, rz=0.0, scale=1.0):
+    """a placing matrix, degrees"""
+    s = scale if hasattr(scale, '__len__') else (scale,) * 3
+    return (Matrix.Translation(at) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(ry), 4, 'Y')
+            @ Matrix.Rotation(math.radians(rx), 4, 'X') @ Matrix.Diagonal((*s, 1)))
+
+
+def _box_template():
+    vs, idx = [], {}
+    for a in range(3):
+        for s in (-1, 1):
+            o = [i for i in range(3) if i != a]
+            for p in (-1, 1):
+                for q in (-1, 1):
+                    c = [0, 0, 0]
+                    c[a], c[o[0]], c[o[1]] = s, p, q
+                    idx[(a, tuple(c))] = len(vs)
+                    vs.append((a, tuple(c)))
+    corner = np.array([v[1] for v in vs], float)
+    axis = np.array([v[0] for v in vs])
+    faces, main = [], []
+    pos = lambda i: corner[i] * np.where(np.arange(3) == axis[i], 1.0, 0.8)
+
+    def add(f, is_main):
+        c = np.mean([pos(i) for i in f], 0)
+        n = np.cross(pos(f[1]) - pos(f[0]), pos(f[2]) - pos(f[0]))
+        faces.append(f if n @ c > 0 else f[::-1])
+        main.append(is_main)
+    for a in range(3):
+        o = [i for i in range(3) if i != a]
+        for s in (-1, 1):
+            f = []
+            for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                c = [0, 0, 0]
+                c[a], c[o[0]], c[o[1]] = s, p, q
+                f.append(idx[(a, tuple(c))])
+            add(f, True)
+    for a, b in ((0, 1), (0, 2), (1, 2)):
+        e = 3 - a - b
+        for s in (-1, 1):
+            for t in (-1, 1):
+                c0, c1 = [0] * 3, [0] * 3
+                c0[a] = c1[a] = s
+                c0[b] = c1[b] = t
+                c0[e], c1[e] = -1, 1
+                add([idx[(a, tuple(c0))], idx[(a, tuple(c1))], idx[(b, tuple(c1))], idx[(b, tuple(c0))]], False)
+    for c in [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]:
+        add([idx[(0, c)], idx[(1, c)], idx[(2, c)]], False)
+    return corner, axis, faces, main
+
+
+_BOX = _box_template()
+FAR = 9.0
+
+
+class Build:
+    """gathers solids, then done() makes one object of them. All in the generator's frame (front towards -Y).
+    Every solid takes mat (a material) and m (a Matrix, optional) and gets: rounded normals on its bevels, its own grain
+    direction and shift, its own tone, and the distance to its edges (which the materials wear and dirty)."""
+
+    def __init__(self, name='part', seed=0):
+        self.name, self.r = name, rng((name, seed))
+        self.V, self.Fc, self.N, self.K, self.T, self.E, self.MI, self.mats = [], [], [], [], [], [], [], []
+        self.nv, self.lights = 0, []
+        self.M = Matrix()
+
+    # ---- the lowest level
+    def add(self, v, faces, mat, n=None, kc=None, edge=None, smooth=False, m=None, tone=None):
+        """v (k, 3); n: loop normals (else flat, or smooth averaged); kc: grain coordinates per vertex; edge: per loop (4)"""
+        v = np.asarray(v, float).reshape(-1, 3)
+        fl = np.concatenate([np.asarray(f, int) for f in faces])
+        if kc is None:
+            kc = v
+        kc = np.asarray(kc, float) + np.array([self.r.uniform(-40, 40) for _ in range(3)])
+        M = np.array(self.M @ m if m is not None else self.M)
+        v = v @ M[:3, :3].T + M[:3, 3]
+        if n is None:
+            fn = []
+            for f in faces:
+                p = v[list(f)]
+                q = np.roll(p, -1, 0)
+                fn.append(np.cross(p, q).sum(0))
+            cnt = [len(f) for f in faces]
+            ln = np.repeat(np.array(fn), cnt, 0)
+            if smooth:
+                acc = np.zeros_like(v)
+                np.add.at(acc, fl, ln)
+                ln = acc[fl]
+        else:
+            ln = np.asarray(n, float) @ np.linalg.inv(M[:3, :3])
+        ln = ln / np.maximum(np.linalg.norm(ln, axis=1, keepdims=True), 1e-12)
+        if mat not in self.mats:
+            self.mats.append(mat)
+        flip = np.linalg.det(M[:3, :3]) < 0
+        if edge is None:
+            edge = np.full((len(fl), 4), FAR)
+        if flip:
+            order, o = [], 0
+            for f in faces:
+                order += list(range(o + len(f) - 1, o - 1, -1))
+                o += len(f)
+            fl, edge = fl[order], np.asarray(edge)[order]
+            ln = ln[order] * (1 if n is not None else -1)
+        self.V.append(v)
+        self.Fc.append((fl + self.nv, np.array([len(f) for f in faces])))
+        self.N.append(ln)
+        self.K.append(kc)
+        self.T.append(np.full(len(v), self.r.random() if tone is None else tone))
+        self.E.append(np.asarray(edge, float))
+        self.MI.append(np.full(len(faces), self.mats.index(mat)))
+        self.nv += len(v)
+
+    def box(self, x0, x1, y0, y1, z0, z1, mat, bevel=0.004, jit=0.0, along=None, m=None, tone=None):
+        """a bevelled box; jit: its 8 corners off by up to that much (hand-made); along: the grain's axis 0/1/2 (longest)"""
+        lo, hi = np.minimum((x0, y0, z0), (x1, y1, z1)).astype(float), np.maximum((x0, y0, z0), (x1, y1, z1)).astype(float)
+        h, c = (hi - lo) / 2, (hi + lo) / 2
+        b = min(bevel, h.min() * 0.6)
+        corner, axis, faces, main = _BOX
+        isn = axis[:, None] == np.arange(3)
+        p = corner * np.where(isn, h, h - b)
+        a = int(np.argmax(h)) if along is None else along
+        o = [i for i in range(3) if i != a]
+        if a == 2:
+            o = [0, 1]
+        kc = np.stack([p[:, a], p[:, o[0]], p[:, o[1]]], 1)
+        nr = np.where(isn, corner, 0.0)
+        edge = []
+        for f, mn in zip(faces, main):
+            if mn:
+                fa = axis[f[0]]
+                u, w = [i for i in range(3) if i != fa]
+                q = p[f]
+                U, WW = h[u] - b, h[w] - b
+                edge.append(np.stack([q[:, u] + U, U - q[:, u], q[:, w] + WW, WW - q[:, w]], 1))
+            else:
+                edge.append(np.zeros((len(f), 4)))
+        if jit:
+            d = {s: np.array([self.r.uniform(-jit, jit) for _ in range(3)]) for s in {tuple(k) for k in corner}}
+            p = p + np.array([d[tuple(k)] for k in corner])
+        self.add(p + c, faces, mat, nr[np.concatenate(faces)], kc, np.concatenate(edge), m=m, tone=tone)
+
+    def lathe(self, prof, mat, seg=20, axis='Z', m=None, sharp=35, arc=(0, 360), tone=None, rib=None):
+        """turned solid: prof [(radius, height), ...] from bottom to top (r = 0 closes it). axis: 'X' 'Y' or 'Z'.
+        rib: f(angle rad, height) -> radius factor (lobes, dents)"""
+        prof = [(float(a), float(b)) for a, b in prof]
+        prof = [q for i, q in enumerate(prof) if i == 0 or math.dist(q, prof[i - 1]) > 1e-6]
+        full = arc[1] - arc[0] >= 360
+        th = np.radians(np.linspace(arc[0], arc[1], seg + 1))
+        cs, sn = np.cos(th), np.sin(th)
+        ns = []
+        for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+            q = np.array([z1 - z0, -(r1 - r0)])
+            ns.append(q / np.linalg.norm(q))
+        k = len(ns)
+        soft = [i > 0 and i < k and ns[i - 1] @ ns[i] > math.cos(math.radians(sharp)) for i in range(k + 1)]
+        ln = [math.dist(prof[i], prof[i + 1]) for i in range(k)]
+        s = np.concatenate([[0], np.cumsum(ln)])
+        hard = [s[i] for i in range(k + 1) if not soft[i]]
+        rm = max(p[0] for p in prof)
+        for i in range(k):
+            (r0, z0), (r1, z1) = prof[i], prof[i + 1]
+            n0 = ns[i] + ns[i - 1] if soft[i] else ns[i]
+            n1 = ns[i] + ns[i + 1] if soft[i + 1] else ns[i]
+            v, nn, kc = [], [], []
+            for r, z, q in ((r0, z0, n0), (r1, z1, n1)):
+                q = q / np.linalg.norm(q)
+                f = np.array([rib(t, z) for t in th]) if rib else 1.0
+                v.append(np.stack([r * f * cs, r * f * sn, np.full(seg + 1, z)], 1))
+                nn.append(np.stack([q[0] * cs, q[0] * sn, np.full(seg + 1, q[1])], 1))
+                kc.append(np.stack([np.full(seg + 1, z + r), th * rm, np.full(seg + 1, r)], 1))
+            v, nn, kc = np.concatenate(v), np.concatenate(nn), np.concatenate(kc)
+            faces, ed = [], []
+            tiny = ln[i] < 0.0045 and (not soft[i] or not soft[i + 1]) and rm > 0.012
+            d0 = 0 if tiny else min([abs(s[i] - q) for q in hard if q <= s[i]] or [FAR])
+            d1 = 0 if tiny else min([abs(s[i + 1] - q) for q in hard if q >= s[i + 1]] or [FAR])
+            for j in range(seg):
+                a, b, c, d = j, j + 1, seg + 2 + j, seg + 1 + j
+                f = [a, b, c, d] if r0 > 0 and r1 > 0 else ([a, c, d] if r0 == 0 else [a, b, d])
+                faces.append(f)
+                ed += [((d0, d1 + ln[i], FAR, FAR) if q <= seg else (d0 + ln[i], d1, FAR, FAR)) if not tiny else (0,) * 4 for q in f]
+            P = {'Z': Matrix(), 'X': Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))),
+                 'Y': Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1)))}[axis]
+            if i == 0:
+                shift, tn = [self.r.uniform(-40, 40) for _ in range(3)], self.r.random() if tone is None else tone
+            st = self.r.getstate()
+            self.add(v, faces, mat, nn[np.concatenate(faces)], kc, ed, m=(m @ P if m is not None else P), tone=tn)
+            self.K[-1] += np.array(shift) - (self.K[-1][0] - kc[0])
+            self.r.setstate(st)
+        return full
+
+    def cyl(self, c, r, h, mat, r1=None, seg=20, axis='Z', bevel=0.003, m=None, tone=None):
+        """a cylinder (or cone) from the point c, h long along the axis"""
+        r1 = r if r1 is None else r1
+        b = min(bevel, h * 0.4, r * 0.5, max(r1, 1e-3) * 0.5)
+        T = Matrix.Translation(c)
+        self.lathe([(0, 0), (r - b, 0), (r, b), (r1, h - b), (max(r1 - b, 0), h), (0, h)], mat, seg, axis,
+                   (m @ T) if m is not None else T, tone=tone)
+
+    def tube(self, pts, r, mat, seg=10, closed=False, caps=True, m=None, tone=None):
+        """a round tube along points; r a number or one per point"""
+        P = [Vector(p) for p in pts]
+        n = len(P)
+        R = [r] * n if not hasattr(r, '__len__') else list(r)
+        tg = []
+        for i in range(n):
+            a = P[(i - 1) % n] if (closed or i) else P[0]
+            b = P[(i + 1) % n] if (closed or i < n - 1) else P[-1]
+            t = b - a
+            tg.append(t.normalized() if t.length > 1e-9 else Vector((0, 0, 1)))
+        u = tg[0].orthogonal().normalized()
+        v, nr, kc, s = [], [], [], 0.0
+        cs = [(math.cos(2 * math.pi * j / seg), math.sin(2 * math.pi * j / seg)) for j in range(seg)]
+        for i in range(n):
+            u = (u - tg[i] * u.dot(tg[i])).normalized()
+            w = tg[i].cross(u)
+            s += (P[i] - P[i - 1]).length if i else 0
+            for j, (c, q) in enumerate(cs):
+                d = u * c + w * q
+                nr.append(d)
+                v.append(P[i] + d * R[i])
+                kc.append((s, R[i] * c, R[i] * q))
+        faces = []
+        for i in range(n if closed else n - 1):
+            k = (i + 1) % n
+            for j in range(seg):
+                l = (j + 1) % seg
+                faces.append([i * seg + j, i * seg + l, k * seg + l, k * seg + j])
+        nl = [nr[q] for f in faces for q in f]
+        if caps and not closed:
+            faces += [list(range(seg))[::-1], [(n - 1) * seg + j for j in range(seg)]]
+            nl += [-tg[0]] * seg + [tg[-1]] * seg
+        self.add([tuple(q) for q in v], faces, mat, [tuple(q) for q in nl], kc, m=m, tone=tone)
+
+    def sheet(self, fn, nu, nv, mat, thick=0.0, m=None, tone=None, edge=True):
+        """a surface fn(u, v) -> (x, y, z), u and v numpy arrays in 0..1 (cloth, tiles, leaves); thick: a solid sheet"""
+        U, Vv = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij')
+        x, y, z = (np.broadcast_to(np.asarray(q, float), U.shape) for q in fn(U, Vv))
+        P = np.stack([x, y, z], -1)
+        du, dv = np.gradient(P, axis=0), np.gradient(P, axis=1)
+        n = np.cross(du, dv)
+        n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
+        lu, lv = np.linalg.norm(du, axis=-1).mean() * nu, np.linalg.norm(dv, axis=-1).mean() * nv
+        kc = np.stack([U * lu, np.zeros_like(U), Vv * lv], -1).reshape(-1, 3)
+        ed = np.stack([U * lu, (1 - U) * lu, Vv * lv, (1 - Vv) * lv], -1).reshape(-1, 4)
+        i = lambda a, b: a * (nv + 1) + b
+        quads = [[i(a, b), i(a + 1, b), i(a + 1, b + 1), i(a, b + 1)] for a in range(nu) for b in range(nv)]
+        P, n = P.reshape(-1, 3), n.reshape(-1, 3)
+        if not thick:
+            fl = np.concatenate(quads)
+            self.add(P, quads, mat, n[fl], kc, ed[fl] if edge else None, m=m, tone=tone)
+            return
+        k = len(P)
+        rim = [i(a, 0) for a in range(nu)] + [i(nu, b) for b in range(nv)] + [i(a, nv) for a in range(nu, 0, -1)] + [i(0, b) for b in range(nv, 0, -1)]
+        VV = np.concatenate([P + n * thick / 2, P - n * thick / 2])
+        fs = quads + [[q + k for q in f][::-1] for f in quads]
+        fl = np.concatenate(fs)
+        nn = np.concatenate([n, -n])[fl]
+        ee = np.concatenate([ed, ed])[fl]
+        side = [[a, a + k, b + k, b] for a, b in zip(rim, rim[1:] + rim[:1])]
+        sn = []
+        for f in side:
+            q = VV[f]
+            w = np.cross(q[1] - q[0], q[3] - q[0])
+            sn += [w] * 4
+        fs = fs + side
+        self.add(VV, fs, mat, np.concatenate([nn, np.array(sn)]), np.concatenate([kc, kc + (0, .01, 0)]),
+                 np.concatenate([ee, np.zeros((len(sn), 4))]) if edge else None, m=m, tone=tone)
+
+    def prism(self, poly, depth, mat, bevel=0.003, m=None, tone=None):
+        """a flat outline [(x, z), ...] in the front plane, from y = 0 back to y = -depth (towards the eye), its front bevelled"""
+        poly = [(float(a), float(b)) for a, b in poly]
+        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+        if area < 0:
+            poly = poly[::-1]
+        n = len(poly)
+        P = np.array(poly)
+        inn = []
+        for i in range(n):
+            a, b, c = P[i - 1], P[i], P[(i + 1) % n]
+            d1, d2 = (b - a) / max(np.linalg.norm(b - a), 1e-9), (c - b) / max(np.linalg.norm(c - b), 1e-9)
+            q = np.array([-d1[1] - d2[1], d1[0] + d2[0]])
+            q = q / max(np.linalg.norm(q), 1e-9)
+            inn.append(b + q * bevel * min(2.0, 1 / max(0.3, abs(q @ np.array([-d1[1], d1[0]])))))
+        inn = np.array(inn)
+        y = lambda A, h: np.stack([A[:, 0], np.full(n, h), A[:, 1]], 1)
+        v = np.concatenate([y(inn, -depth), y(P, -depth + bevel), y(P, 0.0)])
+        fs = [list(range(n)), [2 * n + i for i in range(n)][::-1]]
+        ed = [(FAR,) * 4] * (2 * n)
+        for i in range(n):
+            j = (i + 1) % n
+            fs += [[i, n + i, n + j, j], [n + i, 2 * n + i, 2 * n + j, n + j]]
+            ed += [(0,) * 4] * 4 + [(0, FAR, FAR, FAR), (depth, FAR, FAR, FAR), (depth, FAR, FAR, FAR), (0, FAR, FAR, FAR)]
+        self.add(v, fs, mat, edge=np.array(ed, float), m=m, tone=tone)
+
+    def text(self, body, height, mat, at=(0, 0, 0), depth=0.012, bevel=0.002, bold=0.0, font=None, length=None, vertical=False,
+             warp=None, m=None, spacing=1.0):
+        """raised lettering, centred on `at`, facing -Y, its back on y = at.y. height: of a full kana / capital square;
+        length: squeezed or stretched to that run; bold: extra weight in metres; vertical: one sign under the other;
+        warp: f(verts (k, 3)) -> verts, to lay it on a cloth or a drum (the letters are then cut fine)"""
+        v, f = _text_mesh(body, height, depth, bevel, bold, font, length, vertical, spacing, bool(warp))
+        if not len(v):
+            return
+        if warp:
+            v = np.asarray(warp(v), float)
+        T = Matrix.Translation(at)
+        self.add(v, f, mat, m=(m @ T) if m is not None else T)
+
+    def light(self, at, watts, col=(1.0, 0.62, 0.30), size=0.04, kind='POINT', to=None, spread=None):
+        """a real lamp, child of the object"""
+        self.lights.append(((self.M @ Vector(at)), watts, col, size, kind, None if to is None else self.M.to_3x3() @ Vector(to), spread))
+
+    # ---- the object
+    def done(self, at=(0, 0, 0), face='-Y', coll=None, tilt=(0, 0)):
+        """one object, put at `at`, its front turned to `face`; tilt: (rx, ry) degrees, for what leans"""
+        me = bpy.data.meshes.new(self.name)
+        V = np.concatenate(self.V)
+        fl = np.concatenate([a for a, b in self.Fc])
+        cn = np.concatenate([b for a, b in self.Fc])
+        me.vertices.add(len(V))
+        me.vertices.foreach_set('co', V.astype(np.float32).ravel())
+        me.loops.add(len(fl))
+        me.loops.foreach_set('vertex_index', fl.astype(np.int32))
+        me.polygons.add(len(cn))
+        me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(cn)[:-1]]).astype(np.int32))
+        me.polygons.foreach_set('material_index', np.concatenate(self.MI).astype(np.int32))
+        me.polygons.foreach_set('use_smooth', np.ones(len(cn), bool))
+        for mt in self.mats:
+            me.materials.append(mt)
+        for nm, ty, dom, data, field in (('kc', 'FLOAT_VECTOR', 'POINT', np.concatenate(self.K), 'vector'),
+                                         ('ktone', 'FLOAT', 'POINT', np.concatenate(self.T), 'value'),
+                                         ('kon', 'FLOAT', 'POINT', np.ones(len(V)), 'value'),
+                                         ('kedge', 'FLOAT_COLOR', 'CORNER', np.concatenate(self.E), 'color')):
+            me.attributes.new(nm, ty, dom).data.foreach_set(field, np.asarray(data, np.float32).ravel())
+        me.update(calc_edges=True)
+        me.normals_split_custom_set(np.concatenate(self.N).astype(np.float32).tolist())
+        ob = bpy.data.objects.new(self.name, me)
+        coll = coll or bpy.context.scene.collection
+        coll.objects.link(ob)
+        ob.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(turn(face), 4, 'Z') @ xform(rx=tilt[0], ry=tilt[1])
+        for i, (p, w, c, s, k, to, sp) in enumerate(self.lights):
+            ld = bpy.data.lights.new(self.name + '_lamp', k)
+            ld.energy, ld.color = w, c
+            if k == 'AREA':
+                ld.size = s if not hasattr(s, '__len__') else s[0]
+                if hasattr(s, '__len__'):
+                    ld.shape, ld.size_y = 'RECTANGLE', s[1]
+                if sp:
+                    ld.spread = math.radians(sp)
+            else:
+                ld.shadow_soft_size = s
+                if k == 'SPOT' and sp:
+                    ld.spot_size, ld.spot_blend = math.radians(sp), 0.8
+            lo = bpy.data.objects.new(self.name + '_lamp', ld)
+            coll.objects.link(lo)
+            lo.parent = ob
+            if k == 'AREA':                                          # (only its light: the lit thing itself is what is seen)
+                lo.visible_camera = lo.visible_glossy = False
+            lo.location = p
+            if to is not None:
+                lo.rotation_euler = to.to_track_quat('-Z', 'Y').to_euler()
+        return ob
+
+
+def smooth_path(pts, n=8, closed=False):
+    """a Catmull-Rom curve through the points, n steps a span"""
+    P = [Vector(p) for p in pts]
+    out, k = [], len(P)
+    for i in range(k if closed else k - 1):
+        g = lambda j: P[j % k] if closed else P[max(0, min(k - 1, j))]
+        a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+        for t in (q / n for q in range(n)):
+            out.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out if closed else out + [P[-1]]
+
+
+def bend_path(pts, r=0.05, n=6):
+    """straight runs with round elbows of radius r: pipes"""
+    P = [Vector(p) for p in pts]
+    out = [P[0]]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        d1, d2 = (a - b), (c - b)
+        q = min(r, d1.length * 0.49, d2.length * 0.49)
+        s, e = b + d1.normalized() * q, b + d2.normalized() * q
+        out += [s * (1 - t) ** 2 + b * 2 * t * (1 - t) + e * t * t for t in (i / n for i in range(n + 1))]
+    return out + [P[-1]]
+
+
+# ---- lettering
+def fonts():
+    """name -> path: Blender's own (NotoSansCJK has every kana and kanji) and the site's (assets/fonts, latin only)"""
+    d = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts')
+    out = {'cjk': os.path.join(d, 'Noto Sans CJK Regular.woff2'), 'inter': os.path.join(d, 'Inter.woff2'),
+           'mono': os.path.join(d, 'DejaVuSansMono.woff2')}
+    fd = os.path.join(ASSETS, 'fonts')
+    for f in sorted(os.listdir(fd)):
+        if f.endswith('-latin.woff2'):
+            out[f[:-12]] = os.path.join(fd, f)
+    return out
+
+
+_TEXT = {}
+
+
+def _font_scale(font):
+    """Blender's size -> the real height of a full kanji (or, in a latin font, of a capital)"""
+    k = ('scale', font.filepath)
+    if k not in _TEXT:
+        cu = bpy.data.curves.new('kit_ref', 'FONT')
+        cu.font, cu.size, cu.body = font, 1.0, '国' if 'CJK' in font.filepath else 'H'
+        ob = bpy.data.objects.new('kit_ref', cu)
+        bpy.context.scene.collection.objects.link(ob)
+        bpy.context.view_layer.update()
+        _TEXT[k] = 1.0 / max(ob.dimensions.y, 1e-3)
+        bpy.data.objects.remove(ob)
+        bpy.data.curves.remove(cu)
+    return _TEXT[k]
+
+
+def _text_mesh(body, height, depth, bevel, bold, font, length, vertical, spacing, fine):
+    key = (body, height, depth, bevel, bold, font, length, vertical, spacing, fine)
+    if key in _TEXT:
+        return _TEXT[key]
+    cu = bpy.data.curves.new('kit_text', 'FONT')
+    cu.body = '\n'.join(body) if vertical else body
+    cu.font = bpy.data.fonts.load(fonts().get(font or 'cjk', font), check_existing=True)
+    cu.size = height * _font_scale(cu.font)
+    cu.align_x = 'CENTER'
+    cu.space_character = spacing
+    cu.space_line = 1.12 / _font_scale(cu.font)
+    cu.extrude, cu.bevel_depth, cu.bevel_resolution, cu.offset = max(0, depth / 2 - bevel), bevel, 1, bold - bevel
+    cu.resolution_u = 4
+    ob = bpy.data.objects.new('kit_text', cu)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    if not depth:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if fine:
+        for _ in range(6):
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+            long = [e for e in bm.edges if e.calc_length() > max(0.012, height / 14)]
+            if not long:
+                break
+            bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    v = np.array([q.co for q in bm.verts]).reshape(-1, 3)
+    f = [[q.index for q in p.verts] for p in bm.faces]
+    bm.free()
+    bpy.data.meshes.remove(me)
+    bpy.data.objects.remove(ob)
+    bpy.data.curves.remove(cu)
+    if len(v):
+        v[:, 0] -= (v[:, 0].min() + v[:, 0].max()) / 2
+        v[:, 1] -= (v[:, 1].min() + v[:, 1].max()) / 2
+        if length:
+            ax = 1 if vertical else 0
+            v[:, ax] *= length / max(1e-6, np.ptp(v[:, ax]))
+        v[:, 2] -= v[:, 2].min()
+        v = np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
+    _TEXT[key] = (v, f)
+    return v, f
+
+
+def text(body, height, mat, at=(0, 0, 0), face='-Y', depth=0.015, coll=None, name='text', **kw):
+    """an object of raised lettering (options: Build.text)"""
+    b = Build(name)
+    b.text(body, height, mat, depth=depth, **kw)
+    return b.done(at, face, coll)
+
+
+def strokes(body, height, font=None, length=None, vertical=False, res=90, spacing=1.0):
+    """the lettering's single middle lines, as a glass bender would: [[(x, z), ...], ...] centred on 0"""
+    v, f = _text_mesh(body, height, 0, 0, 0, font, length, vertical, spacing, False)
+    P = v[:, [0, 2]]
+    px = height / res
+    lo = P.min(0) - 4 * px
+    n = np.ceil((np.ptp(P, 0)) / px).astype(int) + 9
+    im = np.zeros((n[0], n[1]), bool)
+    for poly in f:
+        q0 = (P[poly] - lo) / px
+        for i in range(1, len(poly) - 1):
+            a, b, c = q0[0], q0[i], q0[i + 1]
+            mn, mx = np.floor(np.min([a, b, c], 0)).astype(int), np.ceil(np.max([a, b, c], 0)).astype(int) + 1
+            X, Y = np.mgrid[mn[0]:mx[0], mn[1]:mx[1]]
+            e = [(q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0]) for p, q in ((a, b), (b, c), (c, a))]
+            ins = ((e[0] >= -.01) & (e[1] >= -.01) & (e[2] >= -.01)) | ((e[0] <= .01) & (e[1] <= .01) & (e[2] <= .01))
+            im[mn[0]:mx[0], mn[1]:mx[1]] |= ins
+    # thinning (Zhang-Suen)
+    ring = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]
+    while True:
+        gone = 0
+        for s in (0, 1):
+            N = [np.roll(im, (-a, -b), (0, 1)) for a, b in ring]
+            cnt = sum(q.astype(int) for q in N)
+            tr = sum((~N[i] & N[(i + 1) % 8]).astype(int) for i in range(8))
+            c1 = ~(N[0] & N[2] & N[4]) & ~(N[2] & N[4] & N[6]) if s == 0 else ~(N[0] & N[2] & N[6]) & ~(N[0] & N[4] & N[6])
+            k = im & (cnt >= 3 - (cnt == 2) * (tr == 1) * ~(N[1] | N[3] | N[5] | N[7])) & (cnt <= 6) & (tr == 1) & c1
+            gone += k.sum()
+            im = im & ~k
+        if not gone:
+            break
+    pts = {tuple(q) for q in np.argwhere(im)}
+
+    def nb(p):
+        out = [(p[0] + a, p[1] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (p[0] + a, p[1] + b) in pts]
+        for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            q = (p[0] + a, p[1] + b)
+            if q in pts and (p[0] + a, p[1]) not in pts and (p[0], p[1] + b) not in pts:
+                out.append(q)
+        return out
+    G = {p: nb(p) for p in pts}
+    node = {p for p in pts if len(G[p]) != 2}
+    seen, paths = set(), []
+
+    def walk(p, q):
+        path = [p, q]
+        seen.add(frozenset((p, q)))
+        while path[-1] not in node:
+            nx = [r for r in G[path[-1]] if frozenset((path[-1], r)) not in seen]
+            if not nx:
+                break
+            seen.add(frozenset((path[-1], nx[0])))
+            path.append(nx[0])
+        return path
+    for p in sorted(node):
+        for q in G[p]:
+            if frozenset((p, q)) not in seen:
+                paths.append(walk(p, q))
+    for p in sorted(pts):
+        for q in G[p]:
+            if frozenset((p, q)) not in seen:
+                paths.append(walk(p, q))
+    # (a spur off a crossing goes when it is short; a free stroke, a dakuten, stays)
+    paths = [p for p in paths if len(p) > res * 0.075 or (len(G[p[0]]) > 1) == (len(G[p[-1]]) > 1)]
+    # through a crossing, join the two runs which go on most nearly straight
+    paths = [[np.array(q, float) for q in p] for p in paths]
+    while True:
+        best = None
+        for i in range(len(paths)):
+            for j in range(i + 1, len(paths)):
+                for ei in (0, -1):
+                    for ej in (0, -1):
+                        if np.linalg.norm(paths[i][ei] - paths[j][ej]) < 3.0:
+                            a = paths[i] if ei == -1 else paths[i][::-1]
+                            b = paths[j] if ej == 0 else paths[j][::-1]
+                            u, w = a[-1] - a[-min(len(a), 9)], b[min(len(b), 9) - 1] - b[0]
+                            c = u @ w / max(1e-6, np.linalg.norm(u) * np.linalg.norm(w))
+                            if c > 0.55 and (best is None or c > best[0]):
+                                best = (c, i, j, a + b)
+        if not best:
+            break
+        _, i, j, p = best
+        paths = [q for k, q in enumerate(paths) if k not in (i, j)] + [p]
+    out = []
+    for p in paths:
+        if len(p) < res * 0.05:
+            continue
+        a = np.array(p)
+        closed = np.linalg.norm(a[0] - a[-1]) < 2.0 and len(a) > 12
+        for _ in range(10):
+            b = a.copy()
+            b[1:-1] = (a[:-2] + 2 * a[1:-1] + a[2:]) / 4
+            if closed:
+                b[0] = b[-1] = (a[-2] + 2 * a[0] + a[1]) / 4
+            a = b
+        k = max(3, len(a) // 5)
+        a = a[np.linspace(0, len(a) - 1, k).round().astype(int)]
+        out.append([tuple(q) for q in a * px + lo])
+    return out
+
+
+# =====================================================================================================================
+# 6. generators. Origin: bottom middle of the back (the wall's plane, y = 0) unless said; front towards -Y.
+# common arguments: at, face, seed, coll (a collection), name. A colour, or a ready material, wherever one is asked.
+# =====================================================================================================================
+def _mat(m, default):
+    """a material as given, or `default` (a material maker) of the given colour"""
+    return m if isinstance(m, bpy.types.Material) else default(m)
+
+
+def _spans(lo, hi, cuts):
+    """[lo, hi] minus the cuts"""
+    out, a = [], lo
+    for c, d in sorted(cuts):
+        if c > a:
+            out.append((a, min(c, hi)))
+        a = max(a, d)
+    if a < hi:
+        out.append((a, hi))
+    return [(p, q) for p, q in out if q - p > 0.004]
+
+
+def boards_wall(w, h, colour=None, mat=None, direction='V', board=0.14, thick=0.10, gap=0.004, openings=(), battens=False,
+                backing=None, corners=True, nails=True, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='boards_wall'):
+    """a wall of separate boards on both faces and a core between. direction 'V' (upright) or 'H' (lapped siding, each
+    board leaning over the next). openings: [(x0, z0, x1, z1), ...] in the wall's frame (x from -w/2). The front face of
+    the boards is at y = 0, the wall goes back to y = +thick."""
+    b = Build(name, seed)
+    mt = _mat(mat if mat is not None else colour, aged_boards)
+    core = _mat(backing, lambda c: painted_metal(c or (0.02, 0.018, 0.02), wear=0))
+    ops = [tuple(o) for o in openings]
+    nail = rusty_metal('#3a302c', wear=0)
+    t = 0.022
+    for xs, za, zb in _cells(w, h, ops):
+        b.box(xs[0] + 0.002, xs[1] - 0.002, t, thick - t, za, zb, core, bevel=0)
+    for side in (0, 1):
+        y0 = 0.0 if side == 0 else thick - t
+        L = w if direction == 'V' else h
+        n = max(1, round(L / board))
+        bw = L / n
+        cut = [0.0] + [(i + (b.r.uniform(-.13, .13) if direction == 'V' else 0)) * bw for i in range(1, n)] + [L]
+        for i in range(n):
+            p, q = cut[i], cut[i + 1]
+            d = b.r.uniform(0, 0.004)
+            tn = b.r.random()
+            if direction == 'V':
+                p, q = p - w / 2, q - w / 2
+                cuts = [(o[1], o[3]) for o in ops if o[0] < q - 0.01 and o[2] > p + 0.01]
+                for za, zb in _spans(0, h, cuts):
+                    b.box(p + gap / 2, q - gap / 2, y0 + d * (1 - side), y0 + t - d * side, za, zb, mt, 0.003, 0.0012, 2, tone=tn)
+                if battens and side == 0:
+                    for za, zb in _spans(0, h, [(o[1], o[3]) for o in ops if o[0] < q + .02 and o[2] > q - .02]):
+                        b.box(q - 0.016 - b.r.uniform(0, .004), q + 0.016, -0.014 - b.r.uniform(0, .004), 0.004, za, zb, mt, 0.004, 0.0025, 2)
+            else:
+                cuts = [(o[0], o[2]) for o in ops if o[1] < q - 0.01 and o[3] > p + 0.01]
+                for xa, xb in _spans(-w / 2, w / 2, cuts):
+                    # lapped: the foot of each board stands out over the head of the one under it
+                    lean = xform(rx=(7.5 if side == 0 else -7.5))
+                    m = Matrix.Translation((0, y0 + (t if side else 0), p)) @ lean
+                    yy = (-t, 0) if side == 0 else (0, t)
+                    j = b.r.uniform(-0.0015, 0.0015)
+                    # long boards are butted
+                    k = max(1, round((xb - xa) / 1.5))
+                    ed = [xa] + [xa + (xb - xa) * (s + b.r.uniform(-.25, .25)) / k for s in range(1, k)] + [xb]
+                    for e0, e1 in zip(ed, ed[1:]):
+                        b.box(e0 + .0015, e1 - .0015, yy[0] - b.r.uniform(0, .002), yy[1], j, bw + 0.012, mt, 0.004, 0.002, 0, m=m)
+                        if side == 0 and nails:
+                            for x in (e0 + .035, e1 - .035):
+                                b.lathe([(.0045, -.001), (.0045, .0015), (0, .0025)], nail, 6, m=m @ Matrix.Translation((x, -t - .001, .022)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    if corners:
+        for s in (-1, 1):
+            x = s * w / 2
+            o = 0.024 if direction == 'V' else 0.044
+            b.box(x - 0.045, x + 0.045, -o, thick + o, 0, h, mt, 0.006, 0.001, 2)
+    return b.done(at, face, coll)
+
+
+def _cells(w, h, ops):
+    """the wall w x h minus its openings, as upright strips: [((x0, x1), z0, z1), ...]"""
+    xs = sorted({-w / 2, w / 2} | {min(max(v, -w / 2), w / 2) for o in ops for v in (o[0], o[2])})
+    out = []
+    for a, c in zip(xs, xs[1:]):
+        if c - a < 1e-4:
+            continue
+        for za, zb in _spans(0, h, [(o[1], o[3]) for o in ops if o[0] < c - 1e-4 and o[2] > a + 1e-4]):
+            out.append(((a, c), za, zb))
+    return out
+
+
+def plain_wall(w, h, mat=None, thick=0.14, openings=(), panel=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='wall'):
+    """a plaster or concrete wall with openings; panel: (dx, dz) of its joints (cast panels, blocks), or None"""
+    b = Build(name, seed)
+    mt = _mat(mat, plaster)
+    if panel:
+        nx, nz = max(1, round(w / panel[0])), max(1, round(h / panel[1]))
+        ops = [tuple(o) for o in openings]
+        for xs, za, zb in _cells(w, h, ops):
+            b.box(xs[0], xs[1], 0.008, thick - 0.008, za, zb, mt, 0)
+        for i in range(nx):
+            for k in range(nz):
+                x0, x1, z0, z1 = -w / 2 + i * w / nx, -w / 2 + (i + 1) * w / nx, k * h / nz, (k + 1) * h / nz
+                hit = [o for o in ops if o[0] < x1 - .001 and o[2] > x0 + .001 and o[1] < z1 - .001 and o[3] > z0 + .001]
+                loc = [(o[0] - (x0 + x1) / 2, o[1] - z0, o[2] - (x0 + x1) / 2, o[3] - z0) for o in hit]
+                for xs, za, zb in _cells(x1 - x0, z1 - z0, loc):
+                    m = (x0 + x1) / 2
+                    b.box(m + xs[0] + .004, m + xs[1] - .004, 0, thick, z0 + za + .004, z0 + zb - .004, mt, 0.004)
+    else:
+        for xs, za, zb in _cells(w, h, list(openings)):
+            b.box(xs[0], xs[1], 0, thick, za, zb, mt, 0.0)
+        for o in openings:
+            pass
+    return b.done(at, face, coll)
+
+
+def kawara_roof(w, run, pitch=24, mat=None, tile=(0.27, 0.235), ridge=True, eave_ends=True, both=False, deck=None, rafters=True,
+                verge=True, gable=None, overhang=0.35, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='kawara_roof'):
+    """a slope of S tiles. Origin: the eave line's middle, under the tiles; the slope climbs towards +Y over `run` metres
+    of plan. tile: (width, exposed length). both: the other slope too (a gable roof, 2 * run deep). ridge: the stacked
+    ridge with its round caps and end tiles. verge: the edge tiles and barge boards of the two sides. gable: a material
+    (or colour): boards fill the triangle under both ends, `overhang` metres in from them and from the eave."""
+    b = Build(name, seed)
+    mt = _mat(mat, kawara)
+    wd = _mat(deck, lambda c: aged_boards(c or '#3a2a24'))
+    a = math.radians(pitch)
+    slope = run / math.cos(a)
+    nx, ny = max(1, round(w / tile[0])), max(1, round(slope / tile[1]))
+    tw, tl = w / nx, slope / ny
+    lap = tl * 1.28
+    sect = lambda u: np.where(u < 0.68, -0.024 * np.sin(np.pi * u / 0.68), 0.046 * np.abs(np.sin(np.pi * (u - 0.68) / 0.32)) ** 0.85)
+    for back in ((0, 1) if both else (0,)):
+        S = Matrix.Translation((0, 2 * run, 0)) @ Matrix.Rotation(math.pi, 4, 'Z') if back else Matrix()
+        R = S @ Matrix.Rotation(a, 4, 'X')
+        # deck, rafters, fascia
+        b.box(-w / 2 + .01, w / 2 - .01, 0.03, slope + 0.02, -0.052, -0.030, wd, 0.002, along=0, m=R)
+        if rafters:
+            k = max(2, round(w / 0.42) + 1)
+            for i in range(k):
+                x = -w / 2 + 0.06 + (w - 0.12) * i / (k - 1)
+                b.box(x - 0.024, x + 0.024, 0.055, slope, -0.115, -0.053, wd, 0.004, 0.001, m=R)
+        b.box(-w / 2, w / 2, 0.028, 0.050, -0.10, -0.022, wd, 0.004, 0.001, m=R)
+        for j in range(ny):
+            for i in range(nx):
+                x0 = -w / 2 + i * tw
+                y0 = j * tl - 0.035
+                dz, tx, ry = b.r.uniform(-.002, .004), b.r.uniform(-.004, .004), b.r.uniform(-.8, .8)
+                if b.r.random() < .05:
+                    y0, ry, dz = y0 - b.r.uniform(.006, .02) * (j > 0), ry * 2.5, dz + .003
+                m = R @ Matrix.Translation((x0 + tx, y0, 0.016 + dz)) @ Matrix.Rotation(math.radians(3.6 + b.r.uniform(-.3, .3)), 4, 'X').inverted() @ Matrix.Rotation(math.radians(ry), 4, 'Z')
+                b.sheet(lambda u, v: (u * (tw + 0.012), v * lap, sect(u) + 0.028), 12, 1, mt, 0.016, m=m)
+                if j == 0 and eave_ends:
+                    # the eave tile: a hanging lip and a round end with its rim
+                    b.sheet(lambda u, v: (u * (tw + 0.004), 0.004 - 0.004 * v, sect(u) + 0.034 - v * (0.052 - 0.012 * np.sin(np.pi * np.minimum(u / .68, 1)))),
+                            12, 1, mt, 0.014, m=m)
+                    c = m @ Matrix.Translation((tw * 0.845, 0.012, 0.024))
+                    b.lathe([(0, 0.0), (0.030, 0.0), (0.033, 0.004), (0.036, 0.013), (0.043, 0.013), (0.045, 0.010), (0.045, -0.03)][::-1], mt, 20,
+                            m=c @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+        if verge:
+            for s in (-1, 1):
+                b.box(s * w / 2 - 0.012, s * w / 2 + 0.012, 0.0, slope + 0.02, -0.135, 0.018, wd, 0.004, 0.001, m=R)
+                for j in range(ny):
+                    m = R @ Matrix.Translation((s * (w / 2 + 0.006), j * tl - 0.03, 0.034 + b.r.uniform(-.0015, .0015)))
+                    b.lathe([(0.0, 0), (0.050, 0), (0.057, .003), (0.059, .010), (0.059, .034), (0.054, .040), (0.050, tl + .02), (0, tl + .02)], mt, 18, 'Y', m=m)
+                    if j == 0 and eave_ends:
+                        b.lathe([(0.060, 0.02), (0.060, 0.0), (0.056, -0.006), (0.047, -0.006), (0.040, 0.0), (0.036, 0.004), (0, 0.004)], mt, 20, 'Y', m=m)
+    if gable is not None:
+        gm, D, sl = _mat(gable, aged_boards), 2 * run if both else run, math.tan(a)
+        for s in (-1, 1):
+            x, n = s * (w / 2 - overhang), max(2, round((D - 2 * overhang) / .15))
+            for i in range(n):
+                p, q = overhang + (D - overhang * (2 if both else 1)) * i / n, overhang + (D - overhang * (2 if both else 1)) * (i + 1) / n
+                z = lambda t: min(t, 2 * run - t) * sl - .04
+                mid = [(run, z(run))] if both and p < run < q else []
+                # y runs along the prism's outline, its depth across the wall
+                pts = [(p + .002, -.03), (q - .002, -.03), (q - .002, z(q))] + mid + [(p + .002, z(p))]
+                b.prism(pts, .10, gm, .003, m=Matrix(((0, -1, 0, x - .05), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))))
+        for y in ([overhang, D - overhang - .1] if both else [overhang]):
+            b.box(-w / 2 + overhang, w / 2 - overhang, y, y + .1, -.03, overhang * sl - .10, gm, .003)
+    if ridge:
+        zt = run * math.tan(a)
+        T = Matrix.Translation((0, run, zt + 0.045))
+        for q, (hw, z) in enumerate(((0.135, 0.0), (0.118, 0.034), (0.100, 0.068), (0.084, 0.102))):
+            k = max(1, round(w / 0.33))
+            for i in range(k):
+                x0 = -w / 2 + (i + (0.5 if q % 2 else 0) - 0.25) * w / k
+                b.box(max(-w / 2, x0) + .001, min(w / 2, x0 + w / k) - .001, -hw, hw, z - 0.02 * (q == 0), z + 0.031, mt, 0.006, 0.0015, m=T)
+        k = max(1, round(w / 0.30))
+        for i in range(k):
+            m = T @ Matrix.Translation((-w / 2 + i * w / k, 0, 0.140 + b.r.uniform(-.002, .002)))
+            L = w / k + 0.02
+            b.lathe([(0, 0), (0.062, 0), (0.068, .006), (0.068, 0.03), (0.060, 0.036), (0.058, L), (0, L)], mt, 18, 'X', m=m)
+        for s in (-1, 1):                                              # the end tiles (onigawara), simple shield and boss
+            m = T @ Matrix.Translation((s * (w / 2 + 0.004), 0, -0.075)) @ Matrix.Rotation(math.radians(90 * s), 4, 'Z')
+            shape = [(-.17, 0), (.17, 0), (.185, .05), (.15, .10), (.145, .20), (.10, .285), (.045, .325), (0, .34), (-.045, .325), (-.10, .285),
+                     (-.145, .20), (-.15, .10), (-.185, .05)]
+            b.prism(shape, 0.045, mt, 0.010, m=m)
+            b.lathe([(0, 0), (0.075, 0), (0.075, 0.012), (0.062, 0.022), (0.048, 0.016), (0.030, 0.026), (0, 0.032)], mt, 24,
+                    m=m @ Matrix.Translation((0, -0.045, 0.19)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    return b.done(at, face, coll)
+
+
+def gutter(w, drop=2.6, side=1, mat=None, r=0.055, setback=0.16, downpipe=True, pipe_in=0.10, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='gutter'):
+    """a half-round gutter with its straps, a hopper and a downpipe. Origin: the middle of the eave edge, at the gutter's
+    rim; the wall stands `setback` behind. side: the downpipe's end (-1 left, 1 right), pipe_in metres in from it; drop: its length."""
+    b = Build(name, seed)
+    mt = _mat(mat, lambda c: painted_metal(c or '#343c48'))
+    th = np.radians(np.linspace(180, 360, 13))
+    b.sheet(lambda u, v: ((v - .5) * w, -r + r * np.cos(np.pi + np.pi * u), r * np.sin(np.pi + np.pi * u) - 0.006 * (v - .5) * side), 12, 1, mt, 0.004)
+    b.tube([(-w / 2, -2 * r, 0), (w / 2, -2 * r, 0)], 0.007, mt, 8)
+    for s in (-1, 1):
+        b.lathe([(0, 0), (r + .003, 0), (r + .003, .006), (0, .006)], mt, 14, 'X', arc=(180, 360) if False else (90, 270), m=Matrix.Translation((s * w / 2 - .003, -r, 0)))
+    k = max(2, round(w / 0.8) + 1)
+    for i in range(k):
+        x = -w / 2 + 0.08 + (w - 0.16) * i / (k - 1)
+        b.tube([(x, -r + (r + .006) * math.cos(t), (r + .006) * math.sin(t)) for t in th] + [(x, .02, .03)], 0.0055, mt, 6)
+    if downpipe:
+        x = side * (w / 2 - pipe_in)
+        b.lathe([(0.030, -0.14), (0.032, -0.12), (0.052, -0.085), (0.052, -0.045), (0.056, -0.04)], mt, 16, m=Matrix.Translation((x, -r, 0)))
+        b.tube(bend_path([(x, -r, -0.12), (x, -r, -0.22), (x, setback - 0.045, -0.42), (x, setback - 0.045, -drop + .10),
+                          (x, setback - 0.13, -drop + .02)], 0.06), 0.030, mt, 14)
+        z = -0.55
+        while z > -drop + 0.3:
+            b.lathe([(0.033, 0), (0.036, .003), (0.036, .022), (0.033, .025)], mt, 14, m=Matrix.Translation((x, setback - .045, z)))
+            b.box(x - .008, x + .008, setback - .02, setback + .01, z + .004, z + .021, mt, .002)
+            z -= 0.95
+    return b.done(at, face, coll)
+
+
+def window(w, h, cols=2, rows=1, frame=None, glass_mat=None, frame_w=0.05, bar=0.022, depth=0.12, sill=True, curtain=None, lit=None,
+           sliding=True, room=0.0, hood=False, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='window'):
+    """a window to set in an opening w x h (origin: the opening's bottom middle, on the wall's face). frame: colour or
+    material; cols x rows panes; curtain: a colour (two gathered cloths); lit: an emission (poster box, hex): a glowing
+    room wall behind the glass, `room` metres back (0: 0.35); sliding: the sashes one in front of the other."""
+    b = Build(name, seed)
+    fm = _mat(frame, lambda c: painted_wood(c or '#3a2c2a'))
+    gm = glass_mat or glass()
+    fw, d = frame_w, depth
+    x0, x1 = -w / 2, w / 2
+    b.box(x0, x0 + fw, -0.025, d, 0, h, fm, .004)
+    b.box(x1 - fw, x1, -0.025, d, 0, h, fm, .004)
+    b.box(x0 + fw - .002, x1 - fw + .002, -0.022, d, h - fw, h, fm, .004)
+    b.box(x0 + fw - .002, x1 - fw + .002, -0.022, d, 0, fw * .8, fm, .004)
+    for (p, q, r0, r1) in ((x0 - .035, x0 + .004, -.02, h + .02), (x1 - .004, x1 + .035, -.02, h + .02)):
+        b.box(p, q, -0.036, 0.0, r0, r1, fm, .004)
+    b.box(x0 - .055, x1 + .055, -0.046, 0.0, h - .002, h + .05, fm, .005)
+    if sill:
+        b.box(x0 - .06, x1 + .06, -0.085, 0.02, -.045, .002, fm, .007)
+        b.box(x0 - .04, x1 + .04, -0.045, 0.0, -.085, -.044, fm, .004)
+    if hood:
+        b.box(x0 - .10, x1 + .10, -0.24, 0.01, h + .055, h + .075, fm, .004, m=Matrix.Translation((0, 0, h + .06)) @ xform(rx=9) @ Matrix.Translation((0, 0, -h - .06)))
+    ix0, ix1, iz0, iz1 = x0 + fw, x1 - fw, fw * .8, h - fw
+    cw = (ix1 - ix0) / cols
+    for i in range(cols):
+        yo = 0.030 + (0.030 if (i % 2 and sliding) else 0)
+        a, c = ix0 + i * cw - (.012 if i else 0), ix0 + (i + 1) * cw + (.012 if i < cols - 1 else 0)
+        s = 0.030
+        b.box(a, a + s, yo, yo + .026, iz0, iz1, fm, .003)
+        b.box(c - s, c, yo, yo + .026, iz0, iz1, fm, .003)
+        b.box(a + s, c - s, yo, yo + .026, iz1 - s, iz1, fm, .003)
+        b.box(a + s, c - s, yo, yo + .026, iz0, iz0 + s * 1.3, fm, .003)
+        for k in range(1, rows):
+            z = iz0 + (iz1 - iz0) * k / rows
+            b.box(a + s, c - s, yo + .003, yo + .023, z - bar / 2, z + bar / 2, fm, .003)
+        for k in range(rows):
+            za, zb = iz0 + (iz1 - iz0) * k / rows, iz0 + (iz1 - iz0) * (k + 1) / rows
+            b.box(a + s * .8, c - s * .8, yo + .011, yo + .015, za + bar * .3, zb - bar * .3, gm, 0)
+    if curtain is not None:
+        cm = _mat(curtain, fabric)
+        for s in (-1, 1):
+            ph = b.r.uniform(0, 6)
+            cwid = (ix1 - ix0) * 0.33
+            b.sheet(lambda u, v: (s * ((ix1 - ix0) / 2 - u * cwid * (0.86 + 0.14 * np.cos(v * 3.0))),
+                                  d + .02 + 0.020 * np.sin(u * 26 + ph + 0.7 * np.sin(v * 3)) + 0.008 * np.sin(u * 57 + ph), iz0 + .02 + v * (iz1 - iz0 - .03)),
+                    60, 10, cm, 0.002)
+        b.tube([(ix0, d + .02, iz1 - .015), (ix1, d + .02, iz1 - .015)], .007, fm, 8)
+    if lit is not None:
+        lm = lit if isinstance(lit, bpy.types.Material) else washi(lit)
+        rd = d + (room or 0.35)
+        b.sheet(lambda u, v: (x0 + u * w, rd + 0 * u, v * h), 1, 1, lm)
+        rm = plaster('#8a6a48', grime=0)
+        for q in ((x0, x0, 0, h), (x1, x1, 0, h)):
+            b.box(q[0] - .004, q[1] + .004, d, rd, 0, h, rm, 0)
+        b.box(x0, x1, d, rd, -.004, .004, rm, 0)
+        b.box(x0, x1, d, rd, h - .004, h + .004, rm, 0)
+        b.light((0, d + .10, h * .8), 7.0 * w * h, (1.0, .66, .34), .08)
+    return b.done(at, face, coll)
+
+
+def shoji_door(w, h, panels=2, cols=3, rows=6, wood=None, paper=None, skirt=0.28, strength=1.0, depth=0.10, lamp=True, open_=0.0, at=(0, 0, 0),
+               face='-Y', seed=0, coll=None, name='shoji_door'):
+    """sliding doors of paper on a lattice, lit from inside, a boarded skirt at the foot (skirt: its share of the height).
+    paper: a poster box, a hex colour or a material; open_: how far the last leaf (< 0: the first) is slid behind the others (0..1)"""
+    b = Build(name, seed)
+    wm = _mat(wood, lambda c: varnished_wood(c or '#4a2a1c'))
+    pm = paper if isinstance(paper, bpy.types.Material) else washi(paper, strength)
+    x0, x1, fw = -w / 2, w / 2, 0.06
+    b.box(x0, x0 + fw, -.03, depth, 0, h, wm, .005)
+    b.box(x1 - fw, x1, -.03, depth, 0, h, wm, .005)
+    b.box(x0 - .04, x1 + .04, -.045, depth, h - fw, h + .03, wm, .006)
+    b.box(x0, x1, -.05, depth, 0, .035, wm, .006)
+    b.box(x0 + fw, x1 - fw, -.034, -.028, .030, .040, bare_metal('#8a7a55'), .001)
+    pw = (w - 2 * fw) / panels
+    zb, zt = .04, h - fw - .004
+    for i in range(panels):
+        yo = 0.0 + (.038 if i % 2 else 0)
+        a, c = x0 + fw + i * pw - (.016 if i else 0), x0 + fw + (i + 1) * pw + (.016 if i < panels - 1 else 0)
+        if open_ and i == (panels - 1 if open_ > 0 else 0):
+            a, c = a - open_ * pw * .92, c - open_ * pw * .92
+            yo = .038
+        s = .042
+        b.box(a, a + s, yo, yo + .032, zb, zt, wm, .004)
+        b.box(c - s, c, yo, yo + .032, zb, zt, wm, .004)
+        zs = zb + (zt - zb) * skirt
+        for z0, z1 in ((zt - s, zt), (zb, zb + s * 1.3), (zs - s / 2, zs + s / 2)):
+            b.box(a + s, c - s, yo, yo + .032, z0, z1, wm, .004)
+        n = max(2, round((c - a - 2 * s) / .10))
+        for k in range(n):                                              # the skirt's boards
+            q0, q1 = a + s + (c - a - 2 * s) * k / n, a + s + (c - a - 2 * s) * (k + 1) / n
+            b.box(q0 + .001, q1 - .001, yo + .009, yo + .024, zb + s * 1.2, zs - s * .4, wm, .003, .0006, 2)
+        A, C, Z0, Z1 = a + s, c - s, zs + s / 2, zt - s
+        for k in range(1, cols):
+            x = A + (C - A) * k / cols
+            b.box(x - .006, x + .006, yo + .006, yo + .022, Z0, Z1, wm, .002, .0005)
+        for k in range(1, rows):
+            z = Z0 + (Z1 - Z0) * k / rows
+            b.box(A, C, yo + .008, yo + .022, z - .006, z + .006, wm, .002, .0005)
+        for k in range(cols):
+            for l in range(rows):
+                xa, xb = A + (C - A) * k / cols, A + (C - A) * (k + 1) / cols
+                za, zz = Z0 + (Z1 - Z0) * l / rows, Z0 + (Z1 - Z0) * (l + 1) / rows
+                b.box(xa, xb, yo + .022, yo + .0235, za, zz, pm, 0, 
+                      # (hotter near the lamp in the room, darker towards the corners)
+                      tone=min(1, max(0, 1.05 - .85 * math.hypot(((xa + xb) / 2 - w * .12) / (w * .6), ((za + zz) / 2 - h * .70) / (h * .5)) ** 1.3 + b.r.uniform(-.05, .05))))
+        b.lathe([(.022, 0), (.024, .003), (.020, .003), (.017, -.004), (0, -.004)][::-1], bare_metal('#2c2622'), 18,
+                m=Matrix.Translation((a + .022 if i % 2 else c - .022, yo + .001, h * .45)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    if lamp:
+        b.light((0, -.12, h * .55), 24.0 * w * h, (1.0, .52, .22), (w * .8, h * .5), 'AREA', to=(0, -1, -.55))
+    return b.done(at, face, coll)
+
+
+def wooden_door(w=0.9, h=2.05, mat=None, style='panel', glass_mat=None, frame=None, handle=None, depth=0.12, lit=None, at=(0, 0, 0), face='-Y', seed=0,
+                coll=None, name='wooden_door'):
+    """a hinged door in its frame. style: 'panel' (raised panels), 'boards' (ledged boards), 'half' (glass over boards),
+    'slit' (flush, a tall narrow light). lit: its panes glow (a poster box or a hex colour)"""
+    b = Build(name, seed)
+    mt = _mat(mat, varnished_wood)
+    fm = _mat(frame, lambda c: mt if c is None else painted_wood(c))
+    hm = _mat(handle, lambda c: bare_metal(c or '#b8925a'))
+    gm = glass_mat or (washi(lit) if lit is not None else glass(kind='frosted'))
+    x0, x1, fw = -w / 2, w / 2, .055
+    b.box(x0, x0 + fw, -.02, depth, 0, h, fm, .005)
+    b.box(x1 - fw, x1, -.02, depth, 0, h, fm, .005)
+    b.box(x0 + fw - .001, x1 - fw + .001, -.018, depth, h - fw, h, fm, .005)
+    for p, q, r0, r1 in ((x0 - .045, x0 + .012, 0, h + .045), (x1 - .012, x1 + .045, 0, h + .045)):
+        b.box(p, q, -.034, 0, r0, r1, fm, .006)
+    b.box(x0 - .045, x1 + .045, -.036, 0, h - .012, h + .046, fm, .006)
+    b.box(x0, x1, -.05, depth, 0, .022, stone('#5a5658'), .006)
+    a, c, z0, z1, y = x0 + fw + .003, x1 - fw - .003, .026, h - fw - .003, .012
+    T, s = .042, .10
+    fr = lambda *q: b.box(*q, mt, .004)
+    if style == 'boards':
+        n = max(3, round((c - a) / .125))
+        for i in range(n):
+            q0, q1 = a + (c - a) * i / n, a + (c - a) * (i + 1) / n
+            b.box(q0 + .0012, q1 - .0012, y + b.r.uniform(0, .002), y + T, z0, z1, mt, .004, .0008, 2)
+        for z in (.30, h * .5, h - .36):
+            b.box(a + .02, c - .02, y - .020, y + .004, z - .05, z + .05, mt, .005, .001)
+            for q in (a + .08, (a + c) / 2, c - .08):
+                b.lathe([(0, .004), (.005, .003), (.007, 0)][::-1], bare_metal('#3a3432'), 8, m=Matrix.Translation((q, y - .020, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    else:
+        cells = {'panel': [(z0 + .20, h * .40, 'p'), (h * .40 + .10, h * .68, 'p'), (h * .68 + .10, z1 - s, 'p')],
+                 'half': [(z0 + .20, h * .44, 'p'), (h * .44 + .10, z1 - s, 'g')], 'slit': [(z0 + .5, z1 - .22, 's')]}[style]
+        if style == 'slit':
+            m0, m1 = a + (c - a) * .64, a + (c - a) * .82
+            zz0, zz1 = cells[0][0], cells[0][1]
+            for q in ((a, m0, y, y + T, z0, z1), (m1, c, y, y + T, z0, z1), (m0, m1, y, y + T, z0, zz0), (m0, m1, y, y + T, zz1, z1)):
+                b.box(*q, mt, .001, along=2)
+            b.box(m0 - .004, m1 + .004, y + .018, y + .024, zz0 - .004, zz1 + .004, gm, 0)
+            for q in ((m0 - .012, m0 + .004, zz0 - .012, zz1 + .012), (m1 - .004, m1 + .012, zz0 - .012, zz1 + .012)):
+                b.box(q[0], q[1], y - .008, y + .01, q[2], q[3], fm, .003)
+            for q in (zz0 - .004, zz1 + .004):
+                b.box(m0 - .012, m1 + .012, y - .0075, y + .01, q - .008, q + .008, fm, .003)
+        else:
+            fr(a, a + s, y, y + T, z0, z1)
+            fr(c - s, c, y, y + T, z0, z1)
+            zs = [z0] + [q for k in cells for q in k[:2]] + [z1]
+            for q0, q1 in zip(zs[::2], zs[1::2]):
+                fr(a + s, c - s, y, y + T, q0, q1)
+            for q0, q1, kind in cells:
+                A, C = a + s, c - s
+                for (u0, u1, v0, v1) in ((A, A + .014, q0, q1), (C - .014, C, q0, q1), (A, C, q0, q0 + .014), (A, C, q1 - .014, q1)):
+                    b.box(u0, u1, y + .006, y + .030, v0, v1, mt, .005)
+                if kind == 'p':
+                    b.box(A, C, y + .022, y + .030, q0, q1, mt, 0, along=2)
+                    b.box(A + .045, C - .045, y + .008, y + .024, q0 + .045, q1 - .045, mt, .012, along=2)
+                else:
+                    b.box(A, C, y + .018, y + .023, q0, q1, gm, 0)
+                    mz, mx = (q0 + q1) / 2, (A + C) / 2
+                    b.box(A, C, y + .008, y + .032, mz - .011, mz + .011, mt, .003)
+                    b.box(mx - .011, mx + .011, y + .0085, y + .0315, q0, q1, mt, .003)
+    # handle: a plate and a bent lever, a keyhole; three hinges
+    hx = c - .055
+    b.box(hx - .021, hx + .021, y - .006, y, h * .47 - .10, h * .47 + .08, hm, .003)
+    b.tube(bend_path([(hx, y, h * .47 + .02), (hx, y - .045, h * .47 + .02), (hx - .11, y - .045, h * .47 + .012)], .014), .0085, hm, 12)
+    b.cyl((hx, y - .008, h * .47 - .05), .008, .004, bare_metal('#191716'), axis='Y', seg=12, bevel=.001)
+    for z in (.25, h * .5, h - .25):
+        b.cyl((a - .003, y - .006, z - .05), .009, .10, hm, seg=12)
+    return b.done(at, face, coll)
+
+
+def sign_box(w, h, depth=0.12, body=None, face_mat=None, trim=None, trim_w=0.035, text_=None, text_mat=None, text_h=None, text_len=None,
+             text_at=(0, 0), text_depth=0.02, bold=0.004, font=None, vertical=False, brackets='wall', bulbs=0, top_lamps=0, neon_=None,
+             neon_h=None, neon_len=None, neon_at=(0, 0), double=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='sign_box'):
+    """a shop sign: a cased box, a raised trim, screws, and what is on it. Origin: the middle of its back.
+    face_mat: any material (emissive(box) for a light box). text_: raised letters; neon_: the same as neon tubes (neon_
+    = the string, its colour = text_mat). brackets: 'wall' (two arms behind), 'side' (a blade sign: iron arms on +X), None.
+    bulbs: a chain of small bulbs around the trim, one every so many metres; top_lamps: n gooseneck lamps over it. double: written on both faces
+    (by itself with the 'side' brackets)."""
+    b = Build(name, seed)
+    bm_ = _mat(body, lambda c: painted_wood(c or '#241a1c'))
+    tm = _mat(trim, lambda c: painted_wood(c or '#3a2826'))
+    fm = _mat(face_mat, lambda c: painted_wood(c or '#120e12', flakes=0.1))
+    D = depth
+    b.box(-w / 2, w / 2, -D + .012, 0, -h / 2, h / 2, bm_, .006)
+    double = brackets == 'side' if double is None else double
+    M0 = b.M.copy()
+    for back in ((0, 1) if double else (0,)):
+        # (the second face: the same, turned round the box's middle)
+        b.M = M0 @ Matrix.Translation((0, -D, 0)) @ Matrix.Rotation(math.pi, 4, 'Z') if back else M0
+        b.box(-w / 2 + trim_w * .6, w / 2 - trim_w * .6, -D + .004, -D + .02, -h / 2 + trim_w * .6, h / 2 - trim_w * .6, fm, .001, along=0)
+        for s in (-1, 1):
+            b.box(-w / 2 - .012, w / 2 + .012, -D - .016, .0, s * h / 2 - (trim_w if s > 0 else 0.012), s * h / 2 + (.012 if s > 0 else trim_w), tm, .006, .0006)
+            b.box(*sorted((s * (w / 2 + .010), s * (w / 2 - trim_w))), -D - .013, -.002, -h / 2 + trim_w - .002, h / 2 - trim_w + .002, tm, .006, .0006)
+        scr = bare_metal('#6a625c')
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                b.lathe([(0, .003), (.005, .0025), (.007, 0)][::-1], scr, 10, m=Matrix.Translation((sx * (w / 2 - trim_w * .45), -D - .014, sz * (h / 2 - trim_w * .45))) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+        if text_:
+            b.text(text_, text_h or h * .55, _mat(text_mat, lambda c: enamel(c or '#e8dcc8')), (text_at[0], -D + .005, text_at[1]), text_depth, min(.003, text_depth / 3),
+                   bold, font, text_len, vertical)
+        if neon_:
+            _neon(b, neon_, neon_h or h * .5, _mat(text_mat, lambda c: neon(c or '#ff6a3c')), (neon_at[0], -D + .004, neon_at[1]), neon_len, vertical, font)
+        if fm.get('kit_emit') is not None and len(fm['kit_emit']):
+            e = list(fm['kit_emit'])
+            b.light((0, -D - .05, 0), 9.0 * w * h, tuple(v / max(e) for v in e), (w, h), 'AREA', to=(0, -1, -.3))
+    b.M = M0
+    iron = painted_metal('#22252a')
+    if brackets == 'wall':
+        for s in (-1, 1):
+            x = s * w * .36
+            b.box(x - .02, x + .02, 0, .012, -h * .45, h * .45, iron, .003)
+            b.box(x - .015, x + .015, -.004, .05, h * .30, h * .30 + .03, iron, .003)
+            b.box(x - .015, x + .015, -.004, .05, -h * .30 - .03, -h * .30, iron, .003)
+    elif brackets == 'side':
+        for z in (h * .38, -h * .38):
+            b.box(w / 2, w / 2 + .22, -D / 2 - .014, -D / 2 + .014, z - .014, z + .014, iron, .003)
+        b.box(w / 2 + .20, w / 2 + .22, -D / 2 - .05, -D / 2 + .05, -h * .5, h * .5, iron, .003)
+        b.tube([(w / 2 + .20, -D / 2, h * .05), (w / 2 + .02, -D / 2, h * .36)], .008, iron, 8)
+    if bulbs:
+        P = 2 * (w + h)
+        n = max(4, round(P / bulbs))
+        bl = emissive('#fff0c8', 2.0, .6)
+        for i in range(n):
+            q = P * i / n
+            x, z = ((q - w / 2, h / 2) if q < w else (w / 2, h / 2 - (q - w)) if q < w + h else (w / 2 - (q - w - h), -h / 2) if q < 2 * w + h else (-w / 2, -h / 2 + q - 2 * w - h))
+            x, z = x * (1 - trim_w * .7 / w), z * (1 - trim_w * .7 / h)
+            m = Matrix.Translation((x, -D - .014, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+            b.lathe([(.010, 0), (.011, .006), (.009, .008)], scr, 10, m=m)
+            b.lathe([(.007, .007), (.0115, .014), (.0105, .021), (.006, .026), (0, .0275)], bl, 10, m=m)
+    for i in range(top_lamps):
+        x = w * ((i + .5) / top_lamps - .5)
+        _gooseneck(b, Matrix.Translation((x, -.02, h / 2 + .03)), reach=.26, rise=.16, shade='cone', watts=5, r=.05)
+    return b.done(at, face, coll)
+
+
+def _neon(b, body, height, mt, at, length=None, vertical=False, font=None, r=None, stand=.026, watts=3.0, col=None):
+    """bent tubes on glass stand-offs, blacked ends going back into the board"""
+    r = r or height * .021
+    blk, gl = rubber('#0c0c0e'), ceramic('#a8a49c')
+    A = Vector(at)
+    e = mt.get('kit_emit') or (1, .3, .1)
+    xs = []
+    for ln in strokes(body, height, font, length, vertical):
+        P = [A + Vector((x, -stand, z)) for x, z in ln]
+        xs += [p.x for p in P]
+        closed = (P[0] - P[-1]).length < height * .03 and len(P) > 5
+        Q = smooth_path(P[:-1] if closed else P, 5, closed)
+        b.tube(Q, r, mt, 10, closed=closed)
+        if not closed:
+            for p, q in ((P[0], P[1]), (P[-1], P[-2])):
+                d = (p - q).normalized()
+                b.tube(bend_path([p - d * r * .3, p + d * r * 1.5, p + d * r * 1.7 + Vector((0, stand, 0))], r * 1.3, 4), r * 1.12, blk, 10)
+        if len(P) > 4:
+            p = P[len(P) // 2]
+            b.cyl((p.x, p.y + r * .5, p.z), r * .55, stand - r * .5, gl, axis='Y', seg=8, bevel=0)
+    if xs and watts:
+        # (its light on the board: the tube's colour, less pure than the lit glass)
+        e = [v / max(e) * .7 + .3 * q for v, q in zip(e, (1.0, .55, .35) if e[0] > e[2] else (.5, .6, 1.0))]
+        mx = max(e)
+        w = max(xs) - min(xs)
+        b.light((A.x, A.y - .10, A.z), watts * (height / .3), tuple(v / mx for v in e), (max(w, .1), height * .7), 'AREA', to=(0, 1, 0))
+        b.light((A.x, A.y - .12, A.z), watts * .6 * (height / .3), tuple(v / mx for v in e), (max(w, .1), height * .7), 'AREA', to=(0, -1, -.5))
+
+
+def neon_text(body, height, colour='#ff6a3c', strength=1.15, length=None, vertical=False, font=None, r=None, watts=3.0, at=(0, 0, 0),
+              face='-Y', coll=None, name='neon_text'):
+    """lettering bent in neon tubes, one tube a stroke. Origin: the text's middle, on its board; it stands 26 mm off it."""
+    b = Build(name)
+    _neon(b, body, height, _mat(colour, lambda c: neon(c, strength)), (0, 0, 0), length, vertical, font, r, watts=watts)
+    return b.done(at, face, coll)
+
+
+def noren(w, h, panels=4, colour=None, text_=None, text_colour='#e8e0d0', text_h=None, rod=None, folds=0.030, slit=0.80, vertical=False,
+          at=(0, 0, 0), face='-Y', seed=0, coll=None, name='noren'):
+    """a split curtain on its bamboo rod, with folds, loops and slits. Origin: the rod's middle (the cloth hangs below).
+    text_: one sign a panel if its length = panels, else written across; slit: the slits' share of the height"""
+    b = Build(name, seed)
+    cm = _mat(colour, fabric)
+    rm = _mat(rod, lambda c: varnished_wood(c or '#8a6236'))
+    b.tube([(-w / 2 - .09, 0, 0), (w / 2 + .09, 0, 0)], .014, rm, 12)
+    for s in (-1, 1):
+        b.lathe([(.014, 0), (.020, .004), (.020, .016), (0, .024)], rm, 12, 'X', m=Matrix.Translation((s * (w / 2 + .085), 0, 0)) @ Matrix.Rotation(0 if s > 0 else math.pi, 4, 'Z'))
+        b.tube([(s * (w / 2 + .05), .06, .03), (s * (w / 2 + .05), .02, .03), (s * (w / 2 + .05), -.018, .0), (s * (w / 2 + .05), -.012, -.02), (s * (w / 2 + .05), .014, -.018)], .005, painted_metal('#26242a'), 8)
+    pw = w / panels
+    phs = [b.r.uniform(0, 6.28) for _ in range(panels)]
+    sw = [b.r.uniform(-1, 1) for _ in range(panels)]
+    lens = [h * (1 + b.r.uniform(-.012, .012)) for _ in range(panels)]
+
+    def bulge(x, z):
+        """the cloth's y at (x, z), z from 0 to -h"""
+        i = np.clip(np.floor((x + w / 2) / pw), 0, panels - 1).astype(int)
+        u = (x + w / 2) / pw - i
+        t = np.clip(-z / h, 0, 1.1)
+        ph, q = np.array(phs)[i], np.array(sw)[i]
+        join = np.clip((t - (1 - slit)) / .25, 0, 1)
+        glob = np.sin(x * 17 + .8) * .6 + np.sin(x * 31 + 2) * .3
+        loc = np.sin(u * 8.5 + ph) + .45 * np.sin(u * 17 + 2 * ph + t * 1.5)
+        return -(.016 + folds * (.35 + .65 * t) * (glob * (1 - join) + loc * join * .85)) - q * .02 * t * t - .05 * folds / .02 * (u - .5) * q * t * join
+    for i in range(panels):
+        x0 = -w / 2 + i * pw
+        g = .004
+
+        def f(u, v, i=i, x0=x0):
+            z = -v * lens[i]
+            t = v
+            sl = np.clip((t - (1 - slit)) / .15, 0, 1)
+            x = x0 + pw * u + (.5 - u) * 2 * g * sl * (1 + 1.5 * t)
+            return x + sw[i] * .012 * t * t, bulge(x0 + pw * np.clip(u, .001, .999), z), z - .012
+        b.sheet(lambda u, v: f(u, 1 - v), 36, 14, cm, .0025)
+        b.sheet(lambda u, v: (f(u, .955 + .045 * v)[0], f(u, .955 + .045 * v)[1] - .0022, f(u, .955 + .045 * v)[2]), 36, 1, cm, .0015)      # the hem
+        for k in range(2):                                              # the loops
+            x = x0 + pw * (.22 + .56 * k)
+            yy = float(bulge(np.array(x), np.array(-.0)))
+            b.sheet(lambda u, v: (x - .022 + .044 * v, np.where(u < .5, -.0165, .0165) * np.minimum(1, np.abs(u - .5) * 5) + (yy + .0165) * np.clip(1 - u * 3, 0, 1),
+                                  -.03 + np.sin(np.pi * u) ** .5 * .046), 14, 1, cm, .002)
+    if text_:
+        tm = _mat(text_colour, lambda c: fabric(c, thin=.1, vary=.08))
+        chars = list(text_) if len(text_) == panels else [text_]
+        th = text_h or (pw * .55 if len(chars) > 1 else min(h * .4, w * .8 / max(1, len(text_))))
+        for i, ch in enumerate(chars):
+            cx = -w / 2 + pw * (i + .5) if len(chars) > 1 else 0.0
+
+            def lay(v, cx=cx):
+                x, z = v[:, 0] + cx, v[:, 2] - h * .50
+                return np.stack([x, bulge(x, z) - .0032 - np.where(v[:, 1] < -.0002, .0008, 0), z - .012], 1)
+            b.text(ch, th, tm, (0, 0, 0), .001, .0, 0.002, vertical=vertical, warp=lay)
+    return b.done(at, face, coll)
+
+
+def paper_lantern(h=0.42, r=0.15, colour=None, text_=None, text_colour='#1a0c0c', text_h=None, strength=1.0, watts=8.0, ribs=14, cord=0.15, shape='barrel',
+                  at=(0, 0, 0), face='-Y', seed=0, coll=None, name='paper_lantern'):
+    """a chochin: paper on hoops, lacquered rings, a cord, a lamp in it. Origin: the hook, at the top of the cord.
+    colour: how the lit paper looks (hex or a poster box); shape: 'barrel', 'round' or 'long'"""
+    b = Build(name, seed)
+    pm = colour if isinstance(colour, bpy.types.Material) else washi(colour or '#ff4028', strength, (h * .42, .30))
+    lk = plastic('#120c10', rough=.3)
+    p = {'barrel': 3.2, 'round': 2.0, 'long': 6.0}[shape]
+    zc = -cord - .03 - h / 2
+    prof, n = [], ribs * 4
+    rad = lambda t: r * (1 - (1 - .58) * abs(t) ** p)
+    for i in range(n + 1):
+        t = -1 + 2 * i / n
+        prof.append((rad(t) * (1 - .022 * abs(math.sin(math.pi * ribs * (i / n)))), t * h / 2))
+    # its grain coordinates give washi() no edge: lit all over, darker at both ends by the rings' shade
+    b.lathe(prof, pm, 36, m=Matrix.Translation((0, 0, zc)), sharp=80, tone=.75)
+    for i in range(ribs + 1):
+        t = -1 + 2 * i / ribs
+        b.tube([(rad(t) * 1.002 * math.cos(q), rad(t) * 1.002 * math.sin(q), zc + t * h / 2) for q in np.linspace(0, 2 * math.pi, 37)[:-1]], .0020, lk if i in (0, ribs) else wood_rib(), 5, closed=True)
+    re = rad(1)
+    for s in (-1, 1):
+        q = [(re * .62, 0), (re * 1.03, 0), (re * 1.06, .004), (re * 1.06, .022), (re * 1.0, .028), (re * .62, .028)]
+        b.lathe(q if s > 0 else [(a, -c) for a, c in q[::-1]], lk, 30, m=Matrix.Translation((0, 0, zc + s * (h / 2 - .004))))
+    b.tube([(-re * .62, 0, zc + h / 2 + .02), (0, 0, zc + h / 2 + .065), (re * .62, 0, zc + h / 2 + .02)], .003, bare_metal('#4a4240'), 6)
+    b.tube([(0, 0, 0), (0, 0, zc + h / 2 + .06)], .003, rubber(), 6)
+    if text_:
+        tm = _mat(text_colour, lambda c: fabric(c, thin=0, grime=0))
+        n_ = len(text_)
+        th = text_h or min(h * .62 / n_, r * 1.1)
+
+        def lay(v):
+            z = v[:, 2]
+            t = np.clip(z / (h / 2), -1, 1)
+            R = r * (1 - (1 - .58) * np.abs(t) ** p) + .0015 - np.where(v[:, 1] < -.0002, -.0008, 0)
+            a = v[:, 0] / r
+            return np.stack([R * np.sin(a), -R * np.cos(a), z + zc], 1)
+        b.text(text_, th, tm, (0, 0, 0), .001, 0, .002, vertical=n_ > 1, warp=lay)
+    e = pm.get('kit_emit') or (1, .3, .15)
+    b.light((0, 0, zc - h / 2 - .06), watts * .6, tuple(v / max(e) for v in e), .05)
+    b.light((0, -r - .10, zc), watts * .3, tuple(v / max(e) for v in e), .08)
+    return b.done(at, face, coll)
+
+
+def wood_rib():
+    return varnished_wood('#4a1812')
+
+
+def _gooseneck(b, m, reach=.20, rise=.14, shade='bell', watts=10, r=.055, col=(1.0, .55, .22), glow_=None, metal=None):
+    iron = _mat(metal, lambda c: painted_metal(c or '#1e2024'))
+    b.lathe([(0, .014), (.020, .014), (.030, .008), (.036, 0)][::-1], iron, 20, m=m @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    pts = [(0, -.01, 0), (0, -.05, .005), (0, -.05 - reach * .10, rise * .55), (0, -reach * .55, rise), (0, -reach * .93, rise * .72), (0, -reach, rise * .30)]
+    b.tube(smooth_path(pts, 6), .0075, iron, 10, m=m)
+    T = m @ Matrix.Translation((0, -reach, rise * .30))
+    b.lathe([(.0, .012), (.012, .010), (.016, 0), (.018, -.020), (.024, -.026), (.024, -.032)][::-1], iron, 16, m=T)
+    if shade == 'bell':                                                  # opal glass, scalloped
+        g = emissive(glow_ or '#ffd9a0', 1.5, .5)
+        rib = lambda a, z: 1 + (.035 * math.cos(a * 8)) * min(1, max(0, (-.035 - z) / .05))
+        prof = [(r * 1.02, -.125), (r * 1.10, -.120), (r * 1.02, -.105), (r * .88, -.080), (r * .74, -.058), (r * .52, -.040), (.022, -.030)]
+        b.lathe(prof, g, 40, m=T, rib=rib, sharp=80)
+        b.lathe([(0, -.100), (.020, -.094), (.026, -.078), (.018, -.056), (.012, -.04)], emissive('#fff2d0', 3.0), 14, m=T)
+        zl = -.15
+    else:                                                                # an enamelled cone, white inside
+        g = _mat(None, lambda c: enamel('#26403c'))
+        prof = [(r * 1.55, -.095), (r * 1.58, -.090), (r * 1.1, -.055), (r * .55, -.036), (.022, -.030)]
+        b.lathe(prof, g, 32, m=T, sharp=50)
+        b.lathe([(a - .003, z - .002) for a, z in prof][::-1], ceramic('#e6dcc8', grime=.1), 32, m=T, sharp=50)
+        b.lathe([(0, -.092), (.018, -.086), (.024, -.070), (.016, -.050), (.012, -.035)], emissive(glow_ or '#ffe2ac', 4.0, .4), 14, m=T)
+        zl = -.105
+    p = T @ Vector((0, 0, zl))
+    if watts:                                                            # a wide cone of light down the wall, a little all around
+        b.light(tuple(p), watts * 3.2, col, .07, 'SPOT', to=(0, -.38, -1), spread=125)
+        b.light(tuple(p), watts * .22, col, .07)
+
+
+def wall_lamp(shade='bell', reach=.20, rise=.14, watts=16.0, colour=(1.0, .55, .22), glow_=None, metal=None, r=.055, at=(0, 0, 0), face='-Y', coll=None, name='wall_lamp'):
+    """a gooseneck lamp. shade: 'bell' (opal glass, as on Ichiraku's front) or 'cone' (enamelled steel). Origin: the middle
+    of its wall plate. glow_: the glass's lit colour (hex or poster box); watts: 0 for an unlit scene light"""
+    b = Build(name)
+    _gooseneck(b, Matrix(), reach, rise, shade, watts, r, colour, glow_, metal)
+    return b.done(at, face, coll)
+
+
+def ac_unit(w=0.80, h=0.56, d=0.30, colour=None, stand='wall', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='ac_unit'):
+    """an outdoor unit: ringed grille, fan blades, louvres, side valves and hoses. Origin: bottom middle of its back.
+    stand: 'wall' (brackets), 'feet' or None"""
+    b = Build(name, seed)
+    mt = _mat(colour, lambda c: painted_metal(c or '#8d8c94', wear_col=(.10, .05, .03), wear_metal=0))
+    dk, gr = plastic('#0c0d10'), painted_metal('#4a4c54')
+    b.box(-w / 2, w / 2, -d + .02, -.004, .012, h - .012, dk, .01)
+    fx, R = -w * .14, h * .40
+    # the front plate, a square hole faked by four boards round the fan's ring
+    X0, X1 = -w / 2, w / 2
+    b.box(X0, X1, -d, 0, h - .028, h, mt, .010)
+    b.box(X0, X1, -d, 0, 0, .028, mt, .010)
+    b.box(X0, fx - R - .012, -d - .001, -.001, .02, h - .02, mt, .008)
+    b.box(fx + R + .012, X1, -d - .001, -.001, .02, h - .02, mt, .008)
+    b.box(fx - R - .02, fx + R + .02, -.02, -.002, .02, h - .02, mt, .002)
+    # between the ring and the square
+    sq = lambda p: tuple(q * (R + .02) / max(abs(p[0]), abs(p[1])) for q in p)
+    arc = [(R * math.cos(t), R * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 49)]
+    for p1, p2 in zip(arc, arc[1:]):
+        q1, q2 = sq(p1), sq(p2)
+        b.add([(p1[0], 0, p1[1]), (p2[0], 0, p2[1]), (q2[0], 0, q2[1]), (q1[0], 0, q1[1])], [[0, 1, 2, 3]], mt, m=Matrix.Translation((fx, -d + .002, h / 2)), tone=.5)
+    M = Matrix.Translation((fx, -d, h / 2)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+    b.lathe([(R - .004, -.10), (R - .002, 0), (R + .004, .008), (R + .012, .006), (R + .014, 0)], mt, 40, m=M)
+    for k in range(5):                                                   # blades
+        b.sheet(lambda u, v: ((.04 + u * (R - .06)) * np.cos((v - .5) * 1.0 + u * .35), (.04 + u * (R - .06)) * np.sin((v - .5) * 1.0 + u * .35), -.075 + .035 * (v - .5)),
+                6, 5, plastic('#3a3c42'), .003, m=M @ Matrix.Rotation(k * 2 * math.pi / 5, 4, 'Z'))
+    b.lathe([(.05, -.10), (.045, -.05), (0, -.042)], plastic('#3a3c42'), 20, m=M)
+    for k in range(9):
+        rr = R * (k + 1) / 9.2
+        b.tube([(rr * math.cos(t), rr * math.sin(t), .010 + .008 * (1 - (rr / R) ** 2)) for t in np.linspace(0, 2 * math.pi, 41)[:-1]], .0022, gr, 5, closed=True, m=M)
+    for k in range(12):
+        t = math.pi * 2 * k / 12
+        b.tube([(q * R * math.cos(t), q * R * math.sin(t), .012 + .008 * (1 - q * q)) for q in (.1, .55, 1.0)], .0026, gr, 5, m=M)
+    b.lathe([(.032, .016), (.030, .022), (0, .024)], gr, 20, m=M)
+    # right-hand panel: badge, handle recess; louvres on both sides and the top lip
+    px = (fx + R + .012 + X1) / 2
+    b.box(px - .035, px + .035, -d - .004, -d + .001, h * .80, h * .80 + .022, plastic('#c8ccd4'), .001)
+    b.box(px - .045, px + .045, -d - .003, -d + .001, h * .30, h * .52, mt, .006)
+    b.box(px - .030, px + .030, -d - .0045, -d, h * .33, h * .37, dk, .002)
+    for i in range(9):
+        z = h * (.16 + .075 * i)
+        for s in (-1, 1):
+            b.box(s * w / 2 - .003, s * w / 2 + .006, -d * .85, -d * .22, z, z + .012, mt, .002, m=None)
+    for i, z in enumerate((h * .22, h * .34)):                            # valves and hoses, on the right
+        b.cyl((w / 2, -d * .16, z), .016, .035, bare_metal('#b08a4a'), axis='X', seg=12)
+        b.tube(smooth_path([(w / 2 + .03, -d * .16, z), (w / 2 + .07, -d * .12, z - .01), (w / 2 + .085, -.03, z - .06 - .02 * i), (w / 2 + .06, .02, z - .16)], 6), .011 + .004 * i, rubber('#cfc8b8' if i else '#22201f'), 10)
+    st = galvanised()
+    if stand == 'wall':
+        for s in (-1, 1):
+            x = s * w * .34
+            b.box(x - .016, x + .016, -d - .03, 0, -.034, -.004, st, .003)
+            b.box(x - .016, x + .016, -.03, 0, -.30, 0, st, .003)
+            b.tube([(x, -d * .86, -.034), (x, -.02, -.27)], .010, st, 8)
+    if stand in ('wall', 'feet'):
+        for s in (-1, 1):
+            b.box(s * w * .34 - .03, s * w * .34 + .03, -d - .012, .0, -.005, .014, mt, .004)
+    return b.done(at, face, coll)
+
+
+def electric_meter(w=0.17, h=0.26, colour=None, conduit=0.9, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='electric_meter'):
+    """a dial meter in its case, its glass dome, conduits up and down. Origin: the middle of its back."""
+    b = Build(name, seed)
+    mt = _mat(colour, lambda c: plastic(c or '#8c8a86', wear=.4, grime=.8))
+    b.box(-w / 2, w / 2, -.028, 0, -h / 2, h / 2, mt, .008)
+    b.box(-w * .42, w * .42, -.055, -.02, -h * .46, -h * .16, mt, .008)
+    M = Matrix.Translation((0, -.028, h * .14)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+    R = w * .44
+    b.lathe([(R, 0), (R + .003, .004), (R + .003, .020), (R - .003, .026), (R - .008, .026)], bare_metal('#7a7a7e'), 32, m=M)
+    b.lathe([(0, .010), (R - .006, .010)][::-1], plastic('#d8d2c0', grime=0), 32, m=M)
+    b.box(-R * .55, R * .55, .030 - .06, -.038, h * .14 + .012, h * .14 + .036, plastic('#17171a'), .001)
+    for i in range(5):
+        b.box(-R * .48 + i * R * .2, -R * .32 + i * R * .2, -.0405, -.037, h * .14 + .016, h * .14 + .032, plastic('#e8e4d8' if i < 4 else '#b03028'), .0006)
+    b.box(-R * .62, R * .62, -.044, -.036, h * .14 - .020, h * .14 - .017, bare_metal(), .0004)
+    b.lathe([(R - .006, .024), (R - .010, .050), (R * .72, .066), (R * .35, .073), (0, .075)], glass(dirt=.3), 32, m=M)
+    for x, z in ((-w * .3, -h * .4), (w * .3, -h * .4)):
+        b.lathe([(0, .003), (.005, .002), (.006, 0)][::-1], bare_metal('#5a5652'), 8, m=Matrix.Translation((x, -.055, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    if conduit:
+        pc = plastic('#6a6a6c', grime=.8)
+        for x, s in ((-w * .2, 1), (w * .2, -1)):
+            b.tube([(x, -.018, s * h * .48), (x, -.018, s * (h * .5 + conduit * (.6 if s < 0 else 1)))], .011, pc, 10)
+            for k in (.25, .75):
+                z = s * (h * .5 + conduit * k * (.6 if s < 0 else 1))
+                b.box(x - .026, x + .026, -.012, 0, z - .008, z + .008, galvanised(), .002)
+                b.lathe([(.0125, 0), (.0135, .002), (.0135, .014), (.0125, .016)], galvanised(), 10, m=Matrix.Translation((x, -.018, z - .008)))
+    return b.done(at, face, coll)
+
+
+def pipes(paths, r=0.022, mat=None, elbow=0.07, clips=1.0, at=(0, 0, 0), face='-Y', coll=None, name='pipes'):
+    """pipes along lists of points, round elbows, collars at the joints, a clip every `clips` metres"""
+    b = Build(name)
+    mt = _mat(mat, lambda c: painted_metal(c or '#4a4a50'))
+    for P in paths:
+        P = [Vector(p) for p in P]
+        b.tube(bend_path(P, elbow), r, mt, 14)
+        for p, q in zip(P, P[1:]):
+            L = (q - p).length
+            d = (q - p).normalized()
+            R = Matrix.Translation(p) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+            ring = [(r, 0), (r + .005, .003), (r + .005, .028), (r, .031)]
+            if L > .3:
+                for z in (elbow + .01, L - elbow - .04):
+                    b.lathe(ring, mt, 14, m=R @ Matrix.Translation((0, 0, z)))
+            for i in range(int(L / clips) if clips else 0):
+                b.lathe([(r, 0), (r + .003, .001), (r + .003, .017), (r, .018)], galvanised(), 14, m=R @ Matrix.Translation((0, 0, (i + .5) * L / int(L / clips))))
+    return b.done(at, face, coll)
+
+
+def vent(w=0.24, h=0.24, kind='louvre', mat=None, at=(0, 0, 0), face='-Y', coll=None, name='vent'):
+    """kind 'louvre' (a slatted plate) or 'hood' (a round steel cowl). Origin: the middle of its back."""
+    b = Build(name)
+    mt = _mat(mat, lambda c: bare_metal(c or '#7c7c82') if kind == 'hood' else painted_metal(c or '#5a5a60'))
+    if kind == 'louvre':
+        t = .022
+        b.box(-w / 2, w / 2, -.004, 0, -h / 2, h / 2, plastic('#0a0a0c'), .001)
+        for s in (-1, 1):
+            b.box(-w / 2, w / 2, -.022, 0, *sorted((s * h / 2, s * (h / 2 - t))), mt, .004)
+            b.box(*sorted((s * w / 2, s * (w / 2 - t))), -.0215, 0, -h / 2 + .003, h / 2 - .003, mt, .004)
+        n = max(3, round((h - 2 * t) / .026))
+        for i in range(n):
+            z = -h / 2 + t + (h - 2 * t) * (i + .5) / n
+            b.box(-w / 2 + t, w / 2 - t, -.012, .012, -.0012, .0012, mt, .0008, m=Matrix.Translation((0, -.011, z)) @ xform(rx=40))
+    else:
+        r = w / 2
+        b.lathe([(r * 1.15, 0), (r * 1.15, .004), (r * .92, .008), (r * .92, .03)], mt, 28, m=Matrix.Rotation(math.pi / 2, 4, 'X'))
+        b.sheet(lambda u, v: (r * np.sin((u - .5) * np.pi * 1.25) * np.cos(v * 1.45) ** .6, -.008 - r * 1.15 * np.sin(v * np.pi / 2) ** .8,
+                              r * np.cos((u - .5) * np.pi * 1.25) * np.cos(v * 1.2)), 24, 10, mt, .003)
+        for i in range(4):
+            b.box(-r * .8, r * .8, -.03 - i * .02, -.028 - i * .02, -r * .30, -r * .27, mt, .0005)
+    return b.done(at, face, coll)
+
+
+def balcony(w, depth=0.8, h=1.0, bars=0.11, metal=None, slab=None, slab_h=0.12, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='balcony'):
+    """a slab and its railing on three sides. Origin: middle of the slab's top, on the wall; it goes out to -Y.
+    slab: None for the railing only is slab=False"""
+    b = Build(name, seed)
+    mt = _mat(metal, lambda c: painted_metal(c or '#5a6076'))
+    if slab is not False:
+        b.box(-w / 2, w / 2, -depth, 0, -slab_h, 0, _mat(slab, concrete), .012)
+        b.box(-w / 2 + .03, w / 2 - .03, -depth + .03, -.0, -slab_h - .03, -slab_h + .002, _mat(slab, concrete), .006)
+    e = .05
+    A, B_, C, D_ = (-w / 2 + e, -.01), (-w / 2 + e, -depth + e), (w / 2 - e, -depth + e), (w / 2 - e, -.01)
+    for (p, q) in ((A, B_), (B_, C), (C, D_)):
+        p, q = Vector((*p, 0)), Vector((*q, 0))
+        L = (q - p).length
+        R = Matrix.Translation(p) @ Matrix.Rotation(math.atan2(q.y - p.y, q.x - p.x), 4, 'Z')
+        b.box(-.022, L + .022, -.022, .022, h - .028, h, mt, .006, m=R)
+        b.box(0, L, -.010, .010, .070, .092, mt, .003, m=R)
+        b.box(0, L, -.008, .008, h - .16, h - .145, mt, .003, m=R)
+        n = max(2, round(L / bars))
+        for i in range(1, n):
+            x = L * i / n
+            b.box(x - .006, x + .006, -.006, .006, .08, h - .02, mt, .0015, .0008, m=R)
+        for x in ([0, L] if L < 1.6 else [L * i / round(L / 1.1) for i in range(round(L / 1.1) + 1)]):
+            b.box(x - .016, x + .016, -.016, .016, 0, h - .02, mt, .004, m=R)
+            b.box(x - .035, x + .035, -.035, .035, 0, .010, mt, .003, m=R)
+    return b.done(at, face, coll)
+
+
+def corrugated_sheet(w, h, mat=None, wave=0.076, amp=0.009, screws=True, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='corrugated_sheet'):
+    """a corrugated steel sheet, its waves upright (shutters, lean-to roofs: tilt the object). Origin: bottom middle."""
+    b = Build(name, seed)
+    mt = _mat(mat, corrugated_metal)
+    n = max(1, round(w / .82))
+    for i in range(n):
+        x0, sw = -w / 2 + i * w / n, w / n + (.05 if i < n - 1 else 0)
+        k = max(8, round(sw / wave) * 10)
+        b.sheet(lambda u, v: (x0 + u * sw, -amp - amp * np.cos((x0 + u * sw) * 2 * np.pi / wave) - .003 * (i % 2), v * h), k, 1, mt, .0014)
+        if screws:
+            for z in (.06, h * .5, h - .06):
+                for q in range(round(sw / wave / 2)):
+                    xx = -w / 2 + math.ceil((x0 + w / 2) / wave) * wave + q * 2 * wave
+                    xx = round(xx / wave) * wave + wave / 2
+                    if xx < x0 + sw - .02 and xx > x0 + .01:
+                        b.lathe([(0, .006), (.005, .005), (.006, .001), (.010, 0)][::-1], galvanised(), 8, m=Matrix.Translation((xx, -2 * amp - .003 * (i % 2), z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    return b.done(at, face, coll)
+
+
+def awning(w, depth=0.7, drop=0.35, colour=None, stripes=None, valance=0.16, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='awning'):
+    """a cloth awning on its frame. Origin: the middle of its top edge, on the wall. stripes: a second colour"""
+    b = Build(name, seed)
+    m1 = _mat(colour, lambda c: fabric(c or '#a02832', bump=.3))
+    m2 = m1 if stripes is None else _mat(stripes, fabric)
+    n = max(2, round(w / .20)) if stripes is not None else max(2, round(w / .5))
+    iron = painted_metal('#3a3a40')
+    for i in range(n):
+        x0, x1 = -w / 2 + w * i / n, -w / 2 + w * (i + 1) / n
+        mt = m2 if i % 2 else m1
+        sag = lambda u, v: .018 * np.sin(np.pi * v) * np.sin(np.pi * (u if stripes is None else (i + u) / n))
+        b.sheet(lambda u, v: (x0 + (x1 - x0) * u, -depth * (1 - v), -drop * (1 - v) - sag(u, v)), 6, 10, mt, .003, tone=.5)
+        b.sheet(lambda u, v: (x0 + (x1 - x0) * u, -depth - .006 - .006 * np.sin(u * 6 + i * 2) * (1 - v), -drop - valance * (1 - v) * (1 - .30 * np.abs(2 * u - 1) ** 2.2)), 10, 4, mt, .003, tone=.5)
+    b.tube([(-w / 2, -depth, -drop - .008), (w / 2, -depth, -drop - .008)], .010, iron, 8)
+    for s in (-1, 1):
+        x = s * (w / 2 - .02)
+        b.tube([(x, 0, -.01), (x, -depth, -drop - .01)], .009, iron, 8)
+        b.tube([(x, 0, -drop - .20), (x, -depth * .96, -drop - .015)], .008, iron, 8)
+        b.box(x - .02, x + .02, -.006, 0, -drop - .26, -drop - .14, iron, .002)
+    return b.done(at, face, coll)
+
+
+# ---- small things. Origin: the middle of their foot.
+def potted_plant(h=0.6, pot_r=0.13, colour=None, pot=None, kind='bush', flowers=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='potted_plant'):
+    """kind 'bush', 'tall' (long arching leaves) or 'bonsai'; flowers: a colour"""
+    b = Build(name, seed)
+    r = b.r
+    pm = _mat(pot, lambda c: ceramic(c or '#6a3a2c', coat=.15, rough=.6))
+    ph = pot_r * 1.55
+    b.lathe([(0, 0), (pot_r * .70, 0), (pot_r * .74, .006), (pot_r * .97, ph * .80), (pot_r * 1.08, ph * .82), (pot_r * 1.10, ph * .85), (pot_r * 1.09, ph * .98), (pot_r * 1.04, ph), (pot_r * .94, ph),
+             (pot_r * .92, ph * .90), (0, ph * .90)], pm, 32)
+    b.lathe([(pot_r * .915, ph * .885), (pot_r * .5, ph * .93), (0, ph * .95)], concrete('#2a1e18', grime=.2), 20)
+    b.lathe([(0, .0), (pot_r * .98, 0), (pot_r * 1.12, .016), (pot_r * 1.08, .018), (pot_r * .9, .006)], pm, 28)
+    lm, bark = _mat(colour, leaf), aged_boards('#4a382a')
+    base = Vector((0, 0, ph * .92))
+
+    def lf(p, d, L, wd, mt=lm, droop=.35):
+        d = d.normalized()
+        side = d.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > .01 else Vector((1, 0, 0))
+        up = side.cross(d)
+        roll = r.uniform(-.7, .7)
+        side, up = side * math.cos(roll) + up * math.sin(roll), up * math.cos(roll) - side * math.sin(roll)
+        m = Matrix((side, d, up)).transposed().to_4x4()
+        m.translation = p
+        b.sheet(lambda u, v: ((u - .5) * wd * np.sin(np.pi * np.clip(v * .92 + .06, 0, 1)) ** .8, v * L, np.abs(u - .5) * wd * .5 - droop * L * v * v), 2, 5, mt, 0, m=m, edge=False)
+    top = h - ph
+    if kind == 'tall':
+        for i in range(16):
+            a = i * 2.4 + r.uniform(-.3, .3)
+            q = r.uniform(.10, .55)
+            lf(base + Vector((math.cos(a), math.sin(a), 0)) * .02, Vector((math.cos(a) * q, math.sin(a) * q, 1)), top * r.uniform(.8, 1.25), pot_r * .36, droop=r.uniform(.2, .6))
+    else:
+        tips = []
+        if kind == 'bonsai':
+            tr = smooth_path([base, base + Vector((.03, 0, top * .25)), base + Vector((-.04, .01, top * .5)), base + Vector((.03, -.01, top * .75))], 5)
+            b.tube(tr, [.022 - .013 * i / (len(tr) - 1) for i in range(len(tr))], bark, 10)
+            pads = [(Vector((-.10, 0, top * .55)), .11), (Vector((.12, -.02, top * .68)), .10), (Vector((.02, .02, top * .92)), .13)]
+            for c, rr in pads:
+                b.tube([tr[len(tr) // 2], base + c * .7, base + c], .008, bark, 6)
+                for _ in range(int(150 * (rr / .11) ** 2)):
+                    a, q = r.uniform(0, 6.28), rr * math.sqrt(r.random())
+                    p = base + c + Vector((q * math.cos(a), q * math.sin(a) * .8, .05 * (1 - (q / rr) ** 2) + r.uniform(-.012, .012)))
+                    lf(p, Vector((math.cos(a), math.sin(a), 1.0)), .030, .014)
+        else:
+            for i in range(9):
+                a, q = i * 2.4, r.uniform(.15, .95)
+                e = base + Vector((math.cos(a) * q * pot_r * 1.25, math.sin(a) * q * pot_r * 1.25, top * r.uniform(.62, 1.0) * (1.05 - .35 * q)))
+                path = smooth_path([base, base.lerp(e, .5) + Vector((0, 0, top * .08)), e], 5)
+                b.tube(path, .004, bark, 6)
+                tips.append(e)
+                for k in range(22):
+                    t = .25 + .75 * k / 21
+                    p = path[min(len(path) - 1, int(t * (len(path) - 1)))]
+                    aa = k * 2.4 + i
+                    lf(p, Vector((math.cos(aa), math.sin(aa), r.uniform(.1, .9))), r.uniform(.05, .085), r.uniform(.022, .034))
+        if flowers is not None:
+            fm = _mat(flowers, lambda c: leaf(c, tone=.5))
+            for e in tips:
+                for _ in range(3):
+                    p = e + Vector((r.uniform(-.05, .05), r.uniform(-.05, .05), r.uniform(-.02, .05)))
+                    ax = Vector((r.uniform(-.6, .6), r.uniform(-.9, .1), 1)).normalized()
+                    s1 = ax.orthogonal().normalized()
+                    s2 = ax.cross(s1)
+                    for k in range(5):
+                        t = 2 * math.pi * k / 5
+                        lf(p, s1 * math.cos(t) + s2 * math.sin(t) + ax * .4, .024, .020, fm, .2)
+    return b.done(at, face, coll)
+
+
+def crate(w=0.44, d=0.32, h=0.27, mat=None, slats=3, label=None, kind='wood', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='crate'):
+    """kind 'wood' (slats, corner posts, nails) or 'plastic' (a bottle crate with its windows and grips)"""
+    b = Build(name, seed)
+    if kind == 'plastic':
+        mt = _mat(mat, lambda c: plastic(c or '#b08a2a', wear=.5, grime=.7))
+        for s in (-1, 1):
+            for (z0, z1) in ((0, .035), (h * .40, h * .52), (h - .045, h)):
+                b.box(-w / 2, w / 2, *sorted((s * d / 2, s * (d / 2 - .012))), z0, z1, mt, .004)
+                b.box(*sorted((s * w / 2, s * (w / 2 - .012))), -d / 2, d / 2, z0, z1, mt, .004)
+            for i in range(6):
+                x = -w / 2 + .012 + (w - .024) * i / 5
+                b.box(x - .012, x + .012, *sorted((s * (d / 2 - .002), s * (d / 2 - .010))), .01, h - .01, mt, .003)
+            for i in range(4):
+                y = -d / 2 + .012 + (d - .024) * i / 3
+                b.box(*sorted((s * (w / 2 - .002), s * (w / 2 - .010))), y - .012, y + .012, .01, h - .01, mt, .003)
+        for i in range(1, 5):
+            b.box(-w / 2 + w * i / 5 - .002, -w / 2 + w * i / 5 + .002, -d / 2 + .01, d / 2 - .01, .01, h * .55, mt, .001)
+        for i in range(1, 4):
+            b.box(-w / 2 + .01, w / 2 - .01, -d / 2 + d * i / 4 - .002, -d / 2 + d * i / 4 + .002, .01, h * .55, mt, .001)
+        b.box(-w / 2 + .005, w / 2 - .005, -d / 2 + .005, d / 2 - .005, 0, .010, mt, .002)
+    else:
+        mt = _mat(mat, lambda c: aged_boards(c or '#9a7248'))
+        t, nail = .011, bare_metal('#2c2826')
+        sh = h / slats
+        for i in range(slats):
+            z0, z1 = i * sh + .006, (i + 1) * sh - .006
+            for s in (-1, 1):
+                b.box(-w / 2, w / 2, *sorted((s * d / 2, s * (d / 2 - t))), z0, z1, mt, .002, .002)
+                b.box(*sorted((s * w / 2, s * (w / 2 - t))), -d / 2 + t, d / 2 - t, z0, z1, mt, .002, .002)
+                for x in (-w / 2 + .024, w / 2 - .024):
+                    b.cyl((x + b.r.uniform(-.004, .004), -d / 2 - .001 if s < 0 else d / 2 - .001, (z0 + z1) / 2 + b.r.uniform(-.01, .01)), .003, .002, nail, axis='Y', seg=8, bevel=0)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                b.box(*sorted((sx * (w / 2 - t), sx * (w / 2 - t - .026))), *sorted((sy * (d / 2 - t), sy * (d / 2 - t - .026))), .004, h - .004, mt, .002, .001)
+        n = max(3, round(d / .075))
+        for i in range(n):
+            y = -d / 2 + t + (d - 2 * t) * i / n
+            b.box(-w / 2 + t, w / 2 - t, y + .002, y + (d - 2 * t) / n - .002, .002, .011, mt, .002)
+    if label:
+        b.text(label, h * .42, _mat(None, lambda c: fabric('#3a1412', thin=0)), (0, -d / 2 - .0005, h * .5), .0012, 0, .001, length=None)
+    return b.done(at, face, coll)
+
+
+def bottle(h=0.30, r=0.038, colour='#2e5a34', label='#e0d2b0', kind='sake', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='bottle'):
+    """kind 'sake', 'ramune' or 'jug'"""
+    b = Build(name, seed)
+    gm = _mat(colour, lambda c: _bottle_glass(c))
+    k = {'sake': [(0, .004), (.75, .0), (.97, .012), (1, .03), (1, .58), (.92, .66), (.55, .75), (.36, .82), (.33, .95), (.42, .955), (.42, .985), (.33, .99)],
+         'ramune': [(0, .004), (.8, 0), (.98, .015), (1, .04), (1, .50), (.86, .58), (.62, .62), (.60, .66), (.80, .72), (.72, .80), (.42, .88), (.42, .97), (.36, .98)],
+         'jug': [(0, .004), (.85, 0), (1, .02), (1.02, .45), (.9, .66), (.5, .80), (.34, .86), (.34, .95), (.44, .96), (.44, .99), (.34, 1.0)]}[kind]
+    b.lathe([(a * r, z * h) for a, z in k], gm, 28, sharp=50)
+    b.lathe([(r * .30, h * .985), (r * .36, h * .985), (r * .36, h * 1.015), (r * .30, h * 1.02), (0, h * 1.02)], plastic('#7a2420' if kind == 'sake' else '#5a7a9a'), 16)
+    if label and kind != 'ramune':
+        b.lathe([(r * 1.006, h * .16), (r * 1.012, h * .165), (r * 1.012, h * .50), (r * 1.006, h * .505)], cardboard(label, vary=.05), 28)
+        b.lathe([(r * 1.016, h * .29), (r * 1.018, h * .295), (r * 1.018, h * .38), (r * 1.016, h * .385)], cardboard('#7a2420', vary=.05), 28)
+    return b.done(at, face, coll)
+
+
+def _bottle_glass(c):
+    c = colour(c)
+    return surface('bottle_glass', c, grain='speckle', vary=.02, rough=.10, rough_var=.06, bump=.0, wear=0, coat=1.0, coat_rough=.03, grime=.25, streaks=0,
+                   splash=0, tone=.25, thin=.55)
+
+
+def bowl(r=0.085, h=0.07, colour=None, inside='#c8b89a', food=None, chopsticks=False, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='bowl'):
+    """a glazed bowl on its foot; food: 'ramen' or a colour (broth); chopsticks laid across it"""
+    b = Build(name, seed)
+    mt, im = _mat(colour, lambda c: ceramic(c or '#7a2018')), ceramic(inside)
+    wall = [(r * .42, h * .10), (r * .62, h * .18), (r * .84, h * .42), (r * .96, h * .72), (r, h)]
+    b.lathe([(0, h * .04), (r * .34, h * .04), (r * .38, 0), (r * .44, 0), (r * .43, h * .10)] + wall[1:] + [(r * .975, h * 1.012)], mt, 40)
+    b.lathe([(r * .975, h * 1.012), (r * .945, h * .98)] + [(a * .93, z + h * .05) for a, z in wall[::-1][1:]] + [(0, h * .14)], im, 40, sharp=60)
+    if food:
+        zs = h * .80
+        br = '#8a4a1a' if food == 'ramen' else food
+        b.lathe([(r * .92, zs), (0, zs)], ceramic(br, coat=1, grime=0), 32)
+        if food == 'ramen':
+            nd = plastic('#e0bc6a', grime=.2)
+            for i in range(22):
+                a, q = b.r.uniform(0, 6.28), b.r.uniform(.1, .62) * r
+                c = Vector((q * math.cos(a), q * math.sin(a), zs + .002))
+                L, t = b.r.uniform(.25, .5) * r, b.r.uniform(0, 6.28)
+                dd = Vector((math.cos(t), math.sin(t), 0)) * L
+                s = Vector((-dd.y, dd.x, 0)) * b.r.uniform(-.6, .6)
+                b.tube(smooth_path([c - dd, c + s + Vector((0, 0, .006)), c + dd], 4), .0022, nd, 6)
+            for x, y in ((-.35, -.2), (.1, -.42)):                          # naruto, egg
+                b.lathe([(0, 0), (r * .24, 0), (r * .25, .002), (r * .25, .006), (0, .008)], ceramic('#efe6dc', grime=0), 20, m=Matrix.Translation((x * r, y * r, zs + .005)) @ xform(rx=12, ry=-8))
+            b.lathe([(0, .0085), (r * .10, .0088), (r * .11, .0080)][::-1], ceramic('#d86a80', grime=0), 12, m=Matrix.Translation((-.35 * r, -.2 * r, zs + .005)) @ xform(rx=12, ry=-8))
+            b.sheet(lambda u, v: ((u - .5) * r * .5, .003 * np.sin(u * 5), v * r * .75), 4, 2, plastic('#141c14'), .001, m=Matrix.Translation((.38 * r, .35 * r, zs - .01)) @ xform(rx=-20))
+    if chopsticks:
+        cm = varnished_wood('#7a2a1a')
+        for s in (-1, 1):
+            b.tube([(-r * 1.5, s * .006 - .02, h * 1.02 + .004), (r * 1.7, s * .012 + .02, h * 1.02 + .006)], [.0022, .0042], cm, 8)
+    return b.done(at, face, coll)
+
+
+def jar(h=0.22, r=0.075, content='#c8503a', lid=None, kind='glass', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='jar'):
+    """kind 'glass' (sweets in it: content = a colour or a list of colours) or 'clay' (a lidded pot)"""
+    b = Build(name, seed)
+    lm = _mat(lid, lambda c: painted_metal(c or '#a83028'))
+    if kind == 'clay':
+        mt = _mat(content if content != '#c8503a' else None, lambda c: ceramic(c or '#5a3a2a', coat=.4))
+        b.lathe([(0, 0), (r * .7, 0), (r * .74, .005), (r, h * .45), (r * .94, h * .70), (r * .66, h * .86), (r * .66, h * .92), (r * .72, h * .94)], mt, 32)
+        b.lathe([(r * .74, h * .93), (r * .76, h * .95), (r * .4, h * 1.0), (r * .14, h * 1.01), (r * .16, h * 1.06), (0, h * 1.08)], mt, 28)
+        return b.done(at, face, coll)
+    b.lathe([(0, .003), (r * .85, 0), (r * .98, .008), (r, .02), (r, h * .74), (r * .9, h * .84), (r * .78, h * .86), (r * .78, h * .90)], glass('#eef4f2', dirt=.25), 32)
+    b.lathe([(r * .80, h * .87), (r * .86, h * .875), (r * .86, h * .985), (r * .80, h), (0, h * 1.005)], lm, 32)
+    cols = content if isinstance(content, (list, tuple)) and not isinstance(content[0], (int, float)) else [content]
+    ms = [_mat(c, lambda q: plastic(q, grime=0, coat=.4)) for c in cols]
+    q = r * .26
+    z = q
+    while z < h * .70:
+        n = 6
+        for i in range(n + 1):
+            a = i * 2 * math.pi / n + z * 40
+            R = 0 if i == n else r * .66
+            c = Matrix.Translation((R * math.cos(a) + b.r.uniform(-.1, .1) * q, R * math.sin(a) + b.r.uniform(-.1, .1) * q, z + b.r.uniform(-.2, .2) * q))
+            b.lathe([(0, -q), (q * .7, -q * .7), (q, 0), (q * .7, q * .7), (0, q)], ms[(i + int(z * 99)) % len(ms)], 10, m=c, sharp=80)
+        z += q * 1.6
+    return b.done(at, face, coll)
+
+
+def carton(w=0.34, d=0.26, h=0.24, colour=None, tape=True, open_=False, label=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='carton'):
+    """a cardboard box, its flaps and tape"""
+    b = Build(name, seed)
+    mt = _mat(colour, cardboard)
+    if open_:
+        for s in (-1, 1):
+            b.box(-w / 2, w / 2, *sorted((s * d / 2, s * (d / 2 - .004))), 0, h, mt, .001, .002)
+            b.box(*sorted((s * w / 2, s * (w / 2 - .004))), -d / 2 + .004, d / 2 - .004, 0, h, mt, .001, .002)
+            b.box(-w / 2, w / 2, 0, d * .42, -.002, .002, mt, .001, .002, m=Matrix.Translation((0, s * d / 2, h)) @ xform(rz=0 if s > 0 else 180) @ xform(rx=-28))
+            b.box(-d / 2, d / 2, 0, w * .3, -.002, .002, mt, .001, .002, m=Matrix.Translation((s * w / 2, 0, h)) @ xform(rz=-90 * s) @ xform(rx=-35))
+        b.box(-w / 2 + .003, w / 2 - .003, -d / 2 + .003, d / 2 - .003, 0, .004, mt, 0)
+    else:
+        b.box(-w / 2, w / 2, -d / 2, d / 2, 0, h, mt, .004, .003)
+        for s in (-1, 1):
+            b.box(-w / 2 + .001, w / 2 - .001, *sorted((s * .001, s * (d / 2 - .002))), h, h + .003, mt, .001, .0008)
+    if tape and not open_:
+        tp = plastic('#a8793e', rough=.25, vary=.02)
+        b.box(-w / 2 - .0012, w / 2 + .0012, -.024, .024, h + .002, h + .0042, tp, .0005)
+        for s in (-1, 1):
+            b.box(*sorted((s * (w / 2 - .001), s * (w / 2 + .0018))), -.024, .024, h * .72, h + .003, tp, .0005)
+    if label:
+        b.text(label, h * .3, fabric('#2a1a14', thin=0), (0, -d / 2 - .002, h * .5), .001, 0, .001)
+    return b.done(at, face, coll)
+
+
+def stool(h=0.46, r=0.16, seat=None, legs=None, kind='wood', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='stool'):
+    """kind 'wood' (four splayed legs) or 'bar' (a padded seat on a steel frame)"""
+    b = Build(name, seed)
+    if kind == 'bar':
+        sm, lm = _mat(seat, lambda c: plastic(c or '#a02a24', coat=.3)), _mat(legs, bare_metal)
+        b.lathe([(0, h - .055), (r * .97, h - .055), (r, h - .05), (r, h - .035)], lm, 36)
+        b.lathe([(r * .98, h - .036), (r * 1.03, h - .022), (r * .98, h - .008), (r * .8, h), (0, h + .002)], sm, 36, sharp=60)
+    else:
+        sm = _mat(seat, lambda c: varnished_wood(c or '#8a5a32'))
+        lm = _mat(legs, lambda c: sm if c is None else varnished_wood(c))
+        b.lathe([(0, h - .034), (r * .93, h - .034), (r, h - .026), (r, h - .008), (r * .95, h), (r * .75, h - .003), (0, h - .005)], sm, 40)
+    ft = []
+    for i in range(4):
+        a = math.pi / 4 + i * math.pi / 2
+        p, q = Vector((r * .62 * math.cos(a), r * .62 * math.sin(a), h - .034)), Vector((r * 1.02 * math.cos(a), r * 1.02 * math.sin(a), 0))
+        b.tube([q, q.lerp(p, .5), p], [.012, .0155, .0135] if kind == 'wood' else .010, lm, 12)
+        ft.append((p, q))
+    for k, t in ((0, .62), (1, .70)) if kind == 'wood' else ((0, .7), (1, .7)):
+        for i in (0, 2) if kind == 'wood' else (0, 1, 2, 3):
+            i = i + k if kind == 'wood' else i
+            A, B2 = ft[i % 4], ft[(i + 1) % 4]
+            b.tube([A[0].lerp(A[1], t), B2[0].lerp(B2[1], t)], .009 if kind == 'wood' else .007, lm, 10)
+    return b.done(at, face, coll)
+
+
+def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, wet=0.75, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='paving'):
+    """a piece of sidewalk: slabs, joints, a kerb on its front (-Y) edge. Origin: its front edge's middle, at ROAD height;
+    its top is `thick` higher"""
+    b = Build(name, seed)
+    mt = _mat(mat, lambda c: stone(c or '#4a4452', rough=.5, wet=wet))
+    k0 = .15 if kerb else 0
+    b.box(-w / 2, w / 2, .01, d, 0, thick - .012, concrete('#2a262a'), 0)
+    ny, nx = max(1, round((d - k0) / slab[1])), max(1, round(w / slab[0]))
+    for j in range(ny):
+        for i in range(-1, nx + 1):
+            x0 = -w / 2 + (i + (.5 if j % 2 else 0)) * w / nx
+            a, c = max(-w / 2, x0), min(w / 2, x0 + w / nx)
+            if c - a > .02:
+                y = k0 + (d - k0) * j / ny
+                e = b.r.uniform(-.0025, .0015)
+                b.box(a + .003, c - .003, y + .003, y + (d - k0) / ny - .003, thick - .05, thick + e, mt, .005, .0012, 0)
+    if kerb:
+        n = max(1, round(w / .9))
+        for i in range(n):
+            b.box(-w / 2 + w * i / n + .003, -w / 2 + w * (i + 1) / n - .003, 0, k0, 0, thick, concrete('#5c5866', wet=wet * .6, splash=0, streaks=.2), .016, .002)
+    return b.done(at, face, coll)
+
+
+def marking(w=None, d=None, text_=None, height=1.6, length=None, colour='#b9b4c4', worn=0.5, at=(0, 0, 0), face='-Y', coll=None, name='marking'):
+    """white paint on the road, worn: a w x d band, or lettering (text_, `height` along the road, `length` across it).
+    Origin: its middle, on the ground; read from the side of `face`"""
+    b = Build(name)
+    c = globals()['colour'](colour)
+    mt = surface('road_paint', c, grain='speckle', vary=.18, rough=.55, bump=.4, wear=0, flakes=.35 + .9 * worn, wear_col='#3a3640' if False else (.045, .04, .05),
+                 grime=0, streaks=0, splash=0, wet=.35)
+    if text_:
+        v, f = _text_mesh(text_, height, 0, 0, .0, None, None, False, 1.0, False)
+        v = v.copy()
+        if length:
+            v[:, 0] *= length / max(1e-6, np.ptp(v[:, 0]))
+        b.add(np.stack([v[:, 0], v[:, 2], np.full(len(v), .004)], 1), f, mt, n=np.tile((0., 0., 1.), (sum(map(len, f)), 1)))
+    else:
+        b.sheet(lambda u, q: ((u - .5) * w, (q - .5) * d, .004 + 0 * u), 1, 1, mt)
+    return b.done(at, face, coll)
+
+
+def step(w, d=0.32, h=0.15, mat=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='step'):
+    """a worn stone step before a door. Origin: the middle of its back, on the ground"""
+    b = Build(name, seed)
+    b.box(-w / 2, w / 2, -d, 0, 0, h, _mat(mat, lambda c: stone(c or '#6a6470', wet=.4)), .016, .004)
+    return b.done(at, face, coll)
+
+
+def lattice(w, h, pitch=0.055, bar=0.022, depth=0.05, frame=None, back=None, watts=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='lattice'):
+    """a slatted transom or window screen (koshi). Origin: bottom middle of its back. back: the lit paper behind the slats
+    (a poster box, a hex colour, a material) or None"""
+    b = Build(name, seed)
+    fm = _mat(frame, lambda c: varnished_wood(c or '#4a2a1c'))
+    f = .035
+    for s in (-1, 1):
+        b.box(*sorted((s * w / 2, s * (w / 2 - f))), -depth, .02, 0, h, fm, .004)
+        z = 0 if s < 0 else h - f
+        b.box(-w / 2 + f, w / 2 - f, -depth + .001, .02, z, z + f, fm, .004)
+    n = max(2, round((w - 2 * f) / pitch))
+    for i in range(1, n):
+        x = -w / 2 + f + (w - 2 * f) * i / n
+        b.box(x - bar / 2, x + bar / 2, -depth * .8, -depth * .2, f, h - f, fm, .003, .0008, 2)
+    b.box(-w / 2 + f, w / 2 - f, -depth * .2, -depth * .05, h * .5 - .01, h * .5 + .01, fm, .002)
+    if back is not None:
+        pm = back if isinstance(back, bpy.types.Material) else washi(back)
+        b.box(-w / 2 + f * .5, w / 2 - f * .5, .004, .006, f * .5, h - f * .5, pm, 0)
+        b.light((0, -depth - .06, h / 2), 8.0 * w * h if watts is None else watts, (1.0, .62, .32), (w * .9, h * .8), 'AREA', to=(0, -1, -.4))
+    return b.done(at, face, coll)
+
+
+def shutter(w, h, colour=None, box_h=0.26, down=1.0, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='shutter'):
+    """a rolling steel shutter: its housing, side rails, ribbed curtain, bottom bar, handle and lock. down: 1 closed .. 0
+    open. Origin: bottom middle, on the wall; h: under the housing"""
+    b = Build(name, seed)
+    mt = _mat(colour, lambda c: painted_metal(c or '#56606c', streaks=.7, grime=.8, flakes=.12, wear_metal=.3, wear_col=(.12, .06, .04)))
+    st = galvanised()
+    for s in (-1, 1):
+        b.box(*sorted((s * w / 2, s * (w / 2 + .055))), -.055, 0, 0, h, st, .004)
+        b.box(*sorted((s * (w / 2 - .02), s * (w / 2 + .01))), -.056, -.046, 0, h, st, .002)
+    b.box(-w / 2 - .07, w / 2 + .07, -.24, 0, h, h + box_h, mt, .012)
+    b.box(-w / 2 - .075, w / 2 + .075, -.25, -.0, h + box_h - .012, h + box_h + .008, mt, .004)
+    z0, p = h * (1 - down), .075
+    n = max(1, round((h - z0) / p))
+    prof = [(0, .0), (.10, -.009), (.45, -.013), (.80, -.009), (.92, .0), (.96, .006), (1.0, .006)]
+    for i in range(n):
+        a, q = z0 + (h - z0) * i / n, (h - z0) / n
+        zs, ys = np.array([v[0] for v in prof]), np.array([v[1] for v in prof])
+        b.sheet(lambda u, v: ((u - .5) * w, -.026 + np.interp(v, zs, ys), a + v * q), 1, 14, mt, .0016, edge=False)
+    b.box(-w / 2 + .004, w / 2 - .004, -.046, -.012, z0, z0 + .055, st, .004)
+    for s in (-1, 1):
+        x = s * w * .22
+        b.tube(bend_path([(x - .05, -.044, z0 + .03), (x - .05, -.075, z0 + .03), (x + .05, -.075, z0 + .03), (x + .05, -.044, z0 + .03)], .012, 4), .005, st, 8)
+    b.lathe([(.022, 0), (.022, .004), (.016, .008), (.006, .008), (.006, .004), (0, .004)], bare_metal('#b8b0a0'), 18,
+            m=Matrix.Translation((0, -.040, z0 + (h - z0) * .42)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    return b.done(at, face, coll)
+
+
+def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0, 0, 0), face='-Y', coll=None, name='room'):
+    """an interior to put behind a glazed or open front: floor, walls, beamed ceiling, hanging lamps, and its furniture.
+    kind 'ramen' (counter, stools, shelves of bottles and bowls, menu strips), 'shop' (shelves of jars and boxes on three
+    sides, a counter), 'living' (a table, a shelf, a picture, a plant), 'empty'. Origin: bottom middle of its open front;
+    it goes back to y = +d."""
+    b = Build(name, seed)
+    r = b.r
+    wm = _mat(walls, lambda c: plaster(c or '#a87c4c', grime=.4, streaks=0, splash=0))
+    fl = _mat(floor, lambda c: varnished_wood(c or '#6a4426'))
+    wd, dk = varnished_wood('#5a321a', streaks=0), varnished_wood('#3a2014', streaks=0)
+    n = max(2, round(w / .16))
+    for i in range(n):
+        b.box(-w / 2 + w * i / n + .001, -w / 2 + w * (i + 1) / n - .001, 0, d, -.02, 0, fl, .002, along=1)
+    b.box(-w / 2 - .02, w / 2 + .02, d, d + .02, 0, h, wm, 0)
+    for s in (-1, 1):
+        b.box(*sorted((s * w / 2, s * (w / 2 + .02))), 0, d, 0, h, wm, 0)
+        b.box(*sorted((s * w / 2, s * (w / 2 - .02))), .02, d, 0, .75, wd, .004, along=1)
+    b.box(-w / 2, w / 2, d - .02, d, 0, .75, wd, .004)
+    b.box(-w / 2 - .02, w / 2 + .02, 0, d + .02, h, h + .02, plaster('#7a6248', streaks=0), 0)
+    for i in range(max(2, round(d / .6))):
+        y = d * (i + .5) / max(2, round(d / .6))
+        b.box(-w / 2, w / 2, y - .035, y + .035, h - .09, h, dk, .004)
+    kids = []
+    P = dict(coll=coll)
+
+    def shelf(x0, x1, y, z, dep, what):
+        b.box(x0, x1, y - dep, y, z - .02, z, wd, .004)
+        x = x0 + .07
+        while x < x1 - .05:
+            k = r.choice(what)
+            yy = y - dep * .5
+            if k == 'bottle':
+                kids.append(bottle(r.uniform(.24, .31), .034, r.choice(['#2e5a34', '#5a3018', '#c8d0c0', '#2a3a6a']), kind=r.choice(['sake', 'jug']), at=(x, yy, z), seed=r.random(), **P))
+                x += .085
+            elif k == 'jar':
+                kids.append(jar(r.uniform(.15, .20), .055, [r.choice(['#d04a3a', '#e0a030', '#6a9a4a', '#d87a9a', '#e8d8b0', '#7a4ab0']) for _ in range(2)], r.choice(['#a83028', '#c8a040', '#305a7a']), at=(x, yy, z), seed=r.random(), **P))
+                x += .125
+            elif k == 'bowl':
+                for q in range(r.randint(2, 4)):
+                    kids.append(bowl(.062, .05, r.choice(['#7a2018', '#2a4a6a', '#d8d0c0']), at=(x + .02, yy, z + q * .022), seed=q, **P))
+                x += .16
+            else:
+                ww = r.uniform(.10, .17)
+                kids.append(carton(ww, dep * .7, r.uniform(.10, .19), r.choice(['#c8553a', '#d8a040', '#4a7a8a', '#e0d0b0', '#8a3a5a']), tape=False, at=(x + ww / 2 - .04, yy, z), seed=r.random(), **P))
+                x += ww + .02
+
+    def lamp(x, y, z, wt):
+        b.tube([(x, y, h), (x, y, z + .10)], .003, rubber(), 6)
+        b.lathe([(.12, 0), (.122, .004), (.09, .035), (.04, .075), (.02, .10), (0, .105)], enamel('#26403c'), 28, m=Matrix.Translation((x, y, z)))
+        b.lathe([(0, .07), (.036, .069), (.086, .031), (.118, .001)], ceramic('#e8dcc4'), 28, m=Matrix.Translation((x, y, z)))
+        b.lathe([(0, -.012), (.022, -.004), (.030, .018), (.02, .045), (0, .05)], emissive('#ffe6b8', 4.0), 14, m=Matrix.Translation((x, y, z)))
+        b.light((x, y, z - .03), wt, (1.0, .66, .36), .06)
+    if kind == 'ramen':
+        cy = d * .45
+        b.box(-w / 2, w / 2, cy, cy + .05, 0, 1.0, wd, .004, along=2)
+        nn = round(w / .12)
+        for i in range(nn):
+            b.box(-w / 2 + w * i / nn + .002, -w / 2 + w * (i + 1) / nn - .002, cy - .014, cy + .002, .06, .98, wd, .004, .001, 2)
+        b.box(-w / 2, w / 2, cy - .18, cy + .28, 1.0, 1.045, varnished_wood('#8a4e24', streaks=0), .010, along=0)
+        b.box(-w / 2, w / 2, cy + .28, cy + .34, 1.0, 1.17, wd, .006, along=0)
+        k = max(1, round(w / .62))
+        for i in range(k):
+            x = -w / 2 + w * (i + .5) / k
+            kids.append(stool(.66, .15, kind='bar', at=(x, cy - .42, 0), **P))
+            if r.random() < .75:
+                kids.append(bowl(food='ramen', chopsticks=True, at=(x + r.uniform(-.05, .05), cy - .02, 1.045), seed=i, **P))
+            kids.append(bottle(.15, .022, '#5a3018', kind='jug', label='#c8302a', at=(x + .2, cy + .16, 1.045), **P))
+        for z, what in ((1.35, ('bowl', 'bottle')), (1.72, ('bottle', 'jar', 'bottle')), (2.06, ('box', 'jar'))):
+            if z < h - .3:
+                shelf(-w / 2 + .03, w / 2 - .03, d - .02, z, .20, what)
+        for i in range(max(2, round(w / .28))):                             # menu strips
+            x = -w / 2 + .15 + i * .28
+            if x < w / 2 - .1 and h > 2.3:
+                b.box(x - .045, x + .045, d - .235, d - .232, h - .42, h - .12, cardboard('#e8d8a8'), .0005)
+                b.text(('ラーメン', '味噌', '餃子', '醤油', '替玉')[i % 5], .058 if i % 5 == 0 else .075, fabric('#7a1a14', thin=0), (x, d - .2355, h - .27), .001, 0, .001, vertical=True)
+        for sd in (-1, 1):                                                  # the side walls: a print, menu strips, a shelf
+            m = Matrix.Translation((sd * (w / 2 - .001), 0, 0)) @ Matrix.Rotation(math.radians(-90 * sd), 4, 'Z')
+            X = lambda y: -y if sd > 0 else y
+            y1 = cy - .55 if cy > .9 else cy * .5
+            b.box(X(y1) - .21, X(y1) + .21, -.022, 0, 1.25, 1.82, dk, .005, m=m)
+            b.box(X(y1) - .185, X(y1) + .185, -.026, -.018, 1.275, 1.795, cardboard(('#b8402c', '#2f5a6a')[sd > 0], vary=.25), .001, m=m)
+            b.lathe([(.12, 0), (.12, .0015), (0, .0015)], cardboard('#e8c890'), 28, m=m @ Matrix.Translation((X(y1), -.0262, 1.62)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+            b.text('麺', .20, fabric('#2a1210', thin=0), (X(y1), -.0275, 1.62), .001, 0, .002, m=m)
+            for i in range(3):
+                y = cy + .02 + i * .22
+                if y < d - .3:
+                    b.box(X(y) - .05, X(y) + .05, -.004, -.001, 1.45, 1.80, cardboard('#e8d8a8'), .0005, m=m)
+                    b.text(('餃子', '味噌', '醤油')[i], .085, fabric('#7a1a14', thin=0), (X(y), -.0045, 1.625), .001, 0, .001, vertical=True, m=m)
+        lamp(0 if w < 1.6 else -w * .25, cy - .02, h - .75, (watts or 60) / (1 if w < 1.6 else 2))
+        if w >= 1.6:
+            lamp(w * .25, cy - .02, h - .75, (watts or 60) / 2)
+    elif kind == 'shop':
+        z = .35
+        while z < h - .35:
+            shelf(-w / 2 + .03, w / 2 - .03, d - .02, z, .24, ('jar', 'jar', 'box', 'bottle'))
+            z += .34
+        b.box(-w * .32, w * .32, d * .5, d * .5 + .4, .0, .78, wd, .006)
+        b.box(-w * .34, w * .34, d * .5 - .03, d * .5 + .43, .78, .81, varnished_wood('#8a4e24', streaks=0), .008)
+        for i in range(3):
+            kids.append(jar(.17, .06, ['#d04a3a', '#e0a030'], at=(-w * .22 + i * w * .2, d * .5 + .15, .81), seed=i, **P))
+        lamp(0, d * .4, h - .55, watts or 80)
+    elif kind == 'living':
+        b.box(-w * .3, w * .3, d * .45, d * .45 + .5, .68, .72, varnished_wood('#8a4e24', streaks=0), .008)
+        for x in (-w * .27, w * .27):
+            for y in (d * .45 + .04, d * .45 + .46):
+                b.box(x - .02, x + .02, y - .02, y + .02, 0, .68, wd, .004)
+        shelf(-w / 2 + .05, w * .05, d - .02, 1.35, .22, ('box', 'jar', 'box'))
+        b.box(w * .12, w * .40, d - .03, d - .001, 1.25, 1.70, dk, .006)
+        b.box(w * .12 + .03, w * .40 - .03, d - .034, d - .028, 1.28, 1.67, cardboard('#7a8a7a', vary=.4), .001)
+        kids.append(potted_plant(.45, .08, kind='tall', at=(-w * .15, d * .45 + .25, .72), seed=seed, **P))
+        lamp(w * .05, d * .45 + .2, h - .65, watts or 110)
+    else:
+        lamp(0, d * .5, h - .5, watts or 60)
+    ob = b.done(at, face, coll)
+    for c in kids:
+        c.parent = ob
+    return ob
+
+
+def road(w, d, wet=.7, puddles=.4, at=(0, 0, 0), coll=None, name='road'):
+    """a flat piece of wet asphalt, centred on `at`"""
+    b = Build(name)
+    b.sheet(lambda u, v: ((u - .5) * w, (v - .5) * d, 0 * u), 1, 1, asphalt(wet=wet, puddles=puddles), edge=False)
+    return b.done(at, '-Y', coll)
+
+
+# =====================================================================================================================
+# 7. proofs
+# =====================================================================================================================
+def _objects(part):
+    if isinstance(part, bpy.types.Collection):
+        return list(part.all_objects)
+    if isinstance(part, bpy.types.Object):
+        return [part] + list(part.children_recursive)
+    return [o for p in part for o in _objects(p)]
+
+
+def bounds(part):
+    bpy.context.view_layer.update()
+    P = [o.matrix_world @ Vector(c) for o in _objects(part) if o.type == 'MESH' for c in o.bound_box]
+    a = np.array([tuple(p) for p in P])
+    return Vector(a.min(0)), Vector(a.max(0))
+
+
+def quality(preview=False, samples=None):
+    """Cycles on the CPU, denoised; preview: under 30 s a still"""
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    c = sc.cycles
+    c.device = 'CPU'
+    c.samples = samples or (24 if preview else 128)
+    c.use_adaptive_sampling, c.adaptive_threshold = True, 0.06 if preview else 0.02
+    c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = (4, 2, 2, 3, 8) if preview else (7, 3, 3, 6, 12)
+    c.caustics_reflective = c.caustics_refractive = False
+    c.sample_clamp_indirect = 3.0
+    sc.render.use_persistent_data = True
+    sc.render.compositor_device = 'CPU'
+
+
+def shot(path, cam=None, size=None, scale=1.0, samples=None, preview=False):
+    """one still; scale < 1 renders smaller"""
+    sc = bpy.context.scene
+    quality(preview, samples)
+    old = sc.camera
+    if cam:
+        sc.camera = cam
+    rw, rh = size or (W, H)
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = rw, rh, round(100 * scale)
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.filepath = os.path.abspath(path)
+    bpy.ops.render.render(write_still=True)
+    sc.camera = old
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+    return path
+
+
+def view_camera(eye, target, lens=45, name='view_camera'):
+    """a free camera at eye, looking at target"""
+    ob = bpy.data.objects.get(name)
+    if ob is None:
+        ob = bpy.data.objects.new(name, bpy.data.cameras.new(name))
+        bpy.context.scene.collection.objects.link(ob)
+    ob.data.lens, ob.data.clip_start, ob.data.clip_end = lens, .02, 40000
+    ob.location = eye
+    ob.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
+    return ob
+
+
+def read_png(path):
+    img = bpy.data.images.load(os.path.abspath(path), check_existing=False)
+    w, h = img.size
+    a = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(a)
+    bpy.data.images.remove(img)
+    return a.reshape(h, w, 4)[::-1, :, :3].copy()
+
+
+def write_png(path, a):
+    h, w = a.shape[:2]
+    img = bpy.data.images.new('kit_out', w, h)
+    img.pixels.foreach_set(np.concatenate([a, np.ones((h, w, 1), np.float32)], 2)[::-1].astype(np.float32).ravel())
+    img.filepath_raw, img.file_format = os.path.abspath(path), 'PNG'
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def render_proofs(part, dir, target_box, preview=False, only=None, face=None, dist=None, ground=True, orbit_fps=12, orbit_scale=1.0):
+    """the proofs of a part (an object, a list, a collection), in dir:
+    front.png: the painting's camera, 1456 x 816; compare.png: target_box of it beside the same box of the poster, x2;
+    close.png: from near, three quarters; back.png: from behind; views.png: four angles; orbit.mp4: 10 s, 960 x 540, 300
+    degrees round it. only: a set of names among 'front', 'close', 'back', 'views', 'orbit' (compare comes with front).
+    face: where the part's front looks (default: '-X' at the right, '+X' at the left, '-Y' in the middle);
+    ground: a wet road is put under a part which has none, for the time of the proofs. preview: fast and grainy."""
+    os.makedirs(dir, exist_ok=True)
+    sc = bpy.context.scene
+    want = set(only or ('front', 'close', 'back', 'views', 'orbit'))
+    out = lambda n: os.path.join(dir, n)
+    lo, hi = bounds(part)
+    c = (lo + hi) / 2
+    size = hi - lo
+    tmp = None
+    if ground and not any(o.name.split('.')[0] in ('road', 'paving', 'ground') for o in bpy.data.objects):
+        tmp = road(120, 120, at=(c.x, c.y, min(0, lo.z)), name='proof_ground')
+    face = face or ('-X' if c.x > 2.5 else '+X' if c.x < -2.5 else '-Y')
+    a0 = turn(face) - math.pi / 2                                          # the angle towards which its front looks
+    R = dist or size.length / 2 / math.tan(math.radians(15.7)) * .92
+    e1 = [(c.x + math.cos(a0 + math.radians(q)) * R) ** 2 + (c.y + math.sin(a0 + math.radians(q)) * R) ** 2 for q in (-34, 34)]
+    near = -1 if e1[0] <= e1[1] else 1                                     # the side of the front that the painting's eye sees
+    eye = lambda deg, up, k=1.0: c + Vector((math.cos(a0 + math.radians(deg)) * R * k, math.sin(a0 + math.radians(deg)) * R * k, 0)) + Vector((0, 0, max(.35 - c.z, size.z * up)))
+    if 'front' in want:
+        shot(out('front.png'), painting_camera(), preview=preview)
+        x0, y0, x1, y1 = (int(round(v)) for v in target_box)
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
+        a, b = read_png(out('front.png'))[y0:y1, x0:x1], poster()[y0:y1, x0:x1]
+        both = np.concatenate([a, np.ones((y1 - y0, 4, 3), np.float32), b], 1)
+        write_png(out('compare.png'), both.repeat(2, 0).repeat(2, 1))
+    k = .5 if preview else 1.0
+    if 'close' in want:
+        shot(out('close.png'), view_camera(eye(34 * near, .02, .80), c - Vector((0, 0, size.z * .06)), 40), (1600, 1000), k, preview=preview)
+    if 'back' in want:
+        shot(out('back.png'), view_camera(eye(155, .22), c, 40), (1600, 1000), k, preview=preview)
+    if 'views' in want:
+        t = []
+        for i, (d, u, q) in enumerate(((-50, .10, 1), (40, .15, 1), (0, .75, .85), (180, .15, 1))):
+            shot(out('_v.png'), view_camera(eye(d, u, q), c, 38), (960, 600), k, preview=preview)
+            t.append(read_png(out('_v.png')))
+        os.remove(out('_v.png'))
+        write_png(out('views.png'), np.concatenate([np.concatenate(t[:2], 1), np.concatenate(t[2:], 1)], 0))
+    if 'orbit' in want:
+        fd = out('_frames')
+        shutil.rmtree(fd, ignore_errors=True)
+        os.makedirs(fd)
+        n = 10 * orbit_fps
+        for i in range(n):
+            t = i / (n - 1)
+            shot(os.path.join(fd, 'f%04d.png' % i), view_camera(eye(-150 + 300 * t, .10 + .12 * math.sin(math.pi * t), .92), c, 38), (960, 540), orbit_scale * (.5 if preview else 1),
+                 samples=12 if preview else 32, preview=preview)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(orbit_fps), '-i', os.path.join(fd, 'f%04d.png'), '-vf', 'scale=960:540:flags=lanczos', '-r', '24', '-c:v', 'libx264', '-crf', '22',
+                        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out('orbit.mp4')], check=True)
+        shutil.rmtree(fd)
+    if tmp:
+        bpy.data.objects.remove(tmp)
+    painting_camera()
+
+
+def export_glb(part, path):
+    """the part as a .glb (y up, -Z ahead) for the web: its geometry, rounded normals, lamps, and for each material its
+    plain colour, roughness, metal and glow, the boards' different tones going into the vertex colours. The procedural
+    grain and dirt are not in it (glTF has none): this is a light real-time version, not the render."""
+    made, copies = {}, []
+
+    def simple(m):
+        if m is None:
+            return None
+        if m.name not in made:
+            q = bpy.data.materials.new(m.name.replace('kit_', 'web_'))
+            q.use_nodes = True
+            g = Nodes(q.node_tree)
+            b = next(n for n in q.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            c = m.get('kit_colour') or m.diffuse_color[:3]
+            b.inputs['Roughness'].default_value = m.get('kit_rough', .6)
+            b.inputs['Metallic'].default_value = m.get('kit_metal', 0.0)
+            e = m.get('kit_emit')
+            if e is not None and len(e):
+                k = max(max(e), 1e-3)
+                b.inputs['Emission Color'].default_value = (*[v / k for v in e], 1)
+                b.inputs['Emission Strength'].default_value = k
+            if m.get('kit_glass'):
+                b.inputs['Alpha'].default_value = .25 if m['kit_glass'] == 'clear' else .7
+            vc = g.n('ShaderNodeVertexColor', layer_name='Color')
+            g.set(b.inputs['Base Color'], g.mix(1.0, tuple(c), vc.outputs['Color'], 'MULTIPLY'))
+            made[m.name] = q
+        return made[m.name]
+    bpy.ops.object.select_all(action='DESELECT')
+    twin = {}
+    for o in dict.fromkeys(_objects(part)):
+        c = o.copy()
+        bpy.context.scene.collection.objects.link(c)
+        twin[o] = c
+        copies.append(c)
+        if o.type == 'MESH':
+            me = c.data = o.data.copy()
+            t = np.full(len(me.vertices), .5, np.float32)
+            if 'ktone' in me.attributes:
+                me.attributes['ktone'].data.foreach_get('value', t)
+            k = .72 + .28 * t
+            a = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+            a.data.foreach_set('color', np.stack([k, k, k, np.ones_like(k)], 1).astype(np.float32).ravel())
+            for nm in ('kc', 'ktone', 'kon', 'kedge'):
+                if nm in me.attributes:
+                    me.attributes.remove(me.attributes[nm])
+            for i, m in enumerate(me.materials):
+                me.materials[i] = simple(m)
+        c.select_set(True)
+    for o, c in twin.items():
+        if o.parent in twin:
+            c.parent = twin[o.parent]
+            c.matrix_parent_inverse = o.matrix_parent_inverse
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.abspath(path), export_format='GLB', use_selection=True, export_yup=True, export_lights=True)
+    for c in copies:
+        d = c.data
+        bpy.data.objects.remove(c)
+        if isinstance(d, bpy.types.Mesh):
+            bpy.data.meshes.remove(d)
+    for q in made.values():
+        bpy.data.materials.remove(q)
+    return path
