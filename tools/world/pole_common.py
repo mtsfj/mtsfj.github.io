@@ -146,7 +146,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
         fine_ = dirt_scale >= 9
         if fine_:                                            # a small thing chips at its joints and rims
-            at_ = N.math('ADD', .02, N.math('MULTIPLY', edge, 1.5), clamp=True)
+            at_ = N.math('ADD', N.math('MULTIPLY', N.step(N.noise(7.5, 3, .6), .56, .68), .75), N.math('MULTIPLY', edge, 1.5), clamp=True)
         else:                                                # a wall or a post: here and there in groups, and low down where things knock it
             q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
             at_ = N.math('ADD', N.step(N.noise(1.3, 3, .6), .56, .68), N.math('MULTIPLY', N.step(q.outputs[2], 1.5, .4), N.step(N.noise(3.1, 3, .6), .46, .60)), clamp=True)

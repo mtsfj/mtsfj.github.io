@@ -30,14 +30,14 @@ RING, COG, PITCH, CY = .0808, .0283, .0127, -.046            # chainring, cog, c
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('k_' + k, *a, **{**dict(grime=.35, streak=0, damp=.4, dirt_scale=70), **kw}))
-    P('paint', (152, 164, 192), (138, 150, 178), wear=(104, 60, 46), wear_amt=.5, flecks=0, crisp=.95, rough=.28, rough_var=.32, bump=.012, grain_amt=.045, spec=.45, coat=.35, tone=.03, grime=.10, damp=.8, mottle=.55, dirt_scale=22)
-    P('teal', (82, 98, 116), (70, 86, 104), wear=(140, 104, 88), wear_amt=.6, flecks=0, crisp=.9, rough=.30, rough_var=.3, bump=.015, grain_amt=.05, coat=.3, grime=.14, damp=.8, mottle=.6, streak=.25, dirt_scale=22)
-    P('guard', (96, 104, 124), (84, 92, 112), wear=(122, 78, 60), wear_amt=.6, flecks=0, crisp=.95, rough=.36, rough_var=.35, bump=.02, grain_amt=.06, grime=.2, damp=1.0, mottle=.6, streak=.5, dirt_scale=22)
+    P('paint', (114, 126, 154), (98, 110, 138), wear=(104, 60, 46), wear_amt=.5, flecks=0, crisp=.95, rough=.28, rough_var=.32, bump=.012, grain_amt=.045, spec=.45, coat=.35, tone=.03, grime=.10, damp=.8, mottle=.55, dirt_scale=22)
+    P('teal', (58, 68, 86), (47, 57, 74), wear=(140, 104, 88), wear_amt=.6, flecks=0, crisp=.9, rough=.30, rough_var=.3, bump=.015, grain_amt=.05, coat=.3, grime=.14, damp=.8, mottle=.6, streak=.25, dirt_scale=22)
+    P('guard', (78, 86, 106), (64, 72, 92), wear=(122, 78, 60), wear_amt=.6, flecks=0, crisp=.95, rough=.36, rough_var=.35, bump=.02, grain_amt=.06, grime=.2, damp=1.0, mottle=.6, streak=.5, dirt_scale=22)
     P('ring', (126, 130, 144), (84, 86, 98), wear=(118, 76, 58), flecks=.4, rough=.4, metal=.82, bump=.04, grain_amt=.14, grime=.7, damp=.9)
     P('grease', (44, 40, 42), (30, 28, 30), wear=(150, 146, 146), rough=.35, metal=.6, bump=.04)
     P('news', (112, 114, 128), (92, 94, 108), rough=.9, bump=.1, ao=False)
     P('chrome', (150, 160, 186), (112, 122, 150), wear=(112, 70, 54), wear_amt=.6, flecks=.25, rough=.30, rough_var=.25, metal=.82, bump=.01, grain_amt=.10, spec=.5, grime=.4, damp=.6, ao=False)
-    P('rim', (184, 190, 206), (154, 160, 178), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.3, metal=.55, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
+    P('rim', (122, 128, 144), (94, 100, 116), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.35, metal=.85, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
     P('bar', (206, 214, 232), (184, 192, 214), wear=(120, 84, 68), wear_amt=.5, flecks=.12, rough=.24, metal=.45, bump=.005, grain_amt=.05, spec=.6, ao=False)
     P('tote', (104, 104, 116), (90, 90, 104), rough=.95, bump=.25, grain=260, grain_amt=.2, wear=(150, 146, 150), ao=True); P('seam', (150, 144, 140), rough=.9, bump=0, ao=False)
     P('steel', (116, 120, 136), (84, 88, 104), wear=(122, 78, 58), flecks=.3, rough=.42, metal=.8, bump=.03, grain_amt=.14)
@@ -45,13 +45,14 @@ def mats():
     P('tyre', (44, 42, 48), (34, 32, 38), wear=(96, 90, 94), rough=.88, bump=.1, spec=.15)
     P('wall', (92, 86, 88), (66, 62, 68), rough=.95, bump=.15, spec=.1, grain_amt=.3, grime=.4, damp=.8)
     P('rubber', (40, 38, 44), (30, 28, 34), rough=.75, bump=.05, spec=.2)
-    P('saddle', (52, 48, 52), (38, 35, 40), wear=(118, 100, 92), wear_amt=.8, flecks=.0, rough=.5, rough_var=.35, spec=.25, bump=.22, grain=150, grain_amt=.14)
-    P('grip', (50, 46, 52), (38, 35, 41), wear=(92, 84, 84), wear_amt=.3, flecks=0, spec=.15, rough=.7, bump=.05, grain_amt=.08)
+    P('saddle', (36, 36, 42), (27, 27, 33), wear=(118, 100, 92), wear_amt=.8, flecks=.0, rough=.6, rough_var=.3, spec=.10, bump=.22, grain=150, grain_amt=.14)
+    P('grip', (38, 38, 44), (28, 28, 34), wear=(92, 84, 84), wear_amt=.3, flecks=0, spec=.15, rough=.7, bump=.05, grain_amt=.08)
     P('wire', (44, 50, 78), (32, 37, 60), wear=(122, 82, 66), wear_amt=.8, rough=.55, rough_var=.3, spec=.25, bump=.05, grain_amt=.2)
     P('red', (188, 46, 42), rough=.18, bump=0, grain_amt=.03, ao=False); P('amber', (150, 98, 48), rough=.18, bump=0, grain_amt=.03, ao=False)
     P('white', (228, 226, 220), rough=.4, bump=.01, ao=False); P('ink', (38, 40, 60), rough=.6, bump=0, ao=False)
     P('paper', (86, 84, 96), (68, 67, 80), rough=.9, bump=.15, ao=False); P('leek', (120, 158, 84), (78, 122, 66), rough=.5, bump=.05, ao=False)
     P('leekw', (230, 228, 206), rough=.45, bump=.03, ao=False); P('yellow', (226, 178, 70), rough=.5, bump=.02, ao=False)
+    P('rust', (128, 74, 54), (92, 52, 42), rough=.9, bump=.2); P('scuff', (146, 150, 160), (120, 124, 136), rough=.8, bump=0, ao=False)
     m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (56, 62, 88), (42, 47, 70), .05)
     m['bulb'] = glow('k_bulb', (150, 140, 136), .4)
     return m
@@ -83,9 +84,11 @@ def wheel(g, M, c, front):
             q = a + off * 2 * math.pi / n; t = math.radians(s * 17); rr = rc + rt * math.cos(t)
             g.push(Matrix.Rotation(q, 4, 'Z') @ Matrix.Translation((rr, 0, rt * math.sin(t))) @ Matrix.Rotation(-t, 4, 'Y') @ Matrix.Rotation(.35 * (1 if s > 0 else -1), 4, 'X'))
             g.box(M['tyre'], (-.002, -.0036, -.0034), (.0007, .0036, .0034), .0004); g.pop()
-    r0, r1 = rc - .020, rc - .034                            # the rim: a hooked channel
+    r0, r1 = rc - .020, rc - .030                            # the rim: a hooked channel
     g.lathe(M['rim'], [[(r0 + .006, -.0135), (r0, -.0145), (r1 + .003, -.0130)], [(r1 + .003, -.0130), (r1, -.007), (r1 - .0015, 0), (r1, .007), (r1 + .003, .0130)],
                           [(r1 + .003, .0130), (r0, .0145), (r0 + .006, .0135)], [(r0 + .006, .0135), (r0 - .002, .009), (r0 - .002, -.009), (r0 + .006, -.0135)]], None, 96, .5)
+    for s in (-1, 1):
+        g.tube(M['bar'], [((r0 + .0055) * math.cos(i * math.pi / 48), (r0 + .0055) * math.sin(i * math.pi / 48), s * .0138) for i in range(96)], .0011, 5, True)      # its bright lip
     fl, hr = .031, .0215
     g.lathe(M['steel'], [[(.0065, -.052), (.0115, -.050), (.0115, -fl - .003)], [(.0115, -fl - .003), (hr + .004, -fl - .0015)], ['e', (hr + .004, -fl - .0015), (hr + .004, -fl + .0015)], [(hr + .004, -fl + .0015), (.0125, -fl + .005), (.0105, 0), (.0125, fl - .005), (hr + .004, fl - .0015)],
                          ['e', (hr + .004, fl - .0015), (hr + .004, fl + .0015)], [(hr + .004, fl + .0015), (.0115, fl + .003)], [(.0115, fl + .003), (.0115, .050), (.0065, .052)]], None, 28, .5)
@@ -111,12 +114,13 @@ def wheel(g, M, c, front):
 def guard(g, m, c, a0, a1, r=None, w=.0265, hang=0.0):
     """A rolled steel mudguard: a curved section swept over the wheel, its two rolled edges, a rivet or two."""
     r = r or R + .014; n = 40
-    f = lambda s, t: (c.x + (r + .010 * math.cos((s - .5) * 2.4) - .010) * math.cos(math.radians(a0 + (a1 - a0) * t)), (s - .5) * 2 * w * min(1, math.sqrt(min(t, 1 - t) / .035 + .12)),
+    f = lambda s, t: (c.x + (r + .010 * math.cos((s - .5) * 2.4) - .010) * math.cos(math.radians(a0 + (a1 - a0) * t)), (s - .5) * 2 * w * math.sqrt(max(.0009, 1 - (1 - min(1, min(t, 1 - t) / .075)) ** 2)),
                       c.z + (r + .010 * math.cos((s - .5) * 2.4) - .010) * math.sin(math.radians(a0 + (a1 - a0) * t)))
     g.grid(m, f, 8, n, True, .5); f2 = lambda s, t: tuple(Vector(f(s, t)) + (c - Vector((f(s, t)[0], c.y, f(s, t)[2]))).normalized() * .0016)
     g.grid(m, f2, 8, n, True, .5)
     for s in (0, 1):
-        g.tube(m, [f(s, i / n) for i in range(n + 1)], .0021, 8, pv=.5)
+        g.tube(m, [f(s, i / 80) for i in range(81)], .0021, 8, pv=.5)
+    g.tube(m, [f(.5, .03 + .94 * i / 60) for i in range(61)], .0024, 8, pv=.5)
     for t in (0, 1):
         g.tube(m, [f(i / 8, t) for i in range(9)], .0021, 8, pv=.5)
 
@@ -126,7 +130,7 @@ def stays(g, M, c, a, w=.0265, y=.0635):
     q = math.radians(a); rr = R + .006
     for s in (-1, 1):
         e = (c.x + rr * math.cos(q), s * (w + .001), c.z + rr * math.sin(q)); g.tube(M['chrome'], bend([(c.x, s * y, c.z), (c.x + .03 * math.cos(q), s * (y - .0015), c.z + .03 * math.sin(q)), e], .02), .0019, 8)
-        g.cyl(M['steel'], (e[0], e[1] - s * .003, e[2]), (e[0], e[1] + s * .004, e[2]), .0042, seg=6, bev=.0008)
+        g.cyl(M['rust'], (e[0], e[1] - s * .0005, e[2]), (e[0], e[1] + s * .0012, e[2]), .0074, seg=12, bev=.0003); g.cyl(M['steel'], (e[0], e[1] - s * .003, e[2]), (e[0], e[1] + s * .004, e[2]), .0042, seg=6, bev=.0008)
 
 
 def dense(pts, step=.02):
@@ -201,7 +205,7 @@ def drive(g, M):
     gear(c0, RING, 40, True); gear(c1, COG, 14, False)
     g.push(fr(Vector((0, .050, R)))); g.cyl(M['steel'], (0, 0, -.008), (0, 0, .010), .046, seg=40, bev=.003); g.cyl(M['chrome'], (0, 0, -.0125), (0, 0, -.008), .036, seg=36); g.pop()       # the band brake's drum
     # the chain's path: two tangents, two arcs
-    L = c0.x - c1.x; dz = c0.z - c1.z; base = math.atan2(dz, L); D_ = math.hypot(L, dz); t = math.acos((RING - COG) / D_)
+    L = c0.x - c1.x; dz = c0.z - c1.z; base = math.atan2(dz, L); D_ = math.hypot(L, dz); t = math.acos((COG - RING) / D_)
     path = []
     P = lambda c, r, a: Vector((c.x + r * math.cos(a), CY, c.z + r * math.sin(a)))
     p_top1, p_top0 = P(c1, COG, base + t), P(c0, RING, base + t); p_bot0, p_bot1 = P(c0, RING, base - t), P(c1, COG, base - t)
@@ -227,19 +231,24 @@ def drive(g, M):
             g.prism(M['chain'], pl, s * o - .0006, s * o + .0006, .0002)
         g.cyl(M['chain'], (0, 0, -.0044), (0, 0, .0044), .0014, seg=8, bev=.0003); g.cyl(M['chain'], (0, 0, -.0017), (0, 0, .0017), .0036, seg=10, bev=.0003); g.pop()
     # the half case: over the top run and the ring, a round tapered tail at the cog, a lower lip just over the lower run; its rim rolled, its brackets
-    th = base + t; y = CY - .0165; r0, r1 = RING + .017, COG + .014
-    out = [P(c1, r1, th + 1.9 - .19 * i) for i in range(11)] + [P(c0, r0, th - .16 * i) for i in range(16)]
-    out = [out[0].lerp(out[-1], .02)] + out + [out[-1].lerp(out[0], .02)]
+    y = CY - .0165; r0, r1 = RING + .017, COG + .014; t2 = math.acos((r1 - r0) / D_); nf, nb = 30, 16
+    out = [P(c0, r0, base + t2 - 2 * t2 * i / nf) for i in range(nf + 1)] + [P(c1, r1, base - t2 - (2 * math.pi - 2 * t2) * i / nb) for i in range(nb + 1)]
     fr2 = Matrix.Translation((0, y, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); g.push(fr2); g.prism(M['teal'], [(v.x, v.z) for v in out], 0, .0022, .0009, .5)
     g.prism(M['teal'], [(c0.x + .058 * math.cos(a), c0.z + .058 * math.sin(a)) for a in (i * math.pi / 24 for i in range(48))], .0018, .0050, .0014, .5, smooth=True)      # a raised dish round the axle
     g.prism(M['white'], [(c0.x + .044 * math.cos(a), c0.z + .044 * math.sin(a)) for a in (i * math.pi / 24 for i in range(48))], .0046, .0054, .0003, .5, smooth=True)
     g.prism(M['teal'], [(c0.x + .041 * math.cos(a), c0.z + .041 * math.sin(a)) for a in (i * math.pi / 24 for i in range(48))], .0046, .0060, .0004, .5, smooth=True); g.pop()
     e = out + out[:1]; g.tube(M['teal'], [(v.x, y - .0010, v.z) for v in e], .0034, 10, pv=.5)
-    vs = [(v.x, yy, v.z) for v in out[1:-1] for yy in (y, y + .024)]; k_ = len(out) - 2; g.add(M['teal'], vs, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(k_ - 1)], None, True, .5)
-    g.tube(M['teal'], [(v.x, y + .021, v.z) for v in out[1:-1]], .0016, 8, pv=.5)
+    vs = [(v.x, yy, v.z) for v in out + out[:1] for yy in (y, y + .024)]; k_ = len(out) + 1; g.add(M['teal'], vs, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(k_ - 1)], None, True, .5)
+    g.tube(M['teal'], [(v.x, y + .024, v.z) for v in out], .0016, 8, True, pv=.5)
     for a_, b_ in ((.16, .84),):                              # a pressed rib along it
         q0, q1 = c1.lerp(c0, a_), c1.lerp(c0, b_ - .06); g.tube(M['teal'], [(q0.x, y - .0014, q0.z + .010), (q1.x, y - .0014, q1.z + .018)], .0030, 8, pv=.5)
-    for x, z in ((.075, R + .004), (.225, R + .006)):
+    g.push(Matrix.Translation((.150, y - .0023, R - .002)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); g.text(M['scuff'], '東町自転車', .0150, .0003); g.pop()      # the shop's decal
+    R_ = g.rnd
+    for k in range(26):                                      # where shoes and walls have rubbed it, most round the crank and along the foot
+        u = c0 + Vector((R_.gauss(0, .045), 0, R_.gauss(-.030, .030))) if k < 16 else c1.lerp(c0, R_.uniform(.2, .9)) + Vector((0, 0, -.030 - .022 * R_.random()))
+        a_ = R_.uniform(-.5, .5); l_ = R_.uniform(.006, .028); e_ = Vector((math.cos(a_), 0, math.sin(a_))) * l_
+        g.tube(M['scuff' if R_.random() < .7 else 'rust'], [(u.x, y - .0023, u.z), (u.x + e_.x * .5, y - .0024, u.z + e_.z * .5 + .0008), (u.x + e_.x, y - .0023, u.z + e_.z)], R_.uniform(.0003, .0007), 5)
+    for x, z in ((.075, R + .004), (.260, R + .006)):
         g.cyl(M['chrome'], (x, y - .0024, z), (x, y - .0056, z), .0052, seg=14, bev=.0008); g.box(st, (x - .006, y + .002, z - .006), (x + .006, -.030, z - .003), .0008)
     # cranks and pedals
     for s, a in ((-1, math.radians(-38)), (1, math.radians(142))):
@@ -302,10 +311,10 @@ def bars(g, M):
     g.cyl(M['steel'], HEAD1 + d * .010, HEAD1 + d * .019, .0165, seg=8, bev=.001); g.cyl(M['chrome'], s0, s1, .0108, seg=20)
     cl = s1 + Vector((.020, 0, .004)); g.tube(M['chrome'], bend([tuple(s1 - d * .010), tuple(s1 + d * .006), tuple(cl)], .012), .0112, 16); g.cyl(M['chrome'], cl + Vector((0, -.021, 0)), cl + Vector((0, .021, 0)), .0165, seg=22, bev=.002)
     g.cyl(M['steel'], cl + Vector((.012, 0, -.018)), cl + Vector((.012, 0, -.008)), .004, seg=6)
-    half = [(cl.x, 0, cl.z), (cl.x + .006, .055, cl.z + .002), (cl.x + .008, .115, cl.z + .020), (cl.x - .030, .180, cl.z + .028), (cl.x - .135, .212, cl.z + .018)]
+    half = [(cl.x, 0, cl.z), (cl.x + .006, .055, cl.z + .002), (cl.x + .010, .120, cl.z + .010), (cl.x - .012, .188, cl.z + .014), (cl.x - .092, .232, cl.z + .010)]
     pts = [(x, -y, z) for x, y, z in half[:0:-1]] + half; P = bend(pts, .055, 8); g.tube(M['bar'], P, .0112, 16)
     for s in (-1, 1):
-        a, b = Vector((cl.x - .044, s * .1845, cl.z + .0267)), Vector((cl.x - .142, s * .2135, cl.z + .0173)); v = (b - a).normalized()
+        a, b = Vector((cl.x - .024, s * .1945, cl.z + .0135)), Vector((cl.x - .104, s * .2385, cl.z + .0095)); v = (b - a).normalized()
         g.cyl(M['grip'], a, b, .0158, .0165, 22, .003)
         for k in range(9):
             q = a.lerp(b, .08 + .10 * k); g.cyl(M['grip'], q, q + v * .004, .0172, seg=22, bev=.0014)
@@ -322,7 +331,7 @@ def bars(g, M):
         cab = bend([tuple(br - v * .020)] + mid + [e], .07, 8); g.tube(M['rubber'], cab, .0027, 8); q0, q1 = Vector(cab[-2]), Vector(cab[-1]); dv = (q1 - q0).normalized(); g.cyl(M['chrome'], q1 - dv * .004, q1 + dv * .012, .0042, seg=12); g.tube(M['chrome'], [q1, q1 + dv * .034], .0011, 6)
     for t in ((.640, .0, .505), (.500, 0, .432), (.380, 0, .444)):
         g.cyl(M['chrome'], (t[0] - .004, 0, t[2]), (t[0] + .004, 0, t[2]), .0128, seg=18, bev=.0008)
-    b = Vector((cl.x + .010, .088, cl.z + .026)); g.cyl(M['steel'], b - Vector((0, 0, .016)), b, .004, seg=8)                       # the bell
+    b = Vector((cl.x + .010, .088, cl.z + .019)); g.cyl(M['steel'], b - Vector((0, 0, .016)), b, .004, seg=8)                       # the bell
     g.push(Matrix.Translation(b)); g.lathe(M['chrome'], [[(.0225, 0), (.0225, .006), (.019, .014), (.010, .0195), (0, .021)], [(.0225, 0), (.020, 0)]], None, 28); g.ball(M['steel'], (0, 0, .021), .0032, 10, 6)
     g.box(M['steel'], (-.030, -.004, .001), (-.014, .004, .004), .001); g.pop()
     lx, ly, lz = .872, -.082, .432                           # the lamp on the right leg of the fork: a chromed shell, its ribbed glass, its bracket and wire
@@ -391,7 +400,7 @@ def basket(g, M):
         f = k + (1 - k) * t; i = int(u) % 4; r = u - int(u); c = [(x0, -hw), (x1, -hw), (x1, hw), (x0, hw)]; a, b = c[i], c[(i + 1) % 4]
         return (cx + (a[0] + (b[0] - a[0]) * r - cx) * f, (a[1] + (b[1] - a[1]) * r) * f, z0 + (z1 - z0) * t)
     rd = lambda t, r=.03: bend([side(.5, t), side(1, t), side(2, t), side(3, t), side(4, t), side(.5, t)], r, 6)
-    g.tube(M['bar'], rd(1.0), .0050, 10)
+    g.tube(M['steel'], rd(1.0), .0044, 10)
     for t in (.16, .36, .58, .80):
         g.tube(W_, rd(t + g.rnd.uniform(-.004, .004)), .0015 if t != .58 else .0028, 7)
     g.tube(W_, rd(0.0), .0032, 8)
@@ -402,7 +411,7 @@ def basket(g, M):
         q = g.rnd.uniform(-.012, .012); b = g.rnd.uniform(-.02, .02) if g.rnd.random() < .25 else 0
         pts = [side(u + q * t + b * math.sin(math.pi * t), t) for t in (i / 6 for i in range(7))]; g.tube(W_, pts, .0021, 7)
         for t in (.16, .36, .58, .80, 1.0):
-            g.ball(W_, side(u + q * t + b * math.sin(math.pi * t), t), .0024, 6, 4)
+            g.ball(M['rust'] if g.rnd.random() < .22 else W_, side(u + q * t + b * math.sin(math.pi * t), t), .0027, 6, 4)
     for i in range(nx + 1):
         for s0 in (0, 2):
             u = s0 + .10 + .80 * i / nx; wire(u)
