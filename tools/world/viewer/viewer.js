@@ -154,7 +154,7 @@
           t.generateMipmaps = false;
           t.minFilter = T.LinearFilter; t.magFilter = o.pixel ? T.NearestFilter : T.LinearFilter;
           t.repeat.set(1 / s.cols, 1 / s.rows);
-          m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true;
+          m.material.map = t; m.material.color.set(0xffffff); m.material.opacity = 1; m.material.needsUpdate = true;
           cut(s, 0); ok(m);
         }, undefined, function () { info.errors.push('no picture ' + o.sheet); ok(null); });
       });

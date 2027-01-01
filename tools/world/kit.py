@@ -5238,7 +5238,7 @@ def _alone(o):
     if mt is not None:
         e = mt.get('kit_emit')
         c = tuple(u + v for u, v in zip(e, mt.get('kit_rest') or (0, 0, 0))) if e is not None else tuple(mt.get('kit_colour') or mt.diffuse_color[:3])
-    shown = srgb_to_lin(np.clip(_view(np.array(c, float))[0], 0, 1))
+    shown = srgb_to_lin(np.clip(_view(np.array(c, float))[0], 0, 1)).tolist() + ([.05] if mt is not None and mt.get('kit_glass') == 'clear' else [])      # (a pane with nothing on it: seen through)
     T = np.zeros((len(Q), 3, 2))
     if o.name.startswith('screen_'):
         n = nn[ar.argmax()] / max(ar.max(), 1e-12)
@@ -5252,7 +5252,7 @@ def _alone(o):
         T = np.stack([(u - u.min()) / max(np.ptp(u), 1e-6), 1 - (v - v.min()) / max(np.ptp(v), 1e-6)], -1)
     o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
     still = None
-    if o.name.startswith('screen_') and mt is not None and mt.node_tree and any(n.type == 'TEX_IMAGE' for n in mt.node_tree.nodes):
+    if o.name.startswith('screen_') and mt is not None and mt.node_tree and mt.get('kit_glass') != 'clear' and any(n.type in ('TEX_IMAGE', 'EMISSION') for n in mt.node_tree.nodes):
         still = _still(o, Q, T)
     return o.name, Q.reshape(-1, 3)[:, [0, 2, 1]] * (1, 1, -1), T.reshape(-1, 2), [round(float(x), 4) for x in shown], still
 
@@ -5376,7 +5376,7 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=(), names=()):
         q_ = q_ - o_
         acc.append(dict(bufferView=view(q_.tobytes(), 34962), componentType=5126, count=len(q_), type='VEC3', min=q_.min(0).tolist(), max=q_.max(0).tolist()))
         acc.append(dict(bufferView=view(t_.tobytes(), 34962), componentType=5126, count=len(t_), type='VEC2'))
-        mats.append(dict(name=nm, doubleSided=True, extensions={'KHR_materials_unlit': {}}, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorFactor=[*col, 1])))
+        mats.append(dict(name=nm, doubleSided=True, extensions={'KHR_materials_unlit': {}}, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorFactor=[*col, 1][:4]), **({'alphaMode': 'BLEND'} if len(col) > 3 else {})))
         if still:
             g['images'].append(dict(mimeType='image/webp', bufferView=view(still)))
             g['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(g['images']) - 1))))

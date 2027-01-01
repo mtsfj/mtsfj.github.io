@@ -7,7 +7,7 @@
      {"screen_arcade_1": {"sheet": "a1.webp", "cols": 4, "rows": 2, "frames": 8, "fps": 12, "pixel": true}, ...}
    (under "screens" too), the pictures beside it. From a script: viewer.sheet(name, {...}), viewer.frame(name, i or null),
    viewer.light(name, 0..1) for what is named light_*, viewer.find(name); 'viewer-ready' on window when all is there.
-   ?dpr=1 sets the pixel ratio (the screen's otherwise, 2 at most); ?x=1176 the middle of a narrow page, in painting px. */
+   ?dpr=1 sets the pixel ratio (the screen's otherwise, 2 at most); ?x=728 the middle of a narrow page, in painting px. */
 (function () {
   'use strict';
   var T = THREE, q = new URLSearchParams(location.search), el = function (i) { return document.getElementById(i); };
@@ -27,7 +27,7 @@
   cam.matrixAutoUpdate = true;
 
   // ---- the window on the painting: vw x vh of its px, its middle at mid
-  var vw = W, vh = H, mid = +q.get('x') || W - NARROW / 2, want = mid, speed = 0;
+  var vw = W, vh = H, mid = +q.get('x') || 448 + NARROW / 2, want = mid, speed = 0;
   function size() {
     var w = innerWidth, h = innerHeight, k = Math.max(w / W, h / H);
     vw = w / k; vh = h / k;
@@ -176,7 +176,7 @@
           t.generateMipmaps = false;
           t.minFilter = T.LinearFilter; t.magFilter = o.pixel ? T.NearestFilter : T.LinearFilter;
           t.repeat.set(1 / s.cols, 1 / s.rows);
-          m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true;
+          m.material.map = t; m.material.color.set(0xffffff); m.material.opacity = 1; m.material.needsUpdate = true;
           cut(s, 0); ok(m);
         }, undefined, function () { info.errors.push('no picture ' + o.sheet); ok(null); });
       });
