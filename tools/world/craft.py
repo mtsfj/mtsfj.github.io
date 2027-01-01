@@ -388,16 +388,16 @@ class Bench:
                 f = (0, 1, 2, 3) if chir > 0 else (3, 2, 1, 0)
                 self.add(mat, v, [f], n2, uv, t if side else min(1, t * wear))
 
-    def skin(self, mat, u0, u1, z0, z1, y, step=.12, R=None, c=None, tint=1.0, stepz=None):
+    def skin(self, mat, u0, u1, z0, z1, y, step=.12, R=None, c=None, tint=1.0, stepz=None, rows=None):
         """a face cut into small cells, so that the dirt (the vertex colour) can run and spot on it"""
         n, m = max(2, int((u1 - u0) / step) + 1), max(2, int((z1 - z0) / (stepz or step)) + 1)
-        P = np.array([[(u, y, z) for u in np.linspace(u0, u1, n)] for z in np.linspace(z0, z1, m)])
+        P = np.array([[(u, y, z) for u in np.linspace(u0, u1, n)] for z in (np.linspace(z0, z1, m) if rows is None else [z0 + (z1 - z0) * q for q, _ in rows])])
         U = P[:, :, [2, 0]] + (self.r.uniform(0, 5), self.r.uniform(0, 5)) if u1 - u0 > z1 - z0 else P[:, :, [0, 2]] + (self.r.uniform(0, 5), self.r.uniform(0, 5))
         if R is not None:
             P = P @ np.array(R).T
         if c is not None:
             P = P + np.array(c)
-        self.grid(mat, P, tint, uv=U, spread=0)
+        self.grid(mat, P, tint, uv=U, spread=0, col=None if rows is None else np.repeat(np.array([q for _, q in rows])[:, None], n, 1))
 
     def chips(self, mat, u0, u1, z0, z1, y, n, size=.010, edge=True, tall=1.0, foot=0.0):
         """flakes gone from a painted face (facing -y): crooked little patches, most of them along its edges; tall > 1: runs;
@@ -597,7 +597,7 @@ def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, 
                     if b.r.random() < .22:
                         b.chips('bare', -L / 2 + .01, L / 2 - .01, -h / 2 + .003, h / 2 - .01, -th / 2 - .0012, b.r.randint(1, 5), .011, True, 1.0, .8)
                     b.pop()
-                b.skin(mat, -L / 2 + .004, L / 2 - .004, -h / 2 + .004, h / 2 - .004, -th / 2 - .0006, .11, R, o, tt, h * .9)
+                b.skin(mat, -L / 2 + .004, L / 2 - .004, -h / 2 + .004, h / 2 - .004, -th / 2 - .0006, .11, R, o, tt, rows=((0, 1.28), (.10, 1.06), (.66, .98), (.84, .62), (1, .22)))
 
 
 def vboards(b, mat, u0, u1, z0, z1, pitch, y=0.0, th=0.016, tint=1.0, spread=0.12, batten=None, gap=.004):
@@ -687,9 +687,9 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
         mp = n.new('Mapping', Vector=uv, Scale=(1, .22, 1))
         bend = noise(3.5, 1.1, 2, .5, 5.5)
         x_ = n.new('SeparateXYZ', Vector=mp.outputs[0]).outputs[0]
-        ph = n.math('ADD', n.math('MULTIPLY', x_, 75.0), n.math('MULTIPLY', bend, 26.0))
+        ph = n.math('ADD', n.math('MULTIPLY', x_, 310.0), n.math('MULTIPLY', bend, 9.0))
         ring = n.math('POWER', n.math('ADD', n.math('MULTIPLY', n.math('SINE', ph), .5), .5), 5.0)
-        crack = n.rng(noise(95, 1.0, 2, .5, 9.9), .64, .72)
+        crack = n.rng(noise(150, .9, 2, .5, 9.9), .63, .70)
         ln = n.math('ADD', n.math('MULTIPLY', ring, n.rng(g2, .3, .7, .35, 1.0)), n.math('MULTIPLY', crack, 1.1), clamp=True)
         col = n.mix(col, n.mix(col, rgb(tuple(v * .55 for v in dark), k), .85), n.math('MULTIPLY', ln, lines))
         height = n.math('SUBTRACT', height, n.math('MULTIPLY', ln, .9))
@@ -729,7 +729,7 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
             if len(grad) > 4:                                             # (old stains, in the foot of the pane and its outer edge)
                 sv_ = noise(5, 24, 3, .55, 21.0)
-                low = n.math('ADD', n.rng(sp.outputs[1], .20, .0, .0, .42), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
+                low = n.math('ADD', n.rng(sp.outputs[1], .30, .0, .0, .50), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
                 e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.15, 0, .75))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
     if trans:

@@ -41,14 +41,14 @@ XR = (XF + XK) / 2 + .1                    # the ridge
 def mats():
     m = material
     return {
-        'post': m('post', (108, 80, 76), (50, 36, 40), 34, 2.2, .55, lines=0.62, rough=(.55, .8), bump=.45),
-        'dark': m('dark', (108, 88, 98), (52, 44, 56), 30, 2.0, .6, lines=0.62, rough=(.55, .85), bump=.5, stain=(96, 82, 84), stain_at=.68),
-        'yaki': m('yaki', (88, 92, 128), (40, 44, 70), 40, 3.0, .7, lines=0.62, rough=(.6, .9), bump=.7, stain=(92, 84, 96), stain_at=.69),
-        'red': m('red', (184, 108, 106), (108, 60, 68), 26, 1.6, .55, lines=0.62, rough=(.55, .8), bump=.5, stain=(128, 62, 66), stain_at=.61),
-        'cedar': m('cedar', (172, 130, 94), (106, 74, 54), 30, 1.6, .5, lines=0.62, rough=(.4, .6), bump=.25),
+        'post': m('post', (108, 80, 76), (50, 36, 40), 34, 2.2, .55, lines=0.5, rough=(.55, .8), bump=.45),
+        'dark': m('dark', (108, 88, 98), (52, 44, 56), 30, 2.0, .6, lines=0.5, rough=(.55, .85), bump=.5, stain=(96, 82, 84), stain_at=.68),
+        'yaki': m('yaki', (88, 92, 128), (40, 44, 70), 40, 3.0, .7, lines=0.5, rough=(.6, .9), bump=.7, stain=(92, 84, 96), stain_at=.69),
+        'red': m('red', (184, 108, 106), (108, 60, 68), 26, 1.6, .55, lines=0.5, rough=(.55, .8), bump=.5, stain=(128, 62, 66), stain_at=.61),
+        'cedar': m('cedar', (172, 130, 94), (106, 74, 54), 30, 1.6, .5, lines=0.5, rough=(.4, .6), bump=.25),
         'floor': m('floor', (164, 114, 78), (98, 64, 46), 22, 1.2, .5, rough=(.22, .4), bump=.15, coat=.25),
-        'pale': m('pale', (224, 186, 136), (172, 126, 82), 30, 2.0, .45, lines=0.62, rough=(.45, .65), bump=.2),
-        'signw': m('signw', (136, 112, 98), (80, 64, 60), 30, 1.8, .7, lines=0.62, rough=(.55, .8), bump=.5, stain=(120, 84, 70), stain_at=.64),
+        'pale': m('pale', (224, 186, 136), (172, 126, 82), 30, 2.0, .45, lines=0.5, rough=(.45, .65), bump=.2),
+        'signw': m('signw', (136, 112, 98), (80, 64, 60), 30, 1.8, .7, lines=0.5, rough=(.55, .8), bump=.5, stain=(120, 84, 70), stain_at=.64),
         'ink': m('ink', (48, 28, 30), None, 20, 20, .3, rough=(.5, .7)),
         'plaster': m('plaster', (168, 156, 186), (128, 116, 150), 9, 9, .35, .5, rough=(.85, .95), bump=.35, stain=(134, 122, 150), stain_at=.62),
         'wallin': m('wallin', (226, 206, 172), (190, 166, 130), 9, 9, .3, .4, rough=(.85, .95), bump=.2),
@@ -57,7 +57,7 @@ def mats():
         'conc': m('conc', (128, 122, 134), (86, 82, 96), 24, 24, .6, .7, rough=(.7, .92), bump=.4, stain=(92, 92, 92), stain_at=.58),
         'tile': m('tile', (84, 96, 136), (46, 52, 84), 12, 8, .5, .6, rough=(.28, .5), bump=.2, stain=(104, 110, 124), stain_at=.67),
         'copper': m('copper', (190, 100, 76), (118, 56, 50), 10, 4, .5, .6, rough=(.35, .6), bump=.12, metal=.35, stain=(84, 120, 112), stain_at=.68),
-        'pipe': m('pipe', (76, 104, 186), (46, 60, 120), 10, 4, .4, .5, rough=(.4, .6), bump=.12, stain=(110, 84, 82), stain_at=.72),
+        'pipe': m('pipe', (92, 110, 164), (54, 66, 106), 10, 4, .4, .5, rough=(.5, .75), bump=.12, stain=(124, 86, 72), stain_at=.645),
         'noren': m('noren', (8, 32, 84), (5, 20, 56), 4, 2, .18, .30, rough=(.85, .95), bump=.12, weave=90),
         'white': m('white', (238, 234, 226), (200, 194, 190), 30, 30, .3, .2, rough=(.7, .85), bump=.1),
         'letter': m('letter', (244, 242, 238), (214, 210, 210), 30, 30, .3, .2, rough=(.7, .85), bump=.1, emit=(240, 234, 222), emit_k=.66),
@@ -78,12 +78,12 @@ def mats():
         'paperw': m('paperw', (240, 232, 212), (208, 194, 168), 14, 14, .3, .3, rough=(.8, .9)),
         'mirror': m('mirror', (214, 222, 228), (200, 208, 216), 2, 2, .1, .1, rough=(.02, .06), metal=1.0, bump=0.0),
         'glass': m('glass', (150, 170, 190), rough=(.02, .05), alpha=.16),
-        'shoji': m('shoji', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(214, 160, 88), emit_k=.94, grad=((144, 74, 38), 1.0, .58, (-.05, .90, .6), (112, 46, 34))),
+        'shoji': m('shoji', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(214, 160, 88), emit_k=.94, grad=((150, 70, 32), 1.0, .58, (-.06, .90, .60), (116, 40, 28))),
         'shojib': m('shojib', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(206, 146, 74), emit_k=.8, grad=((160, 84, 48), .5, .55)),
         'lamp': m('lamp', (255, 236, 200), rough=(.6, .7), emit=(255, 206, 134), emit_k=4.0),
         'rustm': m('rustm', (150, 82, 50), (84, 44, 34), 40, 40, .8, .5, rough=(.8, .95), bump=.5), 'bare': m('bare', (190, 176, 164), (140, 124, 116), 30, 4, .6, .5, rough=(.7, .9)),
         'dirt': m('dirtm', (62, 54, 56), (40, 36, 40), 20, 20, .5, .4, rough=(.85, .95)),
-        'postn': m('postn', (60, 56, 70), (32, 30, 42), 34, 2.2, .55, lines=0.62, rough=(.6, .85), bump=.45),
+        'postn': m('postn', (60, 56, 70), (32, 30, 42), 34, 2.2, .55, lines=0.5, rough=(.6, .85), bump=.45),
         'bluep': m('bluep', (88, 118, 160), (54, 72, 108), 9, 5, .5, .8, rough=(.5, .8), bump=.12, stain=(128, 88, 72), stain_at=.62),
         'lampr': m('lampr', (255, 236, 200), rough=(.6, .7), emit=(255, 176, 96), emit_k=1.6),
         'screen': m('screen', (40, 44, 60), rough=(.1, .2), emit=(70, 110, 190), emit_k=.6),
@@ -375,7 +375,13 @@ def front(b):
     for k, (m, dx) in enumerate((('noren', -.03), ('redcl', .04), ('white', .0))):
         p, q = (7.16 + dx, -.13 + k * .02 - .02, .17), (7.16 + dx * 2.2, -.13 + (k - 1) * .05, .98 + k * .03)
         d = Vector(q) - Vector(p)
-        b.lathe(m, [(.006, 0), (.018, d.length * .2), (.034, d.length * .7), (.012, d.length * .78), (.006, d.length * .8)], p, d, 10)
+        b.lathe(m, [(.006, 0), (.018, d.length * .2), (.034, d.length * .7), (.012, d.length * .78), (.006, d.length * .8)], p, d, 24, smooth=True)
+        for q_ in range(8):                                                     # (its folds, its strap)
+            a_ = q_ * math.pi / 4
+            e_ = d.normalized().orthogonal().normalized(); f_ = d.normalized().cross(e_)
+            c_ = (e_ * math.cos(a_) + f_ * math.sin(a_))
+            b.tube(m, [tuple(Vector(p) + d * .2 + c_ * .019), tuple(Vector(p) + d * .7 + c_ * .034), tuple(Vector(p) + d * .77 + c_ * .013)], .0035, 6, .7)
+        b.lathe('black', [(.030, 0), (.031, .002), (.031, .022), (.030, .024)], tuple(Vector(p) + d * .5), d, 20, False)
         b.tube('post', [q, tuple(Vector(q) + Vector((0, 0, .06))), tuple(Vector(q) + Vector((.035, 0, .085))), tuple(Vector(q) + Vector((.07, 0, .05)))], .009, bend=.03)
     b.pop()
     b.push((XF, 0, 0), rz=math.pi / 2)
@@ -455,6 +461,19 @@ def upstairs(b):
         for u in (c0, c1):
             for zz in (z + .40, z + .06):
                 b.box('dark', (u - .012, -.29, zz), (u + .012, 0, zz + .025), .004)
+    b.box('postn', (D0 + .12, -.036, 4.22), (D1 - .12, -.006, 4.33), .006); b.box('postn', (D0 + .12, -.050, 4.33), (D1 - .12, -.004, 4.35), .003, 1.2)
+    b.box('signw', (4.45, -.115, 3.52), (7.15, -.070, 4.08), .010, grain=0, wear=1.4)
+    for lo, hi in (((4.41, 3.48), (7.19, 3.53)), ((4.41, 4.07), (7.19, 4.12)), ((4.41, 3.48), (4.46, 4.12)), ((7.14, 3.48), (7.19, 4.12))):
+        b.box('postn', (lo[0], -.130, lo[1]), (hi[0], -.066, hi[1]), .006)
+    for i, q in enumerate('心源流空手道'):
+        b.text('ink', q, (4.78 + i * .408, -.116, 3.80), (1, 0, 0), (0, 0, 1), .40, .008, bold=.012)
+    for u in (4.9, 5.8, 6.7):
+        b.box('black', (u - .02, -.07, 3.60), (u + .02, 0, 3.64), .003); b.box('black', (u - .02, -.07, 3.96), (u + .02, 0, 4.00), .003)
+    for u in (5.15, 6.45):
+        bracket_lamp(b, u, 4.27, -.036)
+    for w in WF:
+        for u in np.linspace(w[0] - .20, w[2] + .08, 4):
+            b.chips('rustm', u - .03, u + .03, w[1] - .95, w[1] - .36, -.0405, 7, .007, False, 9.0)
     pot_u = WF[1][0] + .3
     potted(b, pot_u, -.15, WF[1][1] - .12, .13, .065, .10); potted(b, pot_u + .3, -.15, WF[1][1] - .12, .12, .06, .08)
     b.pop()
@@ -503,10 +522,19 @@ def upstairs(b):
             for z in (.7, 2.2, 3.7, 5.2):
                 b.box('steel', (8.70, -.085, z), (8.80, -.02, z + .025), .003)
             extras_far(b)
+            b.box('dark', (5.6, -.050, 4.50), (u1 - .1, -.008, 4.58), .006)
+            for a_, c_, z_, e_ in ((6.55, 7.15, 3.42, 3.98), (10.2, 11.1, 3.72, 4.30)):                # (two patches of sheet over tired boards)
+                b.box('bluep' if a_ < 7 else 'steel', (a_, -.050, z_), (c_, -.044, e_), .002, .75)
+                for q_ in np.linspace(a_ + .03, c_ - .03, 5):
+                    for r_ in (z_ + .03, e_ - .03):
+                        b.lathe('rustm', [(.007, 0), (.006, .004), (0, .005)], (q_, -.050, r_), (0, -1, 0), 8)
+                b.chips('rustm', a_, c_, z_, e_, -.0506, 26, .014, True, 2.4, .3)
         else:
             veranda(b, holes[0])
             window(b, *[holes[1][i] for i in (0, 2, 1, 3)], back='curtain')
             window(b, *[holes[2][i] for i in (0, 2, 1, 3)], back='paper', bars=(1, 0))
+            b.box('dark', (u0 + .1, -.050, 4.06), (XU - .1, -.008, 4.15), .006)
+            vent(b, -7.0, 3.55, -.02, .22); insulators(b, -11.0, 5.9, -.02)
         b.pop()
 
     b.group = 'back'
@@ -1190,20 +1218,22 @@ def build(coll):
     L('AREA', (-3.0, 9.6, 4.4), 60, (255, 170, 158), 2.0, (XU, 7.8, 6.2), 1.8, name='dojo_ember')
     L('AREA', (-3.3, 7.6, 2.0), 5, (206, 196, 236), 1.4, (XF, 8.7, 1.7), 1.4, name='dojo_fill')
     L('AREA', (-5.05, 6.4, 5.2), 9, (255, 176, 120), 4.6, (-5.16, 6.4, 6.9), .1, name='dojo_eave')
-    L('POINT', (XF + .27, 5.83, 2.33), 5, w, .03, name='dojo_bracket')
+    L('POINT', (XF + .27, 5.83, 2.33), 16, w, .03, name='dojo_bracket')
     for x, y in ((-9.9, 6.55), (-8.1, 6.55), (-6.3, 5.6), (-6.3, 8.2)):
         L('POINT', (x, y, 2.32), 46 if x < -7 else 22, (255, 220, 176), .07, name='dojo_hall')
     L('AREA', (-8.9, D0 + .06, 1.5), 9, (140, 160, 255), 3.2, (-8.9, 7, .9), 1.7, name='dojo_dusk')
     for x, y in ((-8.0, 6.5), (-6.5, 5.2)):
         L('POINT', (x, y, 5.85), 40, w, .08, name='dojo_room')
-    L('POINT', (-7.0, D1 + .27, 2.45), 9, w, .03, name='dojo_sidelamp')
-    L('POINT', (-8.9, D0 - .55, 2.40), 7, w, .06, name='dojo_veranda')
+    L('POINT', (-7.0, D1 + .27, 2.45), 30, w, .03, name='dojo_sidelamp')
+    L('POINT', (-8.9, D0 - .55, 2.40), 16, w, .06, name='dojo_veranda')
     # (what each lit window sends out on its sill, its wall, the ground)
     for x, y, z, w_, dx, dy, p in ((-7.6, D1 + .14, 5.0, 1.1, 0, 1, 5), (-10.0, D1 + .14, 5.2, .7, 0, 1, 3), (-7.65, D1 + .14, 1.6, .8, 0, 1, 3), (-10.25, D1 + .14, 1.4, .9, 0, 1, 4),
                                    (-9.5, D0 - .14, 5.1, 1.6, 0, -1, 6), (-6.8, D0 - .14, 5.2, .7, 0, -1, 3), (-8.9, D0 - .2, 1.6, 3.0, 0, -1, 14),
                                    (XK - .14, 8.15, 5.2, 1.1, -1, 0, 5), (XK - .14, 5.35, 5.2, 1.2, -1, 0, 5), (XK - .14, 6.55, 1.5, 1.0, -1, 0, 4), (XK - .14, 8.15, 1.7, .7, -1, 0, 4)):
-        L('AREA', (x, y, z), p, (255, 176, 96), w_, (x + dx, y + dy, z - .9), .7, name='dojo_window')
-    L('POINT', (XK - .30, 8.77, 2.0), 8, w, .03, name='dojo_backlamp')
+        L('AREA', (x, y, z), p * 3.2, (255, 170, 88), w_, (x + dx * .7, y + dy * .7, z - 1.0), .7, name='dojo_window')
+    for y in (5.15, 6.45):
+        L('POINT', (XU + .29, y, 4.10), 12, w, .03, name='dojo_signlamp')
+    L('POINT', (XK - .30, 8.77, 2.0), 26, w, .03, name='dojo_backlamp')
     return obs
 
 
