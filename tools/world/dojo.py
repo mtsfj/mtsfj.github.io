@@ -60,7 +60,8 @@ def mats():
         'tile': m('tile', (84, 96, 136), (46, 52, 84), 12, 8, .5, .6, rough=(.28, .5), bump=.2, stain=(104, 110, 124), stain_at=.67),
         'tilem': m('tilem', (88, 108, 104), (50, 68, 62), 14, 10, .7, .7, rough=(.5, .8), bump=.4),
         'copper': m('copper', (190, 100, 76), (118, 56, 50), 10, 4, .5, .6, rough=(.35, .6), bump=.12, metal=.35, stain=(84, 120, 112), stain_at=.68),
-        'pipe': m('pipe', (92, 110, 164), (54, 66, 106), 10, 4, .4, .5, rough=(.5, .75), bump=.12, stain=(124, 86, 72), stain_at=.645),
+        'tinp': m('tinp', (132, 116, 122), (92, 66, 66), 9, 3, .7, .9, rough=(.45, .75), bump=.15, metal=.2, stain=(140, 74, 52), stain_at=.53),
+        'pipe': m('pipe', (100, 126, 190), (54, 66, 106), 10, 4, .4, .5, rough=(.5, .75), bump=.12, stain=(104, 78, 78), stain_at=.56),
         'noren': m('noren', (8, 32, 84), (5, 20, 56), 4, 2, .18, .30, rough=(.85, .95), bump=.12, weave=90),
         'white': m('white', (238, 234, 226), (200, 194, 190), 30, 30, .3, .2, rough=(.7, .85), bump=.1),
         'letter': m('letter', (244, 242, 238), (214, 210, 210), 30, 30, .3, .2, rough=(.7, .85), bump=.1, emit=(240, 234, 222), emit_k=.66),
@@ -187,6 +188,12 @@ def hang(b, mat, u0, u1, z0, z1, y, amp, waves, thick=.004, top=.35, ph=None, wa
         P[i, :, 0] = u0 + (u1 - u0) * us if not hem else (u0 + u1) / 2 + (u1 - u0) * (us - .5) * (1 - .085 * (1 - z) ** 2.2)
         P[i, :, 1] = y - amp * k * (np.sin(us * waves * 2 * math.pi + ph + .5 * z) + .35 * np.sin(us * waves * 4.4 * math.pi + 2 * ph)) - bulge * (1 - z) * np.sin(math.pi * us)
         P[i, :, 2] = z0 + (z1 - z0) * z + .006 * np.sin(us * 5 + ph) * (1 - z)
+    if mat == 'curtain':                                          # (gathered by hand: folds of every width, the foot swinging a little)
+        us2 = us + .055 * np.sin(us * 7.3 + ph) + .03 * np.sin(us * 15.1 + 2.1 * ph)
+        for i, z in enumerate(zs):
+            k = .45 + .75 * (1 - z)
+            P[i, :, 1] = y - amp * k * (np.sin(us2 * waves * 1.55 * math.pi + ph + .9 * z) * (.75 + .45 * np.sin(us * 9 + ph)) + .2 * np.sin(us2 * waves * 4.1 * math.pi))
+            P[i, :, 0] += .012 * (1 - z) * np.sin(3 * us + ph)
     fold = 1 + .34 * np.clip((y - P[:, :, 1]) / max(amp, 1e-4), -1, 1)
     b.grid(mat, P, thick=thick, col=fold)
     return P
@@ -541,11 +548,13 @@ def upstairs(b):
             extras_far(b)
             b.box('dark', (5.6, -.050, 4.50), (u1 - .1, -.008, 4.58), .006)
             for a_, c_, z_, e_ in ((6.55, 7.15, 3.42, 3.98), (10.2, 11.1, 3.72, 4.30)):                # (two patches of sheet over tired boards)
-                b.box('copper' if a_ < 7 else 'bluep', (a_, -.050, z_), (c_, -.044, e_), .002, .75)
+                nx_ = 60
+                b.grid('tinp', np.array([[(a_ + (c_ - a_) * q_ / nx_, -.053 - .007 * math.sin((c_ - a_) / .038 * 2 * math.pi * q_ / nx_), zz_) for q_ in range(nx_ + 1)] for zz_ in np.linspace(z_, e_, 5)]), thick=.003, col=np.array([[.9 + .25 * math.sin((c_ - a_) / .038 * 2 * math.pi * q_ / nx_ + 1)] * 5 for q_ in range(nx_ + 1)]).T)
+                b.box('yaki', (a_ - .03, -.064, e_ - .035), (c_ + .03, -.044, e_ + .03), .004, 1.1)
                 for q_ in np.linspace(a_ + .03, c_ - .03, 5):
                     for r_ in (z_ + .03, e_ - .03):
-                        b.lathe('rustm', [(.007, 0), (.006, .004), (0, .005)], (q_, -.050, r_), (0, -1, 0), 8)
-                b.chips('rustm', a_, c_, z_, e_, -.0506, 26, .014, True, 2.4, .3)
+                        b.lathe('rustm', [(.007, 0), (.006, .004), (0, .005)], (q_, -.060, r_), (0, -1, 0), 8)
+                b.chips('rustm', a_, c_, z_, e_, -.0612, 20, .010, True, 2.4, .5); b.chips('rustm', a_ + .03, c_ - .03, z_ - .22, z_, -.040, 9, .008, False, 7.0)
         else:
             veranda(b, holes[0])
             window(b, *[holes[1][i] for i in (0, 2, 1, 3)], back='curtain')
@@ -856,6 +865,7 @@ def roof(b):
     b.tube('copper', [(XE + .055, 9.17, ZT - .235), (px + .07, 9.11, ZT - .40), (px, py + .02, ZT - .46), (px, py + .02, ZT - .85)], .019, 12, bend=.04)
     b.tube('copper', [(px, py + .02, ZT - .80), (px, py + .02, ZT - 1.25)], .021, 12)
     b.tube('pipe', [(px, py, ZT - 1.2), (px, py, .15)], .034, 14)
+    b.lathe('steel', [(.030, 0), (.044, .006), (.046, .050), (.040, .060), (.024, .075)], (px, py + .01, ZT - 1.245), (0, 0, 1), 18, False, .7)        # (the joint: copper above, painted iron below)
     for z in (5.4, 4.2, 3.2, 1.9, .8):
         b.lathe('pipe', [(.036, 0), (.041, .004), (.041, .024), (.036, .028)], (px, py, z), (0, 0, 1), 14, False, 1.25)
         b.box('black', (px - .10, py - .01, z + .006), (px - .03, py + .01, z + .022), .002)
@@ -1150,6 +1160,24 @@ def inside(b):
         b.lathe(m, [(.045, 0), (.05, h_ * .5), (.02, h_ * .62), (.035, h_ * .8), (0, h_)], (8.66 + k * .19, .035, 5.08), (0, 0, 1), 16, smooth=True)
     b.pop()
     # (a tall chest, the bedding folded on it, a low desk with its lamp, papers, a radio, a hanging scroll, a plant, a robe on its rail)
+    # (near the street's windows: a suit airing on its hanger, a tall stand with a cup and a fan on it)
+    sx, sy, sz = -6.15, 5.05, 5.78
+    b.cyl('pale', (sx, 4.35, sz + .12), (sx, 7.35, sz + .12), .012, n=8)
+    for yy in (4.40, 7.30):
+        b.tube('black', [(sx, yy, 6.45), (sx, yy, sz + .12)], .003, 5)
+    b.push((sx, sy, 0), rz=math.pi / 2)
+    b.tube('black', [(0, 0, sz + .13), (0, 0, sz + .05), (.24, 0, sz - .03), (-.24, 0, sz - .03), (0, 0, sz + .05)], .006, 6)
+    hang(b, 'cloth', -.25, .25, sz - .82, sz, 0, .026, 2.2, .010, .5); hang(b, 'cloth', -.42, -.23, sz - .50, sz - .02, 0, .016, 1.1, .008, .6); hang(b, 'cloth', .23, .42, sz - .50, sz - .02, 0, .016, 1.1, .008, .6)
+    for s_ in (-1, 1):
+        b.beam('cloth', (s_ * .11, -.036, sz - .01), (-s_ * .07, -.044, sz - .60), .05, .012, .004, tint=1.05)
+    b.box('black', (-.26, -.040, sz - .62), (.26, -.026, sz - .575), .004)
+    b.pop()
+    b.box('cedar', (-6.10, 7.95, f2 + 1.80), (-5.72, 8.35, f2 + 1.84), .006)
+    for xx in (-6.08, -5.77):
+        for yy in (7.97, 8.30):
+            b.box('cedar', (xx, yy, f2 + .03), (xx + .03, yy + .03, f2 + 1.80), .004, .85, grain=2)
+    b.box('cedar', (-6.07, 7.98, f2 + .9), (-5.75, 8.32, f2 + .93), .004)
+    b.lathe('gold', [(.06, 0), (.06, .03), (.014, .06), (.014, .14), (.06, .20), (.075, .34), (.068, .34), (.05, .21)], (-5.92, 8.20, f2 + 1.84), (0, 0, 1), 22); b.lathe('noren', [(.05, 0), (.07, .05), (.03, .16), (.035, .20)], (-5.92, 8.04, f2 + 1.84), (0, 0, 1), 18, smooth=True)
     for k in range(5):
         b.box('cedar', (-11.35, 6.25, f2 + .04 + k * .235), (-10.90, 7.35, f2 + .265 + k * .235), .008, .85)
         for y in (6.5, 7.1):
@@ -1446,9 +1474,9 @@ def build(coll):
     L('POINT', (XF + .27, 5.83, 2.33), 16, w, .03, name='dojo_bracket')
     for x, y in ((-9.0, 6.55), (-7.4, 6.55), (-6.5, 5.1)):
         L('POINT', (x, y, 2.32), 70 if x < -7 else 32, (255, 214, 160), .07, name='dojo_hall')
-    L('POINT', (-6.35, 8.30, 2.34), 6, (255, 206, 142), .08, name='dojo_entry')
-    L('AREA', (XF - .115, 8.215, 1.66), 2.2, (255, 204, 120), .10, (XF, 8.215, 1.66), .56, name='dojo_lantern')
-    L('POINT', (XF - .42, 8.215, 1.66), 3, (255, 200, 120), .05, name='dojo_lantern2')
+    L('POINT', (-6.35, 8.30, 2.34), 5, (255, 214, 130), .08, name='dojo_entry')
+    L('AREA', (XF - .115, 8.215, 1.66), .8, (255, 210, 116), .10, (XF, 8.215, 1.66), .56, name='dojo_lantern')
+    L('POINT', (XF - .42, 8.215, 1.66), 8, (255, 214, 118), .05, name='dojo_lantern2')
     L('POINT', (-5.97, 8.19, 1.31), 6, (255, 190, 104), .05, name='dojo_andon')
     L('POINT', (-6.05, 8.30, 5.55), 34, (255, 200, 140), .08, name='dojo_room2')
     L('POINT', (-10.75, 6.5, 2.24), 60, (255, 206, 142), .06, name='dojo_kitchen')

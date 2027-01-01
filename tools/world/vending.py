@@ -70,7 +70,7 @@ def mats():
         'rubber': m('rubber', (40, 40, 46), (24, 24, 28), 14, 14, .4, rough=(.6, .8), bump=.15),
         'plastic': m('plastic', (70, 96, 168), (44, 62, 118), 10, 10, .4, .5, rough=(.4, .6), bump=.1),
         'glass': m('glass', (150, 170, 190), rough=(.02, .05), alpha=.14),
-        'back': m('back', (120, 130, 150), rough=(.5, .6), emit=(124, 140, 180), emit_k=.74),
+        'back': m('back', (120, 130, 150), rough=(.5, .6), emit=(168, 182, 214), emit_k=.95),
         'tube': m('tube', (240, 244, 255), rough=(.5, .6), emit=(222, 232, 255), emit_k=3.0),
         'warmt': m('warmt', (255, 236, 210), rough=(.5, .6), emit=(255, 206, 150), emit_k=3.0),
         'neon': m('neon', (255, 90, 60), rough=(.4, .5), emit=(255, 44, 26), emit_k=1.15),
@@ -85,7 +85,7 @@ def mats():
         'bare': m('bare', (170, 168, 172), (120, 104, 98), 30, 30, .6, .4, rough=(.35, .6), metal=.5), 'rustm': m('rustm', (150, 82, 50), (84, 44, 34), 40, 40, .8, .5, rough=(.8, .95), bump=.5),
         'dirt': m('dirtm', (62, 54, 56), (40, 36, 40), 20, 20, .5, .4, rough=(.85, .95)),
         'cap': m('cap', (122, 124, 144), (76, 78, 98), 20, 20, .6, .6, rough=(.4, .65), bump=.25, stain=(120, 122, 126), stain_at=.62),
-        'case': m('case', (62, 44, 46), (44, 30, 34), 10, 8, .25, .3, rough=(.75, .9), spec=.15, bump=.05),
+        'case': m('case', (50, 20, 20), (30, 12, 14), 10, 8, .25, .3, rough=(.75, .9), spec=.15, bump=.05),
         'halo': m('halo', (2, 1, 1), (1, 1, 1), fine=-.25, rough=(.9, .95), spec=.0, bump=0, emit=(205, 34, 20), emit_k=1.0, grad=((1, 1, 1), .5, .5, (.20, .42, .0))),
         'led': m('led', (60, 200, 90), rough=(.4, .5), emit=(90, 255, 130), emit_k=1.6), 'ledr': m('ledr', (200, 60, 50), rough=(.4, .5), emit=(255, 84, 60), emit_k=1.6),
         'ledb': m('ledb', (60, 120, 220), rough=(.4, .5), emit=(90, 160, 255), emit_k=1.5),
@@ -94,7 +94,7 @@ def mats():
         'edge': m('edge', (226, 228, 236), (200, 204, 214), 20, 4, .3, .3, rough=(.25, .5), emit=(170, 168, 178), emit_k=.7),
         'info': m('info', (132, 130, 138), (84, 82, 92), 160, 3, .7, .8, rough=(.2, .4), emit=(150, 146, 156), emit_k=.18),
     }
-    M['drink'] = m('drink', (232, 232, 232), (214, 214, 214), 20, 8, .15, .1, rough=(.16, .26), bump=.0, coat=.5, metal=.28)
+    M['drink'] = m('drink', (232, 232, 232), (214, 214, 214), 20, 8, .15, .1, rough=(.16, .26), bump=.0, coat=.5, metal=.14)
     M['smoke'] = m('smoke', (60, 64, 76), rough=(.02, .05), alpha=.62)
     M['pet'] = m('pet', (150, 170, 190), rough=(.02, .05), alpha=.25)
     return M
@@ -126,6 +126,10 @@ def can(b, c, body, band, h=.115, r=.030, mark=True):
     x, y, z = c
     n = 34 if mark else 16
     L = lambda m, pr, k=n: b.lathe(m, pr, c, n=k, caps=False, spread=0)
+    if not mark:                                                  # (those behind: the same can, its print left plain)
+        b.lathe(body, [(r * .95, .004), (r, .014), (r, h * .34)], c, n=n, caps=False, spread=0, smooth=True); L(band, [(r, h * .34), (r, h * .66)])
+        b.lathe(body, [(r, h * .66), (r, h - .016), (r * .88, h - .005)], c, n=n, caps=False, spread=0, smooth=True); L('alu', [(r * .88, h - .005), (r * .88, h + .001), (r * .78, h - .002), (0, h - .002)])
+        return
     L('alu', [(r * .84, 0), (r * .93, .003), (r * .96, .007)])
     b.lathe(body, [(r * .955, .006), (r * .99, .010), (r, .015), (r, h * .34)], c, n=n, caps=False, spread=0, smooth=True)
     L(band, [(r, h * .34), (r, h * .66)])
@@ -521,8 +525,19 @@ def case(b):
     for z in (.42, .60, .74, 1.0, 1.35, 1.68):
         for u in (.036, Ls - .031):
             b.lathe('steel', [(.006, 0), (.006, .002), (.003, .004)], (u, -.006, z), (0, -1, 0), 8)
-    b.box('cream', (.075, -.0115, 1.33), (Ls - .070, -.009, 1.60), .001, .9); b.box('redd', (.085, -.0122, 1.34), (Ls - .080, -.0112, 1.47), 0)
-    b.text('dred', '冷', (Ls / 2, -.012, 1.535), (1, 0, 0), (0, 0, 1), .095, .001, bold=.03); b.text('cream', 'Niji', (Ls / 2, -.0126, 1.405), (1, 0, 0), (0, 0, 1), .075, .001, font='Inter.woff2', bold=.03, shear=.3)
+    # (the old enamel plate on its flank: red, a cream moon, a bottle, the name from top to bottom)
+    u0_, u1_, m_ = .058, Ls - .054, (Ls + .004) / 2
+    b.box('cream', (u0_, -.0125, .80), (u1_, -.009, 1.63), .002, .9); b.box('red', (u0_ + .010, -.0135, .812), (u1_ - .010, -.012, 1.618), 0, .85)
+    b.lathe('cream', [((u1_ - u0_) * .40, 0), ((u1_ - u0_) * .40, .0008), (0, .0008)], (m_, -.0135, 1.475), (0, -1, 0), 40, False, .95)
+    b.text('dred', '泡', (m_, -.0144, 1.475), (1, 0, 0), (0, 0, 1), (u1_ - u0_) * .50, .0008, bold=.03)
+    for q_, t_ in enumerate('ニジソーダ'.replace('ー', '｜')):
+        b.text('cream', t_, (m_ + .045, -.0136, 1.285 - q_ * .098), (1, 0, 0), (0, 0, 1), .088, .0008, bold=.03)
+    for pr_, mm_ in (([(-.030, .84), (.030, .84), (.030, 1.03), (.012, 1.12), (.012, 1.20), (-.012, 1.20), (-.012, 1.12), (-.030, 1.03)], 'green'), ([(-.030, .90), (.030, .90), (.030, .99), (-.030, .99)], 'cream'), ([(-.014, 1.20), (.014, 1.20), (.014, 1.222), (-.014, 1.222)], 'cream')):
+        b.prism(mm_, [(m_ - .065 + p_[0], p_[1]) for p_ in pr_], 'xz', -.0146 if mm_ == 'cream' else -.0140, -.013, spread=0)
+    b.chips('rustm', u0_, u1_, .80, 1.63, -.0148, 46, .012, True, 1.8, .25); b.chips('bare', u0_, u1_, .80, 1.63, -.0150, 18, .007)
+    for u_ in (u0_ + .012, u1_ - .012):
+        for z_ in (.815, 1.615):
+            b.lathe('rustm', [(.006, 0), (.005, .002), (0, .003)], (u_, -.0135, z_), (0, -1, 0), 10)
     b.chips('rustm', .034, Ls - .03, .41, 1.69, -.0098, 18, .008, True, 1.6, .5); b.chips('bare', .034, Ls - .03, .41, 1.69, -.0100, 14, .006)
     b.pop()
     for i in range(10):
@@ -553,14 +568,14 @@ def leanto(b):
     n = 9
     for i in range(n):
         b.box('timber', (0, i * (L + .02) / n, -.045), (Y1 - Y0, (i + 1) * (L + .02) / n - .003, -.027), .002, .9)
-    tiled_slope(b, 'tile', Y1 - Y0, L + .01, .196, .165, .054, .005, 'cap')
+    tiled_slope(b, 'tile', Y1 - Y0, L + .01, .178, .150, .048, .005, 'cap')
     nv = 7
     for u in (-.012, Y1 - Y0 - .070):                                                    # (the verge: each tile turned down over the rake, a roll on top, its lip on the next)
         for i in range(nv):
             y_, l_, t_ = i * L / nv, L / nv + .030, b.r.uniform(.86, 1.14)
             R_ = Matrix.Rotation(-.10, 3, 'X')
             b.obox('tile', (u + .041, y_ + l_ / 2 - .014, .050), (.082, l_, .014), R_, .004, t_)
-            b.obox('tile', (u + (.006 if u < 0 else .076), y_ + l_ / 2 - .014, .010), (.014, l_, .082), R_, .004, t_ * .92)
+            b.obox('tile', (u + (.006 if u < 0 else .076) + (.0016 * (i % 2) * (-1 if u < 0 else 1)), y_ + l_ / 2 - .014, .010), (.014, l_, .082), R_, .004, t_ * .92)
             b.lathe('tile', [(.040, 0), (.044, .004), (.044, .020), (.037, .024), (.036, l_)], (u + .041, y_ - .016, .064), (0, 1, -.10), 18, False, t_ * 1.06)
             b.lathe('tile', [(0, .004), (.030, .004), (.040, 0)], (u + .041, y_ - .016, .064), (0, 1, -.10), 18, False, t_ * 1.15)
     b.pop()
@@ -734,7 +749,7 @@ PAL = [
 def lit(h):                                                     # (behind the lit glass every colour is washed a little)
     v_ = [int(h[i:i + 2], 16) for i in (1, 3, 5)]; g_ = sum(v_) / 3
     h = '#%02x%02x%02x' % tuple(int(max(0, min(255, g_ + (q - g_) * 1.45))) for q in v_)
-    return '#%02x%02x%02x' % tuple(min(255, int(int(h[i:i + 2], 16) * 1.10 + 6)) for i in (1, 3, 5))
+    return '#%02x%02x%02x' % tuple(min(255, int(int(h[i:i + 2], 16) * 1.24 + 8)) for i in (1, 3, 5))
 
 
 PAL = [[[(q[0], lit(q[1]), lit(q[2])) for q in shelf] for shelf in m_] for m_ in PAL]
@@ -772,7 +787,7 @@ def build(coll):
         L('AREA', (XM + .03, y + WM / 2, 1.25), 7.0, (190, 208, 255), .45, (XM + 1, y + WM / 2, .7), .45, name='vending_spill')
     for y in YM:
         L('AREA', (XM - .05, y + WM / 2, 1.785), .8, (255, 246, 226), .42, (XM - .12, y + WM / 2, 1.6), .03, name='vending_sign')
-    L('POINT', (-4.884, 10.66, 1.594), 7.0, (255, 42, 22), .10, name='vending_halo')
+    L('POINT', (-4.884, 10.66, 1.594), 15.0, (255, 36, 18), .10, name='vending_halo')
     L('POINT', (-4.884, 10.618, 1.44), 1.3, (255, 40, 20), .03, name='vending_neon')
     L('AREA', (-4.90, 10.52, .275), 2.0, (255, 70, 48), .5, (-4.84, 10.05, .15), .05, name='vending_redpool')
     L('AREA', (XW - 1.1, 12.0, .9), 14, (255, 214, 180), 1.6, (XW, 12.0, 1.1), 1.0, name='vending_back')
