@@ -57,7 +57,7 @@
     act.innerHTML = '<b>' + (touch ? '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 1h2v6h1V5h2v2h1V6h2v5h-1v2h-1v2H6v-2H5v-1H4v-1H3v-1H2V8h2v1h1v1h1z"/></svg>' : 'E') + '</b>'; S.hero.appendChild(act);
     act.addEventListener('click', function (e) { e.stopPropagation(); if (now) R.act(now.name); });
     function look() {
-      var e = v.camera.position, best = null, bd = .62, k = innerWidth / innerHeight;
+      var e = v.camera.position, best = null, bd = .82, k = innerWidth / innerHeight;
       if (!S.opened() && v.me.draw < .5) for (var i = 0; i < list.length; i++) {
         var t = list[i]; if (!t.near || (t.on && !t.on())) continue;
         var b = t.box, x = (b[0] + b[3]) / 2, y = (b[1] + b[4]) / 2, z = -(b[2] + b[5]) / 2;
@@ -82,7 +82,8 @@
         else { if (lock) { lock = false; try { cv.requestPointerLock(); } catch (x) { } } var f = document.activeElement; if (!f || f === document.body || !f.getClientRects().length) cv.focus({ preventScroll: true }); }
       }
       if ((wait -= dt) < 0) { wait = .12; look(); }
-      if (now) { var m = R.project.apply(null, R.middle(now)); act.style.transform = 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px)'; }
+      if (now) { var c = R.middle(now), low = now.box[4] - now.box[1] < .7, m = R.project(c[0], low ? now.box[1] : c[1], c[2]); if (low) m.y += 20;   // (a small thing: under it, not over it)
+        act.style.transform = 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px)'; }
     };
     return R;
   };

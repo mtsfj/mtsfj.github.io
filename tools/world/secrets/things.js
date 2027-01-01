@@ -65,24 +65,24 @@
     }
 
     // ==== the card in the Center's showcase: a graded card in its plastic case, standing on the counter's shelf ====
-    var SLAB = [4.95, 1.17, 25.27];
+    var SLAB = [4.85, 1.16, 25.28];
     (function () {
       var g = new T.Group(), t = tex(live.assets + 'slab_gyarados.webp'), w = .125, h = w * 640 / 372, face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .3 }));
       var back = new T.Mesh(new T.BoxGeometry(w * 1.05, h * 1.03, .009), new T.MeshBasicMaterial({ color: 0xb8bfd2 })), foot = new T.Mesh(new T.BoxGeometry(w * .8, .012, .05), new T.MeshBasicMaterial({ color: 0x2a2436 }));
-      t.image || 0; face.position.z = .006; foot.position.set(0, -h / 2 - .004, .004); g.add(back, face, foot); g.position.set(SLAB[0], SLAB[1], -SLAB[2]); g.rotation.set(-.06, -.5, 0, 'YXZ'); v.scene.add(g); O.slab = { g: g, m: [back.material, face.material, foot.material], c: [new T.Color(0xb8bfd2), new T.Color(0xffffff), new T.Color(0x2a2436)] };
-      R.add({ name: 'slab', kind: 'slab', box: [SLAB[0] - .2, SLAB[1] - .22, SLAB[2] - .2, SLAB[0] + .2, SLAB[1] + .22, SLAB[2] + .2], max: 32, near: 2.8, through: 3.5, face: [-1, 1], at: [4.05, 24.25, -.72, -.16], act: function (ev) { P.showSlab(ev, !document.querySelector('.slab-tip').classList.contains('on')); } });
+      t.image || 0; face.position.z = .006; foot.position.set(0, -h / 2 - .004, .004); g.add(back, face, foot); g.position.set(SLAB[0], SLAB[1], -SLAB[2]); g.rotation.set(-.06, -.95, 0, 'YXZ'); v.scene.add(g); O.slab = { g: g, m: [back.material, face.material, foot.material], c: [new T.Color(0xb8bfd2), new T.Color(0xffffff), new T.Color(0x2a2436)] };
+      R.add({ name: 'slab', kind: 'slab', box: [SLAB[0] - .2, SLAB[1] - .22, SLAB[2] - .2, SLAB[0] + .2, SLAB[1] + .22, SLAB[2] + .2], max: 32, near: 2.8, through: 3.5, face: [-1, 1], at: [3.75, 24.62, -1.06, -.27], act: function (ev) { P.showSlab(ev, !document.querySelector('.slab-tip').classList.contains('on')); } });
     })();
     // its picture under a mouse that stays on it, as on the site
     var hov = { t: 0, on: false };
     addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse' || e.buttons || e.timeStamp - hov.t < 90 || S.opened()) return; hov.t = e.timeStamp;
       var l = R.line(e.clientX, e.clientY), on = false, pl = false, k = R.scale(), s = R.get('slab'), q = R.get('plaque');
-      if (e.target === v.renderer.domElement) { var h = near(SLAB[0], SLAB[2]) < 9 && K.hit(s.box, l[0], l[1], 12, k), b = near(3.2, 46.8) < 14 && K.hit(q.box, l[0], l[1], 12, k); if (h) on = R.wall(l[0], l[1], h.t) > h.t - 3.5; if (b) pl = R.wall(l[0], l[1], b.t) > b.t - .4; }
+      if (e.target === v.renderer.domElement) { var h = near(SLAB[0], SLAB[2]) < 9 && K.hit(s.box, l[0], l[1], 12, k), b = near(3.46, 46.4) < 14 && K.hit(q.box, l[0], l[1], 12, k); if (h) on = R.wall(l[0], l[1], h.t) > h.t - 3.5; if (b) pl = R.wall(l[0], l[1], b.t) > b.t - .4; }
       if (on || hov.on) P.showSlab(e, on); if (pl || hov.pl) P.e33Tip(e, pl); hov.on = on; hov.pl = pl;
     });
 
     // ==== the bronze plaque by the end house's door: its words cast in it, in the page's language ====
-    var PL = { x: 3.2, y: 2.12, a: 46.79, w: .29, h: .5 }, plate = null, words = '';
+    var PL = { x: 3.462, y: 2.056, a: 46.43, w: .18, h: .366 }, plate = null, words = '';
     function engrave() {
       var c = plate.cv, g = c.getContext('2d'), W = c.width, H = c.height, en = document.documentElement.lang === 'en', L = en ? ['FOR THOSE', 'WHO COME', 'AFTER'] : ['POUR CEUX', 'QUI VIENDRONT', 'APRÈS'], i, k = g.createLinearGradient(0, 0, W * .6, H);
       k.addColorStop(0, '#8d5a2c'); k.addColorStop(.35, '#a8733a'); k.addColorStop(.6, '#7a4a24'); k.addColorStop(1, '#5e381d'); g.fillStyle = k; g.fillRect(0, 0, W, H);
@@ -96,7 +96,7 @@
       [H * .2, H * .8].forEach(function (y) { g.fillStyle = 'rgba(28,12,12,.8)'; g.fillRect(W / 2 - 44, y, 88, 3); g.fillStyle = 'rgba(255,222,165,.45)'; g.fillRect(W / 2 - 44, y + 3, 88, 1.5); });
       plate.t.needsUpdate = true; words = document.documentElement.lang;
     }
-    R.add({ name: 'plaque', kind: 'plaque', box: [PL.x - PL.w / 2, PL.y - PL.h / 2, PL.a - .05, PL.x + PL.w / 2, PL.y + PL.h / 2, PL.a + .05], max: 60, near: 2.6, through: .5, face: [0, 1], at: [3.15, 45.75, 0, .32],
+    R.add({ name: 'plaque', kind: 'plaque', box: [PL.x - PL.w / 2, PL.y - PL.h / 2, PL.a - .05, PL.x + PL.w / 2, PL.y + PL.h / 2, PL.a + .05], max: 60, near: 2.6, through: .5, face: [0, 1], at: [3.46, 45.62, 0, .5],
       act: function (ev) { P.e33Tip(ev, ev.pointerType === 'mouse' || !P.E33.tipOn); if (ev.pointerType === 'mouse') { var h = near(PL.x, PL.a) >= 14; if (h) { clearTimeout(O.tip); O.tip = setTimeout(function () { P.e33Tip(ev, false); }, 3200); } } } });
     function plaque() {
       if (!plate) {
@@ -124,7 +124,7 @@
       var m = R.project(4.76, 1.72, -14.5); P.SWB.x = m.x - 4; P.SWB.y = m.y; P.swOpen(); ev.stopPropagation(); }, at: [4.35, 13, -.27, 0] });
 
     // ==== the cherry tree: now and then one of its boughs shakes, as if something hid in it ====
-    var TR = P.TREE, spots = P.CBM.tree.spots, tr = { t: -1, since: 99, cur: -1, tab: null, dur: 0, mats: null, at: new T.Vector4(0, 0, 0, 1.9), amp: new T.Vector3(), dir: new T.Vector3() }, tbox = [0, 99, 0, 0, 99, 0], U = { uS: { value: tr.at }, uA: { value: tr.amp }, uD: { value: tr.dir } }, petals = null;
+    var TR = P.TREE, spots = P.CBM.tree.spots, tr = { t: -1, since: 99, cur: -1, tab: null, dur: 0, mats: null, at: new T.Vector4(0, 0, 0, 0), amp: new T.Vector3(), dir: new T.Vector3() }, tbox = [0, 99, 0, 0, 99, 0], U = { uS: { value: tr.at }, uA: { value: tr.amp }, uD: { value: tr.dir } }, petals = null;
     TR.next = 40 + live.random() * 50;
     function leaves() {                                                            // the leaves near one place follow the site's three springs: the bough, its twigs after it, the clusters last
       tr.mats = []; v.scene.traverse(function (o) { if (o.isMesh && /^tree_cherry/.test(o.name || (o.parent && o.parent.name)) && o.material.name === 'leaves' && tr.mats.indexOf(o.material) < 0) { tr.mats.push(o.material); tr.mesh = o; } });
@@ -132,7 +132,7 @@
         var was = m.onBeforeCompile, wk = m.customProgramCacheKey();
         m.onBeforeCompile = function (s, r) { was.call(m, s, r); s.uniforms.uS = U.uS; s.uniforms.uA = U.uA; s.uniforms.uD = U.uD;
           s.vertexShader = 'uniform vec4 uS; uniform vec3 uA, uD;\n' + s.vertexShader.replace(/}\s*$/, ' { vec3 sp = (modelMatrix * vec4(transformed, 1.)).xyz, sd = sp - uS.xyz; float sr = length(sd) / uS.w; if (sr < 1. && uS.w > 0.) { float sg = (1. - sr) * (1. - sr) * (1. + 2. * sr), sn = fract(dot(floor(sp * 2.3), vec3(.37, .71, .53))) * 6.283, sq = .3 + .7 * smoothstep(0., .7, sr);\n'
-            + ' vec3 so = uD * uA.x + (uD * .5 + vec3(cos(sn), sin(sn), .3)) * uA.y * sq * .8 + vec3(sin(sn * 2.), cos(sn * 3.), .2) * uA.z * sq; gl_Position += projectionMatrix * viewMatrix * vec4(so * sg * .17, 0.); } }\n}'); };
+            + ' vec3 so = uD * uA.x + (uD * .5 + vec3(cos(sn), sin(sn), .3)) * uA.y * sq * .8 + vec3(sin(sn * 2.), cos(sn * 3.), .2) * uA.z * sq; gl_Position += projectionMatrix * viewMatrix * vec4(so * sg * .4, 0.); } }\n}'); };
         m.customProgramCacheKey = function () { return wk + 'shake'; }; m.needsUpdate = true;
       });
     }
@@ -141,10 +141,19 @@
       if (depth[i]) return depth[i]; var s = spots[i], d = K.toward(s[0], s[1]), r = new T.Raycaster(new T.Vector3(0, K.EYE, 0), new T.Vector3(d[0], d[1], d[2]), 1, 120), h = tr.mesh ? r.intersectObject(tr.mesh, true)[0] : null, t = h ? h.distance + .5 : 50;
       return depth[i] = [d[0] * t, K.EYE + d[1] * t, d[2] * t];
     }
+    function seen() {                                                              // on a walk: a place of the crown he sees from where he is, before his eyes if he looks at the tree
+      var e = v.camera.position.toArray(), j, c, d, n, r, h, w = new T.Vector3(); v.camera.getWorldDirection(w);
+      for (j = 0; j < 8; j++) {
+        c = [live.random.in(7, 30), live.random.in(11, 27), -live.random.in(40, 66)]; d = [c[0] - e[0], c[1] - e[1], c[2] - e[2]]; n = Math.hypot(d[0], d[1], d[2]); d = [d[0] / n, d[1] / n, d[2] / n];
+        if (j < 5 && d[0] * w.x + d[1] * w.y + d[2] * w.z < .8) continue;
+        r = new T.Raycaster(new T.Vector3(e[0], e[1], e[2]), new T.Vector3(d[0], d[1], d[2]), 1, 120); h = r.intersectObject(tr.mesh, true)[0];
+        if (h && R.wall(e, d, h.distance) > h.distance) return [h.point.x, h.point.y, h.point.z];
+      } return null;
+    }
     O.shake = function (i) {
       if (calm) return; if (!tr.mats) leaves();
       if (i === undefined) do i = live.random.int(spots.length); while (i === tr.cur);
-      var q = spotAt(i), s = spots[i], b = live.random() < .5 ? 1 : -1; tr.cur = i; tr.at.set(q[0], q[1], q[2], 1.9); tr.dir.set(-s[3] * b * .95, s[2] * -b * .95, .25).normalize();
+      var q = v.me.draw < .5 && seen() || spotAt(i), s = spots[i], b = live.random() < .5 ? 1 : -1; tr.cur = i; tr.at.set(q[0], q[1], q[2], 2.4); tr.dir.set(-s[3] * b * .95, s[2] * -b * .95, .25).normalize();
       tr.dur = 1.5 + live.random() * 1.5; tr.gust = P.treeGust(tr.dur); tr.tab = P.treeTables(tr.dur, tr.gust); tr.t = 0; tr.since = 99; R.place(R.get('tree'), q[0] - 1.25, q[1] - 1.25, -q[2] - 1.25, q[0] + 1.25, q[1] + 1.25, -q[2] + 1.25); shed(q);
     };
     O.rest = function () { tr.t = -1; tr.since = 99; tr.amp.set(0, 0, 0); tr.at.w = 0; };

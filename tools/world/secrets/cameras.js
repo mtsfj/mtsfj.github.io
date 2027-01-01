@@ -8,7 +8,7 @@
   // stall, the stall's own, the arch again (the Center, Fuji)
   var CAMS = [
     { at: [.3, 5.4, -1], to: [-.3, .2, 31], w: 25 }, { at: [-.4, 5.4, -1], to: [-.3, 2.3, 48], w: 14 }, { at: [-4.75, 2.85, 10.9], to: [5, 1.55, 9], w: 42 },
-    { at: [4.15, 2.75, 9], to: [-5.4, 1.35, 11.4], w: 52 }, { at: [.3, 5.4, -1], to: [4.9, 2.5, 23.5], w: 21 }, { at: [0, 5.4, -1], to: [-12.5, 46, 120], w: 27 }
+    { at: [4.15, 2.75, 10.4], to: [-5.4, 1.5, 11.1], w: 50 }, { at: [.3, 5.4, -1], to: [4.9, 2.5, 23.5], w: 21 }, { at: [0, 5.4, -1], to: [-12.5, 46, 120], w: 27 }
   ];
   SECRETS.cameras = function (S) {
     var v = S.viewer, live = S.live, cam = null, rt = null, buf = null, out = null, hide = [], C = { n: 0, ms: 0 }, L = new T.Vector3();
