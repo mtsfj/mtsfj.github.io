@@ -3437,8 +3437,21 @@ def export(obs, path):
             for i, m in enumerate(me.materials):
                 if MATS[m.name][3].get('emit'):
                     G.setdefault(m.name, []).append(C[L[M == i]].mean(1))
-    K = {}
+    K, RAMP = {}, {}
+    for n in ('noren', 'lantern', 'sign'):                      # (the big glowing faces: their light read smoothly in a small ramp, dark to bright)
+        V = [C[np.unique(L[M == i])] for o in obs if o.type == 'MESH' for C, L, M in (groups[o.name],) for i, m in enumerate(o.data.materials) if m.name == n]
+        if V:
+            V = np.concatenate(V)
+            l_ = V.sum(1)
+            e_ = np.linspace(l_.min(), l_.max() + 1e-6, 49)
+            b_ = np.digitize(l_, e_) - 1
+            on = [q for q in range(48) if (b_ == q).any()]
+            at = np.array([l_[b_ == q].mean() for q in on])
+            x = np.linspace(l_.min(), l_.max(), px)
+            RAMP[n] = (float(l_.min()), float(l_.max()), np.stack([np.interp(x, at, [V[b_ == q][:, j].mean() for q in on]) for j in range(3)], 1))
     for n, x in G.items():
+        if n in RAMP:
+            continue
         x = np.concatenate(x)
         k = min(36 if n == 'lit' else 9, len(np.unique(np.round(x, 1), axis=0)))
         c = x[np.argsort(x.sum(1))[np.linspace(0, len(x) - 1, k).astype(int)]].copy()
@@ -3468,6 +3481,15 @@ def export(obs, path):
             b.inputs['Roughness'].default_value = rough
             b.inputs['Alpha'].default_value = .07 if kind == 'glass' else ex.get('alpha', .6) if kind == 'liquid' else .78
             m.surface_render_method = 'BLENDED'
+        elif n in RAMP:
+            e = B[n]['c'].mean((0, 1)) * RAMP[n][2]
+            w = float(e.max())
+            tx = t.n('TexImage', image=image(n + '_e', np.tile((e / w)[None], (px, 1, 1)), True))
+            tb = t.n('TexImage', image=image(n + '_b', np.tile(np.clip(e * (.3 if kind == 'glow' else .75), 0, 1)[None], (px, 1, 1)), True))
+            t.l(tb.outputs[0], b.inputs['Base Color'])
+            b.inputs['Roughness'].default_value = rough
+            t.l(tx.outputs[0], b.inputs['Emission Color'])
+            b.inputs['Emission Strength'].default_value = ex['emit'] * w
         elif n in K:                                            # (one material for each level)
             bpy.data.materials.remove(m)
             mean = B[n]['c'].mean((0, 1))
@@ -3528,6 +3550,13 @@ def export(obs, path):
                 M2[f_] = len(slots)
                 slots.append(new[n])
                 vk[L[f_].ravel()] = TK.get(n, 1)
+                if n in RAMP:
+                    lo, hi, _ = RAMP[n]
+                    uv_ = np.empty(len(me.loops) * 2, np.float32)
+                    me.uv_layers[0].data.foreach_get('uv', uv_)
+                    uv_ = uv_.reshape(-1, 3, 2)
+                    uv_[f_] = np.stack([.004 + .992 * (C[L[f_]].sum(2) - lo) / max(hi - lo, 1e-6), np.full(L[f_].shape, .5)], -1)
+                    me.uv_layers[0].data.foreach_set('uv', uv_.ravel())
         me.color_attributes.remove(me.color_attributes['Col'])
         c = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
         c.data.foreach_set('color', np.concatenate([np.clip(C / vk[:, None], 0, 1), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
