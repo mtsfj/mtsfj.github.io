@@ -65,7 +65,7 @@ def mats():
         post=kit.painted_wood('#1a1c2a', wear=.3),
         reveal=kit.plaster('#120a0e', grime=0, wear=0),
         navy=kit.painted_metal('#222a3a', wear=.3, rough=.3),
-        tile=kit.kawara('#3a4a66', rough=.3),
+        tile=kit.kawara('#4a5a78', rough=.28),
         soffit=kit.varnished_wood('#0c1216', wear=.2),
         slate=kit.painted_wood('#2a3040', wear=.3),
         corner=kit.painted_wood('#14161f', wear=.3),
@@ -179,7 +179,7 @@ def big_window(c, M):
     o = []
     y0, y1, z0, z1 = WIN
     b = kit.Build(PART + '_big_window', 2)
-    t = 0.05
+    t = 0.085
     # the outer trim (light salmon, thin), the reveals (plum-brown), the sill, the navy post and head rail
     b.box(XW, XW + 0.09, y0 - t, y0, z0 - t, z1 + t, M['trim'], .006)
     b.box(XW, XW + 0.09, y1, y1 + t, z0 - t, z1 + t, M['trim'], .006)
@@ -213,12 +213,13 @@ def big_window(c, M):
     r.light((lp[0], lp[1], ZC - 0.12), 45, (1.0, 0.66, 0.32), size=0.25)
     r.light((-7.0, 12.2, ZC - 0.25), 60, (1.0, 0.60, 0.28), size=0.8)
     r.light((XW - 0.8, 11.6, ZC - 0.5), 30, (1.0, 0.62, 0.30), size=0.6)
+    r.light((XW - 1.2, 12.9, 5.3), 35, (1.0, 0.64, 0.32), size=0.8)
     r.light((XW - 0.6, POST - 0.15, 5.6), 12, (1.0, 0.60, 0.28), size=0.2)
     r.light((XW - 0.25, (y0 + y1) / 2, 5.0), 15, (1.0, 0.62, 0.30), size=0.8)
     # the picture on the far wall: near-black frame, ochre mat, a painted mountain with its snow, clouds, trees
     pa = depth_px(242, 315, YR - 0.01); pb = depth_px(290, 271, YR - 0.01)
     r.box(pa[0], pb[0], YR - 0.05, YR, pa[2], pb[2], M['dark'], .006)
-    cx0, cx1, cz0, cz1 = pa[0] + 0.07, pb[0] - 0.07, pa[2] + 0.07, pb[2] - 0.07
+    cx0, cx1, cz0, cz1 = pa[0] + 0.045, pb[0] - 0.045, pa[2] + 0.045, pb[2] - 0.045
     yy = YR - 0.052
 
     def flat(poly, mat, dy):
@@ -251,8 +252,8 @@ def big_window(c, M):
     ma = depth_px(229, 347, 13.05); mb = depth_px(274, 315, 13.05)
     r.box(ma[0], mb[0], 13.05, 13.10, ma[2], mb[2], M['dark'], .006)
     sx0, sx1, sz0, sz1 = ma[0] + 0.025, mb[0] - 0.025, ma[2] + 0.025, mb[2] - 0.025
-    r.box(sx0, sx1, 13.045, 13.05, sz0, sz1, kit.emissive('#7a3cf0', 1.6), 0)
-    r.box(sx0, sx1, 13.043, 13.045, sz0 + 0.30 * (sz1 - sz0), sz0 + 0.42 * (sz1 - sz0), kit.emissive('#e040c0', 1.6), 0)
+    r.box(sx0, sx1, 13.045, 13.05, sz0, sz1, kit.emissive('#6a28e8', 1.0), 0)
+    r.box(sx0, sx1, 13.043, 13.045, sz0 + 0.30 * (sz1 - sz0), sz0 + 0.42 * (sz1 - sz0), kit.emissive('#c030b0', 1.0), 0)
     rng = np.random.default_rng(3)
     x = sx0
     while x < sx1 - 0.02:
@@ -322,19 +323,19 @@ def roofs(c, M):
     mid = (YN + YF + 0.35) / 2
     b = kit.Build(PART + '_eaves', 6)                # the soffits under the street eaves: dark boards, rafter tails
     for (x0, x1, ya, yb, z) in ((XW, XE, YN, YF + 0.35, ZE), (XWING, XEW, YW0 - 0.35, YN - 0.05, ZEW)):
-        b.box(x1 - 0.05, x1 + 0.04, ya, yb, z - 0.32, z + 0.08, M['navy'], .01)           # the heavy dark fascia
+        b.box(x1 - 0.06, x1 + 0.06, ya, yb, z - 0.36, z + 0.10, M['navy'], .012)          # the heavy dark fascia
         zt = z + (x1 - x0) * 0.445
         b.add(np.array([(x0, ya, zt - 0.02), (x1, ya, z - 0.02), (x1, yb, z - 0.02), (x0, yb, zt - 0.02)]), [[0, 1, 2, 3]], M['soffit'])
     # the lower roof's return at the near corner: a level fascia and its gutter (rows 62-80, columns 141-205)
     b.box(XWING + 0.02, XE + 0.05, YN - 0.41, YN - 0.385, ZE + 0.04, ZE + 0.12, M['navy'], .004)
-    b.tube([(XWING + 0.05, YN - 0.47, ZE + 0.06), (XE + 0.08, YN - 0.47, ZE + 0.06)], 0.05, M['navy'], 12)
+    b.box(XWING + 0.05, XE + 0.08, YN - 0.52, YN - 0.42, ZE + 0.0, ZE + 0.09, M['navy'], .008)
     o.append(b.done(coll=c))
     o.append(kit.kawara_roof(YF + 0.35 - YN, run, PITCH, mat=M['tile'], both=True, gable=M['siding'], overhang=0.35,
                              at=(XE, mid, ZE), face='+X', coll=c, seed=11, name=PART + '_roof'))
     wrun = (XEW - (XB - (XWING - XEW))) / 2
     o.append(kit.kawara_roof(YN - YW0 + 0.35, wrun, PITCH, mat=M['tile'], both=True, gable=M['siding_wing'], overhang=0.35,
                              at=(XEW, (YW0 - 0.35 + YN) / 2, ZEW), face='+X', coll=c, seed=13, name=PART + '_wing_roof'))
-    o.append(kit.pipes([[(XE + 0.06, YF + 0.05, ZE - 0.18), (XE + 0.06, YF + 0.05, ZE - 0.3), (XW + 0.09, YF - 0.1, ZE - 0.42), (XW + 0.09, YF - 0.1, 0.25), (XW + 0.3, YF - 0.1, 0.18)]],
+    o.append(kit.pipes([[(XE + 0.06, YF + 0.05, ZE - 0.18), (XE + 0.06, YF + 0.05, ZE - 0.3), (XW + 0.09, YF - 0.1, ZE - 0.42), (XW + 0.09, YF - 0.1, Z1 - 0.15), (XW - 0.05, YF - 0.1, Z1 - 0.15)]],
                        r=0.04, mat=M['navy'], elbow=0.08, clips=0.9, coll=c, name=PART + '_downpipe_street'))
     hb2 = kit.Build(PART + '_street_hopper', 11)
     hb2.box(XE - 0.03, XE + 0.15, YF - 0.05, YF + 0.15, ZE - 0.2, ZE - 0.04, M['navy'], .01)
