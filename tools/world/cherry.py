@@ -880,6 +880,8 @@ def blossom_mat(name='cherry_blossom'):
     tone = g.n('ShaderNodeAttribute', attribute_name='tone', attribute_type='INSTANCER').outputs['Fac']
     kp = g.n('ShaderNodeAttribute', attribute_name='kp').outputs['Fac']
     c = g.ramp(tone, [(p, kit.hexcol(h)) for p, h in TONES])
+    zz = g.sep(g.n('ShaderNodeNewGeometry').outputs['Position'])[2]              # (coral low down, where the sky burns; mauve at the top)
+    c = g.mix(1.0, c, g.mix(g.step(zz, 9.0, 27.0), (1.12, .97, .90), (.90, .93, 1.02)), 'MULTIPLY')
     c = g.mix(1.0, c, g.ramp(kp, [(0.0, (.62, .30, .42)), (.22, (.84, .66, .74)), (.50, (.98, .92, .94)), (1.0, (1.16, 1.14, 1.10))]), 'MULTIPLY')
     c = g.mix(g.m('GREATER_THAN', kp, 1.5), c, g.mix(g.m('GREATER_THAN', kp, 1.95), kit.hexcol('#8a3a50'), kit.hexcol('#c98078')))
     c = g.mix(g.m('GREATER_THAN', kp, 2.5), c, kit.hexcol('#5a2c3c'))
@@ -1141,7 +1143,7 @@ def drawn(rng, vis):
         L = spline(np.array(pts, float), 2.0)
         w = np.minimum(1, np.arange(len(L)) / 5)
         L[:, 0] += 1.8 * gnoise(L * [.11, .11, 0] + n * 5.3, 51) * w
-        L[:, 1] += (2.0 * gnoise(L * [.055, .055, 0] + n * 3.1, 52) + 1.3 * gnoise(L * [.21, .21, 0] + n, 53)) * w
+        L[:, 1] += (3.4 * gnoise(L * [.055, .055, 0] + n * 3.1, 52) + 1.3 * gnoise(L * [.21, .21, 0] + n, 53)) * w
         a, b = a * .95, b * .85
         L = L[:-2]                                                             # (its tip stays in the flowers)
         ij = np.clip(np.round(L[:, 1::-1]).astype(int), 0, [kit.H - 1, kit.W - 1])
@@ -1224,6 +1226,7 @@ def crown(rng, may, sk, trunk_ids, lead, tops, strokes):
             m = spline([p0, mid(.28, lift * .5), mid(.55, lift), mid(.8, lift * .75), tip], .4)
             m[:, 2] -= (.085 if h > 11 else .03) * reach * np.clip((np.linspace(0, 1, len(m)) - .6) / .4, 0, 1) ** 1.6   # (their ends hang)
             m[1:] += (.34 * noise3(m[1:] * .55, 40 + i) + .10 * noise3(m[1:] * 1.7, 90 + i)) * np.minimum(1, np.arange(1, len(m)) / 6)[:, None]
+            m[3:, 2] = np.maximum(m[3:, 2], 7.8 + .25 * gnoise(m[3:] * .6, 3))
             ok = look(may, m[1:], True) if math.cos(a) < .1 else np.ones(len(m) - 1, bool)
             cut = len(m) if ok.all() else max(4, int(np.argmin(ok)) + 1)
             m = m[:cut]
@@ -1235,7 +1238,7 @@ def crown(rng, may, sk, trunk_ids, lead, tops, strokes):
         d = unit(rng.normal(size=(n, 3))) * rng.uniform(0, 1, (n, 1)) ** (1 / 2.4)
         A.append(c + d * [r, r, h])
     A = np.vstack(A)
-    A = A[look(may, A, True) & (A[:, 2] > 4.5) & (A[:, 2] < 31.4 - .032 * ((A[:, 0] - 18.5) ** 2 + (A[:, 1] - 54.5) ** 2))]   # (a round top)
+    A = A[look(may, A, True) & (A[:, 2] > 7.2) & (A[:, 2] < 31.4 - .032 * ((A[:, 0] - 18.5) ** 2 + (A[:, 1] - 54.5) ** 2))]   # (a round top)
     return A, pads
 
 
@@ -1315,10 +1318,10 @@ def build(seed=4, density=2.5, log=True):
     # the limbs the painter drew stay bare enough to read: few sprays right in front of them
     su, sv = project(c)
     hide = np.zeros(len(c), bool)
-    for pts, fl in strokes:
+    for m_, (pts, fl) in enumerate(strokes):
         L = spline(np.array(pts, float), .9)
         for k in range(0, len(L), 1):
-            w = 1.3 + 17 * (fl[0] + (fl[1] - fl[0]) * k / len(L))
+            w = (1.5 if m_ == 0 else 1.0) * (1.3 + 17 * (fl[0] + (fl[1] - fl[0]) * k / len(L)))
             hide |= ((su - L[k, 0]) ** 2 + (sv - L[k, 1]) ** 2 < w * w) & (c[:, 1] < L[k, 2] + .1)
     ok = ~hide | (rng.uniform(size=len(c)) < .07)
     base, ax, scl, c = base[ok], ax[ok], scl[ok], c[ok]
@@ -1341,12 +1344,18 @@ def build(seed=4, density=2.5, log=True):
     own = (c - T[ti]) / sz[:, None]
     base, ax, scl, c, ti, own = base[ok], ax[ok], scl[ok], c[ok], ti[ok], own[ok]
     # the boughs: each tuft knows where it is in its own (top, underside, between two), the crown opens between them
-    Pc, Pr = np.array([p[0] for p in pads]), np.array([[p[1], p[1], p[2]] for p in pads])
-    Q_ = np.concatenate([(((T[i:i + 2000, None] - Pc[None]) / Pr[None]) ** 2).sum(2).argmin(1) for i in range(0, len(T), 2000)])
-    dq = (T - Pc[Q_]) / Pr[Q_]
-    hgt = np.clip(dq[:, 2] * 1.1 + .16 * gnoise(T * .5, 71), -1, 1)
-    away = np.linalg.norm(dq, axis=1) > 1.0 + .22 * gnoise(T * .8, 72)
-    gone = away & ~look(dilate(vis, 2), T) & (rng.uniform(size=len(T)) < .85)
+    warp = T + .9 * noise3(T * .28, 75)                                         # (great ones, four metres wide, cloud-like)
+    B_, bi = tufts(warp * [1, 1, 1.45], 4.3, seed + 1)
+    dB = np.sort(np.concatenate([np.linalg.norm((warp[i:i + 2000, None] * [1, 1, 1.45]) - B_[None], axis=2) for i in range(0, len(T), 2000)]), 1)
+    joint = dB[:, 1] - dB[:, 0]                                                 # (0 between two boughs)
+    hgt = np.zeros(len(T))
+    for b_ in range(len(B_)):
+        m = bi == b_
+        if m.any():
+            z_ = T[m, 2] - .16 * np.linalg.norm(T[m, :2] - T[m, :2].mean(0), axis=1)
+            lo_, hi_ = np.quantile(z_, [.04, .96])
+            hgt[m] = np.clip((z_ - lo_) / max(hi_ - lo_, .5), 0, 1) * 2 - 1
+    gone = (joint < .62 + .45 * gnoise(T * .7, 72)) & ~look(dilate(vis, 2), T)
     keep = ~gone[ti]
     base, ax, scl, c, ti, own = base[keep], ax[keep], scl[keep], c[keep], ti[keep], own[keep]
     seen = np.zeros((kit.H, kit.W), bool)                                       # (the pinholes: a spray more on the twig seen nearest)
@@ -1378,8 +1387,8 @@ def build(seed=4, density=2.5, log=True):
     bough = sunlight(al, [((-.1, -.2, 1.0), 1.0)], cell=1.25, reach=5, dens=.8)[:len(T)]    # (the boughs over one another: lit backs, dark hollows)
     sun = sunlight(al, [((.62, 1.0, .30), 1.0)], cell=.8, reach=8, dens=.8)[:len(T)]        # (what the last sun still touches)
     out = np.max([sunlight(al, [((math.cos(a), math.sin(a), .25), 1.0)], cell=.6, reach=6, dens=.55)[:len(T)] for a in np.arange(6) * np.pi / 3], 0)
-    q = .12 * rank(near) + .26 * rank(bough) + .28 * rank(out) + .34 * (.5 + .5 * hgt)                  # (and a puff deep in the crown is dark from every side)
-    q = np.clip(.5 + 1.55 * (q - .5) + .08 * gnoise(T * .45, 33) + rng.normal(0, .02, len(T)), 0, 1)
+    q = .10 * rank(near) + .12 * rank(bough) + .22 * rank(out) + .56 * (.5 + .5 * hgt) * (.55 + .45 * np.clip(joint / 1.2, 0, 1))                  # (and a puff deep in the crown is dark from every side)
+    q = np.clip(.52 + 1.45 * (q - np.median(q)) + .08 * gnoise(T * .45, 33) + rng.normal(0, .02, len(T)), 0, 1)
     rim = np.clip((rank(sun) - .62) / .30, 0, 1)
     q, rim = q[ti], rim[ti]
     cap = own @ unit(np.array([-.14, -.24, .96]))
