@@ -4839,7 +4839,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     shows it as it is, without lamps nor shaders (unlit). What is hidden inside is taken out, what is under `smallest`
     metres too; the grain, the wear, the bevels' light are baked from the full part onto the light one.
     In the file: 'body', 'lit' (what shines: lamps, neons, lit paper; apart, for the page to make it bloom or go out) and
-    'glass' (clear panes). m['kit_fine'] = True keeps every vertex of what is of it (a face). What is of a material with m['kit_film'] = True (a stain laid on a wall) is in the picture only. Objects named light_* are baked too but stay objects of their own, under their names (the page
+    'glass' (clear panes). A dark or tinted pane: m['kit_pane'] = (r, g, b, opacity), linear, beside kit_glass. m['kit_fine'] = True keeps every vertex of what is of it (a face). What is of a material with m['kit_film'] = True (a stain laid on a wall) is in the picture only. Objects named light_* are baked too but stay objects of their own, under their names (the page
     dims them); those named screen_* keep their own picture, as it is at rest, on coordinates going from 0 to 1 over their face; the lamps (place, colour, watts) are listed in the node's extras. Axes: y up, -z ahead.
     The light baked is that of the scene as it stands: bake in the assembled street, so that neighbours shade each other.
     The folder's manifest.json (its list of .glb, read by tools/world/viewer) is brought up to date.
@@ -4885,7 +4885,8 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     isglass = np.array([bool(m and m.get('kit_glass') == 'clear') for m in mats] or [False])
     film = np.array([bool(m and m.get('kit_film')) for m in mats] or [False])      # (stains: on what is under them, in the picture only)
     islit = np.array([bool(m and m.get('kit_emit') is not None) for m in mats] or [False])
-    own = [apart.get(m) for m in mats]
+    pane_ = lambda m: 'pane_' + '_'.join('%.4f' % v for v in m['kit_pane']) if m and m.get('kit_glass') == 'clear' and m.get('kit_pane') is not None else None
+    own = [apart.get(m) or pane_(m) for m in mats]
     fine = islit | np.array([bool(n) for n in own] or [False]) | np.array([bool(m and m.get('kit_fine')) for m in mats] or [False]) | np.array([bool(m and m.node_tree and any(n.type == 'EMISSION' for n in m.node_tree.nodes)) for m in mats] or [False])   # (neons, lamps)
     clock('merge')
     # the kit's own boxes: 24 vertices and 26 faces each, in a row, their six sides first
@@ -5236,7 +5237,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     T = np.stack([T[:, 0], 1 - T[:, 1]], 1)
     names_ = sorted({n for n in own if n})
     own_ = np.array([3 + names_.index(n) if n else -1 for n in own] or [-1])
-    kind = np.where(isglass[lmi], 2, np.where(own_[lmi] >= 0, own_[lmi], np.where(islit[lmi], 1, 0)))[tp]
+    kind = np.where(own_[lmi] >= 0, own_[lmi], np.where(isglass[lmi], 2, np.where(islit[lmi], 1, 0)))[tp]
     info = _write_glb(path, name, P, T, kind, tex, [dict(at=[round(v, 3) for v in (o.matrix_world.translation.x, o.matrix_world.translation.z, -o.matrix_world.translation.y)],
                                                          colour=[round(v, 3) for v in o.data.color], watts=round(o.data.energy, 2), kind=o.data.type) for o in lamps], stills, names_)
     clock('file')
@@ -5391,13 +5392,13 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=(), names=()):
         acc.append(dict(bufferView=view(q.tobytes(), 34962, 8), componentType=5122, count=len(u), type='VEC3', min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist()))
         at = dict(POSITION=a)
         m = dict(name=nm, doubleSided=True, extensions={'KHR_materials_unlit': {}}, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1))
-        if nm != 'glass':
+        if nm != 'glass' and not nm.startswith('pane_'):
             acc.append(dict(bufferView=view(u[:, 3:].tobytes(), 34962, 4), componentType=5123, normalized=True, count=len(u), type='VEC2'))
             at['TEXCOORD_0'] = len(acc) - 1
             m['pbrMetallicRoughness']['baseColorTexture'] = dict(index=0)
         else:
             m['alphaMode'] = 'BLEND'
-            m['pbrMetallicRoughness']['baseColorFactor'] = [.16, .10, .20, .13]
+            m['pbrMetallicRoughness']['baseColorFactor'] = [.16, .10, .20, .13] if nm == 'glass' else [float(v) for v in nm.split('_')[1:]]
         acc.append(dict(bufferView=view(ix.tobytes(), 34963), componentType=5125 if big else 5123, count=int(ix.size), type='SCALAR'))
         (prims if i < 3 else own).append(dict(attributes=at, indices=len(acc) - 1, material=len(mats)))
         if i >= 3:

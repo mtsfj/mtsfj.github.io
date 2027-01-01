@@ -391,9 +391,10 @@ def dojo_tree(seed=3, log=True, collection=None):
 # =====================================================================================================================
 # 2. the rhododendron behind the drinks machines
 # =====================================================================================================================
-MACH_ROOT = np.array([-5.35, 16.4, WALK])
+MACH_ROOT = np.array([-6.45, 14.50, WALK])                                      # in the alley between the red house and the oden bar
 MACH_BOX = (318, 380, 480, 565)
-MACH_C, MACH_R = np.array([-5.52, 16.35, 3.46]), np.array([1.56, 1.66, 1.74])
+MACH_C, MACH_R = np.array([-5.60, 14.80, 3.45]), np.array([1.85, 1.15, 1.52])
+EYE_C, EYE_R = np.array([-4.95, 14.80, 3.37]), np.array([1.33, .90, 1.54]) * .86  # the part of it that the painting shows
 # the painted fans of leaves: column, row, radius in pixels; how wide their flowers are (0..1), how much light they get (0..1)
 FANS = [(375, 453, 23, .9, .8), (427, 462, 23, 1, .85), (397, 488, 24, .95, .7), (400, 434, 18, .8, .9), (385, 414, 18, .75, .95), (431, 437, 17, 1, 1), (341, 430, 18, .8, .8), (343, 463, 20, .8, .6),
         (434, 496, 17, .7, .55), (452, 487, 11, .9, .85), (409, 414, 12, .6, 1), (403, 526, 20, .6, .25), (371, 524, 19, .5, .15), (348, 494, 20, .7, .25), (364, 423, 13, .7, .9), (452, 469, 11, .7, 1),
@@ -497,14 +498,23 @@ def truss(name, mat, green, seed, n=15, R=.080):
     return C.mesh(name, np.vstack(Vs), [np.vstack(Ts)], [mat], {'kp': np.concatenate(Ks)}, smooth=False)
 
 
+def machines_solid(P, m=0.0):
+    """what stands round the alley, m metres thicker: the red house, the machines' lean-to, the oden bar with its eave and the
+    little roof over the bench (read on oden.py and vending.py)"""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    roof = 3.46 + 1.045 * np.where(x > -7.77, -4.88 - x, 2.89 - (-7.77 - x))
+    return ((x < -5.42 + m) & (y < 13.80 + m)) | ((y < 13.60 + m) & (x < -4.38 + m) & (z < 2.52 + m)) | ((y > 15.18 - m) & (x < -5.27 + m) & (z < 3.02 + m)) \
+        | ((y > 15.62 - m) & (x < -4.68 + m) & (z < roof + .06 + m)) | (z < .12)
+
+
 def machines_mask():
     """the painted crown's outline (its left is behind the red house), its dark mass filled in"""
     p = kit.poster()
     yy, xx = np.mgrid[0:kit.H, 0:kit.W]
     right = np.interp(yy, [396, 399, 404, 411, 420, 430, 441, 452, 463, 472, 482, 492, 500, 506, 512, 520, 530, 540, 548, 556],
-                      [352, 384, 398, 412, 428, 438, 447, 453, 458, 462, 463, 461, 458, 452, 436, 427, 420, 414, 410, 404], left=-1, right=-1)
+                      [352, 384, 398, 412, 428, 438, 447, 453, 458, 462, 462, 456, 446, 438, 426, 414, 399, 398, 398, 398], left=-1, right=-1)
     left = np.interp(yy, [396, 404, 410, 415], [372, 356, 342, 331], left=999, right=331)
-    m = (xx <= right) & (xx >= left)
+    m = (xx <= right) & (xx >= left) & (yy <= 549) & ~((yy > 533) & (xx > 393))      # (the lantern hangs free, before it)
     edge = m & ~(C.dilate(~m, 4) == False)                                       # (at its edge, the painter's own teeth: what is dark there)
     lum = p @ np.array([.3, .59, .11])
     return m & (~edge | (lum < .34))
@@ -515,8 +525,15 @@ def machines_tree(seed=5, log=True, collection=None):
     coll = C.target(collection, 'tree_machines')
     vis = machines_mask()
     yy, xx = np.mgrid[0:kit.H, 0:kit.W]
-    hid = (xx < 331) | (yy > 556) | ((yy > 486) & ~vis)                          # (the red house, the machines' roof, the oden's, before it)
+    hid = xx < 331                                                               # (behind the red house; everywhere else only the painted crown may show)
     near = C.dilate(vis, 1) | hid
+
+    def free(P, m=0.0):
+        return C.look(near, P, True) & ~machines_solid(P, m)
+
+    def clear(q, ra):
+        """a fan there touches no wall and no roof"""
+        return not machines_solid(q + np.array([[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [.7, .7, 0], [-.7, .7, 0], [.7, -.7, 0], [-.7, -.7, 0]]) * ra * 1.15).any()
     u_ = 6.0
     G = MACH_ROOT
     sk = C.Skeleton()
@@ -536,18 +553,20 @@ def machines_tree(seed=5, log=True, collection=None):
         for w, (b, up_) in enumerate(((a - rng.uniform(.35, .6), 1.15), (a + rng.uniform(.3, .6), .80))):
             f = np.array([math.cos(b), math.sin(b), 0])
             o = sk.p[q[-1 - w]]
-            tip = MACH_C + f * (.80 if w else .55) + [0, 0, .55 if not w else -.15]
-            n_ = C.spline([o, o * .6 + tip * .4 + f * .10 + [0, 0, -.06], tip], .08)
+            tip = MACH_C + f * [1.35, .62, 0] * (.80 if w else .55) + [.25, 0, .55 if not w else .05]
+            n_ = C.spline([o, np.r_[o[:2] * .78 + tip[:2] * .22, o[2] * .40 + tip[2] * .60], tip], .08)         # (they rise first, then lean out over the alley)
             n_[1:] += .05 * C.noise3(n_[1:] * 2.6, 40 + k * 2 + w) * np.minimum(1, np.arange(1, len(n_)) / 4)[:, None]
             g = sk.chain(n_[1:], q[-1 - w], (.040 - .006 * w, .014))
             lead += g[2:]
             t_ = g[len(g) // 2]                                                   # (a third fork, outwards: it carries the crown's skirt)
             b += rng.choice([-1, 1]) * rng.uniform(.5, .9)
             f = np.array([math.cos(b), math.sin(b), 0])
-            tip = MACH_C + f * rng.uniform(.80, .98) + [0, 0, rng.uniform(-1.05, -.60)]
+            tip = MACH_C + f * [1.35, .62, 0] * rng.uniform(.80, .98) + [0, 0, rng.uniform(-.85, -.45)]
             if not C.look(~C.dilate(~near, 12), tip[None], True)[0]:
                 continue
             n_ = C.spline([sk.p[t_], sk.p[t_] * .5 + tip * .5 + [0, 0, .08], tip], .08)
+            if not free(n_).all():
+                continue
             lead += sk.chain(n_[1:], t_, (.024, .010))[1:]
             skirt.append(tip)
     # ---- the fans: those of the painting where it shows them, then others all round, of every size, some further out
@@ -555,11 +574,10 @@ def machines_tree(seed=5, log=True, collection=None):
     o = np.array([0, 0, EYE])
     for x, y, rp, fl, li in FANS:
         v = np.array([(x - CX) / F, 1.0, (CY - y) / F])
-        R_ = np.array([1.46, 1.44, 1.70]) * .86
-        a, b = v / R_, (o - MACH_C - [.05, -.05, .04]) / R_
+        a, b = v / EYE_R, (o - EYE_C) / EYE_R
         A, B, Q = a @ a, a @ b, b @ b - 1
         q = o + v * ((-B - math.sqrt(max(B * B - A * Q, 0))) / A)
-        d = C.unit((q - MACH_C) / MACH_R)
+        d = C.unit((q - EYE_C) / EYE_R)
         Fc.append(q + C.unit(o - q) * .07)
         Fd.append(C.unit(d * .55 + C.unit(o - q) * .75 + [0, 0, .28]))           # (turned a little to the eye, as painted)
         Fr.append(rp * q[1] / F / .345)
@@ -574,9 +592,9 @@ def machines_tree(seed=5, log=True, collection=None):
         px = ra * F / q[1]
         k = np.c_[u + np.cos(ang) * px, v + np.sin(ang) * px]
         ij = np.clip(k[:, ::-1].astype(int), 0, [kit.H - 1, kit.W - 1])
-        if not near[ij[:, 0], ij[:, 1]].all():
+        if not near[ij[:, 0], ij[:, 1]].all() or not clear(q, ra):
             return False
-        return q[1] > MACH_C[1] - .35 or not any(math.hypot(u[0] - x, v[0] - y) < .95 * rp + .74 * px for x, y, rp, _, _ in FANS)
+        return q[1] > MACH_C[1] - .25 or not any(math.hypot(u[0] - x, v[0] - y) < .95 * rp + .74 * px for x, y, rp, _, _ in FANS)
     for tip in skirt:
         ra = rng.uniform(.26, .36)
         if fits(tip, ra * .8):
@@ -598,12 +616,14 @@ def machines_tree(seed=5, log=True, collection=None):
     ball = len(Fc)
     # ---- the low boughs: stems of their own from the foot, each with its handful of fans, at every height, where the street hides them
     rb = np.random.default_rng(12)
-    for j, (a, z, R_) in enumerate(((.3, 2.05, 1.45), (1.05, 1.25, 1.10), (1.75, 1.80, 1.50), (2.6, 1.05, .95), (3.35, 1.95, 1.50), (4.2, 1.30, 1.15), (4.85, 1.95, 1.35), (5.6, 1.00, .90), (5.95, 1.60, 1.25))):
+    for j, (a, z, R_) in enumerate(((.15, 2.0, .45), (.9, 1.2, .55), (1.9, 2.0, .60), (2.7, 1.1, 1.0), (3.0, 1.9, 1.45), (3.4, 1.35, 1.30), (3.8, 2.3, 1.10), (4.5, 1.1, .50), (5.6, 1.5, .55))):
         e = np.array([math.cos(a), math.sin(a), 0])
         R_ *= 1.06
         tip = G + e * R_ + [0, 0, z]
         m = C.spline([G + e * .05 + [0, 0, .10], G + e * .24 * R_ + [0, 0, .36 * z], G + e * .62 * R_ + [0, 0, .80 * z], tip], .07)
         m[2:] += .05 * C.noise3(m[2:] * 2.2, 60 + j) + .018 * C.noise3(m[2:] * 7, 70 + j)
+        if not free(m).all():
+            continue
         sk.chain(m[1:], ids[1], (rb.uniform(.036, .052), .014))
         for q, ra in ((tip, .36), (tip + e * .22 + [0, 0, -.20], .28), (tip - e * .30 + [0, 0, .26], .32)):   # (each ends in its own fans)
             if fits(q, ra * .8):
@@ -614,7 +634,7 @@ def machines_tree(seed=5, log=True, collection=None):
         lob = C.gnoise(np.array([[math.cos(a) * 1.5, math.sin(a) * 1.5, z * .55]]), 31)[0]
         if lob < .10 - .26 * (z - 1.5):                                        # (the lower, the more open)
             continue
-        q = G * [1, 1, 0] + e * np.interp(z, [.6, 1.1, 1.8, 2.7], [1.05, 1.28, 1.42, 1.46]) * (.84 + .55 * lob) + [0, 0, z + WALK]
+        q = G * [1, 1, 0] + e * [1.1, .55, 0] * np.interp(z, [.6, 1.1, 1.8, 2.7], [1.05, 1.28, 1.42, 1.46]) * (.84 + .55 * lob) + [0, 0, z + WALK]
         ra = rb.choice([.24, .32, .42], p=[.35, .4, .25]) * rb.uniform(.9, 1.1)
         if not fits(q, ra * .8) or min(np.linalg.norm(q - c) / (ra + .36 * rr) for c, rr in zip(Fc, Fr)) < .60:
             continue
@@ -624,7 +644,20 @@ def machines_tree(seed=5, log=True, collection=None):
         Ff.append(rb.uniform(.6, 1) if rb.uniform() < .55 else 0)
         Fl.append(np.clip(.30 + .12 * z + .2 * math.cos(a) * .8, .15, .75))
     Fc, Fd, Fr, Ff, Fl = (np.array(q) for q in (Fc, Fd, Fr, Ff, Fl))
-    m = (np.linalg.norm((Fc - MACH_C) / MACH_R, axis=1) < 1.06) | (np.arange(len(Fc)) < painted_) | (np.arange(len(Fc)) >= ball)
+    m = (np.linalg.norm((Fc - MACH_C) / MACH_R, axis=1) < 1.16) | (np.arange(len(Fc)) < painted_) | (np.arange(len(Fc)) >= ball)
+    Fc, Fd, Fr, Ff, Fl = Fc[m], Fd[m], Fr[m], Ff[m], Fl[m]
+    eye, ball_ = np.array([0, 0, 1.41]), C.unit(np.random.default_rng(3).normal(size=(160, 3)))
+
+    def whole(q, r):
+        return not machines_solid(np.vstack([q[None], q + ball_ * .47 * r, q + ball_ * .25 * r])).any()
+    for i in range(len(Fc)):                                                     # a fan whose tips would enter a wall or a roof comes a little forward on its line of sight (the picture stays
+        for k in range(61):                                                      # the same); if that is not enough, it is a smaller one
+            s_ = 1 - .003 * min(k, 16)
+            q, r = eye + (Fc[i] - eye) * s_, Fr[i] * s_ * .97 ** max(k - 16, 0)
+            if whole(q, r):
+                break
+        Fc[i], Fr[i] = q, r
+    m = np.array([whole(c, r) for c, r in zip(Fc, Fr)])
     Fc, Fd, Fr, Ff, Fl = Fc[m], Fd[m], Fr[m], Ff[m], Fl[m]
     fu, fv = C.project(Fc)
     low = (fv < 560) * np.clip((fv - 455) / 80, 0, 1) * np.clip((450 - fu) / 60, 0, 1) * (Fc[:, 1] < MACH_C[1])
@@ -632,20 +665,20 @@ def machines_tree(seed=5, log=True, collection=None):
     # ---- small stars between and behind them, in the dark
     S, D_ = [], []
     inner = ~C.dilate(~near, 4)
-    for i in range(900):
+    for i in range(2600):
         d = C.unit(rng.normal(size=3))
         if d[2] < -.66 + .35 * C.gnoise(d[None] * 2.3, 9)[0]:
             continue
-        q = MACH_C + d * MACH_R * rng.uniform(.42, .84)
-        if C.look(inner, q[None], True)[0]:
+        q = MACH_C + d * MACH_R * rng.uniform(.20, .84)
+        if C.look(inner, q[None], True)[0] and clear(q, .13):
             S.append(q)
             D_.append(d)
     S, D_ = np.array(S), np.array(D_)
-    m = np.array([np.linalg.norm(Fc - s_ - d_ * .10, axis=1).min() for s_, d_ in zip(S, D_)]) < .36      # (none alone, away from the fans)
+    m = np.array([np.linalg.norm(Fc - s_ - d_ * .10, axis=1).min() for s_, d_ in zip(S, D_)]) < .46      # (none alone, away from the fans)
     S, D_ = S[m], D_[m]
     fixed = len(sk.p)
     ends = np.vstack([Fc - Fd * .16, S - D_ * .05])
-    sk.grow(ends, step=.07, kill=.05, reach=2.5, gnarl=.45, scale=3.5, pull=(0, 0, .05), rng=rng)
+    sk.grow(ends, step=.07, kill=.05, reach=2.5, gnarl=.45, scale=3.5, pull=(0, 0, .05), rng=rng, allowed=lambda p: free(p, .03))
     for s_, d in zip(ends, np.vstack([Fd, D_])):                                 # (every shoot is joined to its wood)
         sk.chain([s_ + d * .05, s_ + d * .10], sk.nearest(s_), 0)
     sk.finish(tip=.005, power=2.3, smooth=1, fixed=fixed)
@@ -657,12 +690,12 @@ def machines_tree(seed=5, log=True, collection=None):
     up = np.array([0, 0, 1.0])
     stem = C.trunk(sk, np.vstack([tp, tp[-1] + np.outer([.05, .09, .13], up)]), np.r_[np.linspace(.16, .125, len(tp)), .11, .07, .01], 'rhodo_stem', bark, coll, seed=seed, ground=WALK,
                    u=u_, lobes=6, flare=1.0, burls=3)
-    lm = leaf_mat('rhodo_leaf', RHODO_TONES, emit=.80, scale=1.7, rough=.34, tint=(1.0, .92, 1.0), part=.50, fan=.24)
+    lm = leaf_mat('rhodo_leaf', RHODO_TONES, emit=.72, scale=1.2, rough=.38, tint=(.92, .95, 1.08), part=.50, fan=.24)
     C.scatter('rhodo_cushions', Fc, Fd, Fr, .20 + .50 * Fl, rng.integers(0, 4, len(Fc)), [dome('do%d' % i, lm, twig, i) for i in range(4)], coll)
     k = np.repeat(np.arange(len(Fc)), 4)                                         # (and under every fan, so that none is hollow)
     S = np.vstack([S, Fc[k] - Fd[k] * (.13 * Fr[k])[:, None] + rng.normal(0, .085, (len(k), 3)) * Fr[k][:, None]])
     D_ = np.vstack([D_, C.unit(Fd[k] + rng.normal(0, .55, (len(k), 3)))])
-    m = C.look(near, S + D_ * .06, True) & ((np.array([(((s_ - MACH_C) / MACH_R) ** 2).sum() for s_ in S]) < .80) | (S[:, 2] < 2.3))
+    m = free(S + D_ * .06, .12) & ((np.array([(((s_ - MACH_C) / MACH_R) ** 2).sum() for s_ in S]) < .80) | (S[:, 2] < 2.3))
     S, D_ = S[m], D_[m]
     D_ = C.unit(D_ * .6 + [0, 0, .5])
     C.scatter('rhodo_leaves', S, C.unit(D_ + [0, 0, .2] + rng.normal(0, .15, D_.shape)), rng.uniform(.85, 1.2, len(S)), np.clip(rng.uniform(.10, .30, len(S)) + .14 * D_[:, 2], .04, .5), rng.integers(0, 5, len(S)),
@@ -672,21 +705,21 @@ def machines_tree(seed=5, log=True, collection=None):
     f = np.where(Ff > 0)[0]
     top = Fc[f] + Fd[f] * (.075 * Fr[f])[:, None]
     sz = np.clip(Ff[f] * Fr[f], .35, 1.1)[:, None] * np.c_[rng.uniform(1.0, 1.5, len(f)), rng.uniform(.8, 1.2, len(f)), rng.uniform(.55, .8, len(f))] * .98
-    ft = np.clip(.08 + .62 * Fl[f] + rng.normal(0, .04, len(f)), .05, 1)
+    ft = np.clip(.10 + .52 * Fl[f] + rng.normal(0, .04, len(f)), .05, 1)
     C.scatter('rhodo_flowers', top, Fd[f], sz, ft, rng.integers(0, 6, len(f)), [truss('tr%d' % i, pm, twig, i, n_) for i, n_ in enumerate((32, 36, 29, 34, 26, 38))], coll, spin=rng.normal(0, .35, len(f)))
     k = np.repeat(f, rng.poisson(6 * Ff[f] + .5))
     off = C.unit(np.cross(Fd[k], rng.normal(size=(len(k), 3)))) * rng.uniform(.34, .80, len(k))[:, None]
     th = np.linalg.norm(off, axis=1)
     n_ = C.unit(Fd[k] * np.cos(th)[:, None] + C.unit(off) * np.sin(th)[:, None])
     sp = Fc[k] + (n_ * .36 - Fd[k] * (.36 * .28 * np.cos(th) + .187)[:, None]) * Fr[k][:, None] + n_ * .035
-    e = rng.choice(np.where(Fd[:, 0] * .8 + Fd[:, 2] * .6 > .42)[0], 210)         # (many small ones on the side of the last light)
-    w = C.unit(Fd[e] + .75 * rng.normal(size=(210, 3)) + [.35, 0, .2])
+    e = rng.choice(np.where(Fd[:, 0] * .8 + Fd[:, 2] * .6 > .42)[0], 90)         # (many small ones on the side of the last light)
+    w = C.unit(Fd[e] + .75 * rng.normal(size=(90, 3)) + [.35, 0, .2])
     sp = np.vstack([sp, Fc[e] + (w * .36 - Fd[e] * (.36 * .28 * (w * Fd[e]).sum(1) + .187)[:, None]) * Fr[e][:, None] + w * .03])
     k, n_ = np.r_[k, e], np.vstack([n_, w])
-    m = C.look(near, sp, True)
-    C.scatter('rhodo_singles', sp[m], C.unit(n_[m] + rng.normal(0, .25, (m.sum(), 3))), rng.uniform(.7, 1.15, m.sum()), np.clip(.05 + .66 * Fl[k[m]] + rng.normal(0, .1, m.sum()), .05, 1),
+    m = free(sp, .03)
+    C.scatter('rhodo_singles', sp[m], C.unit(n_[m] + rng.normal(0, .25, (m.sum(), 3))), rng.uniform(.7, 1.15, m.sum()), np.clip(.05 + .52 * Fl[k[m]] + rng.normal(0, .1, m.sum()), .05, 1),
               rng.integers(0, 3, m.sum()), [truss('si%d' % i, pm, twig, 20 + i, n_i, .045) for i, n_i in enumerate((1, 1, 2))], coll)
-    foot(coll, G, rng, lm, bark, u_, seed, 1.25, name='rhodo', petals=pm, wood=[stem, great])
+    foot(coll, G, rng, lm, bark, u_, seed, 1.0, name='rhodo', petals=pm, wood=[stem, great], room=(-8.6, -4.6, 13.9, 15.1))
     # ---- the snow day: a cap on each star that looks up
     sn = C.snow_mat('rhodo_snow', .56, cool=True)
     snow = [C.snow_on_wood(sk, 'rhodo_snow_wood', sn, coll, .26, seed, u=u_)]
@@ -700,11 +733,11 @@ def machines_tree(seed=5, log=True, collection=None):
     if log:
         print('fans %d in flower %d stars %d nodes %d' % (len(Fc), len(f), len(S), len(sk.P)))
     return dict(coll=coll, vis=vis, snow=snow, box=MACH_BOX, hid=hid, at=G, shots={
-        'street': ((-1.6, 11.4, 1.75), (-5.3, 16.3, 2.7), 38), 'side': ((-1.0, 20.6, 2.0), (-5.3, 16.4, 2.5), 38),
-        'leaves': ((-3.6, 13.7, 3.7), (-5.0, 15.9, 3.75), 50), 'trunk': ((-3.4, 14.0, 1.1), (-5.35, 16.4, 1.0), 42)})
+        'street': ((-1.2, 9.6, 1.75), (-5.7, 14.8, 2.6), 36), 'side': ((-1.2, 19.4, 2.0), (-5.7, 14.8, 2.5), 36),
+        'leaves': ((-3.1, 12.3, 3.5), (-4.8, 14.4, 3.55), 50), 'trunk': ((-4.3, 12.0, 1.2), (-6.4, 14.5, 1.1), 40)})
 
 
-def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None, wood=()):
+def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None, wood=(), room=(-5.5, -2.9, -99, 99)):
     """its pit in the sidewalk: a stone kerb, earth, roots that lift it, grass, fallen leaves"""
     b = kit.Build('pit', seed)
     st = kit.stone('#6a6474')
@@ -735,14 +768,14 @@ def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None, woo
               rng.integers(0, 3, len(p)), [C.grass(name + 'g%d' % i, kit.leaf('#46543a'), i) for i in range(3)], coll)
     a, d = rng.uniform(0, 2 * np.pi, 420), .2 + 2.0 * rng.beta(1.3, 2.4, 420)
     p = G[:2] + np.c_[np.cos(a) * d, np.sin(a) * d]
-    p = p[(p[:, 0] > -5.5) & (p[:, 0] < -2.9)]
+    p = p[(p[:, 0] > room[0]) & (p[:, 0] < room[1]) & (p[:, 1] > room[2]) & (p[:, 1] < room[3])]
     inp = np.abs(p - G[:2]).max(1)
     zz = np.where(inp < h, zf(p), np.where(inp < h + .1, z + .062, z + .004))
     C.scatter(name + '_fallen', np.c_[p, zz], np.c_[rng.normal(0, .15, (len(p), 2)), np.ones(len(p))], rng.uniform(.7, 1.1, len(p)), rng.uniform(.3, .9, len(p)),
               np.zeros(len(p), int), [light_leaf(name + 'f', lm)], coll)
     if petals:                                                                  # (the flowers it has dropped)
         a, d = rng.uniform(0, 2 * np.pi, 130), .25 + 1.7 * rng.beta(1.3, 2.2, 130)
-        p = G[:2] + np.c_[np.cos(a) * d, np.sin(a) * d]
+        p = G[:2] + np.c_[np.cos(a) * d, np.sin(a) * d * (.35 if room[2] > 0 else 1)]
         inp = np.abs(p - G[:2]).max(1)
         C.scatter(name + '_petals', np.c_[p, np.where(inp < h, zf(p), np.where(inp < h + .1, z + .062, z + .004)) + .012], C.unit(rng.normal(size=(130, 3)) * [.28, .28, 0] + np.c_[np.zeros((130, 2)), rng.choice([-1, 1], 130)]), rng.uniform(.7, 1, 130),
                   rng.uniform(.3, .85, 130), rng.integers(0, 2, 130), [truss(name + 'q%d' % i, petals, None, 60 + i, 1, .0) for i in range(2)], coll)
@@ -818,13 +851,31 @@ def build(collection=None):
     return [dojo_tree(collection=collection), machines_tree(collection=collection)]
 
 
+def in_street(t, out, parts, box=(325, 380, 525, 700), k=4):
+    """the tree with its neighbours' own scripts (paths of oden.py, vending.py) in the scene, beside the painting"""
+    import importlib.util
+    for p in parts:
+        sys.path.insert(0, os.path.dirname(p))
+        sp = importlib.util.spec_from_file_location(os.path.basename(p)[:-3], p)
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        c = bpy.data.collections.new(sp.name)
+        bpy.context.scene.collection.children.link(c)
+        m.build(c)
+        sys.path.pop(0)
+    os.makedirs(out, exist_ok=True)
+    f = os.path.join(out, 'in_street.png')
+    C.fine(f, 140, box)
+    C.pair(f, box, f, k)
+
+
 def dojo_stage():
     """the sidewalk and the road under it, for the proofs"""
     return [kit.paving(9, 2.65, at=(-kit.KERB, 4.9, 0), face='+X', name='paving'), kit.road(70, 70, wet=0, puddles=0, at=(-4, 5, 0))]
 
 
 def machines_stage():
-    return [kit.paving(6, 5.2, at=(-kit.KERB, 16.4, 0), face='+X', name='paving'), kit.road(70, 70, wet=0, puddles=0, at=(-5, 16, 0))]
+    return [kit.paving(6, 5.2, at=(-kit.KERB, 14.5, 0), face='+X', name='paving'), kit.road(70, 70, wet=0, puddles=0, at=(-5, 14.5, 0))]
 
 
 if __name__ == '__main__':
@@ -844,4 +895,7 @@ if __name__ == '__main__':
         sys.exit()
     T = dojo_tree() if which == 'dojo' else machines_tree()
     T['stage'] = dojo_stage if which == 'dojo' else machines_stage
+    if '--with' in a:
+        in_street(T, val('--out', os.path.join(HERE, 'proofs', 'trees_left', which)), val('--with').split(','))
+        sys.exit()
     proofs(T, val('--out', os.path.join(HERE, 'proofs', 'trees_left', which)), val('--only', 'front,close,back,views,street,side,leaves,trunk,snow,snow_near').split(','), '--preview' in a)
