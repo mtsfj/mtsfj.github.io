@@ -140,6 +140,9 @@
           (o.name[0] === 's' ? info.screens : info.lights).push(o.name);
           if (o.isMesh) o.material = o.material.clone();
         }
+        if (o.isMesh && o.material.name === 'halo') {                             // (the lamps' halos, added to what is there, at their lamps' depth)
+          o.material.blending = T.AdditiveBlending; o.material.depthTest = o.material.depthWrite = false; o.renderOrder = 5;
+        }
         if (o.isMesh && o.material.map) { o.material.map.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy()); gl.initTexture(o.material.map); }
       });
       scene.add(g.scene);
