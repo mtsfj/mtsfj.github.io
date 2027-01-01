@@ -30,6 +30,7 @@ from mathutils import Vector, Matrix, kdtree, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _scene as S
+import kit
 
 DEPTH = 55.0          # the crown's middle, m ahead of the eye
 HALF_DEPTH = 10.5     # the crown's half thickness along the view, at its thickest
@@ -148,7 +149,7 @@ def radii(parent, kids):
     order = sorted(range(n), key=lambda i: -i)   # children have larger indices than parents
     for i in order:
         if not kids[i]:
-            r[i] = 0.028
+            r[i] = 0.016
         else:
             r[i] = sum(r[k] ** 2.5 for k in kids[i]) ** (1 / 2.5)
     return r
@@ -176,9 +177,9 @@ def bark_colour(p, k):
     n = noise.noise(p * 1.7)
     band = 0.5 + 0.5 * math.sin(p.z * 9.0 + 2.0 * noise.noise(p * 0.6))
     lich = max(0.0, noise.noise(p * 0.45 + Vector((7, 3, 1))) - 0.25) * 1.6
-    base = Vector((0.15, 0.092, 0.105)) * (1.0 + 0.4 * n)
-    base = base.lerp(Vector((0.34, 0.27, 0.27)), 0.6 * band ** 8)
-    base = base.lerp(Vector((0.120, 0.128, 0.105)), min(0.6, lich))
+    base = Vector((0.050, 0.030, 0.040)) * (1.0 + 0.45 * n)
+    base = base.lerp(Vector((0.17, 0.13, 0.13)), 0.55 * band ** 8)
+    base = base.lerp(Vector((0.070, 0.075, 0.060)), min(0.4, lich))
     return (base.x, base.y, base.z, 1.0)
 
 
@@ -243,6 +244,8 @@ def tube_mesh(nodes, parent, kids, rad, name):
                     fine = noise.noise(q * 3.0)
                     amp = 0.13 if rr > 0.3 else 0.08
                     wob = 1.0 + amp * (fis - 0.72) + 0.03 * fine + 0.06 * noise.noise(p * 0.8 + Vector((k * 0.3, 0, 0)))
+                    if rr > 0.3:   # an old trunk's burls and twisted ribs
+                        wob += 0.16 * noise.noise(Vector((math.cos(a + along * 0.35) * 1.3, math.sin(a + along * 0.35) * 1.3, along * 0.55)))
                 v = bm.verts.new(p + d * rr * wob)
                 vcol[v] = bark_colour(p + d * rr, k)
                 ring.append(v)
@@ -266,7 +269,7 @@ def core_point(d, seed):
     """The cluster's core surface along unit direction d: a lumpy, flattened blob (blossom hangs in tiers)."""
     off = Vector((seed * 13.1, seed * 7.7, seed * 3.3))
     s = 1.0 + 0.20 * noise.noise(d * 1.3 + off) + 0.12 * noise.noise(d * 4.2 + off * 2)
-    q = d * s * 0.66
+    q = d * s * 0.62
     q.z *= 0.62 if q.z > 0 else 0.42
     return q
 
@@ -284,7 +287,7 @@ def core_mesh(name, seed):
     return me
 
 
-def flowers_mesh(name, seed, tint, n=110):
+def flowers_mesh(name, seed, tint, n=90, spread=(1.0, 1.55)):
     """The cluster's flowers: n five-petalled blossoms on the core's surface (more on its top and sides), each a cupped
     star of notched petals round a small darker eye, each a slightly different pink (vertex colours)."""
     rng = random.Random(seed * 101 + sum(map(ord, tint)))
@@ -300,10 +303,11 @@ def flowers_mesh(name, seed, tint, n=110):
         d = Vector((rr * math.cos(th), rr * math.sin(th), z)).normalized()
         c = core_point(d, seed)
         nrm = (c.normalized() + Vector((0, 0, 0.5))).normalized()
-        c = c + nrm * rng.uniform(0.04, 0.16)
+        c = c * rng.uniform(*spread)
+        c.z *= 0.75
         u = nrm.orthogonal().normalized()
         w = nrm.cross(u)
-        size = rng.uniform(0.13, 0.19)
+        size = rng.uniform(0.20, 0.30)
         rot = rng.uniform(0, 2 * math.pi)
         f = rng.random()
         col = tuple(lo[k] + (hi[k] - lo[k]) * f for k in range(3)) + (1.0,)
@@ -355,8 +359,8 @@ def cap_mesh(seed, name):
     bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
     for v in bm.verts:
         d = v.co.normalized()
-        v.co = core_point(d, seed) * 1.08 + Vector((0, 0, 0.10))
-    kill = [f for f in bm.faces if f.calc_center_median().z < 0.18]
+        v.co = core_point(d, seed) * 2.3 + Vector((0, 0, 0.12))
+    kill = [f for f in bm.faces if f.calc_center_median().z < 0.30]
     bmesh.ops.delete(bm, geom=kill, context='FACES')
     for v in bm.verts:
         v.co.z += 0.04 * noise.noise(v.co * 6.0)
@@ -404,12 +408,13 @@ def material(name, rgb, rough=0.8, sheen=0.0, sss=0.0, vcol=False, bump=0.0, bum
 
 # the blossom's pinks (linear, as albedo): sampled from the painting's crown (fuji_tree.webp, light (226, 108, 118) to
 # deep (101, 59, 86)) and brought to the albedo that gives them back under the dusk light; four families, each a range
-TINTS = {'white': ((0.92, 0.78, 0.86), (0.98, 0.88, 0.93)),
-         'light': ((0.86, 0.62, 0.78), (0.95, 0.74, 0.86)),
-         'mid': ((0.78, 0.50, 0.70), (0.88, 0.60, 0.78)),
-         'deep': ((0.62, 0.36, 0.56), (0.74, 0.46, 0.64))}
-CORE = {'white': (226, 176, 206), 'light': (214, 150, 192), 'mid': (196, 128, 176), 'deep': (164, 100, 150)}
+TINTS = {'white': ((0.86, 0.56, 0.64), (0.93, 0.66, 0.74)),
+         'light': ((0.80, 0.42, 0.54), (0.88, 0.52, 0.62)),
+         'mid': ((0.62, 0.32, 0.52), (0.72, 0.40, 0.60)),
+         'deep': ((0.42, 0.22, 0.44), (0.52, 0.28, 0.52))}
+CORE = {'white': (200, 125, 160), 'light': (180, 105, 145), 'mid': (150, 85, 135), 'deep': (115, 65, 115)}
 SNOW = (236, 236, 246)
+PETAL_GLOW = 0.38
 GROUND = (74, 66, 60)
 
 
@@ -436,6 +441,16 @@ def build(col, rng=None):
         hd = half_depth(e[ys[j], xs[j]]) * (1.0 + 0.45 * np.clip((y - 250) / 230.0, 0, 1))   # the low tiers spread wider
         D = DEPTH + hd * (2 * np.random.rand() - 1)
         pts.append(S.ray_point(x, y, D))
+    # the painter's own limbs: his dark strokes inside the crown draw them; points along them, near the crown's middle
+    # depth, so the main limbs grow where he drew them
+    post0 = S.load_rgba('assets/poster_settled.webp')
+    lum = post0[..., :3].mean(2)
+    limb = vis & (lum < 0.26) & (erode_depth(vis, 4) >= 3)
+    ly, lx = np.nonzero(limb)
+    for j in np.random.choice(len(lx), min(2400, len(lx)), replace=False):
+        D = DEPTH + 2.5 * (2 * np.random.rand() - 1)
+        pts.append(S.ray_point(lx[j] + np.random.rand() - 0.5, ly[j] + np.random.rand() - 0.5, D))
+    print('cherry: %d attraction points on the painted limbs' % min(2400, len(lx)))
 
     # the trunk: from the ground (a little lower than the road: the belvedere's slope) to its fork at ~10 m, leaning left
     base = S.ray_point(TRUNK_PX, S.CY, DEPTH)
@@ -444,7 +459,12 @@ def build(col, rng=None):
     trunk = [base.lerp(fork, t / 16) + Vector((0.35 * math.sin(t / 16 * math.pi), 0, 0)) for t in range(17)]
     nodes, parent = grow(pts, trunk, rng)
     nodes, kids = smooth(nodes, parent, fixed=len(trunk), it=7)
+    for i in range(len(trunk), len(nodes)):   # gnarled limbs: they wander, more in the small ones
+        q = nodes[i]
+        nodes[i] = q + noise.noise_vector(q * 0.30) * 0.55 + noise.noise_vector(q * 1.4 + Vector((5, 1, 3))) * 0.10
     rad = radii(parent, kids)
+    for i in range(len(trunk), len(nodes)):
+        rad[i] *= 0.85
     for j in range(len(trunk)):   # an old sakura's trunk: thick, barely tapering to the fork
         rad[j] = max(rad[j], 0.82 - 0.012 * j)
     print('cherry: %d nodes, trunk radius %.2f m' % (len(nodes), rad[0]))
@@ -467,10 +487,6 @@ def build(col, rng=None):
     nt.links.new(vor.outputs['Distance'], bp2.inputs['Height'])
     nt.links.new(old_bump.outputs['Normal'], bp2.inputs['Normal'])
     nt.links.new(bp2.outputs['Normal'], nt.nodes['Principled BSDF'].inputs['Normal'])
-    me = tube_mesh(nodes, parent, kids, rad, 'cherry_branches')
-    me.materials.append(bark)
-    ob = bpy.data.objects.new('cherry_branches', me)
-    col.objects.link(ob)
 
     # surface roots: a few, from the flare out over the ground and into it
     cx, cy = base.x, base.y
@@ -534,18 +550,18 @@ def build(col, rng=None):
             return False
         rp = r * S.F / p.y
         # its centre inside the painted blossom (or the hidden crown), so it does not stick out into the sky
-        if be[iy, ix] < max(1, rp * 0.45):
+        if be[iy, ix] < max(1, rp * 0.35):
             return False
         x0, x1 = max(0, int(px - rp)), min(S.W, int(px + rp) + 1)
         y0, y1 = max(0, int(py - rp * 0.7)), min(S.H, int(py + rp * 0.7) + 1)
-        sub = ((xx[y0:y1, x0:x1] - px) / rp) ** 2 + ((yy[y0:y1, x0:x1] - py) / (rp * 0.55)) ** 2 < 1.0
+        sub = ((xx[y0:y1, x0:x1] - px) / (rp * 0.6)) ** 2 + ((yy[y0:y1, x0:x1] - py) / (rp * 0.38)) ** 2 < 1.0
         cover[y0:y1, x0:x1] |= sub
         return True
 
-    for i in leaf + [i for i in near if rng.random() < 0.7]:
-        for m in range(4 if not kids[i] else 1):
-            r = rng.uniform(0.28, 0.50)
-            j = Vector((rng.uniform(-.5, .5), rng.uniform(-.5, .5), rng.uniform(-0.1, 0.3))) * (0.3 if m == 0 else 1.0)
+    for i in leaf + near:
+        for m in range(4 if not kids[i] else 2):
+            r = rng.uniform(0.13, 0.22)
+            j = Vector((rng.uniform(-.35, .35), rng.uniform(-.35, .35), rng.uniform(-0.08, 0.18))) * (0.3 if m == 0 else 1.0)
             p = nodes[i] + j
             if ok_and_paint(p, r):
                 clusters.append((p, r, i))
@@ -553,12 +569,12 @@ def build(col, rng=None):
     proj = np.array([S.project(n) for n in nodes])
     nd = np.array([n.y for n in nodes])
     target = bloss & vis & (be >= 2)
-    for rnd in range(8):
+    for rnd in range(12):
         miss = target & ~cover
         ys2, xs2 = np.nonzero(miss)
         if len(xs2) < 40:
             break
-        order = np.random.permutation(len(xs2))[:1500]
+        order = np.random.permutation(len(xs2))[:3000]
         added = 0
         for j in order:
             x, y = xs2[j], ys2[j]
@@ -569,7 +585,7 @@ def build(col, rng=None):
             if d2[k] > 70 ** 2:
                 continue
             D = nd[k] + rng.uniform(-0.8, 0.8)
-            r = rng.uniform(0.26, 0.42)
+            r = rng.uniform(0.12, 0.20)
             p = S.ray_point(x, y, D)
             if ok_and_paint(p, r):
                 clusters.append((p, r, k))
@@ -577,18 +593,57 @@ def build(col, rng=None):
     cov = (cover & target).sum() / max(1, target.sum())
     print('cherry: %d clusters, painted blossom covered %.1f %%' % (len(clusters), 100 * cov))
 
-    # twigs from each cluster to its node: a thin bent stem (three rings, shared vertices)
-    twig_bm = bmesh.new()
+    # each cluster on its nearest small limb (in 3D); none left hanging in the air
+    from mathutils import kdtree
+    small = [i for i in range(len(nodes)) if rad[i] < 0.09]
+    kd = kdtree.KDTree(len(small))
+    for j, i in enumerate(small):
+        kd.insert(nodes[i], j)
+    kd.balance()
+    kept = []
     for p, r, k in clusters:
+        co, j, dist = kd.find(p)
+        if dist <= 0.9:
+            kept.append((p, r, small[j]))
+    clusters = kept
+    # sprigs: a few flowers alone at the twigs' very ends
+    sprigs = []
+    for i in leaf:
+        if parent[i] >= 0 and rng.random() < 0.6:
+            t = (nodes[i] - nodes[parent[i]]).normalized()
+            sprigs.append((nodes[i] + t * 0.18, rng.uniform(0.07, 0.11), i))
+    print('cherry: %d clusters kept on the limbs, %d sprigs' % (len(clusters), len(sprigs)))
+    # the limbs that carry blossom (and the big ones): bare ends with none are pruned (no stumps, no lone sticks)
+    keep = set(range(len(trunk)))
+    for p, r, k in clusters + sprigs:
+        while k >= 0 and k not in keep:
+            keep.add(k)
+            k = parent[k]
+    for i in range(len(nodes)):
+        if rad[i] >= 0.12:
+            k = i
+            while k >= 0 and k not in keep:
+                keep.add(k)
+                k = parent[k]
+    pk = [[c for c in kids[i] if c in keep] for i in range(len(nodes))]
+    me = tube_mesh(nodes, parent, pk, rad, 'cherry_branches')
+    me.materials.append(bark)
+    ob = bpy.data.objects.new('cherry_branches', me)
+    col.objects.link(ob)
+    print('cherry: %d of %d limb nodes kept' % (len(keep), len(nodes)))
+
+    # twigs from each cluster to its limb: a thin bent stem (three rings, shared vertices)
+    twig_bm = bmesh.new()
+    for p, r, k in clusters + sprigs:
         a = nodes[k]
-        if (p - a).length < 0.15:
+        if (p - a).length < 0.12:
             continue
-        mid = a.lerp(p, 0.5) + Vector((rng.uniform(-.1, .1), rng.uniform(-.1, .1), rng.uniform(0, .12)))
+        mid = a.lerp(p, 0.5) + Vector((rng.uniform(-.08, .08), rng.uniform(-.08, .08), rng.uniform(-.06, .02)))
         t = (p - a).normalized()
         n_ = t.orthogonal().normalized()
         b_ = t.cross(n_)
         rings = [[twig_bm.verts.new(q + (n_ * math.cos(qq) + b_ * math.sin(qq)) * rr) for qq in (0, 2.1, 4.2)]
-                 for q, rr in ((a, 0.022), (mid, 0.016), (p, 0.010))]
+                 for q, rr in ((a, 0.014), (mid, 0.010), (p, 0.006))]
         for ra, rb in zip(rings[:-1], rings[1:]):
             for m in range(3):
                 twig_bm.faces.new((ra[m], ra[(m + 1) % 3], rb[(m + 1) % 3], rb[m]))
@@ -597,13 +652,18 @@ def build(col, rng=None):
     twig_bm.free()
     for p_ in tme.polygons:
         p_.use_smooth = True
-    tme.materials.append(material('cherry_twig', (40, 26, 34), rough=0.85))
+    tme.materials.append(material('cherry_twig', (22, 14, 18), rough=0.85))
     tob = bpy.data.objects.new('cherry_twigs', tme)
     col.objects.link(tob)
 
     # the blossom, as instances: 6 shapes x 4 pinks, each a core and its flowers (pale on top and on the lit west side,
     # deeper underneath and inside)
     flower_mat = material('cherry_petals', (240, 200, 225), rough=0.6, sheen=0.5, sss=0.25, vcol=True)
+    # (the painter's blossom reads lit against the dusk: a faint glow of the petal's own colour, as the light the
+    # thin petals gather from the whole sky)
+    fb = flower_mat.node_tree.nodes['Principled BSDF']
+    flower_mat.node_tree.links.new(fb.inputs['Base Color'].links[0].from_socket, fb.inputs['Emission Color'])
+    fb.inputs['Emission Strength'].default_value = PETAL_GLOW
     cores, flws = {}, {}
     for si in range(6):
         for tname, rgb in CORE.items():
@@ -643,7 +703,7 @@ def build(col, rng=None):
         si = rng.randrange(6)
         rot = (rng.uniform(-.15, .15), rng.uniform(-.15, .15), rng.uniform(0, 2 * math.pi))
         s = r * rng.uniform(0.9, 1.1)
-        sc = (s * rng.uniform(1.0, 1.35), s, s)
+        sc = (s * rng.uniform(1.0, 1.7), s * rng.uniform(0.9, 1.3), s * rng.uniform(0.6, 0.85))
         for mesh, hold, nm in ((cores[(si, tint)], holder, 'cherry_cl_%04d'), (flws[(si, tint)], fholder, 'cherry_fl_%04d')):
             o = bpy.data.objects.new(nm % n, mesh)
             o.location, o.rotation_euler, o.scale = p, rot, sc
@@ -655,10 +715,19 @@ def build(col, rng=None):
             c.parent = snow_holder
             col.objects.link(c)
 
+    spr = [flowers_mesh('cherry_sprig_%d' % i, 40 + i, 'light', n=6, spread=(1.0, 1.6)) for i in range(3)]
+    for m in spr:
+        m.materials.append(flower_mat)
+    for n, (p, r, k) in enumerate(sprigs):
+        o = bpy.data.objects.new('cherry_sp_%04d' % n, spr[n % 3])
+        o.location, o.rotation_euler, o.scale = p, (0, 0, rng.uniform(0, 6.3)), (r, r, r)
+        o.parent = fholder
+        col.objects.link(o)
+
     # snow along the limbs' upper sides (those thick enough to hold it)
     sb = bmesh.new()
     for i, pi in enumerate(parent):
-        if pi < 0 or rad[i] < 0.05:
+        if pi < 0 or rad[i] < 0.05 or i not in keep:
             continue
         a, b = nodes[pi], nodes[i]
         t = (b - a)
@@ -707,7 +776,7 @@ def build(col, rng=None):
                 m = 0.5 + 0.5 * noise.noise(Vector((v.x, v.y, 0)) * 0.5)
                 pk = max(0.0, noise.noise(Vector((v.x, v.y, 3)) * 0.8)) * 1.5
                 c = Vector((0.050, 0.046, 0.034)).lerp(Vector((0.040, 0.060, 0.030)), m)
-                c = c.lerp(Vector((0.62, 0.40, 0.52)), min(0.7, pk))      # drifts of fallen petals
+                c = c.lerp(Vector((0.42, 0.20, 0.28)), min(0.55, pk))      # drifts of fallen petals
                 lp[gcl] = (c.x, c.y, c.z, 1.0)
     gme = bpy.data.meshes.new('cherry_ground')
     gbm.to_mesh(gme)
@@ -749,7 +818,7 @@ def build(col, rng=None):
         col.objects.link(o)
         k += 1
     centre = Vector((sum((p for p, r, k in clusters), Vector()) / len(clusters)))
-    return {'clusters': len(clusters), 'nodes': len(nodes), 'coverage': cov, 'center': centre,
+    return {'clusters': len(clusters), 'nodes': len(nodes), 'coverage': cov, 'center': centre, 'vis': vis,
             'base': Vector((cx, cy, base.z))}
 
 
@@ -767,9 +836,67 @@ def set_snow(col, on):
             o.hide_render = not on
 
 
+def translucent_petals(k=0.45):
+    """render only (after the export): the petals let the dusk through them, as sakura does against the sky"""
+    for m in bpy.data.materials:
+        if not (m.name.startswith('cherry_petals') or m.name.startswith('cherry_core_')):
+            continue
+        nt = m.node_tree
+        out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+        src = out.inputs['Surface'].links[0].from_socket
+        bsdf = nt.nodes['Principled BSDF']
+        tr = nt.nodes.new('ShaderNodeBsdfTranslucent')
+        if bsdf.inputs['Base Color'].links:
+            nt.links.new(bsdf.inputs['Base Color'].links[0].from_socket, tr.inputs['Color'])
+        else:
+            tr.inputs['Color'].default_value = bsdf.inputs['Base Color'].default_value
+        mix = nt.nodes.new('ShaderNodeMixShader')
+        mix.inputs['Fac'].default_value = k
+        nt.links.new(src, mix.inputs[1])
+        nt.links.new(tr.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
+
+
+def views8(d, c, R, size=(640, 400), preview=True):
+    """views.png: seven angles round the tree (every 51 degrees, a little above) and one from above, 4 x 2"""
+    t = []
+    for i in range(8):
+        if i < 7:
+            a = math.radians(-90 + 360 * i / 7)
+            eye = (c.x + R * math.cos(a), c.y + R * math.sin(a), c.z + R * 0.12)
+        else:
+            eye = (c.x + 2.0, c.y - 6.0, c.z + R * 1.15)
+        kit.shot(os.path.join(d, '_v.png'), kit.view_camera(eye, tuple(c), 30), size, preview=preview)
+        t.append(kit.read_png(os.path.join(d, '_v.png')))
+    os.remove(os.path.join(d, '_v.png'))
+    kit.write_png(os.path.join(d, 'views.png'), np.concatenate([np.concatenate(t[:4], 1), np.concatenate(t[4:], 1)], 0))
+
+
+def silhouette_iou(d, vis):
+    """the painted crown against the render's own outline from the painting's camera (where the street does not hide it)"""
+    sc = bpy.context.scene
+    sc.render.film_transparent = True
+    kit.shot(os.path.join(d, '_alpha.png'), kit.painting_camera(), samples=1, preview=True)
+    sc.render.film_transparent = False
+    img = bpy.data.images.load(os.path.join(d, '_alpha.png'))
+    w, h = img.size
+    a = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(a)
+    bpy.data.images.remove(img)
+    os.remove(os.path.join(d, '_alpha.png'))
+    al = a.reshape(h, w, 4)[::-1, :, 3] > 0.5
+    city = S.load_rgba('assets/layer_city_off.webp')[..., 3] > 0.5
+    reg = ~city
+    reg[:, :740] = False
+    iou = (al & vis & reg).sum() / max(1, ((al | vis) & reg).sum())
+    print('cherry: silhouette IoU with the painted crown %.3f (render only %d px, painting only %d px)' %
+          (iou, (al & ~vis & reg).sum(), (vis & ~al & reg).sum()))
+    return iou
+
+
 def main():
     a = S.args()
-    S.reset()
+    kit.new_scene()
     col = S.part_collection('cherry')
     info = build(col)
     out = os.path.join(S.REPO, 'assets', 'world_parts', 'cherry.glb')
@@ -779,32 +906,22 @@ def main():
         return
     d = os.path.abspath(a['render'])
     os.makedirs(d, exist_ok=True)
-    S.evening_world(1.0)
-    S.evening_sun(strength=4.0, azimuth_deg=S.SUN_AZ, elevation_deg=6.0)
+    kit.painting_camera()
+    kit.evening_light()
+    translucent_petals()
+    set_snow(col, False)
     c, b = info['center'], info['base']
-    set_snow(col, False)
-    if a['fast']:
-        S.previews(d, (c.x, c.y, c.z - 3), 38.0, 10.0, CLOSE_LOC(b), CLOSE_TGT(b))
-    cam = S.painting_camera()
-    bpy.context.scene.camera = cam
-    if a['video_only']:
-        return orbit(info, d)
-    S.cycles(32 if a['fast'] else 512)
-    bpy.context.scene.cycles.adaptive_threshold = 0.02 if a['fast'] else 0.005
-    S.render_still(os.path.join(d, 'front.png'))
-    S.compare(os.path.join(d, 'front.png'), os.path.join(d, 'compare.png'), (740, 40, 1100, 560))
-    if a['fast']:
-        return
-    S.cycles(512, 960, 540)
-    bpy.context.scene.camera = S.look_from('close', CLOSE_LOC(b), CLOSE_TGT(b), 50.0)
-    S.render_still(os.path.join(d, 'close.png'))
-    bpy.context.scene.camera = cam
-    S.cycles(256)
-    set_snow(col, True)
-    S.render_still(os.path.join(d, 'front_snow.png'))
-    set_snow(col, False)
-    if a['video']:
-        orbit(info, d)
+    fast = a['fast']
+    kit.render_proofs(col, d, (740, 40, 1100, 560), preview=fast, only={'front', 'close'}, ground=False)
+    for box in ((790, 300, 840, 330), (800, 400, 860, 440), (880, 100, 930, 160)):
+        kit.check_exposure(os.path.join(d, 'front.png'), box)
+    silhouette_iou(d, info['vis'])
+    views8(d, Vector((c.x, c.y, c.z - 2.0)), 46.0, preview=fast)
+    kit.shot(os.path.join(d, 'trunk.png'), kit.view_camera(CLOSE_LOC(b), CLOSE_TGT(b), 50), (960, 600), preview=fast)
+    if not fast:
+        set_snow(col, True)
+        kit.shot(os.path.join(d, 'front_snow.png'), kit.painting_camera())
+        set_snow(col, False)
 
 
 def orbit(info, d):
