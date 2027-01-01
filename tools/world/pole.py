@@ -45,7 +45,7 @@ def mats():
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
     P('concrete', (100, 102, 130), (72, 75, 98), scale=2.2, grain=85, grain_amt=.34, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(124, 116, 130), wear_amt=.5, crisp=.8, rings=tuple(BZ.values()) + (3.62, 1.92), mottle=.55,
       cracks=.22, spec=.2, tone=.04, stucco=.03, rise=(.5, .62, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .86),
-      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .160, .182, 4.95, 6.34, (214, 82, 58), 1.6))
+      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .160, .182, 4.95, 6.34, (226, 92, 58), 2.4))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (62, 66, 88), (46, 50, 70), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
     P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)

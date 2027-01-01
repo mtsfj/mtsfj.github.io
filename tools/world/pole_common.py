@@ -153,7 +153,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
             for zr in rings:                                 # and under each band, each joint
                 at_ = N.math('MAXIMUM', at_, N.math('MULTIPLY', N.step(N.math('ABSOLUTE', N.math('SUBTRACT', q.outputs[2], zr - .05)), .20, .03), N.step(N.noise(5.0, 3, .6), .44, .58)))
         for sc, lo, k in ((15, .618, 1.0), (48, .640, .8)):
-            sc = sc * 7 if fine_ else sc * size_; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
+            sc = sc * (7 if fine_ else 1) * size_; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
             c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), N.math('MULTIPLY', k, crisp * .55)), col, lin((26, 24, 34)))
             col = N.mix(N.math('MULTIPLY', N.step(c_, lo, lo + .006), N.math('MULTIPLY', k, crisp)), col, lin(wear) if wear else tuple(v * 1.5 for v in base))
         if not fine_:
