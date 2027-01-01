@@ -716,8 +716,8 @@ def palette():
     s('ceil', '#5a4680', .85, col2='#4e3c70', var=.15, grime=.4, scale=5)
     s('duct2', '#a888c0', .45, .2, col2='#9878b0', var=.05, grime=.2, emit=.06)
     s('duct', '#744c8c', .42, .4, col2='#643f7a', var=.15, grime=.35, wear='#c8b4e0')
-    s('floor', '#34081e', .2, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.1, tintc='#e890c0', dust=0, bump=0, scale=16)
-    s('floor2', '#2b0618', .2, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.1, tintc='#e890c0', dust=0, bump=0, scale=16)
+    s('floor', '#2c0719', .2, col2='#381f36', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, tintc='#e890c0', dust=0, bump=0, scale=16)
+    s('floor2', '#250515', .2, col2='#2f1a31', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, tintc='#e890c0', dust=0, bump=0, scale=16)
     s('fibox', '#8088b4', .55, .1, col2='#747ca6', var=.03, grime=.25, wear='#c8cce0', emit=.16)
     s('cab', '#28357a', .42, col2='#222d68', var=.15, grime=.25, wear='#6f7ec0', scale=12, dirt=.15, coat=.2)
     s('cab2', '#5a2a80', .42, col2='#4c226e', var=.15, grime=.25, wear='#a070c8', scale=12, dirt=.15, coat=.2)
@@ -754,6 +754,7 @@ def palette():
         P['cart%d' % i] = picture('cart%d' % i, p.a, .2)
     P['smudge'] = decal('smudge', '#c8d0e8', soft((128, 64), 4, np.random.default_rng(5)) ** 3 * .35)
     for i in range(3): P['shade%d' % i] = decal('shade%d' % i, '#07070b', pool(i + 20) * .5); P['wear%d' % i] = decal('wear%d' % i, '#8c7c90', pool(i + 30) * .09); P['damp%d' % i] = decal('damp%d' % i, '#1a1e26', pool(i + 40) * .6)
+    P['clawart'] = picture('clawart', screen(9), .03, .4, .8)
     P['fuse'] = picture('fuse', Px(26, 17, '#14100e').txt(11, 4, 'FI', '#e8a84a', 2).a, 1.2)
     P['meter'] = picture('meter', Px(20, 10, '#d8dcd0').frame('#30343c').txt(3, 3, '0390', '#20242c').a, .1)
     P['led'] = picture('led', Px(44, 9, '#1a0410').ctxt(2, 'OPEN 10-24', '#ff4a5e').a, 1.8)
@@ -921,6 +922,9 @@ def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46, clear=False):
         for y in (d - e / 2,): g.box(P['trimpk'], sx * (hw - .01) - .01, sx * (hw - .01) + .01, y - e / 2, y + e / 2, zb, zt, .004)
         lit.box(P['strip'], sx * (hw - .03) - .007, sx * (hw - .03) + .007, .03, .04, zb + .01, zt - .01, .002)
         g.box(P['glass' if sx < 0 or clear else 'clawside'], sx * (hw - .012) - .003, sx * (hw - .012) + .003, .05, d - .05, zb, zt, 0)
+    if not clear:                                             # the closed side: a printed panel in its frame, over the lit lining
+        x = hw - .008; g.box(P['clawb'], x, x + .012, .05, d - .03, zb, zt, .002); y0_, y1_ = .09, d - .07; zq = zt - .05; g.pic(P['clawart'], (x + .0135, y0_, zq), (x + .0135, y1_, zq), (x + .0135, y1_, zq - (y1_ - y0_)), (x + .0135, y0_, zq - (y1_ - y0_)))
+        for a_, b_, c_, d_ in ((.05, d - .03, zt - .02, zt), (.05, d - .03, zb, zb + .02), (.05, .07, zb, zt), (d - .05, d - .03, zb, zt)): g.box(P['chrome'], x + .01, x + .018, a_, b_, c_, d_, .002)
     g.box(P['glassc'], -hw + e, hw - e, .016, .022, zb, zt, 0); lit.box(P['clawback'], -hw + e, hw - e, d - .03, d - .015, zb, zt, .002)
     g.box(P['white'], -hw + .02, hw - .02, .04, d - .03, zb, zb + .02, .004)
     r = random.Random(4)                                     # the heap: high in the near right corner, running down to the chute on the left
@@ -1661,8 +1665,8 @@ def lights(col):
     A = lambda *a, **k: lamp(*a, collection=col, **k)
     for i, (x, y, c, w) in enumerate(((5.7, 5.7, '#e088ff', 18), (7.9, 5.6, '#c080ff', 30), (6.3, 8.6, '#b080ff', 18), (8.2, 8.9, '#a478ff', 18))): A('room%d' % i, 'AREA', (x, y, 3.05), c, w, .9, sy=1.6)
     A('up1', 'AREA', (6.6, 6.0, 2.55), '#c070ff', 16, 2.6, rot=(180, 0, 0), sy=2.4); A('up2', 'AREA', (7.6, 8.7, 2.55), '#ff58c8', 32, 3.6, rot=(180, 0, 0), sy=1.8)
-    A('cabfill', 'AREA', (8.1, 9.0, .9), '#8a78ff', 4, 1.8, rot=(90, 0, 0), sy=.8)
-    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 74, 3.6, sy=.35).data.spread = math.radians(34); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 5, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ffa8d0', 4, .1); A('clawin2', 'POINT', (9.3, 6.3, 1.68), '#ffa8d0', 4, .1)
+    A('cabfill', 'AREA', (8.1, 9.0, .9), '#5f98ff', 9, 1.8, rot=(90, 0, 0), sy=.8)
+    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 88, 3.6, sy=.35).data.spread = math.radians(34); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 5, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ffa8d0', 4, .1); A('clawin2', 'POINT', (9.3, 6.3, 1.68), '#ffa8d0', 4, .1)
     A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#ece8b4', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('solo_lampw', 'POINT', (AX - .25, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
@@ -1733,6 +1737,7 @@ def dusk(front):
 
 
 SHOTS = {  # name: (eye, target, lens, size)
+    'bwin': ((11.0, 10.9, 2.5), (9.0, 10.2, 2.0), 24, (720, 540)),
     'vend': ((4.1, 1.55, 1.75), (5.6, 3.7, 1.25), 28, (1280, 960)), 'hero': ((-1.9, .5, 2.1), (6.0, 6.5, 2.75), 30, (1280, 960)), 'roof': ((-1.0, 1.0, 6.4), (5.6, 6.0, 3.3), 45, (1280, 960)),
     'close': ((3.0, 4.9, 1.75), (5.4, 6.9, 2.0), 22, (1280, 960)), 'back': ((17.9, -1.0, 5.6), (7.9, 7.2, 3.55), 32, (1280, 960)),
     'a1': ((-3.9, 1.6, 2.5), (6.9, 7.0, 2.75), 31, (1280, 960)), 'a2': ((4.6, -6.6, 4.2), (7.3, 6.0, 2.9), 34, (1280, 960)), 'a3': ((17.0, 17.0, 7.2), (7.7, 7.4, 3.2), 32, (1280, 960)),
