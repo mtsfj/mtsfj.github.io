@@ -476,9 +476,10 @@ def zoom_shot(path, box, k, samples=48, sub=1):
     sc = bpy.context.scene
     kit.painting_camera()
     r = sc.render
+    q = .2 / k
     x0, y0, x1, y1 = box
     r.use_border, r.use_crop_to_border = True, True
-    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / kit.W, x1 / kit.W, 1 - y1 / kit.H, 1 - y0 / kit.H
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + q) / kit.W, (x1 + q) / kit.W, 1 - (y1 - q) / kit.H, 1 - (y0 - q) / kit.H   # (q: no edge lost to rounding)
     kit.shot(path, size=(int(kit.W * k), int(kit.H * k)), samples=samples)
     r.use_border = r.use_crop_to_border = False
 
@@ -491,14 +492,24 @@ def beside(a, b, path, k=8, gap=6):
     kit.write_png(path, np.concatenate([pad(a), np.ones((h, gap, 3), np.float32), pad(b)], 1))
 
 
-def compare(dir, box, samples=64, k=4):
-    """compare.png: the painting's camera at the painting's pixels, beside the painting, x 8 (each pixel the mean of k x k finer
-    ones: at one pixel an eye, the denoiser would wipe it)"""
+def compare(dir, box, samples=1024):
+    """compare.png: the painting's camera at the painting's very pixels, beside the painting, x 8 (many samples and no denoiser,
+    which would wipe an eye one pixel wide)"""
     p = os.path.join(dir, '_c.png')
-    zoom_shot(p, box, k, samples)
+    sc = bpy.context.scene
+    kit.painting_camera(); kit.quality(False, samples)
+    r = sc.render
+    q = .2
     x0, y0, x1, y1 = box
+    sc.cycles.use_denoising = sc.cycles.use_adaptive_sampling = False
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + q) / kit.W, (x1 + q) / kit.W, 1 - (y1 - q) / kit.H, 1 - (y0 - q) / kit.H   # (q: no edge lost to rounding)
+    r.resolution_x, r.resolution_y, r.resolution_percentage = kit.W, kit.H, 100
+    r.image_settings.file_format, r.filepath = 'PNG', os.path.abspath(p)
+    bpy.ops.render.render(write_still=True)
+    r.use_border = r.use_crop_to_border = False
     a = kit.read_png(p)
-    a = a[:(y1 - y0) * k, :(x1 - x0) * k].reshape(y1 - y0, k, x1 - x0, k, 3).mean((1, 3))
+    if a.shape[:2] != (y1 - y0, x1 - x0): raise RuntimeError('the crop is %s' % (a.shape,))
     beside(a, kit.poster()[y0:y1, x0:x1], os.path.join(dir, 'compare.png'))
     os.remove(p)
 
