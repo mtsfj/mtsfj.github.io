@@ -30,15 +30,15 @@ RING, COG, PITCH, CY = .0808, .0283, .0127, -.046            # chainring, cog, c
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('k_' + k, *a, **{**dict(grime=.35, streak=0, damp=.4, dirt_scale=70), **kw}))
-    P('paint', (82, 104, 150), (66, 86, 130), wear=(128, 62, 40), wear_amt=1.0, flecks=.0, crisp=(1.0, .30), rough=.28, rough_var=.30, bump=.010, grain_amt=.07, spec=.5, coat=.8, tone=.03, grime=.45, grime_col=(34, 32, 42), damp=.8, mottle=.7, streak=.2, dirt_scale=22)
+    P('paint', (82, 104, 150), (66, 86, 130), wear=(112, 58, 42), wear_amt=1.0, flecks=.0, crisp=(1.0, .24), rough=.30, rough_var=.45, bump=.010, grain_amt=.07, spec=.5, coat=.8, tone=.03, grime=.45, grime_col=(34, 32, 42), damp=.8, mottle=.7, streak=.2, dirt_scale=22)
     P('stand', (52, 58, 74), (38, 43, 58), wear=(120, 76, 56), flecks=.3, rough=.5, metal=.5, bump=.03, grain_amt=.14); P('rack', (98, 108, 130), (70, 79, 101), wear=(126, 72, 50), wear_amt=.8, flecks=.4, crisp=(1.0, .36), rough=.46, metal=.6, grain_amt=.14, dirt_scale=22)
     P('teal', (29, 40, 68), (23, 32, 58), wear=(138, 92, 74), wear_amt=.8, flecks=.1, crisp=(1.0, .36), rough=.34, rough_var=.3, bump=.015, grain_amt=.07, coat=.25, grime=.20, grime_col=(84, 74, 76), damp=.9, mottle=.7, streak=.25, dirt_scale=22)
     P('guard', (70, 78, 98), (52, 59, 80), wear=(150, 158, 182), wear_amt=.9, flecks=.05, crisp=(1.0, .36), rough=.30, rough_var=.28, metal=.45, bump=.012, grain_amt=.14, grime=.50, grime_col=(86, 88, 104), damp=.9, mottle=.7, streak=.35, coat=.4, dirt_scale=22)
     P('ring', (176, 180, 194), (120, 124, 138), wear=(118, 76, 58), flecks=.4, rough=.4, metal=.82, bump=.04, grain_amt=.14, grime=.7, damp=.9)
     P('grease', (44, 40, 42), (30, 28, 30), wear=(150, 146, 146), rough=.35, metal=.6, bump=.04)
-    P('news', (84, 84, 98), (70, 71, 86), rough=.9, bump=.1, ao=False)
+    P('news', (104, 103, 110), (92, 91, 100), rough=.9, bump=.1, ao=False)
     P('chrome', (198, 206, 226), (150, 160, 184), wear=(112, 70, 54), wear_amt=.6, flecks=.25, rough=.30, rough_var=.25, metal=.82, bump=.01, grain_amt=.10, spec=.5, grime=.4, damp=.6, ao=False)
-    P('rim', (176, 184, 202), (134, 142, 162), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.35, metal=.85, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
+    P('spoke', (104, 113, 138), (78, 87, 112), rough=.35, metal=.8, bump=0, grain_amt=.06, streak=0, grime=.2, ao=False); P('rim', (82, 92, 120), (62, 71, 97), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.35, metal=.85, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
     P('bar', (150, 162, 194), (128, 140, 174), wear=(120, 84, 68), wear_amt=.5, flecks=.12, rough=.24, metal=.45, bump=.005, grain_amt=.05, spec=.6, ao=False)
     P('tote', (104, 104, 116), (90, 90, 104), rough=.95, bump=.25, grain=260, grain_amt=.2, wear=(150, 146, 150), ao=True); P('seam', (150, 144, 140), rough=.9, bump=0, ao=False)
     P('steel', (116, 120, 136), (84, 88, 104), wear=(122, 78, 58), flecks=.3, rough=.42, metal=.8, bump=.03, grain_amt=.14)
@@ -46,7 +46,7 @@ def mats():
     P('tyre', (32, 31, 37), (24, 23, 29), wear=(112, 102, 100), rough=.84, bump=.1, spec=.2, grime=.30, grime_col=(82, 78, 84), damp=.9, dirt_scale=22)
     P('wall', (84, 80, 84), (60, 58, 66), rough=.95, bump=.15, spec=.1, grain_amt=.3, grime=.4, grime_col=(92, 86, 90), damp=1.0, dirt_scale=22)
     P('rubber', (40, 38, 44), (30, 28, 34), rough=.75, bump=.05, spec=.2)
-    P('saddle', (24, 24, 30), (17, 17, 23), wear=(104, 90, 86), wear_amt=.9, flecks=.10, rough=.40, rough_var=.35, spec=.32, bump=.22, grain=150, grain_amt=.14)
+    P('saddle', (13, 13, 18), (9, 9, 13), wear=(104, 90, 86), wear_amt=.9, flecks=.10, rough=.40, rough_var=.35, spec=.32, bump=.22, grain=150, grain_amt=.14)
     P('grip', (20, 20, 25), (15, 15, 20), wear=(92, 84, 84), wear_amt=.3, flecks=0, spec=.15, rough=.7, bump=.05, grain_amt=.08)
     P('wire', (44, 50, 78), (32, 37, 60), wear=(122, 82, 66), wear_amt=.8, rough=.55, rough_var=.3, spec=.25, bump=.05, grain_amt=.2)
     P('red', (188, 46, 42), rough=.18, bump=0, grain_amt=.03, ao=False); P('amber', (72, 50, 38), rough=.18, bump=0, grain_amt=.03, ao=False)
@@ -104,7 +104,7 @@ def wheel(g, M, c, front):
         for i in range(k):
             lead = 1 if i % 2 else -1; b = 2 * math.pi * (i + (.5 if s > 0 else 0)) / k; e = b + lead * 1.18
             p = (hr * math.cos(e), hr * math.sin(e), s * (fl + .0018 * lead)); q = ((r1 + .001) * math.cos(b), (r1 + .001) * math.sin(b), s * .0035)
-            g.tube(M['chrome'], [p, q], .00115, 6, caps=False)
+            g.tube(M['spoke'], [p, q], .00105, 6, caps=False)
             d = (Vector(p) - Vector(q)).normalized(); g.cyl(M['steel'], q, Vector(q) + d * .012, .0021, seg=8, bev=.0004)
             g.ball(M['steel'], (p[0], p[1], p[2] + s * .001), .0021, 8, 4)
     g.tube(M['steel'], [(r1, 0, 0), (r1 - .030, 0, 0)], .0028, 10); g.cyl(M['rubber'], (r1 - .028, 0, 0), (r1 - .038, 0, 0), .0038, .003, 12)
@@ -313,7 +313,7 @@ def saddle(g, M):
 
 def bars(g, M):
     """The stem, the swept handlebar, grips, levers, bell, the cables; the lamp and its bracket."""
-    d = (HEAD1 - HEAD0).normalized(); s0 = HEAD1 + d * .010; s1 = HEAD1 + d * .082
+    d = (HEAD1 - HEAD0).normalized(); s0 = HEAD1 + d * .010; s1 = HEAD1 + d * .094
     g.cyl(M['steel'], HEAD1 + d * .010, HEAD1 + d * .019, .0165, seg=8, bev=.001); g.cyl(M['chrome'], s0, s1, .0108, seg=20)
     cl = s1 + Vector((.020, 0, .004)); g.tube(M['chrome'], bend([tuple(s1 - d * .010), tuple(s1 + d * .006), tuple(cl)], .012), .0112, 16); g.cyl(M['chrome'], cl + Vector((0, -.021, 0)), cl + Vector((0, .021, 0)), .0165, seg=22, bev=.002)
     g.cyl(M['steel'], cl + Vector((.012, 0, -.018)), cl + Vector((.012, 0, -.008)), .004, seg=6)
@@ -442,8 +442,8 @@ def basket(g, M):
     g.box(M['steel'], (cx + .026, -.078, z0 - .009), (cx + .044, .078, z0 - .004), .0015)
     # in it, only the lock: a cable in three loose coils, its barrel, its two keys on a ring
     lx_, ly_ = cx + .010, -.062
-    g.tube(M['cable'], [(lx_ + (.050 + .004 * math.sin(t * .7)) * math.cos(t), ly_ + (.046 + .004 * math.cos(t * .9)) * math.sin(t), z0 + .009 + .0046 * t / 2 + .002 * math.sin(t * 2.3)) for t in (i * math.pi / 14 for i in range(88))], .0048, 10)
-    g.cyl(M['steel'], (lx_ + .038, ly_ - .030, z0 + .036), (lx_ + .050, ly_ + .026, z0 + .038), .0105, seg=20, bev=.002); g.cyl(M['yellow'], (lx_ + .0455, ly_ + .006, z0 + .0375), (lx_ + .0475, ly_ + .014, z0 + .0378), .0109, seg=20, bev=.0005)
+    g.tube(M['cable'], [(lx_ + (.050 + .004 * math.sin(t * .7)) * math.cos(t), ly_ + (.046 + .004 * math.cos(t * .9)) * math.sin(t), z0 + .010 + .0056 * t / 2 + .002 * math.sin(t * 2.3)) for t in (i * math.pi / 14 for i in range(88))], .0062, 10)
+    g.cyl(M['steel'], (lx_ + .038, ly_ - .030, z0 + .036), (lx_ + .050, ly_ + .026, z0 + .038), .0105, seg=20, bev=.002); g.cyl(M['decal'], (lx_ + .0455, ly_ + .006, z0 + .0375), (lx_ + .0475, ly_ + .014, z0 + .0378), .0109, seg=20, bev=.0005)
     g.push(Matrix.Translation((cx - .002, .034, z0 + .010)) @ Matrix.Rotation(.10, 4, 'Z') @ Matrix.Rotation(.10, 4, 'X'))      # the evening paper folded in four, by the lock
     for i in range(5):                                       # its leaves, round at the fold, loose at the other edge
         zf = .0035 + i * .0072; w_ = .074 - .0015 * (i % 2)
@@ -492,13 +492,13 @@ def main():
     lamps = [light(c, 'window', 'AREA', (4.9, 16.0, 1.9), 26, (255, 190, 140), 1.6, to=(4.1, 15.4, .5), size_y=1.0),
              light(c, 'street', 'AREA', (1.7, 13.2, 3.4), 125, (255, 206, 176), .5, to=(4.17, 15.3, .5)),
              light(c, 'sky', 'AREA', (2.6, 16.6, 3.0), 95, (176, 190, 255), 2.2, to=(4.17, 15.2, .5)),
-             light(c, 'sunset', 'AREA', (2.3, 18.3, 1.15), 60, (255, 124, 92), .9, to=(4.17, 15.3, .55), size_y=.5), light(c, 'low', 'AREA', (6.6, 14.9, .75), 42, (168, 182, 255), 1.4, to=(4.17, 15.2, .4), size_y=.6),
+             light(c, 'sunset', 'AREA', (2.3, 18.3, 1.15), 105, (255, 124, 92), .9, to=(4.17, 15.3, .55), size_y=.5), light(c, 'low', 'AREA', (6.6, 14.9, .75), 42, (168, 182, 255), 1.4, to=(4.17, 15.2, .4), size_y=.6),
              light(c, 'dusk', 'AREA', (6.0, 17.6, 1.5), 48, (255, 138, 110), .8, to=(4.17, 15.2, .55), size_y=.5)]
     floor = bpy.data.collections.new('floor')                # each lamp twice: one seen in the bicycle's metal, its like for the paving, which must not mirror it
     for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in coll.objects]:
         floor.objects.link(o)
     for o in list(lamps):
-        q = o.copy(); q.data = o.data.copy(); c.objects.link(q); lamps.append(q); q.visible_glossy = False; q.light_linking.receiver_collection = floor
+        q = o.copy(); q.data = o.data.copy(); c.objects.link(q); lamps.append(q); q.visible_glossy = False; q.data.energy *= 1.25 if o.name.startswith('street') else .40; q.light_linking.receiver_collection = floor
         o.visible_glossy = o.name.split('.')[0] in ('window', 'street', 'sky'); o.light_linking.receiver_collection = coll
     pc.proofs(coll, VIEWS, (935, 630, 995, 705), ('building_b', 'pole'), lamps, (1.6, .11), street=(2.65, 13.6, 7.5, 21.4), zoom=10)
 
