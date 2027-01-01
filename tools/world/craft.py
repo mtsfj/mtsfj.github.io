@@ -556,14 +556,12 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
     z = np.array([.016, .001, 0, .004, .034, .062, .052, .016])
     for j in range(ny):
         for i in range(nx):
-            t = b.r.uniform(-seed_tilt, seed_tilt)
-            y0, y1 = j * pl - .02 + b.r.uniform(-.004, .004), (j + 1) * pl + .035
+            t = b.r.uniform(-seed_tilt, seed_tilt) * .15
+            y0, y1 = j * pl - .02, (j + 1) * pl + .035
             lift = .032
-            tn = b.r.choice([1, 1, 1, .9, 1.1, .74, 1.26]) * b.r.uniform(.92, 1.08)
-            slip = b.r.uniform(-.004, .004)
+            tn = b.r.choice([1, 1, 1, .95, 1.05]) * b.r.uniform(.95, 1.05)
+            slip = 0.0
             mt = 'tilem' if 'tilem' in b.extra and b.r.random() < .05 else mat
-            if b.r.random() < .03:                                   # (one that has slid a little)
-                y0, y1, slip = y0 - .028, y1 - .028, slip + b.r.uniform(-.008, .008)
             for U, Z, sh in ((PU, PZ, .86), (RU, RZ, 1.10)):
                 m = len(U)
                 x = (i + U) * pw + slip
