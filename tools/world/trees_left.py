@@ -24,7 +24,7 @@ F, CX, CY, EYE = kit.F, kit.CX, kit.CY, kit.EYE
 WALK = kit.WALK
 
 
-def leaf_mat(name, tones, tint=(1, 1, 1), emit=.5, rough=.42, thin=.25, scale=1.0, part=.26, fan=0.0, size=.35, glow=.9):
+def leaf_mat(name, tones, tint=(1, 1, 1), emit=.5, rough=.42, thin=.25, scale=1.0, part=.26, fan=0.0, size=.35, glow=.22):
     """foliage in flat touches: each sprig one tone (its 'tone'), each leaf a little apart (its 'kp' 0..1), a midrib"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -42,8 +42,8 @@ def leaf_mat(name, tones, tint=(1, 1, 1), emit=.5, rough=.42, thin=.25, scale=1.
     tr = g.n('ShaderNodeBsdfTranslucent', {'Color': col})
     mx = g.n('ShaderNodeMixShader', {0: thin, 1: b.outputs[0], 2: tr.outputs[0]})
     to = g.v('DOT_PRODUCT', g.n('ShaderNodeNewGeometry').outputs['Incoming'], tuple(-v for v in C.unit(np.array([.62, 1.0, .16]))))
-    to = g.m('POWER', g.m('MAXIMUM', to, 0.0), 7.0)                              # (against the sunset, its light comes through the leaves)
-    em = g.n('ShaderNodeEmission', {'Color': g.mix(g.m('MULTIPLY', to, .55), c, g.mix(t, kit.hexcol('#1c0a10'), kit.hexcol('#b04a44'))), 'Strength': g.m('ADD', emit, g.m('MULTIPLY', to, glow))})
+    to = g.m('MULTIPLY', g.m('POWER', g.m('MAXIMUM', to, 0.0), 7.0), g.step(t, .42, .95))   # (against the sunset, its light comes through the outer leaves only)
+    em = g.n('ShaderNodeEmission', {'Color': g.mix(g.m('MULTIPLY', to, .35), c, g.mix(t, kit.hexcol('#1c0a10'), kit.hexcol('#b04a44'))), 'Strength': g.m('ADD', emit, g.m('MULTIPLY', to, glow))})
     ad = g.n('ShaderNodeAddShader', {0: mx.outputs[0], 1: em.outputs[0]})
     m.cycles.emission_sampling = 'NONE'
     g.nt.links.new(ad.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
@@ -227,7 +227,7 @@ def dojo_tree(seed=3, log=True):
         c = c0 + d * rr * (rng.uniform(.12, .62) if n % 3 == 0 else rng.uniform(.68, 1.0)) * (1 + .15 * C.gnoise(d * 1.7, 8))
         pu, pv = C.project(c[None])
         w = rng.choice([.72, .52, .38, .26], p=[.2, .3, .3, .2]) * rng.uniform(.88, 1.12)
-        if (pu[0] + 1.25 * w * F / c[1] > 0 and pv[0] > -60 and c[1] < 7.2) or c[2] < 2.75 or c[1] > 7.75 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .30 + .30 * w:
+        if (pu[0] + 1.25 * w * F / c[1] > 0 and pv[0] > -60 and c[1] < 7.2) or c[2] < 2.75 or (c[2] < 3.45 and np.linalg.norm(c[:2] - DOJO_ROOT[:2]) < .95) or c[1] > 7.75 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .30 + .30 * w:
             continue
         pads.append((c, np.array([w, w, w * rng.uniform(.62, .88)])))
         n += 1
@@ -340,7 +340,12 @@ def dojo_tree(seed=3, log=True):
     sink = np.where((pu > -6) & (pv > 0), 1 - .42 * np.clip((pv - 180) / 220, 0, 1) * np.clip((170 - pu) / 150, 0, 1), 1)   # (the painting goes dark towards its lower left)
     edge = C.sunlight(c, [((.55, .25, 1.0), 1.0)], cell=.055, reach=4, dens=1.3)                        # (the last light: a thin rim on the topmost leaves)
     edge = np.clip((np.argsort(np.argsort(edge)) / len(edge) - .80) / .12, 0, 1) * np.clip((up_ - .45) / .25, 0, 1)
-    tone = (.14 + cap ** 1.1 * (.47 + .12 * q)) * sink + .19 * edge * sink + rng.normal(0, .04, len(c))
+    # the great masses first: the crown's top and its side to the sunset, then each clump, then a few leaves of its rim
+    mid = c.mean(0)
+    big = np.clip(.5 + .5 * C.unit((c - mid) / [1.9, 2.4, 1.7]) @ C.unit(np.array([.35, -.15, .92])), 0, 1)
+    here = (pu > -6) & (pv > 0)
+    amp = np.where(here, 1, .45 + .60 * big)
+    tone = (.14 + cap ** 1.1 * (.47 + .12 * q) * amp) * sink + .15 * edge * sink * np.where(here, 1, .25 + .5 * big) + rng.normal(0, .035, len(c))
     # from the painting's eye, only the painted cushions catch the light: what shows between them is nearly black
     mine = np.array(mine_)[ci]
     seen = (pu > -6) & (pv > 0)
@@ -358,7 +363,7 @@ def dojo_tree(seed=3, log=True):
     sel = np.array([may(np.array([c_ + [0, 0, r_[2]], c_ + [r_[0] * .8, 0, r_[2] * .5]]), C.dilate(near, 1)).all() for c_, r_ in pads])
     top = np.array([c_ + [0, 0, r_[2] * 1.15] for c_, r_ in pads])
     cover = C.sunlight(np.vstack([top, c]), [((0, 0, 1), 1)], cell=.12, reach=6, dens=.8)[:len(top)]
-    k = np.where(sel & (cover > .34))[0]
+    k = np.where(sel & (cover > .20))[0]
     snow.append(caps('dojo_snow_caps', [(pads[i][0], pads[i][1], np.array([0, 0, 1.0]), lambda n_, c_: .24 * C.gnoise(n_ * 2.0 + c_ * 3, 7)) for i in k], sn, coll, seed, .060, .95, .17))
     for q in snow:
         q.hide_render = q.hide_viewport = True
@@ -577,6 +582,8 @@ def machines_tree(seed=5, log=True):
             Ff.append(rng.uniform(.6, 1) if rng.uniform() < (.78 if ra > .25 else .35) else 0)
             Fl.append(np.clip(.50 + .40 * d[2] + .22 * d[0], .10, 1))
     Fc, Fd, Fr, Ff, Fl = (np.array(q) for q in (Fc, Fd, Fr, Ff, Fl))
+    m = (np.linalg.norm((Fc - MACH_C) / MACH_R, axis=1) < 1.06) | (np.arange(len(Fc)) < painted_)
+    Fc, Fd, Fr, Ff, Fl = Fc[m], Fd[m], Fr[m], Ff[m], Fl[m]
     fu, fv = C.project(Fc)
     low = np.clip((fv - 455) / 80, 0, 1) * np.clip((450 - fu) / 60, 0, 1) * (Fc[:, 1] < MACH_C[1])
     Fl = Fl * (1 - .75 * low)                                                    # (the painting sinks in the dark towards its lower left)
