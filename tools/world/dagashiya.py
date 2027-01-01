@@ -2,20 +2,20 @@
 shop behind it thing by thing as the painting shows it through the door, the rest of the room, the back room, the yard side.
 
     blender -b --factory-startup -P tools/world/dagashiya.py -- [--proofs DIR] [--only front,close,...] [--fast] [--glb]
-        --proofs DIR: front, compare, interior, close, inside, backroom, back, views (stand-ins of the neighbours are
+        --proofs DIR: front, compare, interior, close, window_angle, room, goods, backroom, back, views (stand-ins of the neighbours are
         read from --ctx DIR, *.glb, for the stills only: the drinks machines', the old lady's); --glb: writes assets/world_parts/dagashiya.glb
 
 THE BOX: x -10.90 .. -5.40, y 9.38 .. 13.70, z 0.15 .. 2.45 (kit's axes: x right, y ahead, z up, metres). Out of it: the sign
 and its navy band, as painted over the door (x -5.42 .. -5.28, y 9.17 .. 10.87, z 2.21 .. 2.75), the corner post (y 9.31).
 
 FOR THE OLD LADY, who is made elsewhere. The painting's shop, read at life size, is deeper than the house (its counter would be
-15 m ahead, in the next building's yard); here it is the same picture brought nearer by K = 0.863 about the painting's eye
+15 m ahead, in the next building's yard); here it is the same picture brought nearer by K = 0.8505 about the painting's eye
 (0, 0, 1.41), which changes nothing on the screen. Her place (columns 184-223, rows 617-655), left empty:
-    the counter's top     z 0.859, its front edge y 12.58, its back edge y 13.05, x -7.10 .. -5.56
-    the floor under her   z 0.323 (a low platform behind the counter, y 13.05 .. 13.41); the shop's floor z 0.27
-    her seat              middle (-6.81, 13.20), its top z 0.68 (the platform + 0.36)
-    from her own file     every point p of hers goes to (0, 0, 1.41) + 0.863 (p - (0, 0, 1.41)): her (-7.896, 15.30, 0) then
-                          stands at (-6.814, 13.204), her floor 0.15 on the platform, her folded hands on the counter
+    the counter's top     z 0.859, its front edge y 12.54, its back edge y 12.90, x -7.10 .. -5.56
+    the floor under her   z 0.337 (a low platform, y 12.60 .. 13.41, under the counter too); the shop's floor z 0.27
+    her seat              her own stool, its middle (-6.715, 13.013), its foot on the platform
+    from her own file     every point p of hers goes to (0, 0, 1.41) + 0.8505 (p - (0, 0, 1.41)): her (-7.896, 15.30, 0) then
+                          stands at (-6.715, 13.013, 0.211), her soles on the platform, her folded hands on the counter
 
 WHAT THE PAINTING SHOWS THROUGH THE DOOR, its columns and rows: JARS and the functions named after each thing.
 """
@@ -101,45 +101,6 @@ def jar_glass(tint='#ffffff', k=1.0, f0=.035):
         mt.diffuse_color = (*col, .25)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_glass'] = col, .05, 0.0, 'clear'
     return kit._cached('jarglass', (col, k, f0), make)
-
-
-def paper_pane(k=1.0):
-    """the yard's frosted panes: from outside, the back room's lamp in them, hotter at their heart; from inside, the last blue of the dusk"""
-    def make(mt, g):
-        geo = g.n('ShaderNodeNewGeometry')
-        p, a = geo.outputs['Position'], g.n('ShaderNodeAttribute', attribute_name='kedge')
-        d = g.sep(a.outputs['Vector'])
-        e = g.m('MINIMUM', g.m('MINIMUM', d[0], d[1]), g.m('MINIMUM', d[2], a.outputs['Alpha']))
-        out = g.step(g.v('DOT_PRODUCT', geo.outputs['Normal'], g.v('SUBTRACT', p, (-9.7, 11.6, 1.5))), -.05, .05)
-        z = g.step(g.sep(p)[2], 1.05, 2.0, .55, 1.25)
-        h = g.step(g.v('LENGTH', g.v('SUBTRACT', p, (-10.6, 12.5, 1.85))), 1.6, .2, .45, 1.15)
-        c = g.noise(p, 7, 4, .6)
-        w = g.m('MULTIPLY', g.m('MULTIPLY', g.step(e, 0, .12, .45, 1.0), g.m('MULTIPLY', z, h)), g.step(c, .3, .7, .82, 1.1))
-        # what stands behind them: the gathered curtains at both sides, the bottles on the sill
-        x_, y_, z_ = g.sep(p)[:3]
-        sh = None
-        for on, u, half in ((g.m('LESS_THAN', x_, -10.80), g.m('SUBTRACT', y_, 12.44), .55), (g.m('GREATER_THAN', y_, 13.60), g.m('SUBTRACT', x_, -9.98), .35)):
-            off = g.m('MULTIPLY', g.m('GREATER_THAN', g.m('ABSOLUTE', u), half + .03), 1.0)                # (the door's own panes: none)
-            edge = g.m('ADD', half * .46, g.m('MULTIPLY', g.step(z_, 1.15, 1.9), half * .18))
-            cur = g.step(g.m('ABSOLUTE', u), edge, g.m('ADD', edge, .035))
-            fold = g.m('ADD', .30, g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', u, 150.0)), .10))
-            m_ = g.m('MULTIPLY', g.m('MULTIPLY', cur, on), g.m('SUBTRACT', 1.0, off))
-            f_ = g.m('SUBTRACT', 1.0, g.m('MULTIPLY', m_, g.m('SUBTRACT', 1.0, fold)))
-            sh = f_ if sh is None else g.m('MULTIPLY', sh, f_)
-        for yc_, w_, h_, neck in ((12.33, .034, .17, .25), (12.245, .030, .15, .22), (12.60, .042, .09, .09), (12.70, .034, .19, .27)):
-            dy_ = g.m('ABSOLUTE', g.m('SUBTRACT', y_, yc_))
-            body = g.m('MULTIPLY', g.step(dy_, w_ + .022, w_ - .014), g.step(z_, 1.135 + h_ + .03, 1.135 + h_ - .03))
-            nk = g.m('MULTIPLY', g.step(dy_, .026, .004), g.step(z_, 1.135 + neck + .02, 1.135 + neck - .02))
-            m_ = g.m('MULTIPLY', g.m('MAXIMUM', body, nk), g.m('LESS_THAN', x_, -10.80))
-            sh = g.m('MULTIPLY', sh, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', m_, .55)))
-        w = g.m('MULTIPLY', w, sh)
-        warm = g.v('SCALE', kit.emit_colour('#dca050'), g.m('MULTIPLY', w, k))
-        cool = g.v('SCALE', (.020, .024, .075), g.m('MULTIPLY', z, g.step(c, .3, .7, .7, 1.2)))
-        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': (.10, .10, .14), 'Roughness': .32, 'Emission Color': g.mix(out, cool, warm), 'Emission Strength': 1.0})
-        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
-        mt.diffuse_color = (.9, .7, .4, 1)
-        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (.3, .25, .2), .4, 0.0, [v * .6 * k for v in kit.emit_colour('#dca050')]
-    return kit._cached('paper_pane', (k,), make)
 
 
 def pane():
@@ -1008,18 +969,18 @@ def lamp(c, M):
 def counter(c, M):
     b = kit.Build(PART + '_counter', 5)
     x0, x1, zt = X(158.2, DC), -5.56, .859
-    b.box(x0 - .02, x1, DC, DC + .47, zt - .030, zt, M['top'], .006, .001, 0)
-    b.box(x0, x1, DC + .012, DC + .44, zt - .052, zt - .030, M['slatgap'], .002, along=0)
+    b.box(x0 - .02, x1, DC - .036, DC + .32, zt - .030, zt, M['top'], .006, .001, 0)
+    b.box(x0, x1, DC - .020, DC + .006, zt - .052, zt - .030, M['slatgap'], .002, along=0)
     zb = Z(697.0, DC)
-    b.box(x0, x1, DC + .045, DC + .06, zb, zt - .03, M['slatgap'], 0)
+    b.box(x0, x1, DC - .002, DC + .006, zb, zt - .03, M['slatgap'], 0)
     for c0, c1 in ((159.6, 165.0), (166.4, 171.4), (172.8, 177.8), (179.2, 183.6), (185.2, 190.4), (192.0, 196.8), (198.2, 203.6), (205.0, 210.0), (211.4, 216.0), (217.4, 222.4), (223.8, 228.8), (230.2, 235.0), (236.4, 241.4), (242.6, 247.6), (249.0, 254.0), (255.4, 260.4), (261.8, 266.6), (268, 273), (274.4, 279)):
         p, q = X(c0 - .35, DC + .02), X(c1 + .35, DC + .02)
         if q < x1:
-            b.box(p, q, DC + .024, DC + .046, zb + b.r.uniform(-.003, .003), zt - .034, M['slat'], .004, .0012, 2)
-    b.box(x0, x1, DC + .030, DC + .05, zb - .014, zb + .012, M['slat'], .003, along=0)
-    b.box(x0 + .02, x1, DC + .10, DC + .13, FL, zb, M['slatgap'], 0)
-    b.box(x0, x0 + .03, DC + .03, DC + .45, FL, zt - .03, M['slat'], .004)
-    b.box(x0, x1, DC + .47, YS, FL, .323, M['floor'], .004, along=0)                 # the platform she sits on
+            b.box(p, q, DC - .022, DC - .002, zb + b.r.uniform(-.003, .003), zt - .034, M['slat'], .004, .0012, 2)
+    b.box(x0, x1, DC - .018, DC + .004, zb - .014, zb + .012, M['slat'], .003, along=0)
+    b.box(x0 + .02, x1, DC + .010, DC + .016, FL, zb, M['slatgap'], 0)
+    b.box(x0, x0 + .03, DC - .02, DC + .30, FL, zt - .03, M['slat'], .004)
+    b.box(x0 + .03, x1, DC + .016, YS, FL, .337, M['floor'], .004, along=0)                 # the platform she sits on
     # on it: the abacus and the coin tray, low, at the left; out of the painting's sight by the wall, the scales and a till
     o = T((x0 + .15, DC + .15, zt)) @ Rz(4)
     for a in ((-.13, .13, -.055, -.047), (-.13, .13, .047, .055), (-.13, -.122, -.055, .055), (.122, .13, -.055, .055), (-.13, .13, .018, .022)):
@@ -1468,7 +1429,7 @@ def back_room(c, M):
     b.lathe([(0, -.035), (.02, -.03), (.03, -.01), (.025, .01), (.014, .03)], kit.emissive((6.0, 3.9, 1.6), 1.0), 16, m=T((lx, ly, 1.99)))
     b.tube([(lx, ly, 2.1), (lx, ly, CEIL)], .004, M['black'], 6)
     b.light((XB + .75, 10.35, 2.15), 11, (1.0, .62, .30), .06)
-    b.light((lx, ly, 1.93), 46, (1.0, .60, .28), .04)
+    b.light((lx, ly, 1.93), 78, (1.0, .60, .28), .04)
     ob = b.done(coll=c)
     for q in ob.children:
         q.visible_camera = q.visible_glossy = False
@@ -1525,11 +1486,11 @@ def front(c, M):
     # the open side: the door's other leaf slid behind the wall, the thin post, the slit of light, the outer post
     b.box(t0, xo + .002, yc, yd, FL - .02, zh, M['navyb'], .004, .0008, 2)
     b.box(t0 - .002, t0 + .006, yd - .002, ye + .002, FL, zh, M['glass'], 0)
-    b.box(xo - .012, xo - .006, yd - .001, ye + .001, FL, 2.08, sweet('#7a4630', .5, .2, .10), 0)   # the worn brass strip the leaf slides on, the shop's light on it
+    b.box(xo - .012, xo - .006, yd - .001, ye + .001, FL, 2.08, M['brass'], 0)   # the worn brass strip the leaf slides on
     zz, rr = FL + .05, random.Random(2)
     while zz < 2.02:
         q = rr.choice((.012, .02, .035, .06, .10))
-        b.box(xo - .0065, xo - .004, yd + rr.uniform(0, .006), ye - rr.uniform(0, .006), zz, zz + q, sweet(rr.choice(('#a8683c', '#c89468', '#8a4a30', '#e0c0a0')), .4, .3, .13), .001)
+        b.box(xo - .0065, xo - .004, yd + rr.uniform(0, .006), ye - rr.uniform(0, .006), zz, zz + q, sweet(rr.choice(('#a8683c', '#c89468', '#8a4a30', '#e0c0a0')), .4, .3), .001)
         zz += q + rr.uniform(.01, .17)
     b.box(xo - .035, xo + .012, yz, 11.09, Z0, ZT, M['navy'], .004, along=2)
     b.box(xo - .035, xo + .012, ye, yz, Z0, zh + .08, M['navyb'], .005, .001, 2)
@@ -1622,14 +1583,14 @@ def outside(c, M):
     wx = -9.98                                                             # (the back room's window, its middle)
     far_ops = [(-(wx - fm) - .35, 1.15 - Z0, -(wx - fm) + .35, 1.95 - Z0)]
     fw = P(siding(c, PART + '_far_wall', XF - XB, (M['red'], M['red2'], M['redlow'], M['redpale']), (fm, YF, Z0), '+Y', 3, far_ops))
-    P(kit.window(.70, .80, cols=2, rows=2, frame='#2c3658', glass_mat=paper_pane(), curtain='#c8a878', at=(wx, YF, 1.15), face='+Y', coll=c, name=PART + '_far_window', seed=4))
+    P(kit.window(.70, .80, cols=2, rows=2, frame='#2c3658', curtain='#c8a878', at=(wx, YF, 1.15), face='+Y', coll=c, name=PART + '_far_window', seed=4))
     # the yard side: the back door, a long window behind its bars
     by = lambda y: -(y - ymid)                                             # (face -X: the wall's x runs towards us)
     dy, wy = 10.30, 12.44
     bo = [(by(dy) - .45, .09, by(dy) + .45, 2.10 - Z0), (by(wy) - .55, 1.10 - Z0, by(wy) + .55, 1.90 - Z0)]
     bw = P(siding(c, PART + '_back_wall', L, (M['red'], M['red2'], M['redlow'], M['redpale']), (XB, ymid, Z0), '-X', 5, bo))
-    P(kit.wooden_door(.90, 2.10 - Z0 - .09, kit.painted_wood('#2b3a5e', under='#6a5a48', flakes=.3), 'half', glass_mat=paper_pane(.8), frame='#1c2440', at=(XB, dy, Z0 + .09), face='-X', coll=c, name=PART + '_back_door'))
-    P(kit.window(1.10, .80, cols=3, rows=2, frame='#2c3658', glass_mat=paper_pane(), curtain='#8a5a4a', at=(XB, wy, 1.10), face='-X', coll=c, name=PART + '_back_window', seed=6))
+    P(kit.wooden_door(.90, 2.10 - Z0 - .09, kit.painted_wood('#2b3a5e', under='#6a5a48', flakes=.3), 'half', glass_mat=kit.glass('#e8dcc4', 'frosted'), frame='#1c2440', at=(XB, dy, Z0 + .09), face='-X', coll=c, name=PART + '_back_door'))
+    P(kit.window(1.10, .80, cols=3, rows=2, frame='#2c3658', curtain='#c09a68', at=(XB, wy, 1.10), face='-X', coll=c, name=PART + '_back_window', seed=6))
     P(kit.lattice(1.16, .86, pitch=.11, bar=.018, depth=.04, frame=kit.painted_wood('#2c3658'), at=(XB - .055, wy, 1.07), face='-X', coll=c, name=PART + '_back_window_bars')) if False else None
     b = kit.Build(PART + '_trims', 41)
     for x, y in ((XB, YN), (XB, YF), (XF, YF)):                             # corner posts
@@ -1819,8 +1780,8 @@ def neighbours(ctx, coll):
                         bm.free()
 
 
-SHOTS = dict(close=((-2.55, 8.35, 1.62), (-5.62, 10.25, 1.45), 30, (1280, 960)), inside=((-6.05, 10.15, 1.58), (-6.98, 13.3, 1.22), 24, (1280, 960)),
-             door=((-4.72, 9.05, 1.52), (-6.35, 12.4, 1.20), 30, (900, 1200)), goods=((-6.95, 11.75, 1.62), (-7.0, 13.4, 1.42), 30, (1280, 800)),
+SHOTS = dict(close=((-2.55, 8.35, 1.62), (-5.62, 10.25, 1.45), 30, (1280, 960)), room=((-6.05, 10.15, 1.58), (-6.98, 13.3, 1.22), 24, (1280, 960)),
+             window_angle=((-4.55, 9.42, 1.50), (-7.60, 12.45, 1.12), 27, (1280, 960)), goods=((-6.95, 11.75, 1.62), (-7.0, 13.4, 1.42), 30, (1280, 800)),
              backroom=((-8.95, 11.05, 1.60), (-10.3, 13.1, .95), 21, (1280, 860)), back=((-15.2, 13.9, 2.5), (-10.2, 11.5, 1.35), 36, (1280, 800)))
 VIEWS = (((-1.6, 10.3, 1.7), (-6.5, 10.9, 1.5), 30), ((-3.0, 6.2, 2.4), (-6.3, 11, 1.5), 32), ((-3.6, 16.6, 2.4), (-6.8, 12, 1.4), 30), ((-7.9, 17.6, 1.9), (-8.3, 13, 1.4), 30),
          ((-13.4, 16.6, 3.0), (-9.6, 12, 1.4), 32), ((-15.4, 10.2, 1.8), (-10, 11.5, 1.4), 32), ((-7.75, 10.9, 1.62), (-6.0, 13.0, 1.15), 20), ((-5.75, 12.35, 1.66), (-8.6, 10.6, 1.25), 20))
@@ -1831,7 +1792,7 @@ def proofs(out, only, fast, ctx):
     sc = bpy.context.scene
     os.makedirs(out, exist_ok=True)
     Pn = lambda n: os.path.join(out, n)
-    want = set(only or ('front', 'close', 'door', 'inside', 'goods', 'backroom', 'back', 'views'))
+    want = set(only or ('front', 'close', 'window_angle', 'room', 'goods', 'backroom', 'back', 'views'))
     spp = 20 if fast else 24
     old_q = kit.quality
 
