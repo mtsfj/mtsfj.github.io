@@ -116,14 +116,14 @@ def mats():
         """The faint slanting sheen on the shop's far pane."""
         line = N.math('ADD', z, N.math('MULTIPLY', y, .62)); q = N.math('SUBTRACT', line, 12.32)
         return N.math('MULTIPLY', N.math('MULTIPLY', N.step(q, -.03, .02), N.step(q, .22, .16)), N.math('GREATER_THAN', y, 16.1))
-    m['pane_shop'] = glass('b_pane_shop', reflect=.5, dust=.012, painted=(shaft, (70, 54, 60), (150, 122, 128), .22, 'add'))
+    m['pane_shop'] = glass('b_pane_shop', reflect=.5, dust=.012, painted=(shaft, (70, 54, 60), (150, 122, 128), .13, 'add'))
 
     def beam(N, y, z):
         """The lamp's light lying across the near pane of the lit window."""
         q = N.math('SUBTRACT', y, 14.80); c = N.math('SUBTRACT', 6.78, N.math('MULTIPLY', q, .55)); w = N.math('ADD', .035, N.math('MULTIPLY', q, .13))
         d = N.math('DIVIDE', N.math('ABSOLUTE', N.math('SUBTRACT', z, c)), w)
         return N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, 1.0, .55), N.step(q, .0, .06)), N.step(q, .62, .30))
-    m['pane_lit'] = glass('b_pane_lit', reflect=.6, dust=.015, painted=(beam, (150, 92, 48), (246, 190, 122), .26, 'add'))
+    m['pane_lit'] = glass('b_pane_lit', reflect=.6, dust=.015, painted=(beam, (150, 92, 48), (246, 190, 122), .17, 'add'))
     m['stain'] = pc.stain('b_stain', k=.55); m['ruststain'] = pc.stain('b_ruststain', (92, 54, 42), .6); m['pale'] = pc.stain('b_palestain', (150, 150, 164), .35)
     m['haze'] = glass('b_haze', frost=.28, reflect=.6)
     m['frost'] = glass('b_frost', frost=.72, reflect=.7)
@@ -412,9 +412,13 @@ def picture(g, M, u0, v0, u1, v1, art=0, frame='darkz'):
     """A framed print on a wall's frame."""
     g.box(M[frame], (u0, v0, 0), (u1, v1, .018), .005); g.box(M['paper'], (u0 + .02, v0 + .02, .016), (u1 - .02, v1 - .02, .021), .001)
     w, h = u1 - u0, v1 - v0; cx = (u0 + u1) / 2
-    if art == 0:
-        g.cyl(M['red'], (cx, v0 + h * .66, .021), (cx, v0 + h * .66, .023), w * .2, seg=28, bev=.0005)
-        g.prism(M['wallblue'], [(u0 + .03, v0 + .04), (u1 - .03, v0 + .04), (u1 - .03, v0 + h * .3), (cx, v0 + h * .52), (u0 + .03, v0 + h * .25)], .021, .024, .0005)
+    if art == 0:                                             # waves under a low moon: bands of sea, no figure in it
+        n = 5
+        for k in range(n):
+            v = v0 + .035 + k * h * .105; A = h * .022
+            top = [(u0 + .03 + (w - .06) * i / 12, v + h * .10 + A * math.sin(i * 1.1 + k * 2)) for i in range(13)]
+            g.prism(M[('wallblue', 'navycup', 'blueplas', 'wallblue', 'book3')[k]], [(u0 + .03, v), (u1 - .03, v)] + top[::-1], .021, .0222 + .0004 * (n - k), 0)
+        g.cyl(M['yellow'], (u0 + w * .74, v0 + h * .80, .021), (u0 + w * .74, v0 + h * .80, .0225), min(w, h) * .075, seg=24, bev=.0004)
     else:
         for k in range(4):
             g.box(M[f'book{(k + art) % 6}'], (u0 + .035, v0 + .04 + k * h * .2, .021), (u1 - .035 - .05 * (k % 2), v0 + .04 + k * h * .2 + h * .12, .024), .0005)
@@ -564,8 +568,7 @@ def front(g, M):
         g.run(st, U(y) - .07, U(y) + .07, z, .7, .0245)
     for z in (1.45, 2.65, 4.35, 6.35):
         g.run(M['ruststain'], U(18.14) - .07, U(18.14) + .07, z, .3, .014 if z > 3.4 else .0015)
-    chips(g, M, ((.02, 2.1, .035), (.03, 4.6, .03), (.02, 6.7, .04), (1.0, .55, .05), (2.2, .48, .035), (3.55, .62, .05), (3.80, 1.9, .03), (3.70, 2.75, .035), (.55, 8.35, .04), (2.6, 8.5, .03), (1.35, 5.9, .025), (1.0, 3.0, .03)))
-    chips(g, M, ((3.92, 4.1, .03), (4.9, 6.2, .04), (5.44, 4.9, .035)), .0235)
+    chips(g, M, ((.012, 2.1, .022), (.014, 4.6, .020), (.012, 6.7, .026), (1.0, .36, .024), (2.2, .355, .020), (3.50, .36, .026), (.012, 8.35, .022), (3.845, 1.9, .018)))
     # scuppers through the parapet
     for y in (17.3, 15.2):
         g.box(M['galv'], (U(y) - .07, 8.16, -.02), (U(y) + .07, 8.27, .03), .004); g.box(M['rubber'], (U(y) - .055, 8.175, .0), (U(y) + .055, 8.255, .032), .002)
@@ -881,13 +884,13 @@ def chips(g, M, spots, w=.0012):
     R = g.rnd
     for u, v, r in spots:
         n = 13; q = [(r * R.uniform(.6, 1.1) * math.cos(6.283 * i / n), r * R.uniform(.7, 1.5) * math.sin(6.283 * i / n)) for i in range(n)]
-        g.prism(M['iron'], [(u + a * 1.12, v + b * 1.10 - r * .06) for a, b in q], w - .001, w, 0); g.prism(M['party'], [(u + a, v + b) for a, b in q], w, w + .0012, .0008)
+        g.prism(M['iron'], [(u + a * 1.12, v + b * 1.10 - r * .06) for a, b in q], w - .001, w, 0); g.prism(M['trim'], [(u + a, v + b) for a, b in q], w, w + .0012, .0006)
 
 
 def ragged(g, m, u0, v0, u1, v1, depth, w):
     """The torn edge of a render round a hole (u0, v0, u1, v1): teeth of it left standing over the hole."""
     R = g.rnd
-    for (ax, bx), (nx, ny) in ((((u0, v0), (u1, v0)), (0, 1)), (((u1, v0), (u1, v1)), (-1, 0)), (((u1, v1), (u0, v1)), (0, -1)), (((u0, v1), (u0, v0)), (1, 0))):
+    for lay_, ((ax, bx), (nx, ny)) in enumerate(((((u0, v0), (u1, v0)), (0, 1)), (((u1, v0), (u1, v1)), (-1, 0)), (((u1, v1), (u0, v1)), (0, -1)), (((u0, v1), (u0, v0)), (1, 0)))):
         L = math.hypot(bx[0] - ax[0], bx[1] - ax[1]); n = max(3, int(L / .07)); pts = []
         for i in range(n + 1):
             t = i / n; d = depth * (.35 + .65 * R.random()) * (1 + .7 * math.sin(t * 7 + ax[0]))
@@ -895,10 +898,10 @@ def ragged(g, m, u0, v0, u1, v1, depth, w):
         for i in range(n):
             t0, t1 = i / n, (i + 1) / n
             q0 = (ax[0] + (bx[0] - ax[0]) * t0 - nx * .02, ax[1] + (bx[1] - ax[1]) * t0 - ny * .02); q1 = (ax[0] + (bx[0] - ax[0]) * t1 - nx * .02, ax[1] + (bx[1] - ax[1]) * t1 - ny * .02)
-            g.prism(m, [q0, q1, pts[i + 1], pts[i]], -.03, w, .0, .5)
+            g.prism(m, [q0, q1, pts[i + 1], pts[i]], -.03, w + .0009 * lay_, .0, .5)
     if depth:
         for cu, cv, sx, sy in ((u0, v0, 1, 1), (u1, v0, -1, 1), (u1, v1, -1, -1), (u0, v1, 1, -1)):      # the corners never square
-            k = R.uniform(.16, .30); h = R.uniform(.12, .24); g.prism(m, [(cu - sx * .02, cv - sy * .02), (cu + sx * k, cv - sy * .02), (cu + sx * k * .8, cv + sy * h * .22), (cu + sx * k * .42, cv + sy * h * .42), (cu + sx * k * .25, cv + sy * h * .85), (cu - sx * .02, cv + sy * h)], -.031, w, .0, .5)
+            k = R.uniform(.16, .30); h = R.uniform(.12, .24); g.prism(m, [(cu - sx * .02, cv - sy * .02), (cu + sx * k, cv - sy * .02), (cu + sx * k * .8, cv + sy * h * .22), (cu + sx * k * .42, cv + sy * h * .42), (cu + sx * k * .25, cv + sy * h * .85), (cu - sx * .02, cv + sy * h)], -.034, w + .0045, .0, .5)
 
 
 def party(g, M):
@@ -1298,7 +1301,7 @@ def living(g, M, L):
         for sd in (-.028, .028):
             g.grid(M[mt], lambda s, t: (x + sd * (.5 + .5 * t) + .010 * math.sin(s * 14 + i) * t, 17.55 + (s - .5) * (.34 + .12 * t), 7.07 - .06 * abs(s - .5) * 2 - h * t), 14, 8)
     light(L, 'b_living', 'POINT', (lx - .05, ly - .35, 7.55), 10, (255, 166, 84), .15)
-    light(L, 'b_halo', 'POINT', (lx, ly + .17, 7.80), 2.2, (255, 190, 112), .05)
+    light(L, 'b_halo', 'POINT', (lx, ly + .17, 7.80), 1.3, (255, 190, 112), .05)
     light(L, 'b_curtain', 'POINT', (5.35, 16.55, 6.9), 130, (255, 216, 160), .20)
     for y_, z_ in ((16.55, 6.7), (15.4, 6.15)):              # what leaks out over the lining, the slab and the rail
         light(L, 'b_leak', 'POINT', (X0 - .02, y_, z_), 7.0, (255, 176, 104), .08); light(L, 'b_living2', 'POINT', (lx2, ly2, 7.15), 66, (255, 176, 92), .15)
