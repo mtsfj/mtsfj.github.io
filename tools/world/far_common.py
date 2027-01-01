@@ -356,7 +356,7 @@ def shoot(cam, path, size, crop=None, samples=None, scale=100):
     bpy.ops.render.render(write_still=True)
 
 
-def film(cam, path, poses, tmp, samples=6, fps=24):
+def film(cam, path, poses, tmp, samples=8, fps=12):
     """poses: (eye, target, lens) by frame; an mp4 of 960 x 540"""
     os.makedirs(tmp, exist_ok=True)
     for i, (e, t, l) in enumerate(poses):

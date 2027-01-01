@@ -26,7 +26,7 @@ ZM = lambda row: fc.EYE + (fc.CY - row) * MX
 
 
 # ---------------------------------------------------------------- the moon, the stars
-GLOW = em((119, 72, 107)) - em((103, 60, 96))    # what the crescent adds to the sky behind it
+GLOW = em((117, 70, 104)) - em((103, 60, 96))    # what the crescent adds to the sky behind it
 
 
 def moon(col):
@@ -89,7 +89,7 @@ def stars(col):
             i = len(v); o = d * R + s * a + u * b
             v.extend([o - s * h - u * h, o + s * h - u * h, o + s * h + u * h, o - s * h + u * h]); f.append((i, i + 1, i + 2, i + 3)); cc.extend([c] * 4)
         sky = fc.sky_colour(d[None])[0]
-        quad(0, 0, px * 0.5, sky + (w - sky) * min(1, k) * 0.8)
+        quad(0, 0, px * 0.5, sky + (w - sky) * min(1, k) ** 1.5 * 0.72)
         for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             quad(a * px, b * px, px * 0.5, sky + (w - sky) * 0.05 * k)
     ob = fc.mesh('far_stars', np.array(v) + (0, 0, fc.EYE), f, col, False); fc.set_colour(ob, np.array(cc))
@@ -112,7 +112,7 @@ def dissolve(n, s, z0, z1, tint, dusk, c):
     lost = n.math('MULTIPLY', n.math('SUBTRACT', 1.0, n.math('DIVIDE', n.math('SUBTRACT', z, z0), z1 - z0), clamp=True), far)
     grey = n.new('ShaderNodeRGBToBW'); n.put(grey.inputs[0], c); w = n.math('MULTIPLY_ADD', n.math('POWER', n.math('MINIMUM', grey.outputs[0], 0.6), 0.6), 2.1, 0.30)
     dark = n.mix(1.0, glow(dusk), n.comb(w, w, w), 'MULTIPLY')                    # (its stones and boards still show through the air)
-    lost = n.math('MULTIPLY', n.math('ADD', lost, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g.outputs['Position'], 0.13, 2, 0.6), 0.5), n.math('MULTIPLY', n.math('MULTIPLY', n.smooth(0.02, 0.35, lost), n.smooth(1.0, 0.75, lost)), 0.16))), far, clamp=True)      # it goes in grains, as painted
+    lost = n.math('MULTIPLY', n.math('ADD', lost, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g.outputs['Position'], 0.011, 3, 0.55), 0.5), n.math('MULTIPLY', n.math('MULTIPLY', n.smooth(0.02, 0.35, lost), n.smooth(1.0, 0.70, lost)), 0.55))), far, clamp=True)      # in slow uneven wisps
     # the painter's own steps from the dark wood to the sky
     veil = n.mix(n.smooth(0.0, 0.5, lost), dark, n.mix(here, n.mix(0.5, dark, sky), glow((192, 74, 82)))); veil = n.mix(n.smooth(0.42, 1.0, lost), veil, sky)
     f = n.math('MAXIMUM', n.math('MULTIPLY', far, tint), n.smooth(-0.35, 0.62, lost)); f = n.math('MULTIPLY', f, far)
@@ -135,6 +135,8 @@ def materials(z0, z1, tint, name, dusk):
             c = n.mix(1.0, c, n.ramp(g2, [(0.35, (190, 186, 196)), (0.6, (255, 255, 255))]), 'MULTIPLY')
             if k == 'tile':                                               # tile over tile, down the slope
                 f = n.math('FRACT', n.math('MULTIPLY', n.sep(p)[2], 1 / (PX * 0.62))); f = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, f), 0.65, 0.42); c = n.mix(1.0, c, n.comb(f, f, f), 'MULTIPLY')
+                w = n.new('ShaderNodeTexWhiteNoise'); n.put(w.inputs[0], n.vmath('FLOOR', n.vmath('MULTIPLY', p, (1 / (PX * 1.15), 1 / (PX * 1.15), 1 / (PX * .62))))); c = n.mix(1.0, c, n.ramp(w.outputs[0], [(0.0, (150, 138, 150)), (0.5, (226, 218, 224)), (0.93, (255, 250, 246)), (1.0, (255, 214, 190))]), 'MULTIPLY')      # no two tiles fired alike
+                mo = n.noise(p, 0.05, 4, 0.7); c = n.mix(n.math('MULTIPLY', n.smooth(0.58, 0.68, mo), 0.55), c, rgba((108, 96, 92)))
             else:                                                         # the grain, streaks of weather
                 f = n.noise(n.vmath('MULTIPLY', p, (1.1, 1.1, 0.12)), 0.9, 5, 0.72); c = n.mix(1.0, c, n.ramp(f, [(0.30, (138, 126, 140)), (0.66, (255, 252, 250))]), 'MULTIPLY')
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.5
@@ -224,7 +226,7 @@ def pagoda(col):
                     pr(B, R, x0 + 0.1, x1 - 0.1, -h - 0.16, -h - 0.10, b0 + 1.6, b0 + 6.2, em((255, 150, 96)) * 0.55, LIT)
             for k in range(4):                                            # the upper panels: plaster, a strut like a frog's legs
                 x0 = -h + h / 2 * k + 0.9; x1 = x0 + h / 2 - 1.8; mid = (x0 + x1) / 2; zp = b0 + 7.3
-                pr(B, R, x0, x1, -h - 0.12, -h, zp, b1 - 3.8, lin((206, 164, 150)) * wear * rng.uniform(.6, .9))
+                pr(B, R, x0, x1, -h - 0.12, -h, zp, b1 - 3.8, lin((236, 200, 184)) * wear * rng.uniform(.75, 1.1))
                 for sg in (-1, 1):
                     B.beam(R(mid + sg * .2, -h - .3, b1 - 3.8), R(mid + sg * 1.7, -h - .3, zp + .1), .45 * S, .5 * S, WALL, wood * 1.1)
             for st, (o, zz) in enumerate(((1.2, b1 - 2.7), (2.5, b1 - 1.75), (3.7, b1 - 0.85))):
@@ -324,6 +326,8 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
     # strata: ledges and cliffs down to the scree
     led = T * 9 + 0.8 * fbm2(u * 5, T * 3, seed, 5, 3); st = (np.floor(led) + smooth(0.55, 1.0, led - np.floor(led))) / 9.6
     r = r1 + (r0 - r1) * (0.30 * T + 0.70 * T ** 3.0) + (st - T) * -130 * smooth(0.02, 0.1, T)
+    # the big forms first: three or four buttresses, a broken shoulder, deep gullies between
+    big = noise2(u * 4, T * 1.1, seed + 31, 4); gul = np.abs(2 * noise2(u * 6 + .3 * np.sin(T * 5), T * .5, seed + 32, 6) - 1); r = r * (1 + (.62 * (big - .5) - .34 * smooth(.22, 0, gul)) * smooth(.02, .30, T)) + 46 * smooth(.30, .34, T) * smooth(.45, .7, noise2(u * 3, 0 * T, seed + 33, 3)) * smooth(.62, .40, T)
     but = 1 - np.abs(2 * noise2(u * 9, T * 1.2, seed + 1, 9) - 1); r = r * (1 + 0.50 * (but - 0.5) * smooth(0, 0.18, T)) + (fbm2(u * 24, T * 14, seed + 2, 24, 5) - 0.5) * 60 * smooth(0, 0.08, T)
     # split into columns and blocks: each its own setback, sharp at the joints
     cu = u * 58 + 0.7 * fbm2(u * 12, T * 7, seed + 21, 12, 3); ci = np.floor(cu) % 58; ch = np.floor(T * 13 + 5 * _h(ci, 0 * ci, seed + 22) + 0.35 * fbm2(u * 30, T * 9, seed + 23, 30, 2))
@@ -398,7 +402,7 @@ def monolith(col):
         t = loose ** 1.5; B.add(q, (x - cx + rng.normal() * (.12 + 1.5 * t)) * S, (y + rng.normal() * (.15 + 2.0 * t)) * S, ZM(row) + rng.normal() * (.05 + 1.2 * t) * S, rng.normal() * (.05 + .7 * t))
     row = 280.6
     while row < 392:
-        h = rng.choice([1.1, 1.9, 3.2, 5.2], p=[.28, .30, .26, .16]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 + 5.0 * (noise2(row * .16, .5, 23) - .5) if row > 306 else a)
+        h = rng.choice([1.1, 1.9, 3.2, 5.2], p=[.28, .30, .26, .16]) if row > 313 or 290 < row < 302 else rng.choice([.8, 1.2, 1.6]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 + 5.0 * (noise2(row * .16, .5, 23) - .5) if row > 306 else a)
         for x0, x1, dp in ((sh, b, 15.0 if row > 306 else max(5.0, (b - a) * .92)), (a, sh, 10.0)):
             if x1 - x0 < 1:
                 continue
@@ -434,7 +438,7 @@ def monolith(col):
             core.box((x - cx) * S, (x + w - cx) * S, *sorted((s * (5.6 if x > 773 else 4.0) * S, s * (5.9 if x > 773 else 4.3) * S)), ZM(r0 + rng.uniform(0.6, 2.0)), ZM(r0), LIT, em((236, 142, 96)) * rng.uniform(0.6, 1.0))
     B.add(core)
     yaw = -math.atan2(MONO_X, D_MONO)
-    ob = finish(col, 'far_monolith', B, materials(ZM(356), ZM(318), 0.80, 'monolith', (204, 90, 95)), (MONO_X, D_MONO, 0), yaw)
+    ob = finish(col, 'far_monolith', B, materials(ZM(358), ZM(306), 0.86, 'monolith', (202, 88, 94)), (MONO_X, D_MONO, 0), yaw)
     print('monolith blocks', n)
     return [ob, crag(col, 'far_monolith_crag', MONO_X, D_MONO, ZM(389), 27 * S, 420, 15, ob.data.materials[0])]
 
@@ -448,9 +452,9 @@ def build(collection, sky=True):
     only = bpy.data.collections.new('far_sky_lit')
     for o in lit:
         only.objects.link(o)
-    for nm, e, c, d, ang in (('far_last_light', 4.6, (255, 170, 130), (-0.93, 0.12, 0.28), 1), ('far_dusk', 1.1, (196, 128, 170), (0.5, -0.6, 0.6), 40)):
+    for nm, e, c, d, ang in (('far_last_light', 8.5, (255, 158, 122), (-0.93, 0.12, 0.28), 1), ('far_dusk', 1.3, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
         l = bpy.data.lights.new(nm, 'SUN'); l.energy = e; l.color = tuple(lin(c)); l.angle = math.radians(ang); o = bpy.data.objects.new(nm, l); collection.objects.link(o)
-        o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only
+        o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only; o.light_linking.blocker_collection = only
     return out + lit
 
 
@@ -477,8 +481,8 @@ def main():
                 fc.look(free, e, t, l); fc.shoot(free, j(k), (1280, 720))
         if 'orbit' in only:
             poses = []
-            for i in range(240):
-                h = i < 120; c, r, z, t = (P, 950, 1180, 1040) if h else (M, 760, 1330, 1180); p = math.radians(-100 + 200 * (i % 120) / 119)
+            for i in range(120):
+                h = i < 60; c, r, z, t = (P, 950, 1180, 1040) if h else (M, 760, 1330, 1180); p = math.radians(-100 + 200 * (i % 60) / 59)
                 poses.append((c + (r * math.cos(p), r * math.sin(p), z), c + (0, 0, t), 32))
             fc.film(free, os.path.join(d, 'orbit.mp4'), poses, g('--tmp', '/tmp/sky_frames'))
 

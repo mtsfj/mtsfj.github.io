@@ -57,6 +57,7 @@ def islands(u, q, h, deg):
     """the rock that breaks through the lit snow: long outcrops down the slope"""
     v = fbm2(u * 74 - q * 1.1, q * 2.6, 58, 0, 3) + 0.05 * (fbm2(u * 700, q * 30, 59, 700, 2) - 0.5)
     w = fbm2(u * 330 - q * 3.0, q * 13, 60, 0, 3); w = smooth(0.735, 0.785, w + 0.10 * (v - 0.5)) * smooth(3150, 2950, h)      # small rocks, in strings
+    v = v + 0.16 * (fbm2(u * 300, q * 48, 94, 300, 4) - 0.5)               # (ragged at the edges, as the rock is)
     return np.maximum(smooth(0.640, 0.70, v), w) * smooth(3520, 3300, h) * smooth(150, 200, deg) * smooth(262, 250, deg)
 
 
@@ -91,7 +92,10 @@ def relief(phi, r, prof):
     h = h + smooth(190, 700, r) * smooth(3600, 2200, r) * (95 * np.exp(-(dg / 7.0) ** 2) - 70 * np.exp(-((dg - 17) / 10.0) ** 2))
     # on the lit side: outcrops standing out of the snow, drifts and shallow runnels between them
     side = smooth(186, 212, dg0) * smooth(262, 250, dg0) * smooth(200, 420, r) * smooth(2900, 2200, r)
-    h = h + side * (30 * islands(u, q, h, dg0) + 10 * (fbm2(u * 120, q * 5, 91, 120, 4) - 0.5) + 5 * (ridge(260, 2.2, 92) - 0.5))
+    crag_ = fbm2(u * 300, q * 48, 94, 300, 4); shelf = 1 - np.abs(2 * fbm2(u * 110, q * 20, 95, 110, 3) - 1)
+    near_ = smooth(200, 420, r) * smooth(3200, 2300, r)                    # seracs, shelves and broken rock, all round the cap
+    h = h + near_ * (17 * (shelf - 0.62) + 15 * (crag_ - 0.5))
+    h = h + side * (46 * islands(u, q, h, dg0) * (0.35 + 1.5 * crag_) + 10 * (fbm2(u * 120, q * 5, 91, 120, 4) - 0.5) + 5 * (ridge(260, 2.2, 92) - 0.5))
     # the crater: a notched rim, its bowl
     t = r / RIM
     notch = 14 * (fbm2(u * 9, 0 * u + 2, 41, 9, 3) - 0.6) - 34 * np.exp(-((u - 0.728) / 0.016) ** 2) - 20 * np.exp(-((u - 0.22) / 0.03) ** 2) - 62 * np.maximum(-s, 0)   # (lower towards us: the summit is seen flat)
@@ -262,24 +266,27 @@ def rock_material():
     m, n = fc.material('fuji_rock_snow')
     col, snow = n.attr('Col'), n.attr('snow', 'Fac')
     p = n.pos()
+    near = n.smooth(7000.0, 3200.0, fc.distance(n)); crumb = n.noise(p, 0.11, 6, 0.72)          # what only shows from near by
     fine = n.noise(p, 0.022, 6, 0.65); veins = n.noise(p, 0.006, 5, 0.6, 1.2)
-    broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62)))
+    broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62), n.math('MULTIPLY', n.math('SUBTRACT', crumb, 0.5), 0.75))))
     c = n.mix(1.0, col, n.ramp(fine, [(0.25, (150, 150, 150)), (0.75, (255, 255, 255))]), 'MULTIPLY')
     c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.7, veins), n.math('SUBTRACT', 0.5, n.math('MULTIPLY', snow, 0.45))), c, rgba((150, 104, 104)))
     # the woods, crown by crown; the clearings' lanes
     wood = n.attr('wood', 'Fac'); tr = n.new('ShaderNodeTexVoronoi'); n.put(tr.inputs['Vector'], p); tr.inputs['Scale'].default_value = 1 / 34.0; big = n.noise(p, 1 / 520.0, 4, 0.65)
     crown = n.ramp(n.math('MULTIPLY_ADD', tr.outputs['Distance'], -0.7, n.math('MULTIPLY_ADD', big, 1.5, 0.05)), [(0.20, (92, 82, 128)), (0.42, (190, 166, 190)), (0.60, (255, 236, 226)), (0.80, (255, 255, 240))])
     c = n.mix(wood, c, n.mix(1.0, c, crown, 'MULTIPLY'))
-    z_ = n.math('MULTIPLY_ADD', n.sep(p)[2], 1 / 36.0, n.math('MULTIPLY', veins, 7.0)); st = n.smooth(0.0, 0.5, n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', z_), 0.5))); bare = n.math('SUBTRACT', 1.0, broken); sk = n.math('MULTIPLY_ADD', n.math('MULTIPLY', st, n.math('MULTIPLY', bare, n.math('SUBTRACT', 1.0, wood))), -0.38, 1.10)
+    z_ = n.math('MULTIPLY_ADD', n.sep(p)[2], 1 / 36.0, n.math('MULTIPLY', veins, 7.0)); st = n.smooth(0.0, 0.5, n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', z_), 0.5))); bare = n.math('MULTIPLY', n.math('SUBTRACT', 1.0, broken), n.smooth(1500.0, 2100.0, n.sep(p)[2])); sk = n.math('MULTIPLY_ADD', n.math('MULTIPLY', st, n.math('MULTIPLY', bare, n.math('SUBTRACT', 1.0, wood))), -0.38, 1.10)
     c = n.mix(1.0, c, n.comb(sk, sk, sk), 'MULTIPLY')                       # beds of lava, one on another
-    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.75; b.inputs['Distance'].default_value = 26.0
+    b = n.new('ShaderNodeBump'); n.put(b.inputs['Strength'], n.math('MULTIPLY_ADD', near, 0.25, 0.75)); b.inputs['Distance'].default_value = 26.0
     n.put(b.inputs['Height'], n.math('ADD', n.math('ADD', fine, n.math('MULTIPLY_ADD', broken, 0.25, n.math('MULTIPLY', n.math('MULTIPLY', st, bare), -0.30))), n.math('MULTIPLY', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 3.2)), 0.045, 4, 0.7, 0.8), 0.55)))
+    hh = b.inputs['Height'].links[0].from_socket; n.put(b.inputs['Height'], n.math('MULTIPLY_ADD', n.math('MULTIPLY', crumb, near), 0.42, hh))
+    face = n.ramp(crumb, [(0.30, (110, 100, 122)), (0.50, (214, 200, 206)), (0.70, (255, 250, 244))]); c = n.mix(n.math('MULTIPLY', near, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.75))), c, n.mix(1.0, n.mix(0.4, c, rgba((150, 118, 128))), face, 'MULTIPLY'))
     s = n.new('ShaderNodeBsdfPrincipled')
     n.put(s.inputs['Base Color'], c); n.put(s.inputs['Normal'], b.outputs[0])
     n.put(s.inputs['Roughness'], n.math('SUBTRACT', 0.95, n.math('MULTIPLY', broken, 0.35)))
     s.inputs['Specular IOR Level'].default_value = 0.15
     # the snow's own relief: runnels, wind ripples, small shelves, turned to or from the light
-    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), 0.52, 0.66)
+    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), n.math('MULTIPLY_ADD', near, 0.46, 0.52), n.math('MULTIPLY_ADD', near, -0.46, 0.66))
     g = n.mix(n.smooth(3150.0, 2050.0, n.sep(p)[2]), glow((245, 198, 162)), glow((222, 142, 138)))
     g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
@@ -470,13 +477,13 @@ def banks_around():
                             (20, 6900, 430, 2, 1.1), (170, 6500, 520, 2, 1.0), (118, 7300, 330, 2, 1.2), (62, 7200, 360, 2, 1.2),
                             (205, 5200, 860, 2, 1.0), (222, 6300, 560, 2, 1.1), (240, 7600, 330, 2, 1.1), (322, 5900, 700, 2, 1.05), (342, 5000, 960, 2, 1.0), (306, 7300, 380, 2, 1.1)):
         for i in range(n):
-            out.append((int(rng.integers(5)), deg + (i - (n - 1) / 2) * 1000 / r * 57.3 + rng.normal() * 2.5, r + rng.normal() * 380, z + rng.normal() * 60, s * rng.uniform(.65, 1.45), rng.uniform(-28, 28) + 180 * rng.integers(2)))
+            out.append((int(rng.integers(5)), deg + (i - (n - 1) / 2) * 1900 / r * 57.3 + rng.normal() * 2.5, r + rng.normal() * 380, z + rng.normal() * 60, s * rng.uniform(1.3, 2.9), rng.uniform(-28, 28) + 180 * rng.integers(2)))
         for _ in range(2):
-            out.append((int(rng.integers(5)), deg + rng.normal() * 14, r + rng.normal() * 600, z + rng.uniform(-120, 160), rng.uniform(.25, .5), rng.uniform(-40, 40)))
+            out.append((int(rng.integers(5)), deg + rng.normal() * 14, r + rng.normal() * 600, z + rng.uniform(-120, 160), rng.uniform(.5, 1.1), rng.uniform(-40, 40)))
     return out
 
 
-def hidden(deg, r, z, half=700):
+def hidden(deg, r, z, half=1500):
     """out of the painting's open sky: behind the mountain, or behind the street's houses on either side"""
     x, y = X0 + r * math.cos(math.radians(deg)), D0 + r * math.sin(math.radians(deg)); c = fc.seen(np.array([x, y, z]))[0]; w = half * fc.F / y
     return math.sin(math.radians(deg)) > 0.25 or c + w < 330 or c - w > 960
@@ -595,7 +602,7 @@ def main():
             if n_ in only:
                 orbit(n_, deg, R, z)
         if 'orbit' in only:
-            n = 240; poses = []
+            n = 120; poses = []
             for i in range(n):
                 p = math.radians(-90 + 360 * i / n); R = 12400 - 2300 * math.sin(math.pi * i / n) ** 2; z = 3300 + 1700 * math.sin(math.pi * i / n) ** 2
                 poses.append(((X0 + R * math.cos(p), D0 + R * math.sin(p), z), (X0, D0, 1750), 35))

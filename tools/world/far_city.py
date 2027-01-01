@@ -638,7 +638,7 @@ def materials():
 
 def town_haze(n, s, k=1.0):
     d = fc.distance(n)
-    f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1060.0), 1.45), -k))); f = n.math('MINIMUM', f, 0.66)
+    f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1000.0), 1.35), -k))); f = n.math('MINIMUM', f, 0.47)
     c = n.mix(n.smooth(300.0, 1100.0, d), glow((98, 67, 96)), glow((114, 87, 105)))
     return n.mixs(f, s, n.emit(c))
 
@@ -971,8 +971,8 @@ def main():
                 fc.look(free, e, t, l); fc.shoot(free, j(k), (1280, 720))
         if 'orbit' in only:
             poses = []
-            for i in range(240):
-                p = math.radians(-90 + 360 * i / 240); poses.append(((-10 + 420 * math.cos(p), 560 + 640 * math.sin(p), 125 + 95 * math.sin(math.pi * i / 240) ** 2), (-5, 520, 25), 28))
+            for i in range(120):
+                p = math.radians(-90 + 360 * i / 120); poses.append(((-10 + 420 * math.cos(p), 560 + 640 * math.sin(p), 125 + 95 * math.sin(math.pi * i / 120) ** 2), (-5, 520, 25), 28))
             fc.film(free, os.path.join(d, 'orbit.mp4'), poses, g('--tmp', '/tmp/city_frames'))
 
 
