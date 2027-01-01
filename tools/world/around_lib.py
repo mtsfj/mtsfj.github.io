@@ -88,7 +88,7 @@ def brushed(m, strength, long):
     lie = g.noise(g.v('MULTIPLY', q, (w / long, w / long, w)), 1.0, 3, .55)
     up = g.noise(g.v('MULTIPLY', q, (w, w, w / long)), 1.0, 3, .55)
     stroke = g.mix(g.step(g.noise(q, .8, 2), .42, .58), lie, up)
-    k = g.m('MULTIPLY', g.m('MULTIPLY', span(big, .70, 1.20), span(mid, .84, 1.14)), span(g.sep(stroke)[0], .80, 1.16))
+    k = g.m('MULTIPLY', g.m('MULTIPLY', span(big, .70, 1.20), span(mid, .84, 1.14)), span(g.sep(stroke)[0], .94, 1.05))                     # (faint: the page lays its own fine grain)
     c = g.v('SCALE', src, k)
     c = g.mix(g.step(big, .55, .25, 0.0, .30 * strength), c, g.v('MULTIPLY', c, (.86, .80, 1.22)))
     nt.links.new(c, b.inputs['Base Color'])
