@@ -326,7 +326,8 @@ def dojo_tree(seed=3, log=True):
         P = np.vstack([P, c_ + q_])
         ax = np.vstack([ax, C.unit(n_ / r_ * r_.min() + [0, 0, .25] + rng.normal(0, .22, n_.shape))])
     c = P + ax * .030
-    ok = may(c, vis)
+    gap = ~vis & C.dilate(~C.dilate(~C.dilate(vis, 7), 7), 0)                    # (the gaps of the painted crown stay open: the lit window, the wall)
+    ok = may(c, vis & ~C.dilate(gap, 2))
     P, ax, c = P[ok], ax[ok], c[ok]
     ci = np.concatenate([(((c[i:i + 3000, None] - Pc[None]) / Pr[None]) ** 2).sum(2).argmin(1) for i in range(0, len(c), 3000)])
     own = (c - Pc[ci]) / Pr[ci]                                                  # (where it is in its cushion)
@@ -345,12 +346,13 @@ def dojo_tree(seed=3, log=True):
     big = np.clip(.5 + .5 * C.unit((c - mid) / [1.9, 2.4, 1.7]) @ C.unit(np.array([.35, -.15, .92])), 0, 1)
     here = (pu > -6) & (pv > 0)
     amp = np.where(here, 1, .45 + .60 * big)
-    tone = (.14 + cap ** 1.1 * (.47 + .12 * q) * amp) * sink + .15 * edge * sink * np.where(here, 1, .25 + .5 * big) + rng.normal(0, .035, len(c))
+    q = np.where(here, .62, q)                                                  # (the painted shelves are lit alike, whatever stands over the frame)
+    tone = (.17 + cap ** .85 * (.46 + .12 * q) * amp) * sink + .10 * edge * sink * np.where(here, 1, .25 + .5 * big) + rng.normal(0, .035, len(c))
     # from the painting's eye, only the painted cushions catch the light: what shows between them is nearly black
     mine = np.array(mine_)[ci]
     seen = (pu > -6) & (pv > 0)
     back = seen & (c[:, 1] < 7.3) & (~mine | (np.linalg.norm(own, axis=1) > 1.28))
-    tone = np.where(back, tone * np.interp(c[:, 1], [6.75, 7.0], [.66, .88]), tone)
+    tone = np.where(back, tone * np.interp(c[:, 1], [6.75, 7.0], [.74, .90]), tone)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 8) + .5) / 8, 0, 1)
     lm = leaf_mat('dojo_leaf', LEAF_TONES, emit=.50, scale=1.2, tint=(.82, 1.06, 1.16), part=.50, rough=.30, thin=.35)
     kinds = [sprig('k%d' % i, lm, twig, i, n) for i, n in enumerate((9, 10, 8, 11, 7))]
