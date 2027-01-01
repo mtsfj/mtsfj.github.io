@@ -1,5 +1,6 @@
 """Runs steps one after the other, with each one's time and highest memory (one at a time: a baking alone takes up to 12 GB).
 
+    python3 run.py street                   the assembled street alone: $STREET_WORK/street.blend, from the commits in common.py
     python3 run.py                          everything, from the sources to the page
     python3 run.py part:ichiraku assemble bake:ichiraku finish       one part again, after its commit was changed in common.py
     python3 run.py ground finish            the ground alone; trees: tree:dojo; halos: halo
@@ -42,5 +43,6 @@ def run(step):
     print('%-22s %5d s  %5.1f GB' % (step, time.time() - t, most), flush=True)
 
 
-for s in sys.argv[1:] or ALL:
+STREET = ['fetch'] + ['part:' + p for p in PARTS] + ['assemble']
+for s in STREET if sys.argv[1:] == ['street'] else sys.argv[1:] or ALL:
     run(s)

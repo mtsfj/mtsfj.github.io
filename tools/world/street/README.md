@@ -8,6 +8,8 @@ export STREET_WORK=/some/folder       # about 3 GB; default ~/street_work
 python3 run.py                        # everything, about 1 h 45 on four cores
 ```
 
+`python3 run.py street` stops at the assembled street, `$STREET_WORK/street.blend` (1.3 GB): about 10 minutes, 8.2 GB of memory at most.
+
 In order: `fetch` (the sources, by commit), `part:NAME` (a part built with its own branch's kit, as a .blend), `assemble` (all of
 them in one scene: what each shows only when alone is taken out, lamps set for the painted view, glass and stains named for the
 baking), `ground`, `bake:NAME`, `tree:NAME`, `halo`, `far:sky`, `far:town`, `figures` (the four painted characters, below), `finish` (copied to the page, with its list). Each

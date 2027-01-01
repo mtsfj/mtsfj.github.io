@@ -21,6 +21,7 @@ MAPS = {'near': (-5.8, 4.9, -3.0, 13.0, 84, 86), 'mid': (-5.8, 4.9, 13.0, 28.9, 
         'cross_left': (-46, -11.9, 28.7, 43.7, 36, 80), 'cross_right': (11.9, 46, 28.7, 43.7, 36, 80), 'far': (-60, 60, -40, 53.0, 12, 84)}
 WHOSE = (-12, 12, -3, 53)                                                     # (what ground_w.webp covers; read by the page, walk.js)
 TILES = ((('dojo',), ('dagashiya',), ('vending',)), (('oden',), ('arcade',), ('ichiraku',)), (('pole',), ('center',), ('end_houses', 'kirua_house', 'tower', 'building_b')))
+FOOT = (-5.025, 16.05, 24.55)
 K, Y1, Y2, UP = 2.80, 28.8, 43.5, .15                                         # the kerbs' line, the crossing street's two edges, the walks' height
 
 
@@ -228,6 +229,8 @@ def relief():
                     for p, r in ((max(xa, x0), min(xb, -5.8)), (max(xa, 4.9), min(xb, x1))):
                         if r > p:
                             quad((p, Y1, 0), (r, Y1, 0), (r, Y1, UP), (p, Y1, UP), [(p, e), (r, e), (r, e - .05), (p, e - .05)])
+        if name == 'mid':                                                      # (the oden bar's foot, which stood back in the dark under its sill)
+            quad((FOOT[0], FOOT[1], UP - .01), (FOOT[0], FOOT[2], UP - .01), (FOOT[0], FOOT[2], .278), (FOOT[0], FOOT[1], .278), [(-4.7, FOOT[1]), (-4.7, FOOT[2]), (-4.6, FOOT[2]), (-4.6, FOOT[1])])
         if name.startswith('cross_'):                                          # (before the end houses: their own terrace's edge)
             quad((x0, Y2, 0), (x1, Y2, 0), (x1, Y2, UP), (x0, Y2, UP), [(x0, Y2 + .03), (x1, Y2 + .03), (x1, Y2 + .12), (x0, Y2 + .12)])
         P = np.array(P)[:, [0, 2, 1]] * (1, 1, -1)
