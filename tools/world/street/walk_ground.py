@@ -112,6 +112,31 @@ def shares():
         fh.write(webp(np.concatenate([g[..., i:i + 3] for i in (0, 3, 6)], 1), quality=90))
 
 
+def probe():
+    """how much the lamps light each place, small and soft, for who stands there: ground_p.webp, over WHOSE, 4 px a metre"""
+    x0, x1, y0, y1 = WHOSE
+    k = 4
+    out = np.zeros((int((y1 - y0) * k), int((x1 - x0) * k), 3), np.float32)
+    for n in ('left', 'right', 'near', 'mid', 'crossing', 'plaza'):
+        f = work('walk', 'ground_%s_lamps.exr' % n)
+        if not os.path.exists(f):
+            continue
+        a, (u0, u1, v0, v1, px, _) = picture(f)[..., :3], MAPS[n]
+        for j in range(out.shape[0]):
+            y = y1 - (j + .5) / k
+            r0, r1 = int((v1 - y - .25) * px), int((v1 - y + .25) * px)
+            if r1 <= 0 or r0 >= a.shape[0]:
+                continue
+            row = a[max(r0, 0):r1].mean(0)
+            for i in range(out.shape[1]):
+                x = x0 + (i + .5) / k
+                c0, c1 = int((x - .25 - u0) * px), int((x + .25 - u0) * px)
+                if c0 >= 0 and c1 <= a.shape[1]:
+                    out[j, i] = row[c0:c1].mean(0)
+    with open(work('walk', 'ground_p.webp'), 'wb') as fh:
+        fh.write(webp((kit.light_code(out) * 255).round().astype(np.uint8), lossless=True))
+
+
 def low(what):
     """from above the wet ground shows the blue of its sky only; seen as one walks it is duller: how much, by what the painting's
     place sees of the same spots (the road, the left walk, the right one)"""
@@ -157,6 +182,8 @@ def relief():
     """each picture on its piece of ground: the walks, the kerbs' faces, the road"""
     out = []
     for name, (x0, x1, y0, y1, k, q) in MAPS.items():
+        if name == 'plaza' or not os.path.exists(work('walk', 'ground_%s_lamps.exr' % name)):      # (the end houses have their own terrace)
+            continue
         P, T, I = [], [], []
 
         def quad(a, b, c, d, t=None):                                          # (corners; t: where each is read in the picture, else right above)
@@ -212,6 +239,7 @@ if __name__ == '__main__':
         if 'whose' in which:
             whose(sc)
     shares()
+    probe()
     import ground
     ground.relief(coded('sol', 84), work('walk', 'sol.glb'))
     LOW = {w: low(w) for w in ('sky', 'lamps')}

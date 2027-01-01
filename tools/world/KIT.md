@@ -136,11 +136,11 @@ through the painting's view. All at 1: the painted evening. `viewer.power('all',
 | redhouse | kirua_house | screen_kirua_pc, screen_giant |
 | oden | oden | |
 | arcade | arcade | light_game_band, _letters, _claw, light_game_bulbs_a, _b, _c, light_claw_1, light_neon_painted; screen_arcade_1 to 16, screen_arcade_office, screen_claw_1, screen_claw_2, screen_fuse |
-| ichiraku | ichiraku (and Luffy, the cook) | |
+| ichiraku | ichiraku | sign_ichiraku |
 | tower | tower | |
 | building_b | building_b | screen_b_desk |
 | lamp | pole, bicycle (the street lamp) | |
-| center | center | screen_center |
+| center | center | screen_center, sign_center |
 | study | end_houses, the left one above 3.9 m (and the man at his desk) | screen_study |
 | end_left, end_right | end_houses, the left one below, the right one (and the cat) | |
 
@@ -150,3 +150,11 @@ distance}` or null (return true: taken, no character is picked up), `viewer.add(
 returning `{object, play(clip, fade), stop(), remove()}` (carry: a person one picks up, standing at its feet; clips: its
 AnimationClips), `viewer.find(name)`, `viewer.stand(x, y, yaw, pitch)`, `viewer.drawing()`, `viewer.me`, events `viewer-ready` (the near
 part), `viewer-whole` (all).
+
+**One's own files.** `figures/slots.json` keeps places for characters: name, label, x, y, z (the feet; y up, -z ahead), yaw (0: looks
+toward +z), height, seat (above the feet). A `.glb` dropped on the page, or chosen with the + button, is read in the browser only,
+scaled to the height of the nearest free place and stands there, its `idle` clip played (`sit` on a seat, if it has one); then it is
+moved like the others, Delete (« Retirer ») takes it away. A picture dropped on a board (`sign_*`) is laid on it. Both are kept in
+the browser (IndexedDB). From a script: `viewer.guest(place, file)`, `viewer.board(name, file)`, `viewer.slots()`. Bodies of ordinary
+materials (MeshStandard...) are lit as the place they stand in: `viewer.lit_at(x, y, z)`, the sky's light and the lamps' (read on
+`ground_p.webp`), under the same `sky`, `power` and `lamps`.

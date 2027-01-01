@@ -1,7 +1,11 @@
 /* The street to walk in (tools/world/street/README.md, "To walk in it"): the eye at 1.60 m, from the painting's place to the far
    railing; the characters are picked up and put down elsewhere.
    glb/manifest.json: {"near": [...], "then": [...]} the pieces, those near the painting's place first; "people": the 3D characters.
-   plan.bin: where one may walk, and the ground's height (walk_plan.py). figures/figures.json: the painted ones, on flat cards.
+   plan.bin: where one may walk, and the ground's height (walk_plan.py).
+   figures/slots.json: places kept for characters of one's own: {name, label, x, y, z (the feet), yaw (0: looks toward +z), height, seat
+   (the seat above the feet)}. A .glb dropped on the page, or chosen with the + button, stands there, scaled to the place's height, its
+   `idle` clip played (`sit` on a seat, when it has one); a picture dropped on a board (sign_*) is laid on it. Read in the browser
+   only, never sent; kept there between visits (IndexedDB). Delete, while one is carried, takes it away.
    screens/screens.json and window.viewer (sheet, frame, light, find): as on the first page (viewer_demo/demo.js).
    Light: each part holds two pictures, what the sky lights and what its lamps light; shown = sky x viewer.sky(r, g, b, k) + lamps x
    viewer.power(zone, k) x viewer.lamps(r, g, b), through the painting's view (view.bin). viewer.zones: their names.
@@ -79,6 +83,22 @@
       shown_by(round.material); scene.add(round);
     });
   }
+  var probe = null;                                                                // (how much the lamps light each place: for who stands there)
+  function probes(u) {
+    return picture(u).then(function (t) {
+      if (!t) return;
+      var c = document.createElement('canvas'), g;
+      c.width = t.image.width; c.height = t.image.height; g = c.getContext('2d'); g.drawImage(t.image, 0, 0);
+      probe = g.getImageData(0, 0, c.width, c.height);
+    });
+  }
+  function lit_at(x, y, z, to) {                                                   // (the sky's light and the lamps' there, 1 about the middle of the road)
+    var u = Math.floor((x + 12) * 4), v = Math.floor((z + 53) * 4), n = ZONES.indexOf(zone_at(x, y, z)), p = U.kPower.value[n], a = U.kSky.value, b = U.kLamps.value, c = [0, 0, 0];
+    if (probe && u >= 0 && v >= 0 && u < probe.width && v < probe.height) c = [0, 1, 2].map(function (i) { var t = probe.data[(v * probe.width + u) * 4 + i] / 255 - 2 / 31; return t > 0 ? (Math.exp(t / (1 - 2 / 31) * 8.2943) - 1) / 250 : 0; });
+    if (!(c[0] + c[1] + c[2]) && y < 6 && z < -2 && z > -28 && (x < -5.3 || x > 4.7)) c = [.1, .07, .045];      // (in a shop)
+    c = c.map(function (q) { return Math.min(6, q * 30) * p; });
+    return to.setRGB(a.r * .8 + b.r * c[0], a.g * .8 + b.g * c[1], a.b * .8 + b.b * c[2]);
+  }
   function weights(u) { return picture(u).then(function (t) { if (t) { t.flipY = false; t.generateMipmaps = false; t.minFilter = T.LinearFilter; } U.kW.value = t; }); }
   function picture(u) { return new Promise(function (ok) { new T.TextureLoader().load(u, ok, undefined, function () { info.errors.push(u); ok(null); }); }); }
 
@@ -87,7 +107,6 @@
   // a file's zones: the first, then those beyond a plane (x, y up, z behind, limit: x*X + y*Y + z*Z > limit)
   var OF = { dojo: ['dojo'], dagashiya: ['sweets'], vending: ['machines'], kirua_house: ['redhouse'], oden: ['oden'], arcade: ['arcade'], ichiraku: ['ichiraku'], tower: ['tower'],
     building_b: ['building_b'], pole: ['lamp'], center: ['center'], end_houses: ['end_left', 'end_right', [1, 0, 0, 0], 'study', [0, 1, 0, 3.9]], char_obaachan: ['sweets'], char_cat: ['end_right'], char_coder: ['study'] };
-  var CARD = { figure_killua: ['redhouse', .1], figure_red: ['center', .2], figure_luffy: ['ichiraku', .9], figure_cook: ['ichiraku', .95] };     // (how much of their light is a lamp's)
   var U = { kSky: { value: new T.Color(1, 1, 1) }, kLamps: { value: new T.Color(1, 1, 1) }, kPower: { value: ZONES.map(function () { return 1; }).concat([1, 1]) }, kView: { value: null },
     kW: { value: null } };
   var plain = [], tinted = { sky: new T.Color(1, 1, 1), lamps: new T.Color(1, 1, 1) };
@@ -166,9 +185,9 @@
       var id = f.replace('.glb', '');
       info.files++;
       g.scene.traverse(function (o) {
-        if (/^(screen|light)_/.test(o.name)) {
+        if (/^(screen|light|sign)_/.test(o.name)) {
           named[o.name] = o;
-          (o.name[0] === 's' ? info.screens : info.lights).push(o.name);
+          (/^l/.test(o.name) ? info.lights : info.screens).push(o.name);
           if (o.isMesh) {
             var k = o.material.userData.light;
             o.material = o.material.clone();
@@ -189,7 +208,7 @@
           var P = o.geometry.attributes.position, v = new T.Vector3(), zs = [];
           o.updateMatrixWorld(true);
           for (var i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); zs.push(ZONES.indexOf(zone_at(v.x, v.y, v.z))); }
-          o.userData.zones = zs; o.material.vertexColors = true; glows(o, zs);
+          o.userData.zones = zs; o.material.vertexColors = true;
           o.geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(P.count * 3).fill(1), 3));
         } else if (o.material.name === 'grey') { under(o.material); o.material.color.setScalar(.22); }
         if (o.material.name !== 'leaves' && !o.material.transparent) o.layers.enable(1); // (what one can put something on)
@@ -207,20 +226,12 @@
     g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = k; g.fillRect(0, 0, 64, 64);
     return new T.CanvasTexture(c);
   })();
-  function glows(o, zs) {                                                          // (one for each of the painted halos' separate pieces)
-    var P = o.geometry.attributes.position, I = o.geometry.index, n = P.count, of = [], b = {}, v = new T.Vector3(), i, j;
-    for (i = 0; i < n; i++) of.push(i);
-    function top(i) { while (of[i] !== i) i = of[i] = of[of[i]]; return i; }
-    for (i = 0; i < I.count; i += 3) { of[top(I.getX(i + 1))] = top(I.getX(i)); of[top(I.getX(i + 2))] = top(I.getX(i)); }
-    for (i = 0; i < n; i++) { j = top(i); v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); (b[j] = b[j] || { box: new T.Box3(), zone: zs[i] }).box.expandByPoint(v); }
-    Object.keys(b).forEach(function (k) {
-      var q = b[k].box, c = q.getCenter(new T.Vector3()), r = Math.min(1.5, q.getSize(v).y * .5), m;
-      if (r < .12 || r > 1.4) return;
-      m = new T.Sprite(new T.SpriteMaterial({ map: soft_, color: 0xffa060, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
-      m.position.copy(c); m.scale.setScalar(r * 1.5); m.renderOrder = 5; m.userData = { at: c, zone: b[k].zone };
-      scene.add(m); discs.push(m);
-    });
-  }
+  [[4.5, 2.44, -10.05, .5, 0xffa468, 'ichiraku'], [4.5, 2.44, -8, .5, 0xffa468, 'ichiraku'], [1.7, 5.52, -8.9, .95, 0xff9a70, 'lamp'], [-4.8, 2.35, -16.08, .75, 0xff5a34, 'oden'],
+    [-4.92, 2.5, -20.9, .42, 0xff9a60, 'oden'], [-4.92, 2.5, -22.5, .42, 0xff9a60, 'oden'], [4.42, 2.52, -21.8, .45, 0xffac6c, 'center'], [4.42, 2.52, -25.7, .45, 0xffac6c, 'center']].forEach(function (l) {
+    var m = new T.Sprite(new T.SpriteMaterial({ map: soft_, color: l[4], blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    m.scale.setScalar(l[3] * 2); m.renderOrder = 5; m.userData = { at: new T.Vector3(l[0], l[1], l[2]), zone: l[5] };
+    m.position.copy(m.userData.at); scene.add(m); discs.push(m);
+  });
   function under(m) {                                                              // (what is not baked yet: in grey, a little behind what is)
     m.onBeforeCompile = function (s) {
       s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 kq = projectionMatrix * vec4(mvPosition.xyz * (1. + .12 / max(.5, length(mvPosition.xyz))), 1.); gl_Position.z = kq.z / kq.w * gl_Position.w;');
@@ -271,7 +282,7 @@
     g.fillStyle = k; g.fillRect(0, 0, 128, 128);
     return new T.CanvasTexture(c);
   })();
-  var WHO = { figure_killua: 'Kirua', figure_red: 'Red et Pikachu', figure_luffy: 'Luffy', figure_cook: 'le cuisinier', char_obaachan: 'la vieille dame', char_cat: 'le chat', char_coder: 'l\'homme au bureau' };
+  var WHO = { char_obaachan: 'la vieille dame', char_cat: 'le chat', char_coder: 'l\'homme au bureau' };
   function person(name, body, x, y, z, w, h, d, flat) {
     var g = new T.Group(), s = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
     g.add(body); g.position.set(x, y, z);
@@ -281,16 +292,6 @@
     s.visible = !flat;
     people.push(o); named[name] = g;
     return o;
-  }
-  function figure(c) {
-    return picture('figures/' + c.file).then(function (t) {
-      if (!t) return;
-      t.encoding = T.sRGBEncoding; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false;
-      var k = c.d / F, w = c.w * k, h = c.h * k, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, alphaTest: 0.5, transparent: true, side: T.DoubleSide }));
-      shown_by(m.material, CARD[c.name][0], CARD[c.name][1]);
-      m.position.y = h / 2; m.renderOrder = 1;                                     // (after the panes: a door's glass would tint them)
-      person(c.name, m, k * (c.x + c.w / 2 - CX), EYE + k * (CY - c.y - c.h), -c.d, w, h, .1, true);
-    });
   }
   function solid(f) {
     return load(f).then(function (g) {
@@ -312,7 +313,7 @@
       });
     } catch (e) { }
   }
-  function home(o) { o.at.position.copy(o.home); o.floor = o.home.y; o.yaw = 0; o.flip = false; o.moved = false; o.shade.visible = !o.flat; }
+  function home(o) { o.at.position.copy(o.home); o.floor = o.home.y; o.yaw = o.start || 0; o.flip = false; o.moved = false; o.shade.visible = !o.flat; }
   var ray = new T.Ray(), box = new T.Box3(), hit = new T.Vector3(), inv = new T.Matrix4();
   function line(px, py) {
     ray.origin.copy(cam.position);
@@ -348,9 +349,8 @@
   }
   function take(o) {
     held = o; o.was = [o.at.position.clone(), o.yaw, o.flip, o.moved]; cv.classList.add('hold');
-    if (!o.flat && !o.moved) o.yaw = 0;
     tell(touch ? 'Touchez l\'endroit où poser ' + WHO[o.name] : 'Cliquez pour poser ' + WHO[o.name] + ' ; molette ou ' + key('KeyQ') + ' / ' + key('KeyE') + ' pour tourner, Échap pour annuler');
-    el('turn').hidden = !touch;
+    el('turn').hidden = !touch; el('away').hidden = !o.file;
   }
   function put(back) {
     var o = held; if (!o) return;
@@ -373,6 +373,7 @@
     if (/^Arrow/.test(e.code)) e.preventDefault();
     down_[e.code] = true;
     if (e.code === 'Escape') put(true);
+    if (e.code === 'Delete') dismiss();
     if (held && (e.code === 'KeyQ' || e.code === 'KeyE')) turn(e.code === 'KeyQ' ? -1 : 1);
   });
   addEventListener('keyup', function (e) { down_[e.code] = false; });
@@ -430,13 +431,24 @@
   function call(what, a, b) { return (heard[what] || []).slice().reduce(function (r, f) { try { return f(a, b) === true || r; } catch (e) { console.error(e); return r; } }, false); }
   function touched(px, py) {
     var c = new T.Raycaster(), o, h, m;
-    line(px, py); c.ray.copy(ray); c.near = .05; c.far = 400;
+    line(px, py); c.ray.copy(ray); c.near = .05; c.far = 400; c.camera = cam;
     h = c.intersectObjects(scene.children, true).filter(function (h) { return h.object.visible && h.object.renderOrder !== 5 && h.object.renderOrder !== .5; })[0];
     if (!h) return null;
     o = h.object;
     people.forEach(function (p) { for (m = o; m; m = m.parent) if (m === p.at) h.name = p.name; });
     for (m = o; !h.name && m; m = m.parent) if (m.name && named[m.name]) h.name = m.name;
     return { name: h.name || o.name, point: h.point, object: o, distance: h.distance };
+  }
+  function lamplit(h, o) {                                                         // (a body of ordinary materials: lit as the place it stands in)
+    var ms = [], sun;
+    o.traverse(function (m) { if (m.isMesh) [].concat(m.material).forEach(function (q) { if (q.color && !q.isMeshBasicMaterial && ms.indexOf(q) < 0) ms.push(q); }); });
+    if (!ms.length) return;
+    if (!lamplit.sun) {                                                            // (the street itself carries its light in its pictures: these touch only what is added)
+      sun = lamplit.sun = new T.DirectionalLight(0xffb8a0, .16); sun.position.set(.6, .5, -1);
+      scene.add(sun, new T.HemisphereLight(0xc8b4ff, 0x5a4a58, .17));
+    }
+    ms = ms.map(function (m) { return { m: m, full: m.color.clone() }; });
+    h.off = viewer.on('frame', function () { var p = h.person.at.position, c = lit_at(p.x, p.y, p.z, lamplit.c = lamplit.c || new T.Color()); ms.forEach(function (q) { q.m.color.copy(q.full).multiply(c); }); });
   }
   function add(o, how) {                                                           // (carry: a person one picks up, standing at its feet; clips: its animations)
     how = how || {};
@@ -448,18 +460,112 @@
       if (now_ && now_ !== a) a.crossFadeFrom(now_, fade === undefined ? .3 : fade); now_ = a;
       return a;
     }, stop: function () { if (mix) mix.stopAllAction(); now_ = null; }, remove: function () {
-      h.stop(); mixers = mixers.filter(function (x) { return x !== mix; }); delete named[n];
+      h.stop(); if (h.off) h.off(); mixers = mixers.filter(function (x) { return x !== mix; }); delete named[n];
       if (h.person) { scene.remove(h.person.at, h.person.shade); people = api.people = people.filter(function (p) { return p !== h.person; }); } else scene.remove(o);
     } };
     if (how.carry) {
       var p = o.position.clone(), b, s;
       o.position.set(0, 0, 0); o.updateMatrixWorld(true);
-      b = new T.Box3().setFromObject(o); s = b.getSize(new T.Vector3());
+      b = new T.Box3().setFromObject(o); s = how.size || b.getSize(new T.Vector3());
       h.person = person(n, o, p.x, p.y, p.z, s.x, how.height || s.y, s.z, false); WHO[n] = how.label || n;
       kept();
+      lamplit(h, o);
     } else { scene.add(o); named[n] = o; if (how.pick) o.traverse(function (m) { if (m.isMesh) m.layers.enable(1); }); }
     return h;
   }
+
+  // ---- one's own files: characters on the places kept for them, pictures on the boards
+  var slots = [], mine = {}, store = new Promise(function (ok) {
+    try {
+      var q = indexedDB.open('rue', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('fichiers'); };
+      q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(null); };
+    } catch (e) { ok(null); }
+  });
+  function keep_file(k, v) { return store.then(function (d) { if (!d) return; var t = d.transaction('fichiers', 'readwrite').objectStore('fichiers'); if (v) t.put(v, k); else t.delete(k); }); }
+  function kept_files() {
+    return store.then(function (d) {
+      return new Promise(function (ok) {
+        if (!d) return ok([]);
+        var l = [], c = d.transaction('fichiers').objectStore('fichiers').openCursor();
+        c.onsuccess = function () { var r = c.result; if (r) { l.push([r.key, r.value]); r.continue(); } else ok(l); };
+        c.onerror = function () { ok([]); };
+      });
+    });
+  }
+  function bounds(o) {                                                             // (a body as its bones hold it)
+    var b = new T.Box3(), v = new T.Vector3();
+    o.updateMatrixWorld(true);
+    o.traverse(function (m) {
+      if (!m.isMesh) return;
+      if (!m.isSkinnedMesh) { b.expandByObject(m); return; }
+      m.frustumCulled = false; m.skeleton.update();
+      for (var n = m.geometry.attributes.position.count, i = 0, k = Math.max(1, Math.floor(n / 1500)); i < n; i += k) {
+        v.fromBufferAttribute(m.geometry.attributes.position, i); m.boneTransform(i, v); b.expandByPoint(v.applyMatrix4(m.matrixWorld));
+      }
+    });
+    return b;
+  }
+  function guest(slot, file) {                                                     // (slot: one of slots; file: a .glb)
+    return file.arrayBuffer().then(function (b) { return new Promise(function (ok, no) { new T.GLTFLoader().parse(b, '', ok, no); }); }).then(function (g) {
+      var o = g.scene, w = new T.Group(), b = bounds(o), k = slot.height / Math.max(.001, b.max.y - b.min.y), c, s, clip = function (re) { var f = g.animations.filter(function (a) { return re.test(a.name); })[0]; return f && f.name; };
+      var sit = slot.seat && clip(/sit|assis/i), name = 'hote_' + slot.name;
+      if (!isFinite(k)) throw new Error('vide');
+      if (mine[name]) mine[name].remove();
+      o.scale.multiplyScalar(k); o.updateMatrixWorld(true); b = bounds(o); c = b.getCenter(new T.Vector3()); s = b.getSize(new T.Vector3());
+      o.position.x -= c.x; o.position.y -= b.min.y; o.position.z -= c.z;
+      w.add(o); w.position.set(slot.x, slot.y + (sit ? 0 : slot.seat || 0), slot.z);
+      mine[name] = add(w, { name: name, carry: true, clips: g.animations, size: s, label: file.name ? file.name.replace(/\.glb$/i, '') : 'votre personnage' });
+      mine[name].person.start = mine[name].person.yaw = slot.yaw; kept();
+      mine[name].person.file = name;
+      (mine[name].play(sit || clip(/idle|repos|attente/i) || (g.animations[0] || {}).name));
+      return mine[name];
+    });
+  }
+  function board(name, file) {
+    var m = named[name], u = URL.createObjectURL(file);
+    return picture(u).then(function (t) {
+      URL.revokeObjectURL(u);
+      if (!t || !m) return;
+      t.flipY = false; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+      m.material.map = t; m.material.transparent = true; m.material.alphaTest = .02;
+      if (m.userData.shown) { m.userData.shown.full.set(0xffffff); relight(); }
+      m.material.needsUpdate = true;
+    });
+  }
+  function near_slot(p) { return slots.slice().sort(function (a, b) { return Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) - Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z); })[0]; }
+  function received(files, px, py) {
+    [].forEach.call(files, function (f) {
+      if (/\.glb$/i.test(f.name)) {
+        var h = touched(px, py), free = slots.filter(function (s) { return !mine['hote_' + s.name]; }), p = h ? h.point : cam.position, s;
+        s = near_slot(p); if (mine['hote_' + s.name] && free.length && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) > 1.5) s = free.sort(function (a, b) { return Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z); })[0];
+        tell('Lecture de ' + f.name + '…');
+        guest(s, f).then(function () { keep_file('slot:' + s.name, f); tell(f.name + ' : posé sur ' + s.label, 5000); }, function () { tell(f.name + ' : fichier illisible', 5000); });
+      } else if (/^image\//.test(f.type)) {
+        var c = touched(px, py), at = c ? c.point : cam.position, l = Object.keys(named).filter(function (n) { return /^sign_/.test(n); }), v = new T.Vector3();
+        if (!l.length) return tell('Aucun panneau n\'attend d\'image', 4000);
+        var n = c && /^sign_/.test(c.name) ? c.name : l.sort(function (a, b) { return named[a].getWorldPosition(v).distanceTo(at) - named[b].getWorldPosition(v).distanceTo(at); })[0];
+        board(n, f).then(function () { keep_file(n, f); tell(f.name + ' : posée sur le panneau', 4000); });
+      } else tell('Un fichier .glb pour un personnage, une image pour un panneau', 5000);
+    });
+  }
+  function guests() {
+    kept_files().then(function (l) { l.forEach(function (r) {
+      var s = slots.filter(function (s) { return 'slot:' + s.name === r[0]; })[0];
+      if (s) guest(s, r[1]).catch(function () { }); else if (/^sign_/.test(r[0])) board(r[0], r[1]);
+    }); });
+  }
+  addEventListener('dragover', function (e) { e.preventDefault(); });
+  addEventListener('drop', function (e) { e.preventDefault(); if (api.ready && e.dataTransfer) received(e.dataTransfer.files, e.clientX, e.clientY); });
+  el('plus').onclick = function () { el('file').click(); };
+  el('file').onchange = function () { received(this.files, innerWidth / 2, innerHeight / 2); this.value = ''; };
+  function dismiss() {                                                             // (the one carried, when it is one's own)
+    var o = held;
+    if (!o || !o.file) return;
+    held = null; cv.classList.remove('hold'); el('turn').hidden = true;
+    mine[o.file].remove(); delete mine[o.file]; keep_file('slot:' + o.file.slice(5), null); keep(); tell('Retiré', 1500);
+  }
+  el('away').onclick = dismiss;
 
   // ---- what a script may drive (as on the first page)
   function cut(s, i) { s.map.offset.set((i % s.cols) / s.cols, Math.floor(i / s.cols) / s.rows); s.at = i; }
@@ -494,14 +600,15 @@
     sky: function (r, g, b, k) { k = k === undefined ? 1 : k; U.kSky.value.setRGB(r * k, g * k, b * k); relight(); },
     lamps: function (r, g, b) { U.kLamps.value.setRGB(r, g, b); relight(); },
     on: function (what, f) { (heard[what] = heard[what] || []).push(f); return function () { heard[what] = heard[what].filter(function (x) { return x !== f; }); }; },
-    add: add,
+    add: add, guest: function (name, file) { return guest(slots.filter(function (s) { return s.name === name; })[0], file); }, slots: function () { return slots; }, board: board, lit_at: function (x, y, z) { return lit_at(x, y, z, new T.Color()); },
     stand: function (x, y, yaw, pitch) { go = null; Object.assign(me, { x: x, y: y, yaw: yaw || 0, pitch: pitch || 0, draw: 0, h: TALL + (cell(x, y) || 0) }); },
     drawing: function () { go = null; Object.assign(me, { x: 0, y: 0, h: EYE, yaw: 0, pitch: 0, draw: 1 }); },
     who: function (x, y) { var o = who(x, y, true); return o && o.name; }, cell: cell
   };
 
-  Promise.all([get('glb/manifest.json', 'json'), get('plan.json', 'json'), get('plan.bin', 'arrayBuffer'), get('figures/figures.json', 'json'), get('screens/screens.json', 'json').catch(function () { return {}; }), get('view.bin', 'arrayBuffer'), weights('ground_w.webp')]).then(function (r) {
+  Promise.all([get('glb/manifest.json', 'json'), get('plan.json', 'json'), get('plan.bin', 'arrayBuffer'), get('figures/slots.json', 'json'), get('screens/screens.json', 'json').catch(function () { return {}; }), get('view.bin', 'arrayBuffer'), weights('ground_w.webp'), probes('ground_p.webp')]).then(function (r) {
     var m = r[0], s = r[4], all = [];
+    slots = r[3];
     plan = r[1]; plan.b = new Uint8Array(r[2]);
     var rgb = new Uint8Array(r[5]), rgba = new Uint8Array(32 * 32 * 32 * 4).fill(255), i, v;
     for (i = 0; i < 32768; i++) { rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; }
@@ -509,14 +616,15 @@
     v.format = T.RGBAFormat; v.type = T.UnsignedByteType; v.minFilter = v.magFilter = T.LinearFilter; v.unpackAlignment = 1; v.needsUpdate = true;
     s = s.screens && !s.screens.sheet ? s.screens : s;
     function screens(l) { return Promise.all(Object.keys(s).filter(function (k) { return s[k] && s[k].sheet && named[k] && !sheets[k]; }).map(function (k) { return api.sheet(k, Object.assign({}, s[k], { sheet: 'screens/' + s[k].sheet })); })); }
-    return Promise.all([around(), card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true)].concat(m.near.map(load), r[3].map(figure), (m.people || []).map(solid))).then(screens).then(function () {
+    return Promise.all([around(), card('ciel.webp', -60, -60, 1516, 660, 11000), card('ville.webp', -60, 420, 1516, 720, 400, true)].concat(m.near.map(load), (m.people || []).map(solid))).then(screens).then(function () {
       info.load = Math.round(performance.now() - t0);
-      kept(); api.ready = true; help();
+      kept(); guests(); api.ready = true; help();
       dispatchEvent(new Event('viewer-ready'));
       return (m.then || []).reduce(function (p, f) { return p.then(function () { return load(f); }); }, Promise.resolve());
     }).then(screens);
   }).then(function () {
-    info.all = Math.round(performance.now() - t0); api.whole = true; times.length = 0;
+    info.all = Math.round(performance.now() - t0); api.whole = true;
+    kept_files().then(function (l) { l.forEach(function (r) { if (/^sign_/.test(r[0]) && named[r[0]]) board(r[0], r[1]); }); }); times.length = 0;
     if (info.errors.length) tell('Une partie manque : ' + info.errors[0]);
     dispatchEvent(new Event('viewer-whole'));
   }).catch(function (e) { info.errors.push(String(e.message || e)); tell(location.protocol === 'file:' ? 'À ouvrir depuis un serveur (http), pas depuis un fichier.' : 'Chargement impossible : ' + (e.message || e)); });
@@ -576,9 +684,9 @@
     if (round) round.position.copy(cam.position);
     fars.forEach(function (m) { m.visible = !round || w < .98; m.material.opacity = round ? 1 - w : 1; });
     discs.forEach(function (m) {
-      var p = U.kPower.value[m.userData.zone], d = m.userData.at.distanceTo(cam.position);
-      m.visible = w > .02 && p > .01; m.material.opacity = .34 * w * p;
-      m.position.copy(cam.position).sub(m.userData.at).multiplyScalar(Math.min(.3, .22 / Math.max(.1, d) * 1) * Math.min(1, d)).add(m.userData.at);      // (a little before its lamp)
+      var p = U.kPower.value[ZONES.indexOf(m.userData.zone)], d = m.userData.at.distanceTo(cam.position);
+      m.visible = w > .02 && p > .01; m.material.opacity = .4 * w * Math.min(1.5, p);
+      m.position.copy(cam.position).sub(m.userData.at).multiplyScalar(Math.min(.3, .2 / Math.max(.1, d))).add(m.userData.at);      // (a little before its lamp)
     });
     if (sol) { var g = soft(Math.hypot(me.x, me.y) / 4); sol.visible = g < .99; sol.material.opacity = 1 - g; }
     halos.forEach(function (o) { o.visible = w < .98; o.material.color.setScalar(1 - w); });             // (painted for that one place)

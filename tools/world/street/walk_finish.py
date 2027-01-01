@@ -22,6 +22,6 @@ for k, names in (('near', NEAR), ('then', THEN), ('people', PEOPLE)):
             total += os.path.getsize(b)
 with open(os.path.join(PAGE, 'glb', 'manifest.json'), 'w') as f:
     json.dump(lists, f, indent=1)
-for n in ('plan.bin', 'plan.json', 'view.bin', 'ground_w.webp'):
+for n in ('plan.bin', 'plan.json', 'view.bin', 'ground_w.webp', 'ground_p.webp'):
     shutil.copyfile(work('walk', n), os.path.join(PAGE, n))
 print(round(total / 1e6, 1), 'MB')

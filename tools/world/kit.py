@@ -4874,7 +4874,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     metres too; the grain, the wear, the bevels' light are baked from the full part onto the light one.
     In the file: 'body', 'lit' (what shines: lamps, neons, lit paper; apart, for the page to make it bloom or go out) and
     'glass' (clear panes). A dark or tinted pane: m['kit_pane'] = (r, g, b, opacity), linear, beside kit_glass. m['kit_fine'] = True keeps every vertex of what is of it (a face). What is of a material with m['kit_film'] = True (a stain laid on a wall) is in the picture only. Objects named light_* are baked too but stay objects of their own, under their names (the page
-    dims them); those named screen_* keep their own picture, as it is at rest, on coordinates going from 0 to 1 over their face; the lamps (place, colour, watts) are listed in the node's extras. Axes: y up, -z ahead.
+    dims them); those named screen_* (or sign_*: a plain board to lay a picture on) keep their own picture, as it is at rest, on coordinates going from 0 to 1 over their face; the lamps (place, colour, watts) are listed in the node's extras. Axes: y up, -z ahead.
     The light baked is that of the scene as it stands: bake in the assembled street, so that neighbours shade each other.
     The folder's manifest.json (its list of .glb, read by tools/world/viewer) is brought up to date.
     eye: (x, y, z), when the page looks from about one place only, as the painting does (0.15 m round it at most): the rest is
@@ -4897,7 +4897,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bpy.context.view_layer.update()
     objs = [o for o in dict.fromkeys(_objects(part)) if o.type == 'MESH']
     lamps = [o for o in dict.fromkeys(_objects(part)) if o.type == 'LIGHT']
-    alone = [o for o in objs if o.name.startswith('screen_')]
+    alone = [o for o in objs if o.name.startswith(('screen_', 'sign_'))]
     objs = [o for o in objs if o not in alone]
     name = name or os.path.splitext(os.path.basename(path))[0]
     apart, twins = {}, []                                                # (light_*: their materials under names of their own, to be told from the rest)
@@ -5406,7 +5406,7 @@ def _alone(o):
         c = tuple(u + v for u, v in zip(e, mt.get('kit_rest') or (0, 0, 0))) if e is not None else tuple(mt.get('kit_colour') or mt.diffuse_color[:3])
     shown = srgb_to_lin(np.clip(_view(np.array(c, float))[0], 0, 1)).tolist() + ([.05] if mt is not None and mt.get('kit_glass') == 'clear' else [])      # (a pane with nothing on it: seen through)
     T = np.zeros((len(Q), 3, 2))
-    if o.name.startswith('screen_'):
+    if o.name.startswith(('screen_', 'sign_')):
         n = nn[ar.argmax()] / max(ar.max(), 1e-12)
         keep = (nn @ n) > .9 * np.maximum(ar, 1e-12)
         keep &= ((Q.mean(1) @ n) > (Q.mean(1) @ n).max() - .01)

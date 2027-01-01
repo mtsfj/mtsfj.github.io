@@ -27,13 +27,15 @@
 <div id="top">
   <button id="back">Revenir au dessin</button>
   <button id="home">Remettre les personnages</button>
+  <button id="plus" title="Ajouter un personnage (.glb) ou une image sur un panneau" aria-label="Ajouter un personnage (.glb) ou une image sur un panneau">+</button>
+  <input id="file" type="file" accept=".glb,image/png,image/webp,image/jpeg" hidden>
   <button id="ask" aria-label="Aide">?</button>
   <button id="fps" aria-label="Images par seconde : masquer ou afficher" aria-pressed="true">…</button>
 </div>
 <div id="stick" hidden><i></i></div>
 <div id="low">
   <div id="say" class="say" role="status">Chargement de la rue…</div>
-  <div id="turn" hidden><button id="tl" aria-label="Tourner à gauche">⟲</button><button id="put">Reposer ici</button><button id="tr" aria-label="Tourner à droite">⟳</button></div>
+  <div id="turn" hidden><button id="tl" aria-label="Tourner à gauche">⟲</button><button id="put">Reposer ici</button><button id="away" hidden>Retirer</button><button id="tr" aria-label="Tourner à droite">⟳</button></div>
 </div>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
