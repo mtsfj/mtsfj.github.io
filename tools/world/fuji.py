@@ -568,7 +568,7 @@ def beyond(col):
         for k in ('visible_shadow', 'visible_diffuse', 'visible_glossy'):
             setattr(o, k, False)
     one = np.ones(720)
-    strip('fuji_plain', [(7600 * one, -26 * one), (11000 * one, -26 * one), (16000 * one, -26 * one), (26000 * one, -26 * one)], [(84, 62, 80), (98, 72, 90), (122, 84, 100), (150, 96, 108)])
+    strip('fuji_plain', [(7600 * one, -26 * one), (11000 * one, -26 * one), (16000 * one, -26 * one), (26000 * one, -26 * one)], [(100, 76, 94), (106, 80, 96), (124, 86, 101), (150, 96, 108)])
     for i, (r, h, c0, c1) in enumerate(((10800, 620, (74, 55, 78), (96, 70, 90)), (14200, 950, (98, 70, 92), (118, 82, 100)), (18500, 1300, (126, 84, 102), (140, 92, 106)))):
         k = 26 - 5 * i; z = h * np.clip(0.25 + 1.5 * (fbm2(u * k, 0 * u + i, 300 + i, k, 6, .55) - .38), 0.02, 2) * (smooth(.10, .20, u) * smooth(.90, .80, u) if i == 0 else 1); w = 900 * (fbm2(u * 14, 0 * u + 5, 310 + i, 14, 3) - .5)
         strip('fuji_range_%d' % i, [(r - 1500 + w, -30 * one), (r - 700 + w, z * .46), (r + w, z), (r + 1100 + w, z * .35)], [c1, c0, c0, c1])

@@ -38,12 +38,12 @@ def moon(col):
     side = Vector((1, 0, 0)); side = (side - n * side.dot(n)).normalized(); up = side.cross(n) * -1
     if up.z < 0:
         up = -up
-    a = math.radians(56); t = math.radians(-13)                            # the light: from behind on the left
+    a = math.radians(53); t = math.radians(-17)                            # the light: from behind on the left
     s = (-(side * math.cos(t) + up * math.sin(t)) * math.sin(a) + n * math.cos(a)).normalized()
     m, q = fc.material('far_moon')
     g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
     lit = q.vmath('DOT_PRODUCT', nn, tuple(s), out=1)
-    seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.26, lit))      # (craters along its edge of shade)
+    seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.38, lit))      # (craters along its edge of shade)
     k = q.math('MULTIPLY', q.smooth(0.0, 0.16, lit), q.math('MULTIPLY_ADD', q.smooth(0.38, 0.62, seas), 0.45, 0.62))
     k = q.math('MULTIPLY', k, q.math('SUBTRACT', 1.0, g.outputs['Backfacing']))
     k = q.math('MULTIPLY', k, q.smooth(0.92, 0.45, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))
@@ -117,7 +117,7 @@ def dissolve(n, s, z0, z1, tint, dusk, c):
     # the painter's own steps from the dark wood to the sky
     veil = n.mix(n.smooth(0.0, 0.72, lost), dark, n.mix(here, n.mix(0.5, dark, sky), n.mix(0.45, glow((192, 74, 82)), n.mix(1.0, glow((192, 74, 82)), n.comb(w, w, w), 'MULTIPLY')))); veil = n.mix(n.smooth(0.30, 1.0, lost), veil, sky)
     f = n.math('MAXIMUM', n.math('MULTIPLY', far, tint), n.smooth(-0.30, 0.92, lost)); f = n.math('MULTIPLY', f, far)
-    s = n.mixs(n.math('MULTIPLY', n.math('SUBTRACT', 1.0, here), n.math('MULTIPLY', air, 0.42)), s, n.emit(glow((108, 74, 94))))
+    s = n.mixs(n.math('MULTIPLY', n.math('SUBTRACT', 1.0, here), n.math('MULTIPLY', n.smooth(450.0, 2900.0, d), 0.62)), s, n.emit(glow((142, 88, 104))))
     s = n.mixs(f, s, n.emit(veil))
     under = n.math('MULTIPLY', n.smooth(z0 + (z1 - z0) * 0.40, z0 + (z1 - z0) * 0.12, z), n.math('GREATER_THAN', far, 0.98))       # lost in the haze: what is behind shows (Fuji's ridge)
     rim = n.attr('rim', 'Fac'); under = n.math('MAXIMUM', under, rim)                              # and the skirt's edge melts into the mist
@@ -132,12 +132,13 @@ def materials(z0, z1, tint, name, dusk):
             s = n.emit(c, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', n.smooth(1500.0, 2700.0, fc.distance(n)), 0.85)))
         else:
             g = n.noise(p, 0.16, 6, 0.68); g2 = n.noise(p, 0.9, 3, 0.6)
-            c = n.mix(1.0, c, n.ramp(g, [(0.32, (150, 140, 156)), (0.68, (255, 250, 250))]), 'MULTIPLY')
-            c = n.mix(1.0, c, n.ramp(g2, [(0.35, (190, 186, 196)), (0.6, (255, 255, 255))]), 'MULTIPLY')
+            if k != 'tile':
+                c = n.mix(1.0, c, n.ramp(g, [(0.30, (120, 108, 130)), (0.52, (222, 208, 212)), (0.70, (255, 250, 246))]), 'MULTIPLY')
+                c = n.mix(1.0, c, n.ramp(g2, [(0.35, (176, 170, 184)), (0.6, (255, 255, 255))]), 'MULTIPLY')
             if k == 'tile':                                               # tile over tile, down the slope
                 f = n.math('FRACT', n.math('MULTIPLY', n.sep(p)[2], 1 / (PX * 0.62))); f = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, f), 0.65, 0.42); c = n.mix(1.0, c, n.comb(f, f, f), 'MULTIPLY')
                 w = n.new('ShaderNodeTexWhiteNoise'); n.put(w.inputs[0], n.vmath('FLOOR', n.vmath('MULTIPLY', p, (1 / (PX * 1.15), 1 / (PX * 1.15), 1 / (PX * .62))))); c = n.mix(1.0, c, n.ramp(w.outputs[0], [(0.0, (150, 138, 150)), (0.5, (226, 218, 224)), (0.93, (255, 250, 246)), (1.0, (255, 214, 190))]), 'MULTIPLY')      # no two tiles fired alike
-                mo = n.noise(p, 0.05, 4, 0.7); c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.64, mo), 0.42), c, rgba((108, 96, 92)))
+                mo = n.math('SUBTRACT', n.math('MULTIPLY', n.noise(p, 0.05, 4, 0.7), 1.5), n.math('MULTIPLY', n.sep(w.outputs[1])[1], 0.62)); c = n.mix(n.math('MULTIPLY', n.math('GREATER_THAN', mo, 0.52), 0.6), c, rgba((112, 106, 96)))      # moss, tile by tile
             else:                                                         # the grain, streaks of weather
                 f = n.noise(n.vmath('MULTIPLY', p, (1.1, 1.1, 0.12)), 0.9, 5, 0.72); c = n.mix(1.0, c, n.ramp(f, [(0.30, (138, 126, 140)), (0.66, (255, 252, 250))]), 'MULTIPLY')
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.5
@@ -291,7 +292,7 @@ def pagoda(col):
                 pr(B, R, s * 6.4 - 0.7, s * 6.4 + 0.7, -h + 1, -h + 2.4, zb, zb + 2.6, st); pr(B, R, s * 6.4 - 0.9, s * 6.4 + 0.9, -h + 0.8, -h + 2.6, zb + 2.6, zb + 3.8, em((255, 160, 100)), LIT)
                 pr(B, R, s * 6.4 - 1.4, s * 6.4 + 1.4, -h + 0.3, -h + 3.1, zb + 3.8, zb + 4.5, st * 0.8)
         zb -= t
-    ob = finish(col, 'far_pagoda', B, materials(ZP(335), ZP(226), 0.66, 'pagoda', (140, 68, 84)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
+    ob = finish(col, 'far_pagoda', B, materials(ZP(335), ZP(226), 0.72, 'pagoda', (134, 67, 88)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
     return [ob, crag(col, 'far_pagoda_crag', PAG_X, D_PAG, zb * S, 38 * S, 330, 5, ob.data.materials[0])]
 
 
@@ -340,11 +341,11 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
     r = r1 + (r0 - r1) * (0.30 * T + 0.70 * T ** 3.0) + (st - T) * -210 * smooth(0.02, 0.1, T)
     # the big forms first: three or four buttresses, a broken shoulder, deep gullies between
     big = noise2(u * 4, T * 1.1, seed + 31, 4); gul = np.abs(2 * noise2(u * 6 + .3 * np.sin(T * 5), T * .5, seed + 32, 6) - 1); r = r * (1 + (.62 * (big - .5) - .34 * smooth(.22, 0, gul)) * smooth(.02, .30, T)) + 46 * smooth(.30, .34, T) * smooth(.45, .7, noise2(u * 3, 0 * T, seed + 33, 3)) * smooth(.62, .40, T)
-    but = 1 - np.abs(2 * noise2(u * 9, T * 1.2, seed + 1, 9) - 1); r = r * (1 + 0.50 * (but - 0.5) * smooth(0, 0.18, T)) + (fbm2(u * 24, T * 14, seed + 2, 24, 5) - 0.5) * 60 * smooth(0, 0.08, T)
+    but = 1 - np.abs(2 * noise2(u * 9, T * 1.2, seed + 1, 9) - 1); r = r * (1 + 0.50 * (but - 0.5) * smooth(0, 0.18, T)) + (fbm2(u * 24, T * 20, seed + 2, 24, 5) - 0.5) * 42 * smooth(0, 0.08, T)
     # split into columns and blocks: each its own setback, sharp at the joints
-    cu = u * 58 + 0.7 * fbm2(u * 12, T * 7, seed + 21, 12, 3); ci = np.floor(cu) % 58; ch = np.floor(T * 13 + 5 * _h(ci, 0 * ci, seed + 22) + 0.35 * fbm2(u * 30, T * 9, seed + 23, 30, 2))
+    cu = u * 31 + 0.7 * fbm2(u * 12, T * 7, seed + 21, 12, 3); ci = np.floor(cu) % 31; ch = np.floor(T * 8 + 5 * _h(ci, 0 * ci, seed + 22) + 0.35 * fbm2(u * 30, T * 9, seed + 23, 30, 2))
     set_ = _h(ci, ch, seed + 24) - 0.5; edge = np.minimum(cu - np.floor(cu), 1 - (cu - np.floor(cu)))
-    r = r + (set_ * 62 - 26 * smooth(0.10, 0.0, edge)) * smooth(0.0, 0.07, T) * smooth(1.0, 0.86, T)
+    r = r + (set_ * 88 - 34 * smooth(0.10, 0.0, edge)) * smooth(0.0, 0.07, T) * smooth(1.0, 0.86, T)
     z = z1 * (1 - T) - 8 * T
     r = r + 260 * smooth(0.80, 1.0, T) ** 2                                # its skirt of scree (it stands on the long foot of Fuji)
     r[:, 0] = 0.5; z[:, 1] = z1                                             # its flat top
@@ -396,8 +397,8 @@ MONO = [(280, 779.5, 784), (282, 778, 786), (285, 777, 787.5), (293, 776.5, 788)
 
 
 # (the middle's column, the top and foot rows, half the width): its windows and its gate, on both faces
-OPENINGS = [(780.6, 296.5, 301.5, 1.1), (778.4, 311.5, 318.5, 1.3), (785.0, 314.0, 319.5, 1.0), (766.4, 315.5, 322.0, 1.2), (781.6, 325.5, 334.5, 1.7),
-            (768.0, 330.0, 338.0, 1.5), (786.2, 340.0, 347.0, 1.2), (775.5, 345.0, 358.0, 2.4), (763.5, 347.0, 354.0, 1.2)]
+OPENINGS = [(781.0, 292.0, 299.0, 1.3), (778.6, 312.0, 319.0, 1.2), (784.6, 312.0, 319.0, 1.2), (766.5, 316.0, 323.0, 1.3), (781.6, 326.0, 336.0, 1.9),
+            (763.6, 332.0, 339.0, 1.2), (769.2, 332.0, 339.0, 1.2), (778.6, 343.0, 351.0, 1.2), (784.6, 343.0, 351.0, 1.2), (766.4, 347.0, 360.0, 2.3)]
 
 
 def monolith(col):
@@ -416,10 +417,10 @@ def monolith(col):
             i2 = (i + 1) % 8; t = c * rng.uniform(.82, 1.15)
             q.face([lo_[i] * S, lo_[i2] * S, mid[i2] * S, mid[i] * S], WALL, t); q.face([mid[i] * S, mid[i2] * S, hi_[i2] * S, hi_[i] * S], WALL, t * 1.3)
         q.face([p * S for p in hi_], WALL, c * 1.35); q.face([p * S for p in lo_[::-1]], WALL, c * .6)
-        t = loose ** 1.5; B.add(q, (x - cx + rng.normal() * (.12 + 1.5 * t)) * S, (y + rng.normal() * (.15 + 2.0 * t)) * S, ZM(row) + rng.normal() * (.05 + 1.2 * t) * S, rng.normal() * (.05 + .7 * t))
+        t = loose ** 1.5; B.add(q, (x - cx + rng.normal() * (.12 + 1.5 * t)) * S, (y + rng.normal() * (.15 + 2.0 * t)) * S, ZM(row) + rng.normal() * (.05 + 1.2 * t) * S, rng.normal() * (.022 + .7 * t))
     row = 280.6
     while row < 392:
-        h = rng.choice([1.1, 1.9, 3.2, 5.2], p=[.28, .30, .26, .16]) if row > 313 or 290 < row < 302 else rng.choice([.8, 1.2, 1.6]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 + 5.0 * (noise2(row * .16, .5, 23) - .5) if row > 306 else a)
+        h = rng.choice([1.1, 2.2, 3.4, 5.2], p=[.16, .30, .32, .22]) if row > 313 or 290 < row < 302 else rng.choice([.8, 1.2, 1.6]); a, b = lo(row + h / 2); loose = 0.0; worn = float(smooth(330, 386, row)); sh = max(a, 773 + 5.0 * (noise2(row * .16, .5, 23) - .5) if row > 306 else a)
         for x0, x1, dp in ((sh, b, 15.0 if row > 306 else max(5.0, (b - a) * .92)), (a, sh, 10.0)):
             if x1 - x0 < 1:
                 continue
@@ -428,21 +429,21 @@ def monolith(col):
             for side in range(4):
                 L0, L1 = (x0, x1) if side % 2 == 0 else (-dp / 2, dp / 2); u = L0
                 while u < L1 - .4:
-                    w = min(rng.choice([1.1, 2.0, 3.4, 5.4, 8.0], p=[.22, .26, .24, .18, .10]) * (.7 if h < 1.5 else 1), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
+                    w = min(rng.choice([1.4, 2.4, 3.8, 5.8, 8.6], p=[.10, .24, .28, .23, .15]) * (.7 if h < 1.5 else 1), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
                     if side % 2 == 0 and any(abs(t - ox) < ow + w * .35 and o0 - .4 < row + h / 2 < o1 + .3 for ox, o0, o1, ow in OPENINGS):
                         continue
                     flute = 1.1 * (noise2(t * 0.55, row * 0.05, 3 + side) > 0.60)                                # vertical flutes, worn in
                     if rng.random() < -.01 + .16 * worn + .55 * (noise2(t * .33 + side * 7, row * .13, 13) > .74):
                         continue
-                    d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(-.5, .55); k = 1 - .45 * loose
+                    d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(-.5, .55) * (1.0 if noise2(t * .25, row * .1, 41) > .62 else .30); k = 1 - .45 * loose
                     x, y = [(t, -dp / 2 + e), (x1 - e, t), (t, dp / 2 - e), (x0 + e, t)][side]; W_, D_ = (w * .97, d) if side % 2 == 0 else (d, w * .97)
-                    c = col0[rng.integers(8)] * rng.uniform(.75, 1.25) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((112, 108, 88)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
+                    c = col0[rng.integers(8)] * rng.uniform(.86, 1.14) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((112, 108, 88)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
             if row < 283 or 306 < row < 311:                              # broken tops
                 for _ in range(16):
                     c = col0[rng.integers(8)]; stone(rng.uniform(x0 + 1, x1 - 1), rng.uniform(-dp / 2 + 1, dp / 2 - 1), row + rng.uniform(-.6, 1.5), rng.uniform(1, 2.6), rng.uniform(1, 2.6), rng.uniform(1, 2.4), 0, c); n += 1
         row += h
-    for _ in range(330):                                                  # the fallen blocks, heaped on the rock
-        a, r = rng.uniform(0, 2 * math.pi), 24 * math.sqrt(rng.random()); w = rng.uniform(1.2, 3.8)
+    for _ in range(620):                                                  # the fallen blocks, heaped on the rock
+        a, r = rng.uniform(0, 2 * math.pi), 28 * math.sqrt(rng.random()); w = rng.uniform(1.2, 3.8)
         stone(cx + r * math.cos(a), r * math.sin(a), 389 - max(0, 6.5 - r * .36) * rng.random() - w * .3, w, w * rng.uniform(.6, 1), w * rng.uniform(.5, .9), 0.12, col0[rng.integers(8)] * rng.uniform(.6, 1.4))
     # its core, seen between the blocks: dark, with the painted gold in its cracks
     core = Build()
@@ -479,7 +480,7 @@ def build(collection, sky=True):
     only = bpy.data.collections.new('far_sky_lit')
     for o in lit:
         only.objects.link(o)
-    for nm, e, c, d, ang in (('far_last_light', 8.5, (255, 158, 122), (-0.90, -0.16, 0.32), 1), ('far_rim', 4.5, (255, 126, 112), (0.72, 0.62, 0.24), 3), ('far_dusk', 2.1, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
+    for nm, e, c, d, ang in (('far_last_light', 7.0, (255, 172, 148), (-0.90, -0.16, 0.32), 1), ('far_rim', 4.5, (255, 126, 112), (0.72, 0.62, 0.24), 3), ('far_dusk', 2.1, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
         l = bpy.data.lights.new(nm, 'SUN'); l.energy = e; l.color = tuple(lin(c)); l.angle = math.radians(ang); o = bpy.data.objects.new(nm, l); collection.objects.link(o)
         o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only; o.light_linking.blocker_collection = only
     return out + lit
