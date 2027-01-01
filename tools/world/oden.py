@@ -570,6 +570,8 @@ def planks(fr, a0, a1, b0, b1, holes, mat, w=0.15, c0=0.0, c1=0.028, t=1.0, var=
                 t_ = np.linspace(0, 1, nz + 1)[:, None] ** 1.25
                 B_ = r[2] + .004 + (e - .006 + sh * (A - (r[0] + r[1]) / 2) - r[2]) * t_
                 C = weather(fr, A, B_) * tt
+                if fr is FRONT and mat != 'door_d':             # (bluer and darker below the windows)
+                    C = C * (1 - np.clip((1.45 - B_) / .35, 0, 1)[..., None] * np.array([.34, .26, .06]))
                 C[:, [0, 4]] *= (1.05 + 1.9 * vnoise(A[:, [0, 4]] * 40, B_[:, [0, 4]] * 6) ** 2 * (.16 if fr is FRONT else .8))[..., None]
                 grid(fr, np.stack([A, B_, np.full_like(A, c1 + z + .0008) - .002 * np.isin(np.arange(5), (0, 4))], -1), mat, 1, 0, C=C,
                      uv=np.stack([B_ * us + R.uniform(0, 40), A * us + R.uniform(0, 40)], -1))
@@ -624,7 +626,7 @@ def light(name, kind, loc, e, col, size=0.1, size_y=None, aim=None, spot=None, b
 MATS = {
     # wood: the painted dark purple boards, the redder doors, light wood inside
     'board': ('wood', '#303850', .72, {}), 'board_d': ('wood', '#2c3044', .74, {}), 'board_b': ('wood', '#6a5b52', .8, {}), 'board_g': ('wood', '#45434c', .76, {}), 'timber': ('wood', '#483c46', .68, {}),
-    'casing': ('pmetal', '#6a6080', .45, {'rust': .64}), 'plum': ('wood', '#7c5668', .8, {'emit': .035}), 'post': ('wood', '#302c48', .8, {}), 'black': ('pmetal', '#101018', .7, {'rust': .72}), 'rackb': ('wood', '#8c4a26', .6, {}), 'tpaper': ('paper', '#ffffff', .85, {}), 'tceram': ('plain', '#ffffff', .22, {}), 'tcloth': ('cloth', '#ffffff', .9, {}), 'mauve': ('plain', '#8a7a90', .8, {}), 'header': ('cloth', '#643438', .9, {'emit': .06}),
+    'casing': ('pmetal', '#6a6080', .45, {'rust': .64}), 'plum': ('wood', '#7c5668', .8, {'emit': .035}), 'post': ('wood', '#302c48', .8, {}), 'black': ('pmetal', '#101018', .7, {'rust': .72}), 'rackb': ('wood', '#a5602e', .6, {}), 'tpaper': ('paper', '#ffffff', .85, {}), 'tceram': ('plain', '#ffffff', .22, {}), 'tcloth': ('cloth', '#ffffff', .9, {}), 'mauve': ('plain', '#8a7a90', .8, {}), 'header': ('cloth', '#643438', .9, {'emit': .06}),
     'door': ('wood', '#553e4c', .60, {}), 'door_d': ('wood', '#3f2f3c', .62, {}), 'edge': ('pmetal', '#35305a', .6, {'rust': .74}), 'verge': ('wood', '#4c4658', .7, {}), 'eave': ('wood', '#434a78', .66, {}),
     'soffit': ('wood', '#5a4a58', .72, {}), 'bench': ('wood', '#68432f', .55, {}), 'plank_in': ('wood', '#7a5236', .55, {}),
     'counter': ('wood', '#a4683a', .26, {}), 'pale': ('wood', '#c9975c', .5, {}), 'dark_in': ('wood', '#4a2c1e', .5, {}),
@@ -641,9 +643,9 @@ MATS = {
     'ink': ('plain', '#1c0f16', .7, {}), 'shelfw': ('wood', '#5a2c20', .6, {}), 'inkblack': ('glow', '#1a0608', .9, {'emit': .5}), 'inkred': ('plain', '#5c1214', .7, {}), 'white': ('plain', '#e9ddc8', .6, {}),
     'pink': ('cloth', '#d88c74', .8, {'emit': .42}),
     'noren': ('cloth', '#b4100f', .85, {'emit': .80}), 'noren_in': ('cloth', '#34407c', .85, {}), 'cloth': ('cloth', '#d8c8a8', .9, {}),
-    'cushion': ('cloth', '#a8322c', .85, {}), 'rope': ('cloth', '#b99a68', .9, {}),
-    'ceramic': ('plain', '#e6dccb', .18, {}), 'cer_blue': ('plain', '#3a466e', .2, {}), 'cer_red': ('plain', '#a13224', .25, {}),
-    'cer_dark': ('plain', '#3a2a28', .22, {}), 'pot': ('plain', '#3c3f78', .3, {}), 'plastic': ('plain', '#d6d0c4', .4, {}),
+    'cushion': ('cloth', '#7c1d1a', .85, {}), 'rope': ('cloth', '#b99a68', .9, {}),
+    'ceramic': ('plain', '#dcd8d0', .12, {}), 'cer_blue': ('plain', '#3a466e', .2, {}), 'cer_red': ('plain', '#861d14', .14, {}),
+    'cer_dark': ('plain', '#2f3a30', .14, {}), 'pot': ('plain', '#3c3f78', .3, {}), 'plastic': ('plain', '#d6d0c4', .4, {}),
     'pl_red': ('plain', '#a8392c', .45, {'rust': .5}), 'pl_yel': ('plain', '#c0902e', .45, {'rust': .5}), 'pl_blue': ('plain', '#3a5684', .45, {'rust': .5}), 'bin_g': ('plain', '#44634e', .5, {'rust': .5}),
     'rubber': ('plain', '#22212a', .7, {}), 'soil': ('concrete', '#3a2a24', .95, {}),
     'leaf': ('plain', '#3f6a40', .6, {}), 'petal': ('plain', '#c4525e', .7, {}), 'petal2': ('plain', '#e08a8c', .7, {}),
@@ -1095,7 +1097,7 @@ def roof():
                 top = [q(b + dy, .034), q(b + dy + .010, .040), q(b + L * .5, .028), q(b + L, .012)]
                 tn = tone((1, 1, 1), .10) * (.46 + .74 * vnoise(a * .38 + (9 if f is bs else 0), b * .55) + .34 * vnoise(a * 1.1 + 4, b * .9 + (5 if f is bs else 0))) * R.choice([(1, 1, 1)] * 24 + [(1.12, 1.0, .88), (.72, .76, .84), (.80, .82, .88), (1.5, 1.38, 1.2), (1.25, 1.02, .84)])
                 tn = tn * (1 - .34 * np.clip(vnoise(a * 4.3, 2.2) * 2 - 1, 0, 1) * np.clip((b - SL * .45) / (SL * .55), 0, 1))       # (runs under the ridge)
-                soot = math.exp(-((a + 20.0) / .30) ** 2) * (b / SL < .50) * .62 if f is bs else .5 * sum(math.exp(-((a - q_) / .07) ** 2) for q_ in (20.84, 21.96, 23.08)) * (b < 1.5)     # (under the flue)
+                soot = math.exp(-((a + 20.0) / .30) ** 2) * (b / SL < .50) * .62 if f is bs else .14 * sum(math.exp(-((a - q_) / .10) ** 2) for q_ in (20.84, 21.96, 23.08)) * (b < .7)     # (under the flue)
                 edge = np.ones((4, 11, 3)) * tn * (1 - soot) * (1 - .28 * math.exp(-b / .22))
                 edge[0] *= 1.3
                 edge[3] *= .62
@@ -1366,6 +1368,26 @@ def room_by_the_street():
     for i in range(7):                                          # its back: boards with a finger's gap
         x = X0 + .006 + i * (X1 - X0 - .012) / 7
         box(E, x + .005, x + (X1 - X0 - .012) / 7 - .005, PL + .05, 2.27, D0 - D1 - .006, D0 - D1 + .006, 'rackb', .003, 1, .22, grain=1)
+    W_ = Fr((0, D1 + .006, 0), (-1, 0, 0), (0, 0, 1))           # (its back, toward the windows: dark boards, two ledgers, what is hung there)
+    for i in range(6):
+        a = -X1 + .004 + i * (X1 - X0 - .008) / 6
+        box(W_, a + .002, a + (X1 - X0 - .008) / 6 - .002, PL + .04, 2.285, .002, .016, 'plank_in', .003, .62, .22, grain=1)
+    for z in (.95, 2.12):
+        box(W_, -X1, -X0, z - .03, z + .03, .016, .034, 'dark_in', .004, 1.0)
+    for i in range(6):
+        a = -X1 + .09 + i * .132
+        tube(W_, [(a, 2.12, .03), (a, 2.112, .075), (a, 2.14, .088)], .007, 'brass', 7)
+    A, B = np.meshgrid(np.linspace(-.5, .5, 21), np.linspace(-1, 0, 16))
+    for a, w_, h, m in ((-X1 + .17, .30, .72, 'noren_in'), (-X1 + .41, .15, .46, 'cloth')):           # (an apron and a towel)
+        sp = .34 + .66 * np.clip(-B / .35, 0, 1) ** .6
+        grid(W_, np.stack([a + A * w_ * sp, 2.13 + B * h, .066 + .014 * np.sin(A * 19 + B * 2) * sp + .010 * np.cos(A * 7)], -1), m, 1, .04, two=.003)
+    box(W_, -X1 + .545, -X1 + .775, 1.46, 2.02, .016, .024, 'paper_w', .002, .95)                      # (a calendar: its print, its days)
+    box(W_, -X1 + .565, -X1 + .755, 1.76, 2.00, .024, .0255, 'tpaper', .001, al('#b8442a'))
+    lathe(W_, (-X1 + .685, 1.90, .0255), [(.045, 0), (0, .001)], 'tpaper', 'n', 24, al('#f0c070'), 0)
+    flat(W_, [(-X1 + .565, 1.762, .0262), (-X1 + .755, 1.762, .0262), (-X1 + .735, 1.80, .0262), (-X1 + .655, 1.875, .0262), (-X1 + .60, 1.80, .0262)], [(0, 1, 2), (0, 2, 3), (0, 3, 4)], 'noren_in', .8)
+    for i in range(28):
+        box(W_, -X1 + .575 + (i % 7) * .0262, -X1 + .586 + (i % 7) * .0262, 1.695 - (i // 7) * .05, 1.713 - (i // 7) * .05, .024, .0248, 'inkred' if i % 7 == 0 else 'ink', 0)
+    strip(W_, -X1 + .41, 1.42, .045, '準備中', .12, .36, 'paper_o')
     for z in (1.42, 1.79, 2.10, .98):
         tube(E, [(X0 + .02, z, D0 - D1 + .012), (X1 - .02, z, D0 - D1 + .012)], .007, 'pale', 7)
         if z > 1:
@@ -1373,7 +1395,7 @@ def room_by_the_street():
     for i, z in enumerate((zs[3], zs[4], 2.285)):               # (a strip lamp under each shelf's front edge)
         q = (0, .13, 0)[i]
         box(E, X0 + .05, X1 - .05, z - .036, z - .022, -.034 - q, -.012 - q, 'pcream', .002)
-        box(E, X0 + .06, X1 - .06, z - .040, z - .036, -.030 - q, -.016 - q, 'tube_w', .001, (.9, .62, .34), 0)
+        box(E, X0 + .06, X1 - .06, z - .040, z - .036, -.030 - q, -.016 - q, 'tube_w', .001, (.34, .18, .07), 0)
         light('oden_l_strip%d' % i, 'AREA', ((X0 + X1) / 2, D0 + (.022, .150, .022)[i], z - .044), (4.6, 1.5, 2.6)[i], (1, .58, .22), .72, .015, aim=((X0 + X1) / 2, D0 + .09, z - .4))
     u = lambda x: px(x, D0 + .08)
     zA, zB, zC = zs[2], zs[3], zs[4]
@@ -1444,7 +1466,7 @@ def room_by_the_street():
     for z, top_ in ((zA, .30), (zB, .25), (zC, .20)):           # (against its back: wrapped packets, tea boxes, tins, side by side)
         x = X0 + .045
         while x < X1 - .10:
-            w_, h = R.uniform(.055, .115), top_ * R.uniform(.55, 1.0)
+            w_, h = R.uniform(.070, .135), top_ * R.uniform(.72, 1.04)
             t_ = al(R.choice(['#e8862a', '#f09a38', '#e06a24', '#f0b058', '#d2501e', '#ee9030']), 1.25)
             box(E, x, x + w_, z, z + h, -.276, -.236, 'tpaper', .004, t_, .06)
             box(E, x + w_ * .22, x + w_ * .78, z + h * .30, z + h * .74, -.2362, -.2345, 'tpaper', .001, al(R.choice(['#f0dcb4', '#8a2418', '#f0dcb4', '#3a2a40']), .8))
@@ -1635,9 +1657,9 @@ def painted_side():
         m = (x0 + x1) / 2
         box(f, m - .03, m + .03, zb + .13, zl - .05, c + .006, c + .033, 'door', .005, 1.0, grain=1)
         for x in BARS[0 if l0 < a0 + .1 else 1]:
-            box(f, x - .013, x + .013, zl + .035, zt - .07, c + .010, c + .019, 'door_d', .003, 1.1, grain=1)
+            box(f, x - .019, x + .019, zl + .035, zt - .07, c + .010, c + .021, 'door_d', .003, 1.1, grain=1)
         for z in (1.663, 1.945):                                # (the painting's rails)
-            box(f, x0, x1, z - .014, z + .014, c + .010, c + .020, 'door_d', .003, 1.1)
+            box(f, x0, x1, z - .017, z + .017, c + .010, c + .022, 'door_d', .003, 1.1)
         quad(f, x0, x1, zl + .035, zt - .07, c + .008, 'glass')
     for x_, c_ in ((mid + .0, .0305), (mid + .10, -.0165)):        # (the paint rubbed off round the pulls)
         A, B_ = np.meshgrid(np.linspace(x_ - .034, x_ + .034, 7), np.linspace(.72, 1.28, 15))
@@ -1681,7 +1703,7 @@ def painted_side():
         for r_ in range(16):
             for q in range(26):
                 fold = (surf(aa[q], bb[r_]) - c0) / .021
-                C[r_, q] = np.array([1.0, .95, .95]) * (.86 + .66 * fold) * (.30 + 2.5 * math.exp(-(((aa[q] - 18.50) / .44) ** 2 + ((bb[r_] - 2.66) / .46) ** 2)))
+                C[r_, q] = np.array([1.0, .95, .95]) * (.86 + .66 * fold) * (.32 + 1.85 * math.exp(-(((aa[q] - 18.50) / .44) ** 2 + ((bb[r_] - 2.66) / .46) ** 2)))
                 if r_ in (0, 1) or q in (0, 1, 24, 25):         # (hems: the cloth is double there)
                     C[r_, q] *= .66
         grid(f, P, 'noren', 1, 0, two=.003, C=C)
@@ -1723,14 +1745,14 @@ def painted_side():
         tube(f, [(x, 2.80, .06), (x, 2.945, .155)], .006, 'black', 6)
     light('oden_l_noren', 'SPOT', tuple(f.w((18.31, 2.97, .27))), .5, (1, .55, .32), .05, aim=tuple(f.w((18.6, 2.2, .10))), spot=130, blend=.9)
 
-    for y, e_ in ((17.66, .7), (19.74, .9)):                       # (its red on the boards and posts beside it)
-        light('oden_l_noren_e%d' % int(y * 10), 'AREA', tuple(f.w((y, 2.50, .16))), e_, (1, .16, .09), .25, .8, aim=tuple(f.w((y + (-.25 if y < 18 else .25), 2.45, -.05))))
+    for y, e_ in ((17.66, 1.1), (19.74, 1.5)):                       # (its red on the boards and posts beside it)
+        light('oden_l_noren_e%d' % int(y * 10), 'AREA', tuple(f.w((y, 2.50, .16))), e_, (1, .10, .045), .25, .8, aim=tuple(f.w((y + (-.25 if y < 18 else .25), 2.45, -.05))))
     light('oden_l_noren_t', 'AREA', tuple(f.w((18.65, 2.80, .22))), 2.0, (1, .15, .08), 1.6, .1, aim=tuple(f.w((18.65, 3.1, .05))))
     light('oden_l_noren_s', 'AREA', tuple(f.w((18.7, 2.45, .24))), 6, (1, .32, .30), 1.9, .6, aim=tuple(f.w((18.7, 1.6, 1.6))))       # (the lit cloth on all that is near it)
     light('oden_l_noren_w', 'AREA', tuple(f.w((18.7, 2.08, .14))), 7, (1, .22, .12), 2.0, .12, aim=tuple(f.w((18.7, .3, .20))))
     for y, w_ in ((19.0, 2.6), (22.3, 2.4)):                     # what the panes throw on the pavement
-        light('oden_l_pane%d' % int(y), 'AREA', tuple(f.w((y, 1.75, .10))), 26, (1, .40, .16), w_, .6, aim=tuple(f.w((y, 0, 1.25))))
-    light('oden_l_corner', 'AREA', (-4.55, 20.9, 2.3), 250, (1, .25, .12), .9, 4.2, aim=(-3.75, 20.2, 0))
+        light('oden_l_pane%d' % int(y), 'AREA', tuple(f.w((y, 1.75, .10))), 18 if y < 20 else 42, (1, .36, .13), w_, .6, aim=tuple(f.w((y, 0, 1.25))))
+    light('oden_l_corner', 'AREA', (-4.55, 20.9, 2.3), 300, (1, .25, .11), .9, 4.2, aim=(-3.75, 20.2, 0))
     light('oden_l_cool', 'AREA', tuple(f.w((19.6, 1.5, 3.2))), 8, (.42, .46, 1), 5, 1.6, aim=tuple(f.w((19.8, .8, 0))))
     light('oden_l_spill', 'AREA', tuple(f.w((19.4, 1.9, .30))), 5, (1, .30, .16), 2.8, .3, aim=tuple(f.w((19.8, 0, 1.5))))
     # -- the two windows and their red lamps
@@ -1816,7 +1838,7 @@ def painted_side():
         tube(b, [(-x, z1 - .12, .0), (-x, ZE + .55 * TAN + .12, .55 + .14)], .015, 'iron', 7)
         tube(b, [(-x, z0 + .10, .0), (-x, z0 + .10, .12), (-x, ZE + .55 * TAN + .10, .55 + .14)], .015, 'iron', 7)
         k = Fr((XE - .52, x, ZE + .52 * TAN), (0, 1, 0), (-CT, 0, ST))
-        box(k, -.06, .06, -.07, .07, .02, .05, 'iron', .004)
+        box(k, -.06, .06, -.07, .07, .02, .05, 'casing', .004, .9)
     for x in (s0 + .5, (s0 + s1) / 2, s1 - .5):                  # (what spills on the tiles behind and on the eave under it)
         light('oden_l_sign_u%d' % int(x * 10), 'POINT', tuple(f.w((x, z0 - .12, c1 + .10))), 2.5, (1, .25, .12), .08)
     light('oden_l_sign', 'AREA', tuple(f.w(((s0 + s1) / 2, 3.78, c1 + .05))), 14, (1, .22, .12), 2.4, .6, aim=tuple(f.w(((s0 + s1) / 2, 3.6, 3))))
@@ -1862,7 +1884,9 @@ def alcove():
     tube(n, [(-5.56, 1.93, .01), (-5.56, 1.955, .06), (-5.56, 1.93, .115), (-5.56, 1.82, .125)], .009, 'black', 9, 1.8, smooth=6)
     lathe(L, (0, 0, 0), [(.090, -.006), (.093, -.002), (.088, .004), (.045, .022), (.018, .030), (0, .031)], 'black', 'v', 28, 1.8)
     lathe(L, (0, 0, 0), [(.088, -.004), (.05, -.010), (0, -.013)], 'lit', 'v', 28, 1, 0, tz=[lt('#c89a78', 3), lt('#e8c49a', 4), lt('#f0d8b0', 4.5)])
-    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.03, .01))), 15, (1, .62, .56), .09, aim=tuple(L.w((0.0, -1, -.05))), spot=172, blend=1)
+    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.03, .01))), 11, (1, .64, .46), .09, aim=tuple(L.w((0.0, -1, -.05))), spot=172, blend=1)
+
+    light('oden_l_bench2', 'POINT', tuple(L.w((0, -.10, .34))), 4.5, (1, .62, .46), .10)
 
     B_l = n.at(-6.72, 2.50, .42)                                # a bare bulb on its flex under the tiled roof, for the bench's far end
     cyl(B_l, (0, 0, 0), .020, .0, .05, 'black', 'v', 12)
@@ -1872,7 +1896,7 @@ def alcove():
     # the roses in their blue pot, a second one, an ash tray, an umbrella stand
     group('oden_plants')
     p = Fr((-5.095, 15.72, zf + .0), (1, 0, 0), (0, 0, 1))
-    plant(p, .088, .20, 'pot', 40, .24, 'petal', .95)
+    plant(p, .088, .20, 'pot', 52, .27, 'petal', 1.1)
     p = Fr((-7.25, 15.75, zf), (1, 0, 0), (0, 0, 1))
     plant(p, .15, .27, 'cer_dark', 16, .5, 'petal2')
     p = Fr((-7.70, 15.80, zf), (1, 0, 0), (0, 0, 1))
@@ -2572,7 +2596,12 @@ def interior():
     group('oden_counter')
     c0, c1 = 17.75, 23.10
     xc = -7.02
-    box(p, c0, c1, zf + .98, zf + 1.035, xc - .42, xc, 'counter', .014, 1.1, .02, 1.25)
+    for i in range(3):                                          # (three long boards side by side, butterfly keys across the joints)
+        c_ = xc - .42 + i * .14
+        for a0, a1 in ((c0, 20.1 + .5 * (i % 2)), (20.1 + .5 * (i % 2), c1)):
+            box(p, a0 + .0008, a1 - .0008, zf + .98, zf + 1.035, c_ + .0008, c_ + .14 - .0008, 'counter', .004 if i < 2 else .010, 1.05, .16, 1.25, grain=0)
+    for a in np.arange(c0 + .6, c1 - .3, .95):
+        flat(p, [(a - .03, zf + 1.0356, xc - .176), (a + .03, zf + 1.0356, xc - .176), (a + .010, zf + 1.0356, xc - .14), (a + .03, zf + 1.0356, xc - .104), (a - .03, zf + 1.0356, xc - .104), (a - .010, zf + 1.0356, xc - .14)], [(0, 1, 2), (0, 2, 5), (5, 2, 3), (5, 3, 4)], 'dark_in', 1.3)
     box(p, c0 + .05, c1 - .05, zf + .92, zf + .98, xc - .38, xc - .06, 'dark_in', .006, 1.2)
     planks(p, c0 + .06, c1 - .06, zf, zf + .92, [], 'plank_in', .13, xc - .20, xc - .175, 1.1, .16, foot=(.25, .55))
     box(p, c0 + .06, c1 - .06, zf, zf + .10, xc - .19, xc - .150, 'dark_in', .006, 1)
