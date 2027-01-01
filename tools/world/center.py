@@ -188,6 +188,7 @@ def storefront(c):
         yy = (ya + yb) / 2 + (.18 if ya == mull[1] else -.18)
         b.tube([(xg - .04, yy, .9), (xg - .11, yy, .9), (xg - .11, yy, 1.45), (xg - .04, yy, 1.45)], .013, m['steel'], 10)
     b.box(xg - .006, xg + .006, y0 + w, y1 - w, .27, TRANSOM[0], m['glass'], 0)
+    b.box(xg + .008, xg + .014, y0 + w, y1 - w, .27, .62, kit.painted_metal('#5a1c24'), .002)   # the dark red kick zone
     b.box(xg - .006, xg + .006, y0 + w, y1 - w, TRANSOM[1], top - w, m['glass'], 0)
     # the opening's reveals lined with the frame's dark metal (the wall's cut ends would catch the hall's light)
     for q in ((X0 - .005, X0 + T, y0 - .012, y0, .15, top + .01), (X0 - .005, X0 + T, y1, y1 + .012, .15, top + .01),
@@ -245,6 +246,7 @@ def awning(c):
     for y in (22.9, 24.9):
         b.cyl((X0 - .35, y, a['z_lip'] + .08), .05, .03, kit.emissive('#ffe2c8', 6.0), seg=16)
         b.light((X0 - .35, y, a['z_lip'] + .02), 14.0, (1.0, .72, .5), .05)
+    b.light((X0 - .5, (a['y0'] + a['y1']) / 2, 3.15), 60.0, (1.0, .66, .45), (.4, 2.6), 'AREA', to=(-.3, 0, -1))   # a pool on the pavement
     b.light((X0 - .5, (a['y0'] + a['y1']) / 2, 2.6), 30.0, (1.0, .6, .45), (.5, 2.8), 'AREA', to=(0, 0, 1))   # the door's glow up under it
     b.done(coll=c)
 
@@ -258,7 +260,7 @@ def ball_sign(c):
     prof = [(r * math.sqrt(max(0.0, 1 - (t / hf) ** 2)), t) for t in np.linspace(-hf, hf, 15)]
     prof[0], prof[-1] = (0.0, -hf), (0.0, hf)
     Tm = kit.xform((cx, cy, cz))
-    red, white = kit.emissive(P_BALL_RED, 1.0), kit.emissive(P_BALL_WHITE, 1.0)
+    red, white = kit.emissive(P_BALL_RED, 1.0), kit.emissive(P_BALL_WHITE, .8)
     dark = kit.enamel('#1e1e2e')
     b.lathe(prof, red, 64, axis='Y', m=Tm, arc=(-84, 84))
     b.lathe(prof, white, 64, axis='Y', m=Tm, arc=(96, 264))
@@ -281,7 +283,7 @@ def ball_sign(c):
 
 def lamps(c):
     for y, z in ((22.03, 2.65), (25.95, 2.68)):
-        kit.wall_lamp('cone', watts=5.0, at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
+        kit.wall_lamp('bell', watts=7.0, glow_='#fff0d8', at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
 
 
 # ---------------------------------------------------------------- the hall, as the door shows it
@@ -366,7 +368,7 @@ def interior(c):
     r = kit.rng('goods')
     pal = ['#d8403a', '#f0c040', '#5090d8', '#f0f0e8', '#78c078', '#f08c3c', '#b070c8']
 
-    def shelves(x0, x1, y0, y1, levels):
+    def shelves(x0, x1, y0, y1, levels, pal=pal):
         top = levels[-1] + .45
         along_x = x1 - x0 > y1 - y0
         ends = ((x0, x0 + .03, y0, y1), (x1 - .03, x1, y0, y1)) if along_x else ((x0, x1, y0, y0 + .03), (x0, x1, y1 - .03, y1))
@@ -392,7 +394,8 @@ def interior(c):
                         b.box(x0 + .05, x1 - .05, p, p + w, z + .03, z + .03 + h, mt, .006)
                     p += w + .02
     shelves(6.3, 8.0, yi0 + .02, yi0 + .45, [.2, .75, 1.3, 1.85])
-    shelves(5.0, 6.3, yi1 - .4, yi1 - .02, [.25, .8, 1.35, 1.9])          # by the door: what the lower panes show
+    shelves(5.0, 6.3, yi1 - .4, yi1 - .02, [.25, .8, 1.35, 1.9],          # by the door: what the lower panes show (warm)
+            pal=['#e88070', '#f0d8c8', '#d85048', '#f4b090', '#c83c40'])
     shelves(9.95, 10.9, yi1 - .45, yi1 - .02, [.2, .75, 1.3, 1.85])
     shelves(XP - .4, XP - .08, 22.3, 24.3, [.25, .9])
     b.box(8.2, 9.8, yi0 + .15, yi0 + .55, .42, .47, m['wood'], .006)
@@ -441,7 +444,7 @@ def sides(c):
     kit.wooden_door(EXIT[1] - EXIT[0], EXIT[2] - .15, mat=kit.painted_metal(kit.albedo(P_SIDE, .6), wear=.4), style='boards',
                     at=((EXIT[0] + EXIT[1]) / 2, YN, .15), face='-Y', coll=c, name='center_exit_door')
     kit.step(EXIT[1] - EXIT[0] + .2, .34, .15, mat=m['base'], at=((EXIT[0] + EXIT[1]) / 2, YN, 0), face='-Y', coll=c)
-    kit.sign_box(.32, .14, .07, face_mat=kit.lightbox(P_EXIT, 3.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
+    kit.sign_box(.32, .14, .07, face_mat=kit.emissive('#3fd89a', 3.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
                  at=(5.29, YN, 2.37), face='-Y', coll=c, name='center_exit_sign')
     b = kit.Build('center_exit_glow')
     b.light((5.29, YN - .25, 2.37), 6.0, (.25, 1.0, .55), (.35, .2), 'AREA', to=(0, -1, -.6))
