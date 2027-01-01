@@ -13,7 +13,7 @@ THE NAMES TO ANIMATE (each its own object; a screen is one flat quad, UV 0..1 fr
   screen_arcade_8 .. 11    the uprights along the right-hand wall, left to right as one faces them
   screen_arcade_12, 13     the white cabinets facing the door (far, near)     14, 15   the two behind them
   screen_claw_1, _2        the claw machines' display, on top of them (1: the painted one)      screen_fuse   the fuse box's letters
-  screen_arcade_16         the racing seat                                    17       the office's monitor, upstairs
+  screen_arcade_16         the racing seat                                    screen_arcade_office   the computer upstairs (no game on it)
   (1 to 7 are upright, .75 wide for 1 high, as painted; 8 to 16 are 1.03 wide for 1 high, as the page's games are)
   (no screen hangs on a wall, in the painting or here: no screen_arcade_wall_*)
   light_game_bulbs_a, _b, _c   the sign's bulbs, every third one, in the order of the chase (a is the lit one at rest)
@@ -1439,7 +1439,7 @@ def upstairs(g):
     for v in ((8.48, 8.5, ya, yb), (8.58, 8.6, ya, yb)): g.box(P['wood'], *v, f, f + .09, .003)
     # office: desk with its machine, chair, files, board of notes, lamp, plant
     g.box(P['wood'], 6.95, 8.35, 5.18, 5.77, 4.25, 4.29, .006); g.box(P['steel'], 7.0, 7.35, 5.22, 5.74, f, 4.25, .008); [g.box(P['chrome'], 7.12, 7.23, 5.205, 5.22, z, z + .012, .003) for z in (3.75, 3.95, 4.15)]; [g.box(P['steel'], 8.28, 8.32, y, y + .04, f, 4.25, .004) for y in (5.22, 5.7)]
-    g.box(P['black'], 7.6, 8.16, 5.6, 5.64, 4.42, 4.78, .008); g.box(P['black'], 7.84, 7.92, 5.56, 5.68, 4.29, 4.44, .006); screen_quad(g, P['scr2'], (7.62, 5.598, 4.76), (8.14, 5.598, 4.76), (8.14, 5.598, 4.44), (7.62, 5.598, 4.44)); g.box(P['white'], 7.66, 8.1, 5.28, 5.42, 4.29, 4.308, .005); g.ball(P['black'], (8.2, 5.34, 4.3), .025, (1, 1.5, .6))
+    g.box(P['black'], 7.6, 8.16, 5.6, 5.64, 4.42, 4.78, .008); g.box(P['black'], 7.84, 7.92, 5.56, 5.68, 4.29, 4.44, .006); named_quad('screen_arcade_office', g, P['scr2'], (7.62, 5.598, 4.76), (8.14, 5.598, 4.76), (8.14, 5.598, 4.44), (7.62, 5.598, 4.44)); g.box(P['white'], 7.66, 8.1, 5.28, 5.42, 4.29, 4.308, .005); g.ball(P['black'], (8.2, 5.34, 4.3), .025, (1, 1.5, .6))
     for k in range(6): g.cb(P['paper'], (7.16 + .01 * k, 5.45, 4.295 + k * .006), (.21, .29, .004), rz=k * 5 - 8, b=.001)
     g.tube(P['chrome'], [(7.45, 5.66, 4.29), (7.45, 5.66, 4.62), (7.5, 5.5, 4.7)], .008, 8, .08); g.lathe(P['red'], (7.5, 5.48, 4.7), (.1, -.35, -1), [(.02, 0), (.05, .04), (.065, .08)], 16); g.lathe(P['white'], (7.36, 5.33, 4.29), (0, 0, 1), [(.03, 0), (.036, .01), (.036, .085), (.03, .09)], 14)
     g.lathe(P['chrome'], (7.75, 4.85, f), (0, 0, 1), [(.2, 0), (.2, .02), (.03, .05), (.025, .4)], 18); g.pad(P['leather'], (7.75, 4.85, f + .46), (.44, .44, .1)); g.pad(P['leather'], (7.75, 4.66, f + .8), (.42, .09, .5), 6)
