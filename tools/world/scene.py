@@ -89,7 +89,7 @@ def args():
     o = {'branches': None, 'out': None, 'samples': '96', 'views-samples': '48', 'no-views': False, 'fly': False, 'only': None,
          'work': None, 'views': None,
          'build-only': False, 'render-blend': None, 'one-part': None, 'save': None, 'machine-dir': None,
-         'kit-dir': None, 'reuse': False, 'far': False, 'plate': False, 'plates': None, 'thin': None, 'views-only': False,
+         'kit-dir': None, 'reuse': False, 'far': False, 'plate': False, 'plates': None, 'thin': None, 'views-only': False, 'frames': 1,
          'fly-samples': '24', 'fps': '24', 'no-fetch': False, 'blend': None}
     i = 0
     while i < len(a):
@@ -1301,7 +1301,8 @@ def main():
     part_light(folders, log)
     one_light(scene, log)
     kit.painting_camera()
-    scene.render.fps, scene.frame_start, scene.frame_end = 24, 1, 12 * 24 if o['fly'] else 1
+    scene.render.fps, scene.frame_start = 24, 1
+    scene.frame_end = 12 * 24 if o['fly'] else int(o['frames'])   # (--frames N: the screens' animations laid over N frames)
     lighten(scene, log)
     keep_dir = screens.DIR
     try:
