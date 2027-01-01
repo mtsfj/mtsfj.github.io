@@ -111,11 +111,11 @@ def gardens(col):
     al.garden_wall(b, -38.2, -36.4, 1.8, 'plaster', T, seg=3)                   # a walled garden and its gate
     al.garden_wall(b, -34.2, -31.2, 1.8, 'plaster', T, seg=3)
     al.gate(b, T @ T_((-35.3, .05, 0)), 1.8, 2.15)
-    al.tree(b, (-33.0, 48.4, GL), 5.2, 2.0, 'maple', 'bark', 700, .23, (.3, -.5), .13, 6, seed=21, flat=.5)
+    al.tree(b, (-33.0, 48.4, GL), 5.2, 2.0, 'maple', 'bark', 1200, .25, (.3, -.5), .13, 6, seed=21, flat=.5)
     al.bush(b, (-37.2, 47.6, GL + .3), (.8, .8, .8), 80, 'bushy', .19)
     N = T_((0, YN, WALK)) @ Rz(180)                                              # near row: a bamboo fence and a tree
     al.garden_wall(b, 31.7, 37.8, 1.65, 'bamboo', N)
-    al.tree(b, (-35.2, 23.6, GL), 6.0, 2.3, 'green', 'bark', 760, .25, (-.3, .5), .15, 6, seed=22, flat=.65)
+    al.tree(b, (-35.2, 23.6, GL), 6.0, 2.3, 'green', 'bark', 1300, .27, (-.3, .5), .15, 6, seed=22, flat=.65)
     al.bush(b, (-32.8, 24.8, GL + .3), (.8, .7, .8), 80, 'azalea', .19)
     al.garden_wall(b, 24.55, 25.1, 1.8, 'board', N @ T_((0, .3, 0)))
     al.garden_wall(b, 18.0, 18.5, 1.8, 'board', N @ T_((0, .3, 0)))
@@ -128,7 +128,7 @@ def gardens(col):
         al.bush(b, (-x, YN - 1.3, GL + .6), (r, r * .8, r * 1.2), 70, m_, .22)
     b.done(coll=col)
     b = B('left_verges', 64)
-    al.verges(b, -1, 61)
+    al.verges(b, col, -1, 61)
     b.done(coll=col)
     b = B('left_bend', 59)
     al.bend(b, -1, 61)
