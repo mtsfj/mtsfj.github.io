@@ -30,20 +30,20 @@ RING, COG, PITCH, CY = .0808, .0283, .0127, -.046            # chainring, cog, c
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('k_' + k, *a, **{**dict(grime=.35, streak=0, damp=.4, dirt_scale=70), **kw}))
-    P('paint', (106, 122, 160), (88, 104, 142), wear=(124, 66, 46), wear_amt=.7, flecks=.1, crisp=(1.0, .36), rough=.30, rough_var=.32, bump=.012, grain_amt=.06, spec=.45, coat=.3, tone=.03, grime=.30, grime_col=(70, 58, 56), damp=1.0, mottle=.7, streak=.2, dirt_scale=22)
+    P('paint', (74, 88, 122), (60, 73, 106), wear=(122, 64, 44), wear_amt=.8, flecks=.0, crisp=(1.0, .36), rough=.30, rough_var=.28, bump=.010, grain_amt=.06, spec=.5, coat=.7, tone=.03, grime=.45, grime_col=(34, 32, 42), damp=.8, mottle=.7, streak=.2, dirt_scale=22)
     P('teal', (38, 50, 82), (30, 40, 70), wear=(138, 92, 74), wear_amt=.8, flecks=.1, crisp=(1.0, .36), rough=.34, rough_var=.3, bump=.015, grain_amt=.07, coat=.25, grime=.20, grime_col=(84, 74, 76), damp=.9, mottle=.7, streak=.25, dirt_scale=22)
-    P('guard', (74, 76, 84), (54, 58, 72), wear=(128, 76, 56), wear_amt=.7, flecks=.2, crisp=(1.0, .36), rough=.50, rough_var=.3, metal=.35, bump=.03, grain_amt=.16, grime=.32, grime_col=(96, 90, 94), damp=1.0, mottle=.9, streak=.6, dirt_scale=22)
+    P('guard', (52, 62, 90), (41, 50, 76), wear=(150, 158, 182), wear_amt=.9, flecks=.05, crisp=(1.0, .36), rough=.30, rough_var=.28, metal=.45, bump=.012, grain_amt=.10, grime=.22, grime_col=(74, 74, 88), damp=.8, mottle=.7, streak=.35, coat=.4, dirt_scale=22)
     P('ring', (126, 130, 144), (84, 86, 98), wear=(118, 76, 58), flecks=.4, rough=.4, metal=.82, bump=.04, grain_amt=.14, grime=.7, damp=.9)
     P('grease', (44, 40, 42), (30, 28, 30), wear=(150, 146, 146), rough=.35, metal=.6, bump=.04)
     P('news', (84, 84, 98), (70, 71, 86), rough=.9, bump=.1, ao=False)
     P('chrome', (150, 160, 186), (112, 122, 150), wear=(112, 70, 54), wear_amt=.6, flecks=.25, rough=.30, rough_var=.25, metal=.82, bump=.01, grain_amt=.10, spec=.5, grime=.4, damp=.6, ao=False)
     P('rim', (122, 128, 144), (94, 100, 116), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.35, metal=.85, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
-    P('bar', (206, 214, 232), (184, 192, 214), wear=(120, 84, 68), wear_amt=.5, flecks=.12, rough=.24, metal=.45, bump=.005, grain_amt=.05, spec=.6, ao=False)
+    P('bar', (150, 162, 194), (128, 140, 174), wear=(120, 84, 68), wear_amt=.5, flecks=.12, rough=.24, metal=.45, bump=.005, grain_amt=.05, spec=.6, ao=False)
     P('tote', (104, 104, 116), (90, 90, 104), rough=.95, bump=.25, grain=260, grain_amt=.2, wear=(150, 146, 150), ao=True); P('seam', (150, 144, 140), rough=.9, bump=0, ao=False)
     P('steel', (116, 120, 136), (84, 88, 104), wear=(122, 78, 58), flecks=.3, rough=.42, metal=.8, bump=.03, grain_amt=.14)
     P('chain', (74, 64, 62), (46, 42, 44), wear=(176, 168, 164), wear_amt=1, rough=.38, metal=.85, bump=.02)
-    P('tyre', (48, 46, 54), (38, 36, 44), wear=(112, 102, 100), rough=.84, bump=.1, spec=.2, grime=.5, grime_col=(108, 92, 84), damp=1.0, dirt_scale=22)
-    P('wall', (92, 86, 88), (66, 62, 68), rough=.95, bump=.15, spec=.1, grain_amt=.3, grime=.6, grime_col=(122, 104, 94), damp=1.0, dirt_scale=22)
+    P('tyre', (48, 46, 54), (38, 36, 44), wear=(112, 102, 100), rough=.84, bump=.1, spec=.2, grime=.30, grime_col=(82, 78, 84), damp=.9, dirt_scale=22)
+    P('wall', (70, 70, 80), (54, 54, 64), rough=.95, bump=.15, spec=.1, grain_amt=.3, grime=.4, grime_col=(92, 86, 90), damp=1.0, dirt_scale=22)
     P('rubber', (40, 38, 44), (30, 28, 34), rough=.75, bump=.05, spec=.2)
     P('saddle', (36, 36, 42), (27, 27, 33), wear=(118, 100, 92), wear_amt=.8, flecks=.0, rough=.6, rough_var=.3, spec=.10, bump=.22, grain=150, grain_amt=.14)
     P('grip', (38, 38, 44), (28, 28, 34), wear=(92, 84, 84), wear_amt=.3, flecks=0, spec=.15, rough=.7, bump=.05, grain_amt=.08)
@@ -55,7 +55,7 @@ def mats():
     P('rust', (128, 74, 54), (92, 52, 42), rough=.9, bump=.2); P('decal', (146, 150, 160), (120, 124, 136), rough=.8, bump=0, ao=False); P('scuff', (88, 97, 116), (74, 82, 100), rough=.8, bump=0, ao=False)
     m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (56, 62, 88), (42, 47, 70), .05)
     P('mirror', (150, 154, 168), (128, 132, 148), rough=.16, metal=.55, bump=0, grain_amt=.03, grime=0, ao=False); P('cable', (70, 92, 138), (56, 76, 118), rough=.4, bump=.02, grain_amt=.05, spec=.5, grime=.1, ao=False)
-    P('sheet', (172, 166, 162), (146, 141, 142), rough=.9, bump=.1, grain_amt=.1, grime=.1, ao=False)
+    P('sheet', (126, 124, 130), (104, 102, 112), rough=.9, bump=.1, grain_amt=.1, grime=.1, ao=False)
     m['bulb'] = glow('k_bulb', (150, 142, 138), .35)
     return m
 
@@ -116,12 +116,12 @@ def wheel(g, M, c, front):
 def guard(g, m, c, a0, a1, r=None, w=.0265, hang=0.0):
     """A rolled steel mudguard: a curved section swept over the wheel, its two rolled edges, a rivet or two."""
     r = r or R + .014; n = 40
-    f = lambda s, t: (c.x + (r + .010 * math.cos((s - .5) * 2.4) - .010) * math.cos(math.radians(a0 + (a1 - a0) * t)), (s - .5) * 2 * w * math.sqrt(max(.0009, 1 - (1 - min(1, min(t, 1 - t) / .075)) ** 2)),
+    f = lambda s, t: (c.x + (r + .010 * math.cos((s - .5) * 2.4) - .010) * math.cos(math.radians(a0 + (a1 - a0) * t)), (s - .5) * 2 * w * math.sqrt(max(.0009, 1 - (1 - min(1, min(t, 1 - t) / .030)) ** 2)),
                       c.z + (r + .010 * math.cos((s - .5) * 2.4) - .010) * math.sin(math.radians(a0 + (a1 - a0) * t)))
     g.grid(m, f, 8, n, True, .5); f2 = lambda s, t: tuple(Vector(f(s, t)) + (c - Vector((f(s, t)[0], c.y, f(s, t)[2]))).normalized() * .0016)
     g.grid(m, f2, 8, n, True, .5)
     for s in (0, 1):
-        g.tube(m, [f(s, i / 80) for i in range(81)], .0021, 8, pv=.5)
+        g.tube(m, [f(s, i / 80) for i in range(81)], .0030, 10, pv=.5)
     g.tube(m, [f(.5, .03 + .94 * i / 60) for i in range(61)], .0024, 8, pv=.5)
     for t in (0, 1):
         g.tube(m, [f(i / 8, t) for i in range(9)], .0021, 8, pv=.5)
@@ -275,7 +275,7 @@ def drive(g, M):
 def saddle(g, M):
     """The sprung leather saddle, its rails and coils, the post and its clamp, a little tool bag."""
     d = (SEAT - BB).normalized(); top = SEAT + d * .205
-    g.cyl(M['bar'], SEAT - d * .02, top, .0128, seg=20); g.cyl(M['steel'], SEAT - d * .002, SEAT + d * .013, .0182, seg=22, bev=.002)
+    g.cyl(M['chrome'], SEAT - d * .02, top, .0128, seg=20); g.cyl(M['steel'], SEAT - d * .002, SEAT + d * .013, .0182, seg=22, bev=.002)
     g.cyl(M['steel'], SEAT + d * .005 + Vector((-.024, -.014, 0)), SEAT + d * .005 + Vector((-.024, .014, 0)), .004, seg=10); g.box(M['steel'], (SEAT.x - .032, -.006, SEAT.z + .0), (SEAT.x - .012, .006, SEAT.z + .012), .002)
     x0, z0 = top.x, top.z + .034; L = .258; nt, nr = 44, 36
     sm = lambda v: max(0.0, min(1.0, v)) ** 2 * (3 - 2 * max(0.0, min(1.0, v)))
@@ -432,7 +432,13 @@ def basket(g, M):
         g.tube(M['chrome'], bend([(cx + .035, s * .060, z0 - .003), (WB + .022, s * .066, z0 - .06), (WB, s * .064, R)], .05), .0040, 10); g.cyl(M['steel'], (WB, s * .060, R), (WB, s * .067, R), .0085, seg=16)
     for s in (-1, 1):                                        # two flat arms from the bar's clamp to its rim, bolted
         a, b = Vector((.742, s * .030, .762)), Vector((x0 - .002, s * .052, z1 - .022)); g.beam(M['chrome'], a, b, .0026, .014); g.cyl(M['steel'], b + Vector((-.004, 0, 0)), b + Vector((.007, 0, 0)), .0062, seg=6, bev=.001); g.cyl(M['rust'], b + Vector((-.0042, 0, 0)), b + Vector((-.0034, 0, 0)), .0085, seg=12)
-    g.box(M['steel'], (.790, -.035, .655), (.796, .035, .690), .002); g.beam(M['steel'], (.740, 0, .676), (.794, 0, .676), .020, .004)
+    xb = side(.0, .5)[0]                                     # the carrier: a clamp round the head tube, its arm, a plate bolted to the basket's back; a cross-piece under the floor
+    g.cyl(M['steel'], (.7285, 0, .664), (.7218, 0, .686), .0222, seg=24, bev=.002); g.beam(M['steel'], (.738, 0, .675), (xb - .004, 0, .675), .024, .007, bev=.001); g.beam(M['steel'], (.744, 0, .640), (xb - .010, 0, .668), .018, .005, bev=.001)
+    g.box(M['steel'], (xb - .0065, -.052, .650), (xb - .0025, .052, .702), .0015)
+    for s in (-1, 1):
+        for z_ in (.662, .690):
+            g.cyl(M['rust'], (xb - .0072, s * .040, z_), (xb - .0064, s * .040, z_), .0082, seg=14); g.cyl(M['chrome'], (xb - .012, s * .040, z_), (xb + .006, s * .040, z_), .0050, seg=6, bev=.001)
+    g.box(M['steel'], (cx + .026, -.078, z0 - .009), (cx + .044, .078, z0 - .004), .0015)
     # in it, only the lock: a cable in three loose coils, its barrel, its two keys on a ring
     lx_, ly_ = cx + .012, -.018
     g.tube(M['cable'], [(lx_ + (.050 + .004 * math.sin(t * .7)) * math.cos(t), ly_ + (.066 + .005 * math.cos(t * .9)) * math.sin(t), z0 + .009 + .0046 * t / 2 + .002 * math.sin(t * 2.3)) for t in (i * math.pi / 14 for i in range(88))], .0048, 10)
