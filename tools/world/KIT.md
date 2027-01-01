@@ -39,7 +39,7 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | signs, lamps | `letters_from_poster` `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` `utility_pole` `cable`; `on_wall(wall, u, z)` hangs any of them, or a lamp or a sign, flush on a wall |
 | small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
-| proofs | `render_proofs` `interior` `check_exposure` `shot` `view_camera` `export_glb` |
+| proofs | `render_proofs` `interior` `check_exposure` `shot` `view_camera` `bake_glb` `export_glb` |
 
 `proofs/kit/catalogue_small.png` and `catalogue_wall.png` show them.
 
@@ -64,6 +64,19 @@ comes out as that box, in the shade (about 10 %). Check each main surface after 
 `kit.check_exposure('.../front.png', (1330, 200, 1440, 300))`, aim at x0.8 to x1.2. When it is off, change the surface's
 colour (`kit.albedo(box, .8)`) or the lamp next to it, never the light of the evening.
 Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothing may float.
+
+## To the browser
+`kit.bake_glb(part, 'x.glb', size=2048, tris=42000)` makes one light mesh and one WebP with the colours and the evening's
+light in it, already in screen colours: the page needs no lamp and no shader. The demo shop: 315 000 faces to 42 000
+triangles, 1.8 MB (0.4 of it the picture), 3 draws, about 6 minutes on four cores; `size=1024` takes 3, for a try
+(`proofs/kit/web_vs_blender.png`: left the page, right Blender).
+- It bakes the light of the scene as it stands: do it in the assembled street. The ground goes apart.
+- Hidden faces go, the kit's boxes are folded to six exact sides, the rest is thinned. Flat lettering, lantern ribs and nails
+  are only in the picture; faces with lettering get more room in it. `b.flat = True` does it for your own details.
+- Read by the site's three.js (r128) with that version's `examples/js/loaders/GLTFLoader.js`, which the site does not have
+  yet; `renderer.outputEncoding = THREE.sRGBEncoding`, no tone mapping. Materials: `body`, `lit` (to bloom or put out),
+  `glass`; the lamps are listed in the node's `userData.lamps`.
+- Lost: what moves with the eye (the shine of wet stone, reflections in the panes).
 
 ## Good to know
 - A lit window (`lit=`) is a box `room` metres deep behind the wall: give `room=.04` where an interior stands behind.
