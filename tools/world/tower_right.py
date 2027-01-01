@@ -99,7 +99,7 @@ MATS = {
     'black':      ('15161c', 0.5, 0.2, 'metal', dict(grime=0.1, wear='50535e')),
     'tilefloor':  ('8c8678', 0.55, 0.0, 'plaster', dict(grime=0.0)),
     'jamb':       ('8a7c66', 0.7, 0.0, 'plaster', dict(grime=0.5)),
-    'doorleaf':   ('0b1a18', 0.45, 0.0, 'metal', dict(grime=0.3, wear='71808c')),
+    'doorleaf':   ('12241f', 0.45, 0.0, 'metal', dict(grime=0.3, wear='71808c')),
     'reveal':     ('8a5a34', 0.6, 0.0, 'wood', dict(grime=0.2, wear='b98450', selfl=0.03)),
     'woodframe':  ('b06428', 0.5, 0.0, 'wood', dict(grime=0.1, wear='d99a58', selfl=0.16)),
     'nail':       ('2c3a40', 0.6, 0.3, 'plain', dict(grime=0.0)),
@@ -183,9 +183,10 @@ MATS = {
     'stain_f':    ('0c0d10', 0.95, 0.0, 'stain', dict(power=0.45)),
     'stain_r':    ('4e2c1e', 0.95, 0.0, 'stain', dict(power=0.6)),
     'bulb':       ('fff0d8', 0.5, 0.0, 'lit', dict(emit='ffdcb8', power=2.0)),
+    'lamp_soft':  ('e8d8bc', 0.8, 0.0, 'lit', dict(emit='ffeccc', power=1.15)),
     'sill_lit':   ('d0a070', 0.5, 0.0, 'lit', dict(emit='b88858', power=0.85)),
     'shade':      ('a8988c', 0.5, 0.0, 'lit', dict(emit='94867a', power=0.40)),
-    'paperlamp':  ('5a3418', 0.9, 0.0, 'cloth_lit', dict(emit='dc9a62', power=1.1)),
+    'paperlamp':  ('5a3418', 0.9, 0.0, 'cloth_lit', dict(emit='eeb878', power=1.25)),
     'glow_warm':  ('ffb060', 0.5, 0.0, 'lit', dict(emit='ffb860', power=1.6)),
     'screen':     ('6ac0d0', 0.4, 0.0, 'lit', dict(emit='58b8d0', power=0.8)),
 }
@@ -367,7 +368,7 @@ def material(key):
         L(_node(nt, 'ShaderNodeNewGeometry').outputs['Position'], sx.inputs[0])
         pr = _node(nt, 'ShaderNodeMath', operation='MULTIPLY')
         L(_ramp(nt, wn.outputs['Value'], 0.35, 1.0, 0.0, 0.75), pr.inputs[0])
-        L(_ramp(nt, sx.outputs['X'], 4.7, 7.2, 0.22, 1.0), pr.inputs[1])
+        L(_ramp(nt, sx.outputs['X'], 4.7, 7.2, 0.55, 1.0), pr.inputs[1])
         g0 = sum(col) / 3
         c = _mix(nt, pr.outputs[0], c, (g0 * 1.25, g0 * 1.08, g0 * 0.92))
     bump = None
@@ -877,7 +878,7 @@ def clad(F, name, u0, u1, z0, z1, holes, mat, width, back=0.12, gap=0.007, proud
         inner = [h for h in holes if h[0] < b and h[1] > a]
         parts = sorted({a, b, *[h[k] for h in inner for k in (0, 1) if a < h[k] < b]})
         t = K.rng.random()
-        t = 0.5 + (t - 0.5) * 0.34 if calm else 0.5 + (t - 0.5) * 0.55 if F.kind == 'X-' else t if K.rng.random() < 0.85 else K.rng.choice((-0.2, 1.3))
+        t = 0.5 + (t - 0.5) * 0.60 if calm else 0.5 + (t - 0.5) * 0.95 if F.kind == 'X-' else t if K.rng.random() < 0.85 else K.rng.choice((-0.2, 1.3))
         if F.kind != 'X-' and width < 0.2:
             jitter = 0.0045                               # (the unseen sides: older, sprung boards)
         o = proud + K.rng.uniform(-jitter, jitter)
@@ -2627,7 +2628,7 @@ def top_back(K, x0, x1, y0, y1):
             K.box(n, x0 + 0.06, x0 + 0.22, yy, yy + t, zz, zz + K.rng.uniform(0.19, 0.28), K.rng.choice(('cloth_red', 'cloth_blue', 'orange', 'paper', 'cloth_green', 'brown')), 0.002)
             yy += t + 0.002
         goods(K, n, x0 + 0.06, x0 + 0.22, 11.74, 11.92, zz, 1, 1.5)
-    hanging(K, n, 9.75, 11.95, z1, 6.42, 1.0)
+    hanging(K, n, 10.02, 12.15, z1, 6.50, 0.85)
     K.bar(n, (8.95, y1 - 0.10, 6.72), (9.55, y1 - 0.10, 6.72), 0.008, 'steel', 8)                         # a rail, its clothes
     for q, m_ in enumerate(('cloth_blue', 'cloth_white', 'mauve')):
         coat_on(Face(K, 'Y-', y1 - 0.06), n, 9.07 + 0.17 * q, 6.69, m_, 0.46, 0.15)
@@ -2663,7 +2664,7 @@ def mid_front(K, x0, x1, y0, y1):
     K.box(n, 6.08, 7.2, y0 + 0.06, y0 + 0.64, z0 + 0.02, z0 + 0.10, 'wood', 0.008)
     K.box(n, 5.3, 6.5, 11.25, 11.8, z0, z0 + 0.008, 'cloth_red', 0.003)
     K.box(n, 5.33, 6.47, 11.28, 11.77, z0 + 0.008, z0 + 0.010, 'cloth_white', 0.001, tint=0.3)
-    plant(K, n, 5.06, 12.02, z0, 1.5)
+    plant(K, n, 5.06, 12.02, z0, 1.2)
     pendant(K, n, (5.42, 11.25), z1, 4.98, 0.15, 'paper')
     hanging(K, n, 5.02, 10.78, z1, 4.62, 0.9)
 
@@ -2770,7 +2771,7 @@ def hall(K, x0, x1, y0, y1, z0):
         K.tube(n, [(4.96 + 0.03 * i, 12.2, z0 + 0.03), (4.98 + 0.05 * i, 12.18, z0 + 0.3), (5.0 + 0.06 * i, 12.16, z0 + 0.82)], [0.012, 0.035, 0.014], m, 10)
         K.tube(n, [(5.0 + 0.06 * i, 12.16, z0 + 0.82), (5.0 + 0.06 * i, 12.16, z0 + 0.93), (5.04 + 0.06 * i, 12.14, z0 + 0.93), (5.04 + 0.06 * i, 12.14, z0 + 0.89)], 0.009, 'wood', 7)
     frame_on(Face(K, 'X-', x1), n, 10.72, 11.10, 1.5, 2.0, 'cloth_green')
-    hang_lamp(K, n, 5.16, 11.84, z1, 2.43, 0.085, 'bulb')                                              # a small paper lamp, seen through the pane over the door
+    hang_lamp(K, n, 5.16, 11.84, z1, 2.43, 0.085, 'lamp_soft')                                              # a small paper lamp, seen through the pane over the door
     K.lathe(n, (5.35, 11.05, 2.96), [(0, 0), (0.10, 0.01), (0.17, 0.05), (0.19, 0.10)], 'shade', 30)
     K.lathe(n, (5.35, 11.05, 3.05), [(0.19, 0), (0.205, 0), (0.205, 0.045), (0.19, 0.05)], 'darkwood', 30)
 
@@ -2982,6 +2983,8 @@ def lamps(coll):
     o.visible_camera = o.visible_glossy = False
     coll.objects.link(o)
     pt('l_top3', (5.80, 11.92, 6.16), 8.0, (1.0, 0.74, 0.44), 0.06)
+    pt('l_top4', (5.20, 11.95, 7.02), 2.6, (1.0, 0.70, 0.36), 0.08)
+    pt('l_top5', (4.96, 11.45, 6.42), 1.3, (1.0, 0.74, 0.46), 0.08)
     pt('l_top2', (5.10, 11.45, 6.45), 2.6, (1.0, 0.72, 0.42), 0.08)
     pt('l_low', (5.45, 9.15, 5.0), 3.2, (1.0, 0.74, 0.48), 0.10)
     a = bpy.data.lights.new('tower_l_step', 'AREA')        # what the door's panes throw on the step and the pavement
@@ -2993,12 +2996,13 @@ def lamps(coll):
     ob.visible_camera = ob.visible_glossy = False
     coll.objects.link(ob)
     pt('l_bay', (XB + 0.55, 9.2, 4.15), 9, (1.0, 0.76, 0.5), 0.06)
-    pt('l_hall', (5.35, 11.05, 2.86), 94, (1.0, 0.80, 0.53), 0.10)
+    pt('l_hall', (5.35, 11.05, 2.86), 125, (1.0, 0.80, 0.53), 0.10)
     pt('l_laundry', (8.9, 11.5, 2.3), 45, (1.0, 0.82, 0.62), 0.10)
-    pt('l_mid', (5.42, 11.25, 4.86), 12, (1.0, 0.78, 0.56), 0.10)
-    pt('l_midback', (8.75, 11.15, 4.60), 20, (1.0, 0.84, 0.64), 0.10)
+    pt('l_mid', (5.42, 11.25, 4.86), 15, (1.0, 0.82, 0.60), 0.10)
+    pt('l_mid2', (4.98, 11.30, 4.05), 2.2, (1.0, 0.62, 0.40), 0.08)
+    pt('l_midback', (8.75, 11.15, 4.60), 13, (1.0, 0.84, 0.64), 0.10)
     pt('l_bed', (8.95, 11.3, 6.66), 26, (1.0, 0.80, 0.56), 0.10)
-    pt('l_living3', (5.60, 8.72, 5.28), 1.3, (1.0, 0.72, 0.42), 0.05)
+    pt('l_living3', (5.60, 8.72, 5.28), 2.2, (1.0, 0.72, 0.42), 0.05)
     pt('l_bath', (6.42, 8.80, 5.72), 5, (1.0, 0.9, 0.78), 0.06)
     pt('l_shed', (9.35, 9.62, 7.08), 15, (1.0, 0.82, 0.58), 0.05)
     pt('l_hut', (8.45, 9.32, 7.0), 7.0, warm, 0.04)
