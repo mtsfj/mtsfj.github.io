@@ -14,7 +14,7 @@ MEASURED on assets/poster_settled.webp:
   boards: a dark line every 0.1612 m, at z 2.459 + 0.1612 k (sixteen of them read between rows 210 and 420); inside a board
   the tone climbs from 75/22/36 under the line to 125/63/80 at its foot; the boards turn the near corner with no post;
 - the wing's wall, x -5.47, its boards every 0.1345 m (a line at z 6.48), warmer; the dark post at columns 131-140;
-- the lower eave: the gutter's bright lip on the line row = 615 - 1.092 (700 - column): x -4.66, z 6.50; its foot on 1.061;
+- the lower eave: the gutter's cold line on row = 615 - 1.092 (700 - column): x -4.66, z 6.50; the tiles' line 4 to 9 rows over it;
   the level return: lip at row 71 from column 141 to the corner (202, 71): y 8.98; no gable over it: a hipped corner, its
   slopes hidden behind their own eave tiles from the painter's eye; the tiles' rolls every 0.28 m along the street;
   the eave ends flush with the far wall, its foot level (row 262, columns 326-373): a boxed end;
@@ -106,8 +106,8 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
             on = g.m('MULTIPLY', g.step(x if along == 'x' else y, q0 - .05, q0 + .05), g.step(x if along == 'x' else y, q1 + .05, q1 - .05))
             fall = g.m('MULTIPLY', g.step(z, zt - zl, zt - zl * .15), g.m('LESS_THAN', z, zt))
             clus = g.step(g.noise(g.v('MULTIPLY', o, (2.6, 2.6, .9)), 1.0, 3, 0.6), 0.44, 0.66)
-            line = g.m('MULTIPLY', clus, g.step(g.noise(g.v('MULTIPLY', o, (15, 15, .5)), 1.0, 4, 0.7), 0.46, 0.70))
-            c = g.mix(g.m('MULTIPLY', g.m('MULTIPLY', on, fall), g.m('MULTIPLY', line, .62)), c, tuple(top * 0.35))
+            line = g.m('MULTIPLY', clus, g.step(g.noise(g.v('MULTIPLY', o, (9, 9, .6)), 1.0, 4, 0.7), 0.46, 0.70))
+            c = g.mix(g.m('MULTIPLY', g.m('MULTIPLY', on, fall), g.m('MULTIPLY', line, .10 + .52 * min(1, age))), c, tuple(top * 0.35))
         ao = g.n('ShaderNodeAmbientOcclusion', {'Distance': 0.20}, samples=3, only_local=False).outputs['AO']
         c = g.mix(g.step(ao, 0.6, 0.15, 0.0, 0.4), c, tuple(top * 0.35))
         if name in ('siding_far', 'wing_near', 'siding_back', 'wing_back'):
@@ -246,7 +246,7 @@ def matte(col):
 
 def mats():
     R.update(
-        hopper=kit.painted_metal('#b8a0cc', wear=.15, rough=.5, coat=0),
+        hopper=kit.painted_metal('#a088b0', wear=.15, rough=.5, coat=0),
         siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.14, 1.42, 1.29), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3)), 'y', .11, 1.10, .02, .16),
         siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.62, 1.00, .80), (4.9, 6.5, 1.15), (), 'y', .10, .95, .02, .3),
         siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3), ((9.85, 10.45, 2.95, .45), (11.75, 13.15, 2.80, .3), (9.5, 10.0, 4.6, .9))),
@@ -265,11 +265,13 @@ def mats():
         reveal=kit.painted_wood('#9a4a5a', flakes=0, wear=.1, streaks=.1, grime=.3),
         post=kit.painted_wood('#1c1a2a', wear=.1, flakes=0, grime=.2),
         navy=kit.painted_metal('#33466c', wear=.12, rough=.42, coat=0, streaks=.3, tone=.2),
+        gutter=kit.painted_metal('#243650', wear=.05, rough=.78, coat=0, grime=.1, streaks=0, tone=0, vary=.05, bump=0, spec=.2),
+        tile_end=kit.kawara('#26344c', spec=.15, rough=.7, metal=0, coat=0, tone=.3, wear=.2, wear_col=(.05, .07, .12), grime=.2),
         navylip=kit.painted_metal('#7c90b8', wear=.1, rough=.35, coat=0, grime=.1),
         fascia=kit.painted_wood('#2c3c58', wear=.15, flakes=0, streaks=.3),
-        mould=kit.painted_wood('#1e2e34', wear=0, flakes=0, grime=.1, streaks=0, rough=.8, spec=.1),
+        mould=kit.painted_wood('#2c3c48', wear=0, flakes=0, grime=.1, streaks=0, rough=.8, spec=.1),
         under=kit.painted_wood('#22323c', wear=0, flakes=0, grime=.2, streaks=0, rough=.9, spec=0),
-        soffit=kit.painted_wood('#23402f', wear=.25, wear_col=(.012, .022, .022), flakes=0, grime=.25, streaks=0, tone=.9, vary=.3, rough=.9, spec=0),
+        soffit=kit.painted_wood('#131f19', wear=.25, wear_col=(.012, .022, .022), flakes=0, grime=.25, streaks=0, tone=.9, vary=.3, rough=.9, spec=0),
         black=kit.plaster('#12221a', grime=0, wear=0, streaks=0, spec=0),
         tile=kit.kawara('#454f62', spec=.4, rough=.36, metal=.30, coat=.25, tone=.52, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.17, .22, .32), grime=.5),
         tile_back=kit.kawara('#5c6a82', spec=.4, rough=.36, metal=.30, coat=.25, tone=.50, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.12, .15, .21), grime=.5),
@@ -456,8 +458,8 @@ def walls(c):
     half = (YF - YN) / 2
     hn = MID - YH
     w = (WIN[0] - MID, WIN[2], WIN[1] - MID, WIN[3])
-    ob = [(w[0] - .07, w[1] - .03, w[2] + .07, w[3] + .03)]
-    clap(b, -hn, half - .045, Z1, ZT + .05, sd, Z1, C1, ob, (True, False), joints=.5)
+    ob = [(w[0] - .045, w[1] - .02, w[2] + .045, w[3] + .02)]
+    clap(b, -hn, half - .045, Z1, ZT + .05, sd, Z1, C1, ob, (True, False))
     b.box(half - .046, half + .026, -.030, .02, Z1 - .01, ZT + .03, R['cornerb'], .004)            # the far corner's board: a straight end
     core(b, -hn + .01, half - .01, Z1, ZT, [(w[0], w[1], YR - MID, w[3])], R['core'])
     b.box(w[2], YR - MID, 0, .082, w[1], w[3], R['core'], 0)                                       # (thin beside the jamb: the desk stands in the recess)
@@ -493,7 +495,7 @@ def walls(c):
     b = Build('wing_wall_street', 4)
     b.M = place((XWING, wm, 0), '+X')
     l = (LAT[0] - wm, LAT[2], LAT[1] - wm, LAT[3])
-    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5, line=R['linew'], gap=.016, belly=.006)
+    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), line=R['linew'], gap=.016, belly=.006)
     core(b, -wh + .01, wh, ZW1, ZTW, [l], R['core'])
     b.box(wh - .15, wh + .004, -.010, .02, ZW1 - .02, ZTW, R['corner'], .005)                    # the dark corner post
     b.done(coll=c)
@@ -552,11 +554,11 @@ def walls(c):
 TW, TL = 0.28, 0.235
 
 
-def tiles(b, M, w, slope, clip=None, eave=True, roll=.058, mat=None):
+def tiles(b, M, w, slope, clip=None, eave=True, roll=.058, mat=None, tw=TW, ends=None):
     """S tiles on a slope of frame M (x along the eave, y up the slope, z out of it), from x 0 to w. clip(v) bends the
     vertices of a tile cut by a hip or a wall, and says whether any of it is left"""
     mt = mat or R['tile']
-    nx, ny = max(1, round(w / TW)), max(1, round(slope / TL))
+    nx, ny = max(1, round(w / tw)), max(1, round(slope / TL))
     tw, tl = w / nx, slope / ny
     sect = lambda u: np.where(u < .66, -.022 * min(1, roll / .05) * np.sin(np.pi * u / .66), roll * np.abs(np.sin(np.pi * (u - .66) / .34)) ** .85)
 
@@ -581,11 +583,11 @@ def tiles(b, M, w, slope, clip=None, eave=True, roll=.058, mat=None):
             tn = b.r.random()
             put(lambda u, v: (u * (tw + .012), v * tl * 1.28, sect(u) + .028), 10, 1, mt, .016, m=m, tone=tn)
             if j == 0 and eave:
-                kept = put(lambda u, v: (u * (tw + .004), .004 - .004 * v, sect(u) + .034 - v * (.058 - .012 * np.sin(np.pi * np.minimum(u / .66, 1)))), 10, 1, mt, .014, m=m, tone=tn)
+                kept = put(lambda u, v: (u * (tw + .004), .004 - .004 * v, sect(u) + .034 - v * (.058 - .012 * np.sin(np.pi * np.minimum(u / .66, 1)))), 10, 1, ends or mt, .014, m=m, tone=tn)
                 if not kept:
                     continue
                 e = min(1, roll / .05)
-                b.lathe([(r_ * e, h_) for r_, h_ in [(0, 0), (.032, 0), (.035, .004), (.038, .012), (.045, .012), (.048, .009), (.048, -.03)][::-1]], mt, 18,
+                b.lathe([(r_ * e, h_) for r_, h_ in [(0, 0), (.032, 0), (.035, .004), (.038, .012), (.045, .012), (.048, .009), (.048, -.03)][::-1]], ends or mt, 18,
                         m=m @ Matrix.Translation((tw * .83, .010, .026)) @ Matrix.Rotation(math.pi / 2, 4, 'X'), tone=tn)
 
 
@@ -629,29 +631,16 @@ def ridge(b, x, z, y0, y1, ends=(True, True)):
         b.lathe([(0, 0), (.075, 0), (.075, .012), (.062, .022), (.048, .016), (.030, .026), (0, .032)], mt, 24, m=m @ Matrix.Translation((0, -.045, .19)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
 
 
-def gutter_path(b, path, z, mat, lip, r=.060, straps=.62, start=.25):
-    """a half-round gutter along a plan path of its inner edge, a bright rolled lip on its outer rim, its straps"""
-    th = np.linspace(math.pi, 2 * math.pi, 11)
-    out = [(r + r * math.cos(t), z + .010 + 1.05 * r * math.sin(t)) for t in th]
-    sec = out + [(r + (r - .004) * math.cos(t), z + .010 + (r - .004) * 1.05 * math.sin(t)) for t in th[::-1]]
-    sweep(b, path, sec, mat, smooth=True)
-    sweep(b, path, [(2 * r - .006, z + .002), (2 * r + .005, z + .002), (2 * r + .006, z + .007), (2 * r + .002, z + .012), (2 * r - .005, z + .011)], lip)
-    P = [Vector((*p, 0)) for p in path]
-    for p, q in zip(P, P[1:]):
-        d = q - p
-        t, u = start, d.normalized()
-        nr = Vector((u.y, -u.x, 0))
-        while t < d.length - .05:
-            o = p + u * t
-            b.tube([o + nr * (r + (r + .006) * math.cos(a)) + Vector((0, 0, z + .010 + (r + .006) * 1.05 * math.sin(a))) for a in th] + [o + nr * -.01 + Vector((0, 0, z + .03))], .0032, mat, 6)
-            t += straps
-    for p, q in ((P[0], P[1]), (P[-1], P[-2])):                                                    # the closed ends
-        u = (p - q).normalized()
-        n_ = (P[1] - P[0]).normalized() if p is P[0] else (P[-1] - P[-2]).normalized()
-        nr = Vector((n_.y, -n_.x, 0))
-        V = [p + nr * o + Vector((0, 0, zz)) for o, zz in out]
-        b.add([tuple(v) for v in V], [list(range(len(V)))[:: (1 if p is P[0] else -1)]], mat)
-        b.add([tuple(v - u * .003) for v in V], [list(range(len(V)))[:: (-1 if p is P[0] else 1)]], mat)
+def gutter_path(b, path, z, mat, lip, w=.062, h=.052):
+    """a slim gutter along a plan path of its back edge, under the tiles: a small ogee rail, hollow above, a thin cold rim,
+    its ends closed by plates; no strap, no joint"""
+    out = [(0, z + .004), (0, z - h), (w * .58, z - h), (w * .80, z - h * .86), (w * .93, z - h * .58), (w, z - h * .20), (w, z + .002)]
+    sweep(b, path, out + [(w - .005, z + .002), (w - .006, z - h * .20), (w * .74, z - h * .74), (.006, z - h * .80), (.006, z + .004)], mat)
+    sweep(b, path, [(w - .004, z + .001), (w + .0035, z + .001), (w + .0045, z + .006), (w + .001, z + .0095), (w - .004, z + .008)], lip)
+    P = [Vector(p) for p in path]
+    for p, q in ((P[0], P[1]), (P[-1], P[-2])):
+        e = p + (q - p).normalized() * .007
+        sweep(b, [p, e] if p is P[0] else [e, p], out, mat)
 
 
 def soffit(b, x0, x1, z0, z1, ya, yb, n=5, near=None):
@@ -685,8 +674,13 @@ def roofs(c):
     b = Build('roof', 11)
     ynear, yfar = YN - .40, YF + .03
     # the street slope: hipped at the near corner as far back as the wing, then against the wing's wall
-    def clip(v):
+    def dip(v):
         v = v.copy()
+        v[:, 2] -= .17 * np.clip((xe - v[:, 0]) / .76, 0, 1) * np.clip((10.9 - v[:, 1]) / 1.4, 0, 1)
+        return v
+
+    def clip(v):
+        v = dip(v)
         if v[:, 0].mean() < XRET - .02:                                       # up the slope: the wing's wall stops it
             ok = (v[:, 1] > YN + .03).any()
             v[:, 1] = np.clip(v[:, 1], YN + .02, yfar + .02)
@@ -694,11 +688,12 @@ def roofs(c):
         return v, v[:, 1].mean() > YN + .75                                   # (the others, by the hip: below, sawn)
 
     def near(v):
-        return v, v[:, 0].mean() >= XRET - .02 and v[:, 1].mean() <= YN + .75
+        return dip(v), v[:, 0].mean() >= XRET - .02 and v[:, 1].mean() <= YN + .75
     w = yfar - ynear
-    tiles(b, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, clip, roll=.034)
+    ZT_ = ze + .016                                                          # (their line, read every 8 columns on the painting)
+    tiles(b, slope_frame(xe, ynear, ZT_, '+X'), w, run / cs, clip, roll=.024, tw=.235, ends=R['tile_end'])
     hp = Build('roof_hip_street', 16)
-    tiles(hp, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, near, roll=.034)
+    tiles(hp, slope_frame(xe, ynear, ZT_, '+X'), w, run / cs, near, roll=.024, tw=.235, ends=R['tile_end'])
     hip_ = (Vector((xe, ynear, 0)), Vector((1, 1, 0)).normalized())
     saw(hp.done(coll=c), hip_[0], -hip_[1])
     # the back slope
@@ -724,18 +719,18 @@ def roofs(c):
                 hp.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V, edge=e_)
                 continue
             wv = lambda u: .020 * np.abs(np.sin(np.pi * np.clip((u - .62) / .38, 0, 1))) ** .85 - .007 * np.sin(np.pi * np.clip(u / .62, 0, 1))
-            hp.sheet(lambda u, v: (x0_ + u * (x1_ - x0_ + .008), ya + v * (yb + .03 - ya), hz(ya + v * (yb + .03 - ya)) + .020 * (1 - v) + wv(u)), 14, 1, R['tile'], .018)
+            hp.sheet(lambda u, v: (x0_ + u * (x1_ - x0_ + .008), ya + v * (yb + .03 - ya), hz(ya + v * (yb + .03 - ya)) - .036 + .020 * (1 - v) + wv(u)), 14, 1, R['tile'], .018)
     saw(hp.done(coll=c), *hip_)
     for x_ in joints_[1:3]:                                                   # the two knobs of the painter's eave
         b.box(x_ + .004, x_ + .050, ynear - .019, ynear + .045, 6.560, 6.579, R['tile'], .006)
     b.box(XRET - .016, XRET + .002, ynear - .010, YN + .02, 6.520, 6.578, R['fascia'], .003)
-    b.add([(XRET - .002, ynear - .01, 6.50), (XRET - .002, YN + .10, 6.58), (XRET - .002, YN + .10, hz(YN + .10) - .004), (XRET - .002, ynear - .01, hz(ynear) - .004)], [[0, 1, 2, 3]], R['fascia'])
+    b.add([(XRET - .002, ynear - .01, 6.50), (XRET - .002, YN + .10, 6.58), (XRET - .002, YN + .10, hz(YN + .10) - .050), (XRET - .002, ynear - .01, hz(ynear) - .004)], [[0, 1, 2, 3]], R['fascia'])
     b.box(XWING - .01, XRET + .012, YN + .006, YH + .02, 6.60, 6.785, R['tile'], .004)                # (the slot against the wing, closed)
     zh = lambda d: ze + d * TAN + .004
     d1 = xe - XRET - .02
     # the hip's caps grow as they climb: each as high as it can be and still hide behind the eave from the painter's eye
     ds = [.028, .15, .29, .44, .60]
-    top_ = lambda d: 6.556 + d * .540
+    top_ = lambda d: 6.552 + d * .490
     for k, (d0, d2) in enumerate(zip(ds, ds[1:])):
         r0, r1 = .040 + .07 * d0, .040 + .07 * d2
         p0, p1 = Vector((xe - d0, ynear + d0, top_(d0) - r0)), Vector((xe - d2 - .02, ynear + d2 + .02, top_(d2 + .02) - r1))
@@ -777,21 +772,21 @@ def roofs(c):
     b = Build('eaves', 12)
     # the eave round the near corner: deck edge, fascia, lower moulding, gutter; everything mitred (path: outwards at its right)
     far = YF + .012
-    xf, yf = xe - .115, ynear + .17
+    xf, yf = XG - .062, YG + .062
     path = [(xf, far), (xf, yf), (XRET, yf)]
     path = path[::-1]
-    zb_ = ZG - .115
+    zb_ = ZG - .067
     ps = [(xf, yf), (xf, far)]
     sweep(b, ps, [(-.030, zb_ + .035), (0, zb_ + .035), (0, ze + .03), (-.030, ze + .03)], R['under'])
-    sweep(b, ps, [(-.075, zb_ + .012), (-.018, zb_ + .012), (-.018, zb_ + .050), (-.075, zb_ + .050)], R['mould'])
+    sweep(b, ps, [(-.046, zb_ + .010), (-.018, zb_ + .010), (-.018, zb_ + .036), (-.046, zb_ + .036)], R['mould'])
     xs_ = -5.20
     F_ = [(XRET, 6.512), (xs_, 6.512), (xf, zb_ + .012), (xf, ze + .03), (XRET, ze + .03)]
     for y_ in (yf, yf + .03):
         b.add([(x, y_, z) for x, z in F_], [[0, 1, 2, 3, 4]], R['under'])
     for (p, q) in zip(F_[:2], F_[1:3]):
         b.add([(p[0], yf, p[1]), (q[0], yf, q[1]), (q[0], yf + .03, q[1]), (p[0], yf + .03, p[1])], [[0, 1, 2, 3]], R['under'])
-    sweep(b, path, [(-.03, ze - .004), (.105, ze - .012), (.105, ze + .010), (-.03, ze + .018)], R['fascia'])
-    gutter_path(b, [(x + (.045 if x == xf else 0), y - (.045 if y == yf else 0)) for x, y in path], ZG - .006, R['navy'], R['navylip'], .058, start=.62)
+    sweep(b, path, [(-.03, ze - .004), (.020, ze - .006), (.020, ze + .012), (-.03, ze + .018)], R['fascia'])
+    gutter_path(b, path, ZG - .006, R['gutter'], R['navylip'])
     # under it: the sloping boards, the return's, a batten halfway
     x1, z1, z0 = xf - .03, zb_ + .050, ZT + .012
     mit = lambda x: yf + .03 + (x1 - x)
@@ -799,7 +794,7 @@ def roofs(c):
     xa = XWING + .07
     ym_ = yf + .03 + (x1 - XW + .01)
     yh = YH - .03
-    V = [(xa, yf + .02, 6.530), (xs_, yf + .02, 6.530), (x1, yf + .02, z1), (XW - .01, ym_, z0), (XW - .01, yh, z0), (xa, yh, z0)]
+    V = [(XRET, yf + .02, 6.530), (xs_, yf + .02, 6.530), (x1, yf + .02, z1), (XW - .01, ym_, z0), (XW - .01, yh, z0), (xa, yh, z0)]
     F_ = [[0, 1, 4, 5], [1, 2, 4], [2, 3, 4]]
     b.add(V, F_, R['soffit'])
     b.box(XW - .01, XW + .030, YH, far, ZT - .025, ZT + .035, R['black'], .004)                    # the dark line where the wall meets it
@@ -819,9 +814,11 @@ def roofs(c):
             xl = xo if k == 0 else max(min(xo, x_ + sg * (abs(xo - x_) - max(0, (za + .088 - ze + .035) / TAN))), x_) if sg > 0 else min(max(xo, x_ + sg * (abs(xo - x_) - max(0, (za + .088 - ze + .035) / TAN))), x_)
             if abs(xl - x_) > .04:
                 b.box(min(x_, xl), max(x_, xl), far + .010, far + .024, za, za + .090, R['trimf'], .003)
-    b.box(XW - .02, XG - .012, far - .004, far + .014, zb_ + .004, zb_ + .030, R['navy'], .003)
-    b.add([(xf, far + .010, zb_ + .02), (XG - .004, far + .010, zb_ + .02), (XG - .004, far + .010, ze + .02), (xf, far + .010, ze + .06)], [[0, 1, 2, 3]], R['navy'])
+    b.box(XW - .02, XG - .012, far - .004, far + .014, zb_ + .004, zb_ + .022, R['gutter'], .003)
+    b.add([(xf, far + .010, zb_ + .02), (XG - .004, far + .010, zb_ + .02), (XG - .004, far + .010, ze + .02), (xf, far + .010, ze + .045)], [[0, 1, 2, 3]], R['gutter'])
     # the back eave
+    zb_ = ZG - .115
+    z1 = zb_ + .050
     xfb = xbk + .115
     pb = [(xfb, far), (xfb, YN + .03)][::1]
     pb = [(xfb, YF + .012), (xfb, YN + .03)]
@@ -832,7 +829,7 @@ def roofs(c):
         zs = [z0 + (z1 - z0) * t for t in (a, q)]
         b.add([(xs[0], YN + .03, zs[0]), (xs[1] + .004, YN + .03, zs[1]), (xs[1] + .004, YF + .01, zs[1]), (xs[0], YF + .01, zs[0])], [[0, 1, 2, 3]], R['soffit'])
     b.add([(XB, far, zb_ + .012), (xfb - .02, far, zb_ + .012), (xfb - .02, far, ze), (XB, far, ze + (XB - xfb) * TAN)], [[0, 1, 2, 3]], R['fascia'])
-    gutter_path(b, [(xfb - .045, YF + .012), (xfb - .045, YN + .03)], ZG - .006, R['navy'], R['navylip'], .058)
+    gutter_path(b, [(xfb - .045, YF + .012), (xfb - .045, YN + .03)], ZG - .006, R['gutter'], R['navylip'], .085, .062)
     b.done(coll=c)
 
     # ================================================= the wing
@@ -844,7 +841,7 @@ def roofs(c):
     yn, yf_ = YW0 - .40, YN + .03
     b = Build('wing_roof', 13)
     fit = lambda v: (v, True)
-    tiles(b, slope_frame(xe, yn, ze - .008, '+X'), yf_ - .04 - yn, run / cs, roll=.045)
+    tiles(b, slope_frame(xe, yn, ze + .006, '+X'), yf_ - .04 - yn, run / cs, roll=.030, tw=.235, ends=R['tile_end'])
     bk = Build('wing_roof_back', 19)
     tiles(bk, slope_frame(xbk, yf_ - .04, ze - .008, '-X'), yf_ - .04 - yn, run / cs, roll=.056, mat=R['tile_back'])
     bk.done(coll=c)
@@ -855,19 +852,21 @@ def roofs(c):
             ax = Vector((xr - x0, 0, zr - ze)).normalized()
             L = math.hypot(xr - x0, zr - ze)
             rot = Matrix(((ax.x, 0, -ax.z * s, x0), (0, 1, 0, yv + sg * .030), (ax.z, 0, abs(ax.x), ze), (0, 0, 0, 1)))
-            b.box(.02, L, -.016, .016, -.17, .012, R['fascia'], .005, m=rot)
+            V = [(a_, y_, h_) for a_, dn in ((.02, -.040), (1.0, -.17), (L, -.17)) for y_, h_ in ((-.016, dn), (.016, dn), (.016, .012), (-.016, .012))]
+            F_ = [[4 * i + k, 4 * i + (k + 1) % 4, 4 * i + 4 + (k + 1) % 4, 4 * i + 4 + k] for i in range(2) for k in range(4)] + [[3, 2, 1, 0], [8, 9, 10, 11]]
+            b.add(V, F_, R['fascia'], m=rot, kc=V)
     b.done(coll=c)
     b = Build('wing_eaves', 14)
     far = YN - .006
-    xf = xe - .105
-    zb_ = ZGW - .085
+    xf = XGW - .062
+    zb_ = ZGW - .060
     path = [(xf, yn + .05), (xf, far)]
     path = path
     for X_, pth, x_in, sgn in ((xf, [(xf, far), (xf, yn + .05)][::-1], XWING, 1), (xbk + .105, [(xbk + .105, far), (xbk + .105, yn + .05)], XB, -1)):
         sweep(b, pth, [(-.028, zb_ + .02), (0, zb_ + .02), (0, ze + .03), (-.028, ze + .03)], R['fascia'])
-        sweep(b, pth, [(-.070, zb_), (-.016, zb_), (-.016, zb_ + .036), (-.070, zb_ + .036)], R['mould'])
-        sweep(b, pth, [(-.03, ze - .004), (.100, ze - .012), (.100, ze + .010), (-.03, ze + .018)], R['fascia'])
-        gutter_path(b, [(x + sgn * .040, y) for x, y in pth], ZGW - .006, R['navy'], R['navylip'], .055)
+        sweep(b, pth, [(-.044, zb_), (-.016, zb_), (-.016, zb_ + .026), (-.044, zb_ + .026)], R['mould'])
+        sweep(b, pth, [(-.03, ze - .004), (.020, ze - .006), (.020, ze + .012), (-.03, ze + .018)], R['fascia'])
+        gutter_path(b, [(x + (0 if sgn > 0 else -.040), y) for x, y in pth], ZGW - .006, R['gutter'], R['navylip'], *((.062, .052) if sgn > 0 else (.085, .062)))
         a, e = x_in - sgn * .01, X_ - sgn * .03
         for i in range(4):
             t0, t1 = i / 4, (i + 1) / 4
@@ -882,20 +881,7 @@ def roofs(c):
         b.add(V, [[0, 1, 2, 3]], R['soffit'])
     b.done(coll=c)
 
-    # ---- on the roofs: an aerial, a dish, two vents (kept off the boy's tiles, y 11.3 .. 12.6 along the street eave)
-    b = Build('wing_roof_things', 15)
-    st = R['steel']
-    ax, ay, az = xr + .0, 5.6, zr + .20
-    b.cyl((ax, ay, az - .05), .016, 1.75, st, seg=10)
-    for zz, n, L in ((az + 1.55, 6, .8), (az + 1.1, 4, 1.05)):
-        b.tube([(ax - .05, ay - .5, zz), (ax - .05, ay + .6, zz)], .007, st, 8)
-        for k in range(n):
-            y = ay - .45 + k * 1.0 / (n - 1)
-            l = L * (1 - .08 * k) / 2
-            b.tube([(ax - .05 - l, y, zz + .008), (ax - .05 + l, y, zz + .008)], .004, st, 6)
-    for a in (20, 140, 260):
-        b.tube([(ax, ay, az + 1.0), (ax + .9 * math.cos(math.radians(a)), ay + .9 * math.sin(math.radians(a)), az - .12 - .9 * abs(math.cos(math.radians(a))) * TAN)], .0022, st, 5)
-    b.done(coll=c)
+    # ---- on the back slopes only, out of the street's sight: two vents (the painting has nothing on its roofs)
     for nm, x, y in (('roof_vent', -9.2, 12.3), ('wing_roof_vent', -9.6, 6.7)):
         b = Build(nm, 15)
         zz = (ZG if y > YN else ZGW) + (x - (XB - .5)) * TAN + .05
@@ -935,12 +921,17 @@ def downpipes(c):
     def strap(b, x, y, z, r, mat, wall):
         b.lathe([(r + .001, 0), (r + .006, .002), (r + .006, .022), (r + .001, .024)], mat, 14, m=Matrix.Translation((x, y, z)))
         b.tube([(x, y, z + .012), wall], .006, mat, 6)
+    def arm(b, p, k, q, r0, r1, mat):
+        """a straight slanting pipe from p to the sharp elbow k, then the upright down to q"""
+        b.tube([p, k], r0, mat, 18)
+        b.lathe([(r0 * 1.02 * math.sin(t), -r0 * 1.02 * math.cos(t)) for t in np.linspace(0, math.pi, 9)], mat, 18, m=Matrix.Translation(k))
+        b.tube([k, q], r1, mat, 18)
     b = Build('wing_pipe', 21)                                                # the brown elbow, the corner's dark pipe
     px, py = XWING + .036, YN - .100
-    hx0, hx1 = -5.090, -4.995
-    b.box(hx0, hx1, 9.285, 9.375, 6.885, 6.975, R['copper'], .006)
-    b.prism([(hx0 + .01, 6.885), (hx1 - .002, 6.885), (hx1 - .03, 6.845), (hx0 + .03, 6.845)], .07, R['copper'], .004, m=Matrix.Translation((0, 9.365, 0)))
-    pipe(b, [(hx0 + .03, 9.33, 6.905), (px, py + .01, 6.828), (px, py, 6.545)], .0165, R['copper'], .030)
+    hx0, hx1 = -5.082, -5.004
+    b.box(hx0, hx1, 9.300, 9.365, 6.888, 6.970, R['copper'], .006)
+    b.box(hx0 - .006, hx1 + .006, 9.295, 9.370, 6.955, 6.975, R['copper'], .004)
+    arm(b, (hx0 + .020, 9.33, 6.912), (px, py, 6.795), (px, py, 6.545), .0185, .0150, R['copper'])
     b.lathe([(.020, 0), (.025, .003), (.025, .03), (.020, .033)], R['copper'], 14, m=Matrix.Translation((px, py, 6.545)))
     pipe(b, [(px, py, 6.55), (px, py, 2.95)], .0165, R['pipe_dark'], .03)
     pipe(b, [(px, py, 2.96), (px, py, 2.52), (px, py, 0.30), (px + .06, py, .18)], .0165, R['pipe'], .03)
@@ -949,12 +940,12 @@ def downpipes(c):
     b.tube([(px - .035, py - .01, 6.697), (px + .045, py - .01, 6.697)], .005, R['trim'], 6)
     b.done(coll=c)
     b = Build('pipe_far', 22)                                                 # the far corner's, its small box under the eave
-    qx, qy = XW + .082, YF - .075
-    b.box(-5.145, -5.052, qy, qy + .075, 6.290, 6.385, R['hopper'], .010)
-    b.box(-5.152, -5.045, qy - .006, qy + .081, 6.372, 6.394, R['hopper'], .004)
-    pipe(b, [(-5.10, qy + .035, 6.300), (-5.10, qy + .035, 6.262), (qx, qy, 6.165), (qx, qy, 6.08)], .034, R['hopper'], .018)
-    b.lathe([(.027, 0), (.039, .003), (.039, .030), (.027, .033)], R['hopper'], 16, m=Matrix.Translation((qx, qy, 6.060)))
-    pipe(b, [(qx, qy, 6.09), (qx, qy, Z1 + .1), (qx, qy, .30), (qx + .08, qy, .18)], .026, R['pipe_far'], .05)
+    qx, qy = XW + .060, YF - .075
+    b.box(-5.126, -5.030, qy, qy + .050, 6.326, 6.436, R['hopper'], .005)
+    b.box(-5.132, -5.024, qy - .006, qy + .056, 6.420, 6.442, R['hopper'], .003)
+    arm(b, (-5.100, qy + .028, 6.348), (qx, qy, 6.262), (qx, qy, 6.10), .030, .029, R['hopper'])
+    b.lathe([(.027, 0), (.036, .003), (.036, .024), (.027, .027)], R['hopper'], 16, m=Matrix.Translation((qx, qy, 6.090)))
+    pipe(b, [(qx, qy, 6.10), (qx, qy, Z1 + .1), (qx, qy, .30), (qx + .08, qy, .18)], .026, R['pipe_far'], .05)
     for z in (5.85, 5.33, 4.30, 3.20, 2.20):
         strap(b, qx, qy, z, .032, R['dark'], (XW, qy, z + .012))
     b.done(coll=c)
@@ -979,7 +970,7 @@ def big_window(c):
     b = Build('big_window', 31)
     tr, hi, rv = R['trim'], R['bead'], R['reveal']
     x = XW
-    t, o = .062, .030
+    t, o = .062, .025
     # the casing, its lit bead, as painted: a thin salmon line all round, warmer on the sill, which the room lights
     b.box(x - .01, x + o, y0 - t, y0, z0 - .0005, z1 - .0005, tr, .003)
     b.box(x - .01, x + o, y1, y1 + t, z0 - .0005, z1 - .0005, tr, .003)
@@ -1928,6 +1919,7 @@ SHOTS = {                                                                     # 
     'joint': ((-3.2, 6.9, 7.7), (-5.02, 9.2, 6.64), 120, (900, 700)),
     'lattice': ((-3.1, 6.9, 5.35), (-5.47, 8.02, 5.75), 50, (1000, 800)),
     'nearside': ((-5.9, 1.2, 5.6), (-6.75, 4.6, 5.75), 50, (800, 800)),
+    'road': ((-1.2, 7.4, 1.65), (-5.3, 11.6, 4.9), 30, (1280, 960)),
     'far': ((-1.0, 22.5, 5.0), (-7.9, 12.4, 4.8), 42, (1280, 860)),
 }
 
@@ -1950,12 +1942,12 @@ def proofs(out, only=None, preview=False, fine=False):
     if want('front'):
         kit.shot(os.path.join(out, 'front.png'), kit.painting_camera(), samples=sp, preview=not fine)
     po = kit.poster()
-    if want('compare') or want('interior'):
+    if want('compare') or want('interior') or want('eave'):
         k = 2
         kit.painting_camera()
         rd = sc.render
         rd.use_border = rd.use_crop_to_border = True
-        for nm, bx, kk in (('compare', BOX, k), ('interior', (205, 165, 330, 395), 4 if preview else 5)):
+        for nm, bx, kk in (('compare', BOX, k), ('interior', (205, 165, 330, 395), 4 if preview else 5), ('eave', (130, 40, 390, 290), 4)):
             if not want(nm):
                 continue
             rd.border_min_x, rd.border_max_x = bx[0] / kit.W, bx[2] / kit.W
