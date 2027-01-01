@@ -48,7 +48,7 @@ def mats():
         'cedar': m('cedar', (172, 130, 94), (106, 74, 54), 30, 1.6, .5, lines=0.5, rough=(.4, .6), bump=.25),
         'floor': m('floor', (164, 114, 78), (98, 64, 46), 22, 1.2, .5, rough=(.22, .4), bump=.15, coat=.25),
         'pale': m('pale', (224, 186, 136), (172, 126, 82), 30, 2.0, .45, lines=0.5, rough=(.45, .65), bump=.2),
-        'signw': m('signw', (136, 112, 98), (80, 64, 60), 30, 1.8, .7, lines=0.5, rough=(.55, .8), bump=.5, stain=(120, 84, 70), stain_at=.64),
+        'signw': m('signw', (108, 90, 80), (62, 50, 48), 30, 1.8, .7, lines=0.5, rough=(.55, .8), bump=.5, stain=(120, 84, 70), stain_at=.64),
         'ink': m('ink', (48, 28, 30), None, 20, 20, .3, rough=(.5, .7)),
         'plaster': m('plaster', (168, 156, 186), (128, 116, 150), 9, 9, .35, .5, rough=(.85, .95), bump=.35, stain=(134, 122, 150), stain_at=.62),
         'wallin': m('wallin', (226, 206, 172), (190, 166, 130), 9, 9, .3, .4, rough=(.85, .95), bump=.2),
@@ -56,6 +56,7 @@ def mats():
         'stonel': m('stonel', (250, 236, 228), (176, 164, 172), 40, 40, .6, .5, rough=(.3, .6), bump=.3, emit=(168, 140, 130), emit_k=.5),
         'conc': m('conc', (128, 122, 134), (86, 82, 96), 24, 24, .6, .7, rough=(.7, .92), bump=.4, stain=(92, 92, 92), stain_at=.58),
         'tile': m('tile', (84, 96, 136), (46, 52, 84), 12, 8, .5, .6, rough=(.28, .5), bump=.2, stain=(104, 110, 124), stain_at=.67),
+        'tilem': m('tilem', (88, 108, 104), (50, 68, 62), 14, 10, .7, .7, rough=(.5, .8), bump=.4),
         'copper': m('copper', (190, 100, 76), (118, 56, 50), 10, 4, .5, .6, rough=(.35, .6), bump=.12, metal=.35, stain=(84, 120, 112), stain_at=.68),
         'pipe': m('pipe', (92, 110, 164), (54, 66, 106), 10, 4, .4, .5, rough=(.5, .75), bump=.12, stain=(124, 86, 72), stain_at=.645),
         'noren': m('noren', (8, 32, 84), (5, 20, 56), 4, 2, .18, .30, rough=(.85, .95), bump=.12, weave=90),
@@ -78,7 +79,7 @@ def mats():
         'paperw': m('paperw', (240, 232, 212), (208, 194, 168), 14, 14, .3, .3, rough=(.8, .9)),
         'mirror': m('mirror', (214, 222, 228), (200, 208, 216), 2, 2, .1, .1, rough=(.02, .06), metal=1.0, bump=0.0),
         'glass': m('glass', (150, 170, 190), rough=(.02, .05), alpha=.16),
-        'shoji': m('shoji', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(214, 160, 88), emit_k=.94, grad=((150, 70, 32), 1.0, .58, (-.06, .90, .60), (116, 40, 28))),
+        'shoji': m('shoji', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(212, 162, 88), emit_k=.90, grad=((150, 70, 32), 1.0, .58, (-.06, .90, .60), (116, 40, 28))),
         'shojib': m('shojib', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(206, 146, 74), emit_k=.8, grad=((160, 84, 48), .5, .55)),
         'lamp': m('lamp', (255, 236, 200), rough=(.6, .7), emit=(255, 206, 134), emit_k=4.0),
         'rustm': m('rustm', (150, 82, 50), (84, 44, 34), 40, 40, .8, .5, rough=(.8, .95), bump=.5), 'bare': m('bare', (190, 176, 164), (140, 124, 116), 30, 4, .6, .5, rough=(.7, .9)),
@@ -376,6 +377,7 @@ def front(b):
         p, q = (7.16 + dx, -.13 + k * .02 - .02, .17), (7.16 + dx * 2.2, -.13 + (k - 1) * .05, .98 + k * .03)
         d = Vector(q) - Vector(p)
         b.lathe(m, [(.006, 0), (.018, d.length * .2), (.034, d.length * .7), (.012, d.length * .78), (.006, d.length * .8)], p, d, 24, smooth=True)
+        b.cyl('steel', tuple(Vector(p) - d * .03), q, .0052, n=10); b.cyl('steel', tuple(Vector(p) - d * .05), p, .003, .006, n=10)
         for q_ in range(8):                                                     # (its folds, its strap)
             a_ = q_ * math.pi / 4
             e_ = d.normalized().orthogonal().normalized(); f_ = d.normalized().cross(e_)
@@ -435,7 +437,7 @@ def upstairs(b):
     for u in np.linspace(D0 + .08, D1 - .1, 12):
         b.box('post', (u - .045, -.05, 3.02), (u + .045, .3, 3.14), .008)
     backing(b, D0 + .05, D1 - .05, 3.2, ZE, WF)
-    boards(b, 'red', D0 + .10, D1 - .10, 3.24, ZE, .145, [(w[0] - .06, w[1] - .06, w[2] + .06, w[3] + .06) for w in WF], th=.024, lap=.027, nails=True, spread=.18)
+    boards(b, 'red', D0 + .10, D1 - .10, 3.24, ZE, .145, [(w[0] - .06, w[1] - .06, w[2] + .06, w[3] + .06) for w in WF], th=.024, lap=.027, nails=True, spread=.26)
     b.box('postn', (D1 - .13, -.085, 2.98), (D1, .10, ZE + .05), .01, grain=2)
     b.box('dark', (D0, -.085, 2.98), (D0 + .13, .10, ZE + .05), .01, grain=2)
     for w in WF:
@@ -491,11 +493,11 @@ def upstairs(b):
             holes = [(-10.7, .42, -7.1, 2.42), (-10.4, 4.6, -8.6, 5.95), (-7.2, 4.9, -6.4, 5.7)]
         b.box('conc', (u0, 0, 0), (u1, .16, .34), .01)
         g = [(h[0] - .06, h[1] - .06, h[2] + .06, h[3] + .06) for h in holes]
-        boards(b, 'yaki', u0, u1, .34, 2.98, .18, g, th=.024, lap=.024, nails=True, spread=.18)
+        boards(b, 'yaki', u0, u1, .34, 2.98, .18, g, th=.024, lap=.024, nails=True, spread=.26)
         b.box('dark', (min(u0, -XU) if end == 'far' else u0, -.045, 2.94), (u1 if end == 'far' else XU, .05, 3.10), .008)
         a0, a1 = (-XU, u1) if end == 'far' else (u0, XU)
         backing(b, u0 + .02, u1 - .02, .34, 2.98, holes); backing(b, a0 + .02, a1 - .02, 2.98, ZE, holes)
-        boards(b, 'red' if end == 'near' else 'yaki', a0, a1, 3.10, ZE, .16, g, th=.024, lap=.027, nails=True, spread=.18)
+        boards(b, 'red' if end == 'near' else 'yaki', a0, a1, 3.10, ZE, .16, g, th=.024, lap=.027, nails=True, spread=.26)
         hw = (XE - XR) * 1.0
 
         def gable(z, end=end):
@@ -548,10 +550,10 @@ def upstairs(b):
     holes = [(-8.55, .36, -7.75, 2.32), (-7.1, 1.15, -6.0, 2.05), (-5.3, 1.6, -4.7, 2.15), (-8.75, 4.75, -7.55, 5.9), (-6.0, 4.75, -4.7, 5.9)]
     g = [(h[0] - .06, h[1] - .06, h[2] + .06, h[3] + .06) for h in holes]
     b.box('conc', (u0, 0, 0), (u1, .16, .34), .01)
-    boards(b, 'yaki', u0 + .1, u1 - .1, .34, 2.95, .18, g, th=.024, lap=.024, nails=True, spread=.18)
+    boards(b, 'yaki', u0 + .1, u1 - .1, .34, 2.95, .18, g, th=.024, lap=.024, nails=True, spread=.26)
     b.box('dark', (u0, -.05, 2.95), (u1, .05, 3.10), .008)
     backing(b, u0 + .05, u1 - .05, .34, ZE, holes)
-    boards(b, 'red', u0 + .1, u1 - .1, 3.10, ZE, .16, g, th=.024, lap=.027, nails=True, spread=.18)
+    boards(b, 'red', u0 + .1, u1 - .1, 3.10, ZE, .16, g, th=.024, lap=.027, nails=True, spread=.26)
     for u in (u0 + .06, u1 - .06):
         b.box('dark', (u - .06, -.055, .30), (u + .06, .05, ZE), .008, grain=2)
     # the kitchen door under its tin awning, two steps
@@ -866,6 +868,7 @@ def inside(b):
         us = [u0] + [v for h in holes for v in (h[0], h[2])] + [u1]
         for a, c in zip(us[::2], us[1::2]):
             if c - a > .05:
+                b.box('dark', (a, .012, .32), (c, .034, ce), 0, .8)
                 vboards(b, 'cedar', a, c, FL, FL + .95, .115, 0, .012, .72)
                 b.box('cedar', (a, -.022, FL + .95), (c, 0, FL + 1.0), .004, .7)
                 b.box('wallin', (a, -.004, FL + 1.0), (c, .01, ce), 0)
@@ -875,7 +878,7 @@ def inside(b):
             if h[1] > FL + .1:
                 b.box('cedar', (h[0], -.004, FL), (h[2], .01, h[1]), 0, .7)
             if h[1] > 1.0 and lattice:                              # (the window's inner paper leaf, framed and barred)
-                for p, q, z0, z1 in ((h[0] - .05, h[0], h[1] - .05, h[3] + .05), (h[2], h[2] + .05, h[1] - .05, h[3] + .05), (h[0], h[2], h[1] - .05, h[1]), (h[0], h[2], h[3], h[3] + .05), ((h[0] + h[2]) / 2 - .025, (h[0] + h[2]) / 2 + .025, h[1], h[3])):
+                for p, q, z0, z1 in ((h[0] - .05, h[0], h[1] - .05, h[3] + .05), (h[2], h[2] + .05, h[1] - .05, h[3] + .05), (h[0], h[2], h[1] - .06, h[1] + .03), (h[0], h[2], h[3] - .03, h[3] + .05), ((h[0] + h[2]) / 2 - .025, (h[0] + h[2]) / 2 + .025, h[1], h[3])):
                     b.box('cedar', (p, -.035, z0), (q, .03, z1), .005, .7)
                 for k in range(1, 5):
                     z = h[1] + (h[3] - h[1]) * k / 5
@@ -891,7 +894,7 @@ def inside(b):
         b.pop()
     dado((xi0, 0, 0), math.pi / 2, yi0, yi1, [(7.75, .3, 8.55, 2.35)])
     b.push((xi0, 0, 0), rz=math.pi / 2)
-    vboards(b, 'pale', 7.75, 8.55, .38, 2.35, .13, 0, .02, .8); b.lathe('steel', [(.022, 0), (.022, .01), (.010, .016), (.010, .035), (.024, .045), (.026, .06), (.0, .07)], (8.47, -.03, 1.35), (0, -1, 0), 16)
+    b.box('dark', (7.70, .006, .32), (8.60, .034, 2.42), 0, .8); vboards(b, 'pale', 7.75, 8.55, .38, 2.35, .13, 0, .02, .8); b.lathe('steel', [(.022, 0), (.022, .01), (.010, .016), (.010, .035), (.024, .045), (.026, .06), (.0, .07)], (8.47, -.03, 1.35), (0, -1, 0), 16)
     for p, q, z0, z1 in ((7.70, 7.77, .38, 2.42), (8.53, 8.60, .38, 2.42), (7.70, 8.60, 2.35, 2.42), (7.77, 8.53, 1.28, 1.38), (7.77, 8.53, .38, .52)):
         b.box('post', (p, -.036, z0), (q, .0, z1), .005, 1.1)
     b.pop()
@@ -1209,6 +1212,7 @@ def build(coll):
     M = mats()
     b = Bench(7)
     b.grime = grime
+    b.extra = {'tilem'}
     front(b); upstairs(b); roof(b); inside(b)
     obs = b.flush(coll, M, 'dojo')
     w = (255, 190, 118)
@@ -1220,7 +1224,7 @@ def build(coll):
     L('AREA', (-5.05, 6.4, 5.2), 9, (255, 176, 120), 4.6, (-5.16, 6.4, 6.9), .1, name='dojo_eave')
     L('POINT', (XF + .27, 5.83, 2.33), 16, w, .03, name='dojo_bracket')
     for x, y in ((-9.9, 6.55), (-8.1, 6.55), (-6.3, 5.6), (-6.3, 8.2)):
-        L('POINT', (x, y, 2.32), 46 if x < -7 else 22, (255, 220, 176), .07, name='dojo_hall')
+        L('POINT', (x, y, 2.32), 70 if x < -7 else 32, (255, 220, 176), .07, name='dojo_hall')
     L('AREA', (-8.9, D0 + .06, 1.5), 9, (140, 160, 255), 3.2, (-8.9, 7, .9), 1.7, name='dojo_dusk')
     for x, y in ((-8.0, 6.5), (-6.5, 5.2)):
         L('POINT', (x, y, 5.85), 40, w, .08, name='dojo_room')
@@ -1262,7 +1266,7 @@ def stage(coll):
 def around(coll):
     """only for the painting's view: rough stand-ins for what stands round it (the big tree before it, the sweet shop's end)"""
     m = {'wall': material('wall', (176, 80, 96), (112, 48, 70), 24, 1.6, .5, rough=(.55, .8), bump=.45),
-         'black': material('blk', (66, 68, 108), (36, 38, 66), 24, 2, .5, rough=(.6, .8), bump=.45),
+         'black': material('blk', (42, 44, 72), (22, 24, 44), 24, 2, .5, rough=(.6, .8), bump=.45),
          'leaf': material('leaf', (74, 68, 118), (34, 32, 60), 20, 20, .5, rough=(.5, .7)),
          'bark': material('bark', (60, 50, 60), (34, 28, 38), 20, 3, .7, rough=(.8, .9), bump=.8)}
     b = Bench(5)
@@ -1277,7 +1281,7 @@ def around(coll):
     b.pop()
     # (clumps along the crown's outline, in poster pixels at 6.8 m)
     D = 6.8
-    for x, y, r in ((10, 86, 28), (100, 82, 15), (64, 118, 19), (108, 112, 27), (30, 170, 55), (100, 190, 48), (150, 180, 30), (190, 220, 28), (60, 260, 60), (140, 260, 48),
+    for x, y, r in ((10, 86, 28), (100, 82, 15), (64, 118, 19), (32, 84, 23), (94, 93, 13), (68, 109, 13), (108, 112, 27), (30, 170, 55), (100, 190, 48), (150, 180, 30), (190, 220, 28), (60, 260, 60), (140, 260, 48),
                     (200, 310, 30), (40, 350, 60), (120, 345, 55), (190, 380, 36), (60, 420, 48), (130, 430, 38), (175, 425, 28), (20, 440, 36), (95, 450, 22)):
         C.leaves(b, 'leaf', ((x - 700) * D / C.F, D + b.r.uniform(-.25, .25), C.EYE + (C.CY - y) * D / C.F), (r * D / C.F, .32, r * D / C.F * .8), int(r * r * 1.6), .030)
     return b.flush(coll, m, 'around')

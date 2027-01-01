@@ -348,7 +348,7 @@ class Bench:
                 V += q; NN += [nn] * 4; U += [uv[tuple(I[k])], uv[tuple(I[k + 1])], uv[tuple(I[k + 1])], uv[tuple(I[k])]]
             self.add(mat, V, FF, NN, U, min(1, t * 1.15))
 
-    def prism(self, mat, poly, plane, a, b, tint=1.0, holes=False, bev=0.0, wear=1.2, spread=0.06, grainv=True):
+    def prism(self, mat, poly, plane, a, b, tint=1.0, holes=False, bev=0.0, wear=1.2, spread=0.06, grain=1):
         """a flat outline (2D) in the plane 'xz', 'yz' or 'xy', pushed from a to b along the third axis, its rims chamfered"""
         A = {'xz': (0, 2, 1), 'yz': (1, 2, 0), 'xy': (0, 1, 2)}[plane]
         p = np.asarray(poly, float)
@@ -373,7 +373,7 @@ class Bench:
         for w, s in ((a, -1), (b, 1)):
             nn = np.zeros((k, 3)); nn[:, A[2]] = s
             f = tuple(range(k))
-            self.add(mat, V3(pin, w), [f if s * chir > 0 else f[::-1]], nn, pin + off, t)
+            self.add(mat, V3(pin, w), [f if s * chir > 0 else f[::-1]], nn, (pin if grain else pin[:, ::-1]) + off, t)
         rings = [(pin, a, None), (p, a + bev, 1), (p, b - bev, 0), (pin, b, None)] if bev else [(p, a, 0), (p, b, 0)]
         for (q0, w0, _), (q1, w1, _) in zip(rings, rings[1:]):
             side = abs(w1 - w0) > bev * 1.01 or not bev
@@ -503,6 +503,21 @@ class Bench:
         self.grid(mat, G, uv=np.array([[(u, v) for u in t] for v in t]), spread=0)
         self.group = old
 
+    def nib(self, mat, pts, w, ang=45.0, thin=.18, thick=.0016):
+        """a word written with a broad pen on the local x-z plane (facing -y): full and fine strokes by the pen's own angle"""
+        P = np.array(pts, float)
+        d = np.gradient(P, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+        n = np.stack([-d[:, 1], d[:, 0]], 1)
+        a = math.radians(ang)
+        c = np.abs(n @ np.array([math.cos(a), math.sin(a)]))
+        h = w * (thin + (1 - thin) * c ** 1.3)[:, None] / 2
+        taper = np.minimum(1, np.minimum(np.arange(len(P)), np.arange(len(P))[::-1]) / 4 + .35)[:, None]
+        L, R = P + n * h * taper, P - n * h * taper
+        m = len(P)
+        v = [(q[0], -thick, q[1]) for q in L] + [(q[0], -thick, q[1]) for q in R]
+        f = [(i, m + i, m + i + 1, i + 1) for i in range(m - 1)]
+        self.add(mat, v, f, [(0, -1, 0)] * len(v), [(q[0], q[2]) for q in v], NEUTRAL)
+
     # -- the meshes
     def flush(self, coll, mats, prefix):
         obs = []
@@ -531,7 +546,7 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
     """kawara on a slope, in the slope's own frame (x along the eave, y up the slope, z out): each tile its own piece, its
     roll on the right, its lip lying on the one below; the eave's row closed by round ends"""
     PU, PZ = np.array([-.02, .10, .28, .46, .60, .64]), np.array([.020, .004, 0, .006, .020, .028])
-    RU = np.array([.56, .60, .68, .78, .88, .96, 1.00]); RZ = np.array([.012, .040, .062, .070, .062, .040, .012])
+    ra_ = np.linspace(math.pi, 0, 11); RU = .78 + .22 * np.cos(ra_); RZ = .010 + .062 * np.sin(ra_)
     nx, ny = max(1, round(wid / pw)), max(1, round(run / pl))
     pw, pl = wid / nx, run / ny
     u = np.array([0, .12, .3, .5, .62, .74, .86, 1.0])
@@ -541,15 +556,18 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
             t = b.r.uniform(-seed_tilt, seed_tilt)
             y0, y1 = j * pl - .02 + b.r.uniform(-.004, .004), (j + 1) * pl + .035
             lift = .032
-            tn = b.r.choice([1, 1, 1, 1, .9, 1.1, .78, 1.2]) * b.r.uniform(.94, 1.06)
+            tn = b.r.choice([1, 1, 1, .9, 1.1, .74, 1.26]) * b.r.uniform(.92, 1.08)
             slip = b.r.uniform(-.004, .004)
+            mt = 'tilem' if 'tilem' in b.extra and b.r.random() < .05 else mat
+            if b.r.random() < .03:                                   # (one that has slid a little)
+                y0, y1, slip = y0 - .028, y1 - .028, slip + b.r.uniform(-.008, .008)
             for U, Z, sh in ((PU, PZ, .86), (RU, RZ, 1.10)):
                 m = len(U)
                 x = (i + U) * pw + slip
                 zz = Z * (pw / .27) + .008
                 P = np.stack([np.stack([x, np.full(m, y), zz + lift * (1 - k) + t * (U - .5) * pw * 2], 1)
                               for k, y in ((0, y0), (.5, (y0 + y1) / 2), (1, y1))])
-                b.grid(mat, P, tint=tn * sh, spread=.02, col=np.array([[1.28] * m, [1.0] * m, [.45] * m]))
+                b.grid(mt, P, tint=tn * sh, spread=.02, col=np.array([[1.18] * m, [1.02] * m, [.74] * m]))
                 lip = np.stack([P[0] - (0, 0, .036), P[0]])
                 b.grid(mat, lip, tint=tn * sh * 1.25, spread=.02)
                 b.grid('tileg' if 'tileg' in b.extra else mat, np.stack([P[0] - (0, -.006, .050), P[0] - (0, -.006, .020)]), tint=.25, spread=0)
@@ -587,7 +605,7 @@ def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, 
                 ang = math.atan2(lap, pitch)
                 R = Matrix.Rotation(-ang + b.r.uniform(-.004, .004), 3, 'X') @ Matrix.Rotation(b.r.uniform(-.0012, .0012), 3, 'Y')
                 o = ((e + f) / 2, y - th / 2 - lap * .3 - (b.r.uniform(0, .004) if b.r.random() < .2 else 0), (a + c) / 2 - .004)
-                tt = tint * b.r.uniform(1 - spread, 1 + spread) * (b.r.choice((.72, 1.22, 1.28)) if b.r.random() < .07 else 1)
+                tt = tint * b.r.uniform(1 - spread, 1 + spread) * (b.r.choice((.62, .74, 1.2, 1.3)) if b.r.random() < .15 else 1)
                 b.obox(mat, o, (f - e - .003, th, pitch + .012), R, .004, tt, grain=0, spread=0, wear=1.3)
                 L, h = f - e - .003, pitch + .012
                 if L > .3 and nails:
@@ -728,9 +746,9 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             fib = noise(30, 150, 2, .5, 1.0)
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
             if len(grad) > 4:                                             # (old stains, in the foot of the pane and its outer edge)
-                sv_ = noise(5, 24, 3, .55, 21.0)
+                sv_ = noise(22, 100, 4, .6, 21.0)
                 low = n.math('ADD', n.rng(sp.outputs[1], .30, .0, .0, .50), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
-                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.15, 0, .75))
+                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.25, 0, .34))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
     if trans:
         n.put(p.inputs['Transmission Weight'], trans); n.put(p.inputs['IOR'], 1.02 if trans == 1 else 1.45)
