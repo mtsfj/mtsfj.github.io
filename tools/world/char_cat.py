@@ -122,7 +122,8 @@ def body(P):
         f = ellipsoid(g, c, rr)
         for k in (-1, 1): f = join(f, ellipsoid(g, (c[0] + k * .0048, c[1] - rr[1] * .62, .0095), (.0056, .0115, .0102)), .0004)
         for k in (-1, 1): f = join(f, ellipsoid(g, (c[0] + k * .0125, c[1] - rr[1] * .48, .0090), (.0054, .0110, .0097)), .0004)
-        d = join(d, f, .008)
+        for k in (-1, 0, 1): f = cut(f, cone(g, (c[0] + k * .0087, c[1] - rr[1] * 1.10, .0020), (c[0] + k * .0080, c[1] - rr[1] * .55, .0215), .0011, .0007), .0022)     # between its toes
+        d = join(d, f, .006)
     d = cut(d, ellipsoid(P, (0, .092, .228), (.090, .056, .052), rot(x=28)), .035)                    # the dip of its nape
     d = join(d, ellipsoid(P, (0, .016, .186), (.040, .026, .022)), .025)                            # its withers
     d = cut(d, ellipsoid(q, (.101, -.004, .126), (.032, .028, .048)), .018)                         # the flank, tucked in before the thigh
@@ -158,6 +159,7 @@ def head(P):
     d = cut(d, cone(P, (0, -.1215, .2620), (0, -.1200, .2490), .0010, .0010), .004)
     d = cut(d, chain(q, MOUTH, (.0012, .0012, .0006)), .0035)
     d = join(d, ellipsoid(q, (.036, -.072, .3020), (.024, .014, .0070), rot(y=-6)), .014)            # its brow
+    d = join(d, ellipsoid(q, (.0480, -.0190, .3130), (.0230, .0170, .0160), rot(y=35)), .016)         # the skull rises into the ears
     # its lids: skin round the eyeball, an almond opening turned up outside
     d = cut(d, sphere(q, EYE + V(0, -.018, 0), .012), .016)
     d = join(d, sphere(q, EYE, RE + .0018), .008)
@@ -175,7 +177,7 @@ def ear(s, grow=0.0):
     x = w * np.sin(a * 1.35) / math.sin(1.35) + s * .005 * T
     y = -(.027 * (1 - .40 * T)) * w / .0357 * (1 - np.cos(a * 1.35)) / (1 - math.cos(1.35)) + .012 * T ** 2
     z = .0640 * t - .006 * a ** 2 * (1 - T)
-    G = np.stack([x, y, z], -1) @ R.T + V(s * .0385, -.0220, .3180)
+    G = np.stack([x, y, z], -1) @ R.T + V(s * .0370, -.0220, .3150)
     return G
 
 
@@ -232,7 +234,7 @@ def comb(P, N, what):
         front = np.clip((-.01 - P[:, 1]) / .05, 0, 1)
         t = np.stack([P[:, 0] * 3, .55 - .95 * front, np.full(len(P), -1.0)], 1)
         l = .0075 + .0022 * front * np.clip((P[:, 2] - .10) / .05, 0, 1)
-        l = np.where(P[:, 2] < .045, .0030 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
+        l = np.where(P[:, 2] < .045, .0017 + .07 * np.clip(P[:, 2] - .02, 0, 1), l)
     else:
         t = P - NOSE
         t = t / length(t)[:, None] + V(0, .25, -.15)
@@ -339,7 +341,7 @@ def build(collection=None, light=False):
     nose = material('cat_nose', '#1c1315', rough=.45, spec=.35)
     wh = material('cat_whisker', '#85828c', rough=.5)
     root = bpy.data.objects.new('cat', None); coll.objects.link(root); root.empty_display_size = .1
-    bd = sculpt('cat_body', body, (-.13, -.16, -.005), (.13, .18, .31), .0030, 5200, coll, m)
+    bd = sculpt('cat_body', body, (-.13, -.16, -.005), (.13, .18, .31), .0021, 6600, coll, m)
     tl = sculpt('cat_tail', tail, (-.07, -.18, -.005), (.16, .18, .10), .0030, 1100, coll, m)
     hd = sculpt('cat_h', head, (-.12, -.14, .20), (.12, .06, .36), .0019, 7200, coll, m)
     for o in (bd, tl, hd): fur_uv(o)

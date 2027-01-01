@@ -134,16 +134,17 @@ def tex_face(far=False):
     a = np.ones((n, n, 1)) * srgb(SKIN) * V(.995, 1.035, .985) * (.975 + .03 * (value_noise(n, 60, 1) - .5) + .03 * (value_noise(n, 14, 2) - .5))[..., None]
     y, x = np.mgrid[0:n, 0:n]
     X, Z = (x + .5) / n * FACE[0] + FACE[2], (1 - (y + .5) / n) * FACE[1] + FACE[3]
+    Z = Z - askew(X, Z)
     for s in (-1, 1):
         for cx, cz, r, c, k in ((.046, -.033, .019, '#ee8f74', .32), (.034, .0, .020, '#d99874', .30), (.008, -.029, .007, '#e08c6c', .30)):
             q = (k * np.exp(-((X - s * cx) ** 2 + ((Z - cz) * 1.15) ** 2) / r ** 2))[..., None]
             a[:] = a * (1 - q) + srgb(c) * q
         S = lambda pts: [(s * p, q) for p, q in pts]
         line = '#b9734f'
-        stroke(a, S([(.0135, -.026), (.021, -.034), (.0255, -.043), (.0275, -.050)]), (.0008, .0018, .0016, .0006), line, .62)          # nose to mouth
-        stroke(a, S([(.024, -.0150), (.036, -.0188), (.049, -.0150)]), (.0005, .0009, .0004), line, .55)                              # under the eye
+        stroke(a, S([(.0135, -.026), (.021, -.034), (.0255, -.043), (.0275, -.050)]), (.0008, .0018, .0016, .0006), line, .42)          # nose to mouth
+        stroke(a, S([(.024, -.0150), (.036, -.0188), (.049, -.0150)]), (.0005, .0009, .0004), line, .38)                              # under the eye
         stroke(a, S([(.028, -.0215), (.037, -.0240), (.046, -.0215)]), (.0004, .0007, .0003), line, .12)
-        for t in (-.6, .1, .8): stroke(a, S([(.0570, .0005 + .002 * t), (.0615, .0015 + .0058 * t), (.0655, .0015 + .0095 * t)]), (.0007, .0007, .0003), line, .55)   # the corner of the eye
+        for t in (-.6, .1, .8): stroke(a, S([(.0570, .0005 + .002 * t), (.0615, .0015 + .0058 * t), (.0655, .0015 + .0095 * t)]), (.0007, .0007, .0003), line, .38)   # the corner of the eye
     for z, w, k in ((.0440, .025, .60), (.0520, .028, .52), (.0595, .018, .30)):                                                       # the forehead
         stroke(a, [(-w, z - .003), (-w * .5, z + .0006), (0, z - .0008), (w * .5, z + .0008), (w, z - .0028)], (.0003, .0008, .0007, .0008, .0003), line, k)
     # the lips, the smile's line
@@ -170,7 +171,7 @@ def tex_eye():
     ir = srgb('#5c2f14') * (.75 + .5 * np.clip(-Z * 1.6 + .1, 0, 1))[..., None]
     a = a * (1 - st(.58, .05)) + ir * st(.58, .05)
     a = a * (1 - st(.32, .04)) + srgb('#0a0605') * st(.32, .04)
-    for cx, cz, q, k in ((-.20, .26, .115, .95),):
+    for cx, cz, q, k in ((-.20, .26, .085, .92),):
         g = (k * np.clip((q - np.hypot(X - cx, Z - cz)) / .03 + .5, 0, 1))[..., None]
         a = a * (1 - g) + g
     return image('oba_eye', a)
@@ -191,8 +192,33 @@ def skull(p):
     return join(d, ellipsoid(p, (0, -.0585, -.0795), (.0195, .0175, .0150)), .026)
 
 
+def askew(x, z):
+    """her face is not the same on both sides: her smile goes up a little more on her left, a brow is higher"""
+    k = np.tanh(x / .020)
+    return .0013 * k * np.clip((-.036 - z) / .012, 0, 1) - .0009 * k * np.clip((z - .018) / .010, 0, 1)
+
+
+WRINKLES = (([(.0135, -.0265), (.0215, -.0345), (.0262, -.0435), (.0278, -.0510)], .0016, .0030), ([(.0250, -.0165), (.0370, -.0212), (.0490, -.0170)], .0012, .0024),
+            ([(.0285, -.0570), (.0300, -.0660), (.0270, -.0740)], .0010, .0030), ([(.0580, .0010), (.0650, .0060)], .0006, .0014), ([(.0585, -.0020), (.0655, -.0010)], .0006, .0014),
+            ([(0, .0437), (.0130, .0448), (.0250, .0412)], .0006, .0017), ([(0, .0515), (.0150, .0526), (.0280, .0490)], .0006, .0017))
+
+
+def wrinkles(q):
+    """soft furrows, as hollows of her skin: from nose to mouth, under the eyes, beside the chin, the forehead"""
+    out = np.zeros(len(q))
+    for pts, dep, w in WRINKLES:
+        C, d, at = np.array(pts), np.full(len(q), 9.0), np.zeros(len(q))
+        for i in range(len(C) - 1):
+            ab = C[i + 1] - C[i]; t = np.clip((q[:, [0, 2]] - C[i]) @ ab / (ab @ ab), 0, 1)
+            e = length(q[:, [0, 2]] - C[i] - t[:, None] * ab); k = e < d; d[k], at[k] = e[k], (i + t[k]) / (len(C) - 1)
+        end = np.clip((1 - at) / .25, 0, 1) * (1 if pts[0][0] == 0 else np.clip(at / .25 + .2, 0, 1))
+        out += dep * end * (np.exp(-(d / w) ** 2) - .45 * np.exp(-((d - 2 * w) / (1.2 * w)) ** 2))
+    return out * np.clip((-.025 - q[:, 1]) / .02, 0, 1)
+
+
 def head(P):
     p = P - E
+    p = p - np.stack([0 * p[:, 0], 0 * p[:, 0], askew(p[:, 0], p[:, 2])], 1)
     q = np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)
     d = skull(p)
     d = join(d, ellipsoid(q, (.028, -.0745, .0225), (.022, .008, .006)), .014)                      # the brow
@@ -200,7 +226,7 @@ def head(P):
     d = join(d, sphere(q, EYE, RE + .0012), .0070)                                                  # the lids
     u, w = q[:, 0] - EYE[0], q[:, 2]
     k = np.clip(1 - (u / .0146) ** 2, 0, 1)
-    up, dn = .0076 * k ** .62 - .10 * u + .0004, -.0066 * k ** .8 - .07 * u + .0002
+    up, dn = .0069 * k ** .62 - .10 * u + .0004, -.0066 * k ** .8 - .07 * u + .0002
     op = np.maximum(np.maximum(w - up, dn - w), np.maximum(np.abs(u) - .0146, p[:, 1] - EYE[1]))
     d = cut(d, op, .0014)
     fold = cone(q, (EYE[0] - .014, -.0780, .0100), (EYE[0] + .001, -.0795, .0130), .0006, .0010)
@@ -216,7 +242,7 @@ def head(P):
     z = -.0566 + 9 * np.abs(p[:, 0]) ** 2
     d = cut(d, np.maximum(np.hypot(p[:, 2] - z, np.maximum(0, p[:, 1] + .0745) * .3) - .0003, np.maximum(np.abs(p[:, 0]) - .0205, p[:, 1] + .060)), .0016)
     d = join(d, ellipsoid(q, (.0360, -.0600, -.0300), (.0200, .0175, .0150)), .016)                # the cheeks a smile lifts
-    # nose to mouth, the cheek's fold; shallow
+    d = d + wrinkles(q)
     # the ear
     R = rot(0, 0, -20)
     e = ellipsoid(q, (.0700, .0020, -.0125), (.0085, .0150, .0250), R)
@@ -325,8 +351,8 @@ def hair(coll, mat):
 # ================================================================ her body, her clothes
 Zs = (.56, .62, .70, .80, .90, .985, 1.045, 1.082, 1.115)
 A_ = (.160, .160, .150, .137, .136, .140, .114, .080, .058)
-B_ = (.128, .130, .118, .107, .111, .114, .098, .073, .056)
-Y_ = (.030, .028, .022, .024, .044, .064, .064, .046, .020)
+B_ = (.128, .130, .119, .112, .122, .130, .113, .080, .057)
+Y_ = (.030, .028, .023, .029, .055, .080, .079, .053, .021)
 
 
 def torso(P, g=0.0):
@@ -538,7 +564,7 @@ def chest_uv(P): return np.stack([P[..., 0] / .4 + .5, (P[..., 2] - .75) / .4], 
 def collars(coll, navy, pale):
     """the crossed collars: a pale one against her neck, the kimono's own over it; her left side over her right one"""
     out = []
-    for s, up in ((-1, 0.0), (1, .0030)):
+    for s, up in ((-1, 0.0), (1, .0062)):
         pts = [V(-s * .012, .074, 1.105), V(s * .036, .060, 1.108), V(s * .055, .024, 1.109), V(s * .054, -.012, 1.101), V(s * .043, -.040, 1.087), V(s * .024, -.066, 1.063),
                V(s * .003, -.084, 1.034), V(-s * .020, -.092, .984), V(-s * .046, -.093, .948), V(-s * .056, -.093, .915)]
         C = spline(pts, 26)
@@ -808,7 +834,7 @@ def eyes(coll, m):
         out['eye.' + n] = ob
         # the upper lid's dark edge, a brow
         u = np.linspace(-.0145, .0162, 11)
-        z = .0076 * np.clip(1 - (u / .0146) ** 2, 0, 1) ** .62 - .10 * u + .0009
+        z = .0069 * np.clip(1 - (u / .0146) ** 2, 0, 1) ** .62 - .10 * u + .0009
         x = EYE[0] + u
         r2 = np.maximum((RE + .0010) ** 2 - u ** 2 - z ** 2, 0)
         L = E + np.stack([s * x, EYE[1] - np.sqrt(r2) - .0003, z], 1)
@@ -901,7 +927,7 @@ def build(collection=None, light=False):
         set_verts(o, q)
         if nn: o.data.normals_split_custom_set(nn)
     # her clothes
-    cd = sculpt('obaachan_cardigan', cardigan, (-.32, -.29, .57), (.32, .19, 1.11), .0036, 4500, coll, m['knit'],
+    cd = sculpt('obaachan_cardigan', cardigan, (-.32, -.29, .57), (.32, .26, 1.11), .0036, 4500, coll, m['knit'],
                 drop=lambda p: (outer(p) < -.0075) & (opening(p) > .022) & (p[:, 2] > .605) & (p[:, 2] < 1.07))
     knit_uv(cd)
     rb = merge('obaachan_ribbing', ribbing(coll, m['rib']), coll)

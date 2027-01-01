@@ -141,14 +141,16 @@ def hair(P):
     g = p - V(.012, .045, .120)
     az, rd = np.arctan2(g[:, 0], -g[:, 1]), length(g)
     lk = np.sin(az * 11 + 7 * rd * 6 + 1.3 * np.sin(rd * 60)) * .6 + np.sin(az * 27 + rd * 55) * .4
-    b = b - .0020 * np.abs(lk) ** .7 * np.sign(lk) * np.clip(rd / .05, 0, 1) * np.clip((np.pi - np.abs(az)) / .25, 0, 1)
-    d = b - th - .0036 * w * np.clip((p[:, 2] + .06) / .08, .3, 1)
-    # where it grows: over the brow's line, round the ears, to the nape
+    b = b - .0032 * np.abs(lk) ** .7 * np.sign(lk) * np.clip(rd / .05, 0, 1) * np.clip((np.pi - np.abs(az)) / .25, 0, 1)
     y = p[:, 1]
-    line = np.interp(y, (-.10, -.075, -.050, -.034, -.022, -.008, .018, .034, .050, .100), (.074, .070, .058, .030, -.022, .020, .030, -.034, -.082, -.092))
+    line = np.interp(y, (-.10, -.075, -.050, -.034, -.022, -.008, .018, .034, .050, .100), (.074, .070, .058, .034, .004, .022, .032, -.034, -.080, -.090))
+    up = np.clip((p[:, 2] - line) / .036, 0, 1)
+    th = th * np.where(y < -.055, 1, .30 + .70 * up * (2 - up))                                      # (thin at the temples, round the ears, at the nape)
+    d = b - th - .0058 * w * np.clip((p[:, 2] + .06) / .08, .3, 1)
+    # where it grows: over the brow's line, round the ears, to the nape
     d = -join(-d, -(line + .0012 * np.sin(p[:, 1] * 120 + 4 * p[:, 0]) * np.clip((p[:, 1] + .02) / .05, 0, 1) - p[:, 2]), .010)
-    for a, c, r0, r1 in (((-.050, -.046, .076), (-.050, -.074, .060), .019, .0100), ((-.028, -.058, .088), (-.026, -.0885, .070), .020, .0105), ((-.002, -.062, .092), (.004, -.0925, .073), .020, .0100),
-                         ((.024, -.058, .090), (.032, -.0865, .070), .019, .0095), ((.046, -.046, .080), (.054, -.068, .060), .017, .0085)):
+    for a, c, r0, r1 in (((-.050, -.046, .076), (-.054, -.074, .052), .019, .0100), ((-.028, -.058, .088), (-.032, -.0885, .060), .020, .0105), ((-.002, -.062, .092), (-.004, -.0930, .070), .020, .0100),
+                         ((.024, -.058, .090), (.026, -.0890, .058), .019, .0095), ((.046, -.046, .080), (.052, -.070, .056), .017, .0085)):
         d = join(d, chain(p, [a, (np.array(a) + np.array(c)) / 2 + V(0, -.006, .007), c], (r0, (r0 + r1) * .58, r1)), .012)
     return d
 
@@ -174,10 +176,10 @@ def sleeve_folds(s):
     i = (a - e) / length(a - e) + (w - e) / length(w - e); i /= length(i)                            # towards the inside of the bend
     n = np.cross(u, v); n /= length(n)
     out = []
-    for k, (du, dv, op, dep) in enumerate(((-.075, 0, .85, .0060), (-.040, 0, 1.0, .0080), (-.008, 0, 1.0, .0085), (0, .030, 1.0, .0075), (0, .062, .8, .0055))):
+    for k, (du, dv, op, dep) in enumerate(((-.075, 0, .85, .0060), (-.040, 0, 1.0, .0056), (-.008, 0, 1.0, .0060), (0, .030, 1.0, .0054), (0, .062, .8, .0055))):
         c = e + u * du + v * dv
         ax = u if du else v
-        out.append(([c + .052 * (i * math.cos(q * op) + n * math.sin(q * op)) - ax * .020 * math.sin(abs(q)) * (1 if du else -1) for q in (-1.35, -.7, 0, .7, 1.35)], dep, .0085))
+        out.append(([c + .052 * (i * math.cos(q * op) + n * math.sin(q * op)) - ax * .020 * math.sin(abs(q)) * (1 if du else -1) for q in (-1.35, -.7, 0, .7, 1.35)], dep, .0105))
     for k, l in enumerate((.070, .100)):
         c = w - v * l
         out.append(([c + .043 * (i * math.cos(q + k) + n * math.sin(q + k)) + v * .008 * math.sin(2 * q) for q in (-1.9, -.9, 0, .9, 1.9)], .0045, .0070))
@@ -230,6 +232,7 @@ def sleeve(P, s):
     a, e, w = SHO[s], ELB[s], WRI[s]
     c = w + (e - w) / length(e - w) * .030
     d = join(cone(P, a, e, .063, .0475), cone(P, e, c, .0475, .0395), .03)
+    d = join(d, sphere(P, e, .0490), .03)
     ab = e - a; t = (P - a) @ ab / (ab @ ab); bc = c - e; t2 = (P - e) @ bc / (bc @ bc)
     d = d + crease(P, sleeve_folds(s))
     return d, t
@@ -263,11 +266,12 @@ def leg(P, s):
     d = join(d, cone(P, h + V(.02, 0, -.004), h + (k - h) * .35, .082, .077), .03)
     sh = chain(P, [k + V(.012, 0, -.006), k + (e - k) * .38 + V(.010, 0, 0), e], (.0620, .0600, .0515), .03)
     d = join(d, sh, .055)
+    d = join(d, sphere(P, k + V(.004, 0, -.004), .0660), .045)                                       # the knee, round
     o = np.cross(u, v); o /= length(o)                                                               # across the knee
     b = -(u - v) / length(u - v)                                                                      # the back of the knee
     b = b if b @ V(0, 0, -1) > 0 else -b
     F_ = []
-    for du, dv, dep in ((-.085, 0, .0060), (-.045, 0, .0085), (0, .050, .0085), (0, .090, .0060)):
+    for du, dv, dep in ((-.085, 0, .0050), (-.045, 0, .0062), (0, .050, .0062), (0, .090, .0050)):
         c = k + u * du + v * dv
         F_.append(([c + .064 * (b * math.cos(q) + o * math.sin(q)) for q in (-1.5, -.75, 0, .75, 1.5)], dep, .0095))
     for l, dep in ((.060, .0060), (.030, .0070)):
