@@ -142,9 +142,14 @@ def ground_material():
     return m
 
 
+def radii():
+    """the rings of the ground's points, closer where the town is near"""
+    return np.concatenate([[1.0, 20.0], np.arange(40, 150, 5.5), np.arange(150, 360, 2.6), np.arange(360, 700, 5), np.arange(700, 1300, 9), np.arange(1300, 1700, 28), [1700.]])
+
+
 def ground(col, lamps, rows):
     a = np.linspace(math.radians(13), math.radians(347), 1380)
-    r = np.concatenate([[1.0, 20.0], np.arange(40, 150, 5.5), np.arange(150, 360, 2.6), np.arange(360, 700, 5), np.arange(700, 1300, 9), np.arange(1300, 1700, 28), [1700.]])
+    r = radii()
     A, R = np.meshgrid(a, r, indexing='ij')
     X, Y = polar(R, A)
     dr = d_river(X, Y)
@@ -181,6 +186,9 @@ def ground(col, lamps, rows):
     i = (np.arange(na - 1)[:, None] * nr + np.arange(nr - 1)[None]).ravel()
     F = np.stack([i, i + nr, i + nr + 1, i + 1], 1)[:, ::-1]
     keep = (q > 1.15).ravel()[F].all(1) | ((Y.ravel()[F] < 50).all(1))
+    j = np.flatnonzero(r[1:] < 48)                                               # (closed ahead, under the street)
+    F = np.concatenate([F, np.stack([(na - 1) * nr + j, j, j + 1, (na - 1) * nr + j + 1], 1)[:, ::-1]])
+    keep = np.concatenate([keep, np.ones(len(j), bool)])
     ob = fc.mesh('ring_ground', np.stack([X, Y, Z], -1).reshape(-1, 3), F[keep], col)
     fc.set_colour(ob, c.reshape(-1, 3))
     fc.set_value(ob, warm.ravel(), 'lit')
@@ -290,7 +298,7 @@ def build(collection):
         x, y = polar(r_, math.radians(a))
         if d_river(x, y) < RW + 24:
             continue
-        me, s, rad = (temple[len(big) % 3], .85, 12) if k == 't' else (school, .9, 17) if k == 's' else (flats[len(big) % 4][0], 1.05, 10)
+        me, s, rad = (temple[len(big) % 3], .85, 12) if k == 't' else (school, .9, 17) if k == 's' else (flats[len(big) % 4][0], .72 if r_ < 300 else 1.0, 9)
         big.append((x, y, rad))
         put('ring_' + {'t': 'temple', 's': 'school', 'f': 'flats'}[k], me, x, y, float(land(x, y)), -math.radians(a) + rng.normal() * .15, s)
     big_ = np.array(big)
@@ -435,44 +443,161 @@ def build(collection):
     return objs
 
 
-def lighten(objs, mats):
-    """the same town for the page: the small faces left out by distance, the trees and the woods in a few heads (as far_city does)"""
-    import bmesh
-    M = lambda n, B: city.to_mesh(n, B, mats)
-    tree = [M('ring_far_tree_%d' % i, city.crown(i, 3, 1, 'round' if i % 3 else 'cypress')) for i in range(4)]
-    woods = []
-    for i in range(4):
-        rng, B = np.random.default_rng(150 + i), city.Build()
-        for _ in range(7):
-            a, r = rng.uniform(0, 6.28), 9.5 * math.sqrt(rng.random())
-            B.add(city.crown(int(rng.integers(99)), 1, 1), r * math.cos(a), r * math.sin(a), rng.uniform(-3.2, -1.0), rng.uniform(0, 6))
-        woods.append(M('ring_wood_%d' % i, B))
+def light_house(me, k):
+    """a house of the catalogue for the page, its front (-y) towards the quarter: its own size, its own colours, its own lit panes.
+    k 0: near, all round, with eaves (some 26 triangles); 1: front, sides and roof; 2: its front and its roof (6 to 8)"""
+    n = len(me.polygons)
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    mi, ar, ce, no = np.empty(n, np.int32), np.empty(n, np.float32), np.empty(n * 3, np.float32), np.empty(n * 3, np.float32)
+    me.polygons.foreach_get('material_index', mi)
+    me.polygons.foreach_get('area', ar)
+    me.polygons.foreach_get('center', ce)
+    me.polygons.foreach_get('normal', no)
+    ce, no = ce.reshape(-1, 3), no.reshape(-1, 3)
+    st = np.empty(n, np.int32)
+    me.polygons.foreach_get('loop_start', st)
+    c = np.empty(len(me.loops) * 4, np.float32)
+    me.color_attributes['Col'].data.foreach_get('color', c)
+    c = c.reshape(-1, 4)[st, :3]
+    mean = lambda q: (c[q] * ar[q, None]).sum(0) / max(ar[q].sum(), 1e-6) if q.any() else lin((90, 64, 84))
+    wall, tile = mean((mi == WALL) & (np.abs(no[:, 2]) < .3) & (ar > .15)), mean((mi == TILE) & (no[:, 2] > .3))
+    x0, x1 = np.percentile(co[:, 0], (3, 97))
+    y0, y1 = np.percentile(co[:, 1], (3, 97))
+    zt = float(co[:, 2].max())
+    q = (mi == TILE) & (no[:, 2] > .3)
+    ze = float(np.percentile(ce[q, 2], 12)) if q.any() else zt * .65
+    ze = min(ze, zt - 1.0)
+    w, d, m = (x1 - x0) * .46, (y1 - y0) * .44, ((x0 + x1) / 2, (y0 + y1) / 2)
+    B = city.Build()
+    P = lambda x, y, z: (m[0] + x, m[1] + y, z)
+    B.face([P(-w, -d, -2), P(w, -d, -2), P(w, -d, ze), P(-w, -d, ze)], WALL, wall)
+    e, o = (.5, .35) if k < 2 else (.3, .3)
+    B.face([P(-w - o, -d - e, ze - .2), P(w + o, -d - e, ze - .2), P(w + o, 0, zt), P(-w - o, 0, zt)], TILE, tile * 1.08)
+    if k < 2:
+        for s_ in (-1, 1):
+            g = [P(s_ * w, -d, -2), P(s_ * w, d, -2), P(s_ * w, d, ze), P(s_ * w, 0, zt - .25), P(s_ * w, -d, ze)]
+            B.face(g if s_ > 0 else g[::-1], WALL, wall * .85)
+        B.face([P(w + o, d + e, ze - .2), P(-w - o, d + e, ze - .2), P(-w - o, 0, zt), P(w + o, 0, zt)], TILE, tile * .8)
+    if k == 0:
+        B.face([P(w, d, -2), P(-w, d, -2), P(-w, d, ze), P(w, d, ze)], WALL, wall * .7)
+        B.face([P(-w - o, -d - e, ze - .32), P(w + o, -d - e, ze - .32), P(w + o, -d - e, ze - .2), P(-w - o, -d - e, ze - .2)], TILE, city.EDGE)
+    lum = c @ np.array([.4, .5, .1])
+    lit = np.flatnonzero((mi == LIT) & (np.abs(no[:, 2]) < .5) & (ar > .05) & (lum > .12))       # (its lit panes, the front's first)
+    lit = lit[np.argsort(no[lit, 1] * 2 - ar[lit])]
+    took = []
+    for i in lit:
+        if len(took) >= (4, 2, 1)[k]:
+            break
+        x, z = (ce[i, 0] - m[0] if abs(no[i, 1]) > .6 else ce[i, 1] - m[1]), ce[i, 2]
+        if any(abs(x - a) < 1.0 and abs(z - b_) < 1.0 for a, b_ in took) or abs(x) > w - .3 or z > ze - .2:
+            continue
+        took.append((x, z))
+        h = .48 if k < 2 else .62
+        B.face([P(x - h, -d - .05, z - h), P(x + h, -d - .05, z - h), P(x + h, -d - .05, z + h), P(x - h, -d - .05, z + h)], LIT, c[i])
+    return B
 
-    def prune(me, least):
-        me = me.copy()
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < least * (.5 if f.material_index == LIT else 1)], context='FACES')
-        bm.to_mesh(me)
-        bm.free()
-        return me
-    cache, out = {}, []
+
+def coarse_ground(ob, step_a, step_r, nr):
+    """every so many of the ground's points, for the page"""
+    v = fc.coords(ob)
+    c = np.empty(len(v) * 4, np.float32)
+    ob.data.color_attributes['Col'].data.foreach_get('color', c)
+    na = len(v) // nr
+    ia = np.unique(np.append(np.arange(0, na, step_a), na - 1))
+    ir = np.unique(np.concatenate([np.arange(0, 4), np.arange(4, nr, step_r), [nr - 1]]))
+    c = c.reshape(na, nr, 4)
+    for ax, k in ((0, step_a), (1, step_r)):                                     # (each point the mean of those it stands for)
+        c = sum(np.roll(c, t, ax) for t in range(-(k // 2), k // 2 + 1)) / (2 * (k // 2) + 1)
+    V, C = v.reshape(na, nr, 3)[np.ix_(ia, ir)], c[np.ix_(ia, ir)]
+    m, n = V.shape[:2]
+    i = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)[None]).ravel()
+    F = np.stack([i, i + n, i + n + 1, i + 1], 1)[:, ::-1]
+    P = V.reshape(-1, 3)
+    keep = (sector(P[:, 0], P[:, 1]) > 1.1)[F].all(1) | (P[:, 1] < 52)[F].all(1)
+    o = fc.mesh('ring_ground_page', P, F[keep], ob.users_collection[0])
+    fc.set_colour(o, C.reshape(-1, 4)[:, :3])
+    o.data.materials.append(ob.data.materials[0])
+    o['kind'] = 'solid'
+    return o
+
+
+def prune(me, least):
+    """a mesh without its faces under `least` square metres"""
+    import bmesh
+    me = me.copy()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < least], context='FACES')
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+def lighten(objs, mats, nr):
+    """the same town for the page, in 150 000 triangles drawn: each house a light one of its own size, colours and lit panes, its
+    front turned to the quarter (the only place it is seen from); the woods in plain heads; no lamp, no pole, no yard"""
+    M = lambda n, B: city.to_mesh(n, B, mats)
+    lo, hi = lin((44, 34, 62)), lin((104, 66, 96))
+    heads = []
+    for i in range(8):                                                           # the side seen from the quarter: a near wood has three
+        rng, B = np.random.default_rng(150 + i), city.Build()                    # heads, a far one two, a tree one
+        one = i >= 6
+        for h in range(1 if one else 3 if i < 3 else 2):
+            cx, cy = (0, 0) if one else ((h - .9) * 5.2 + rng.uniform(-1, 1), rng.uniform(-3, 3))
+            R, z1, zb = (2.1, 6.6, 1.6) if one else (rng.uniform(4.6, 6.4), rng.uniform(6.2, 8.8), -.6)
+            a = [math.radians(d) for d in (172, 238, 302, 368)]
+            ring = [(cx + R * math.cos(t), cy + R * math.sin(t), zb + (z1 - zb) * (.42 + .08 * (q % 2))) for q, t in enumerate(a)]
+            for t, (p, q) in enumerate(zip(ring, ring[1:])):
+                B.face([p, q, (cx, cy, z1)], WALL, lo + (hi - lo) * (.85, .65, .45)[t])
+                B.face([(cx + R * .25 * (t - 1), cy - R * .3, zb - 1), q, p], WALL, lo * (1.1, .95, .8)[t])
+        heads.append(M('ring_wood_%d' % i, B))
+    dome = []
+    for i in range(3):                                                           # (the hillside's own, close to the eye: round heads)
+        rng, B = np.random.default_rng(170 + i), city.Build()
+        for h in range(3):
+            cx, cy, R = (h - 1) * 5.0 + rng.uniform(-1, 1), rng.uniform(-3.5, 3.5), rng.uniform(4.2, 5.8)
+            H_ = rng.uniform(6.6, 9.0)
+            pr = [(.70, 0), (1.0, .38), (.72, .80), (0, 1.0)]
+            a = [math.radians(d) for d in (165, 216, 270, 324, 375)]
+            g = [[(cx + R * q * rng.uniform(.9, 1.1) * math.cos(t), cy + R * q * math.sin(t), -.5 + H_ * (z_ + (rng.uniform(-.05, .05) if 0 < z_ < 1 else 0))) for t in a] for q, z_ in pr]
+            for u in range(3):
+                for t in range(4):
+                    col_ = (lo + (hi - lo) * ((.10, .45, .85)[u] + (.12, .05, -.05, -.12)[t])) * rng.uniform(.88, 1.12)
+                    B.face([g[u][t], g[u][t + 1], g[u + 1][t + 1], g[u + 1][t]] if u < 2 else [g[u][t], g[u][t + 1], g[3][0]], WALL, col_)
+        dome.append(M('ring_near_wood_%d' % i, B))
+    rng, cache, out = np.random.default_rng(9), {}, []
     for i, o in enumerate(objs):
         nm, r = o.name.split('.')[0], math.hypot(o.location.x, o.location.y)
-        if nm in ('ring_yard', 'ring_plot', 'ring_props', 'ring_pole') and (r > 260 or nm == 'ring_props'):
+        if nm in ('ring_yard', 'ring_plot', 'ring_props', 'ring_pole', 'ring_lamp', 'ring_river', 'ring_bridges'):
+            if nm in ('ring_river', 'ring_bridges'):
+                if nm == 'ring_bridges':
+                    o.data = prune(o.data, 1.2)
+                out.append(o)
             continue
-        if nm == 'ring_tree':
-            o.data = tree[i % 4]
-        elif nm == 'ring_grove':
-            o.data = woods[i % 4]
-        elif nm.startswith('ring_') and nm not in ('ring_ground', 'ring_river'):
-            k = 0 if r < 240 else 1 if r < 420 else 2
-            least = {'ring_lamp': (.01, .03, .03), 'ring_bridges': (0, 0, 0), 'ring_yard': (.5, 1, 1)}.get(nm, (.10, .45, 1.1))[k]
-            if (o.data.name, k) not in cache:
-                cache[(o.data.name, k)] = prune(o.data, least)
-            o.data = cache[(o.data.name, k)]
-            if not len(o.data.polygons):
+        if nm == 'ring_ground':
+            out.append(coarse_ground(o, 11, 5, nr))
+            continue
+        if nm in ('ring_tree', 'ring_grove'):
+            if rng.random() > ((.6 if r < 400 else .14) if nm == 'ring_tree' else (.62 if r < 450 else .34)):
                 continue
+            o.data = heads[(i % 3) + (3 if r > 450 else 0)] if nm == 'ring_grove' else heads[6 + i % 2]
+            o.rotation_euler = (0, 0, -math.atan2(o.location.x, o.location.y) + rng.uniform(-.2, .2))
+            if nm == 'ring_grove' and r < 205:
+                o.data = dome[i % 3]
+            if nm == 'ring_grove':
+                o.scale = [v * (1.55 if r > 450 else 1.2) for v in o.scale]
+            out.append(o)
+            continue
+        k = 0 if r < 215 else 1 if r < 400 else 2
+        if nm == 'ring_house' and k == 2 and rng.random() < .40:
+            continue
+        key = (o.data.name, k)
+        if key not in cache:
+            cache[key] = M('light_%s_%d' % key, light_house(o.data, k))
+        o.data = cache[key]
+        o.rotation_euler = (0, 0, -math.atan2(o.location.x, o.location.y) + (.12 if i % 3 else -.10))
         out.append(o)
     return out
 
@@ -492,7 +617,8 @@ def main():
     print('triangles: %d in %d meshes, %d shown by instances' % (sum(n.values()), len(n), sum(n[m] * len(v) for m, v in u.items())))
     if '--glb' in a:
         mats = [bpy.data.materials[k] for k in ('ring_wall', 'ring_tile', 'ring_lit')]
-        fc.write_glb(lighten(objs, mats), os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_ring.glb'), unlit=('lit',), smooth_=('ground', 'river'))
+        nr = len(radii())
+        fc.write_glb(lighten(objs, mats, nr), os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_ring.glb'), unlit=('lit',), smooth_=('ground', 'river'))
     elif g('--render'):
         d = os.path.abspath(g('--render'))
         os.makedirs(d, exist_ok=True)
