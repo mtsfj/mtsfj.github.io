@@ -189,6 +189,10 @@ def storefront(c):
         b.tube([(xg - .04, yy, .9), (xg - .11, yy, .9), (xg - .11, yy, 1.45), (xg - .04, yy, 1.45)], .013, m['steel'], 10)
     b.box(xg - .006, xg + .006, y0 + w, y1 - w, .27, TRANSOM[0], m['glass'], 0)
     b.box(xg - .006, xg + .006, y0 + w, y1 - w, TRANSOM[1], top - w, m['glass'], 0)
+    # the opening's reveals lined with the frame's dark metal (the wall's cut ends would catch the hall's light)
+    for q in ((X0 - .005, X0 + T, y0 - .012, y0, .15, top + .01), (X0 - .005, X0 + T, y1, y1 + .012, .15, top + .01),
+              (X0 - .005, X0 + T, y0 - .012, y1 + .012, top, top + .012)):
+        b.box(*q, m['alu'], .002)
     b.box(X0 - .06, xg + .06, y0, y1, .15, .175, m['alu'], .004)
     b.box(X0 - .75, X0 - .1, y0 + .6, y1 - .6, .15, .165, kit.fabric('#4a3a40'), .004)
     g = kit.painted_metal(P_GREYBOX, wear=.3)
@@ -240,7 +244,7 @@ def awning(c):
     b.tube([(X0 - a['out'] + .03, a['y0'], a['z_lip'] - .02), (X0 - a['out'] + .03, a['y1'], a['z_lip'] - .02)], .015, m['steel'], 10)
     for y in (22.9, 24.9):
         b.cyl((X0 - .35, y, a['z_lip'] + .08), .05, .03, kit.emissive('#ffe2c8', 6.0), seg=16)
-        b.light((X0 - .35, y, a['z_lip'] + .02), 25.0, (1.0, .78, .6), .05)
+        b.light((X0 - .35, y, a['z_lip'] + .02), 14.0, (1.0, .72, .5), .05)
     b.light((X0 - .5, (a['y0'] + a['y1']) / 2, 2.6), 30.0, (1.0, .6, .45), (.5, 2.8), 'AREA', to=(0, 0, 1))   # the door's glow up under it
     b.done(coll=c)
 
@@ -277,7 +281,7 @@ def ball_sign(c):
 
 def lamps(c):
     for y, z in ((22.03, 2.65), (25.95, 2.68)):
-        kit.wall_lamp('cone', watts=9.0, at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
+        kit.wall_lamp('cone', watts=5.0, at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
 
 
 # ---------------------------------------------------------------- the hall, as the door shows it
@@ -388,6 +392,7 @@ def interior(c):
                         b.box(x0 + .05, x1 - .05, p, p + w, z + .03, z + .03 + h, mt, .006)
                     p += w + .02
     shelves(6.3, 8.0, yi0 + .02, yi0 + .45, [.2, .75, 1.3, 1.85])
+    shelves(5.0, 6.3, yi1 - .4, yi1 - .02, [.25, .8, 1.35, 1.9])          # by the door: what the lower panes show
     shelves(9.95, 10.9, yi1 - .45, yi1 - .02, [.2, .75, 1.3, 1.85])
     shelves(XP - .4, XP - .08, 22.3, 24.3, [.25, .9])
     b.box(8.2, 9.8, yi0 + .15, yi0 + .55, .42, .47, m['wood'], .006)
@@ -444,7 +449,7 @@ def sides(c):
     b.box(5.1, 5.48, YN - .01, YN, 2.27, 2.47, m['steel'], .002)                                  # its wall plate
     b.done(coll=c)
     for i, (a, b_) in enumerate(ALLEY_WINS):
-        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'],
+        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'], curtain='#d8b8a0',
                    at=((a + b_) / 2, YN, 2.7), face='-Y', coll=c, name='center_alley_window_%d' % i)
     kit.ac_unit(at=(12.6, YN, 1.5), face='-Y', coll=c)
     kit.electric_meter(at=(10.7, YN, 1.5), face='-Y', coll=c)
@@ -522,7 +527,7 @@ def street_context():
     b = kit.Build('context_street')
     dark = kit.plaster('#1c1c2c', streaks=0, splash=0)
     b.box(-12.0, kit.XL, 0.0, 40.0, 0, 7.0, dark, 0)
-    b.box(-6.0, X0 - .5, 28.0, 34.0, 0, 6.0, dark, 0)
+    b.box(-6.0, 7.0, 28.0, 34.0, 0, 9.0, dark, 0)
     return b.done()
 
 
