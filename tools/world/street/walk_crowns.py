@@ -368,7 +368,7 @@ class Wood:
         self.img[y0 + h:y0 + h + 2, x0 - 2:x0 + w + 2] = self.img[y0 + h - 1, x0 - 2:x0 + w + 2]
         self.img[y0 - 2:y0, x0 - 2:x0 + w + 2] = self.img[y0, x0 - 2:x0 + w + 2]
 
-    def done(self, name, quality=88):
+    def done(self, name, quality=88, also=()):
         for l in self.limbs:                                                   # (its frames, carried along without a twist)
             p = l['p']
             D = unit(np.gradient(p, axis=0))
@@ -423,7 +423,7 @@ class Wood:
         self.img[e] = np.nanmean(self.img.reshape(-1, 3), 0)
         V = np.array(V)
         pic = (srgb(np.clip(self.img, 0, 1)) * 255).round().astype(np.uint8)
-        write_glb(work('walk', name + '.glb'), [(name, 'bark', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp(pic, quality=quality))], blend=False)
+        write_glb(work('walk', name + '.glb'), [(name, 'bark', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp(pic, quality=quality)), *also], blend=False)
         return pic
 
 
@@ -625,7 +625,11 @@ MACH = np.array([(200, 400), (331, 411), (345, 402), (365, 399), (386, 402), (40
 
 
 CAMELLIA = ('#0a0c14', '#262434', '#51475c', '#857d9c')
-BUSH, ROUND = np.array([-4.74, 14.78, 3.42]), np.array([1.10, 1.08, 1.10])
+BUSH = np.array([-4.74, 14.78, 3.42])
+# its masses (centre, half-sizes): the great one, one over the alley, one toward the street's near side, one behind, one low along the stems
+LUMPS = [(BUSH, (1.02, 1.0, 1.04)), ((-5.62, 14.75, 4.12), (.72, .78, .62)), ((-4.72, 14.02, 2.98), (.66, .70, .58)), ((-4.42, 15.62, 3.62), (.66, .66, .72)),
+         ((-5.55, 14.85, 2.60), (.62, .62, .62)), ((-5.78, 14.72, 1.86), (.36, .40, .40))]
+STRAYS = [(-6.62, 14.72, 3.55), (-4.38, 16.22, 3.02), (-5.02, 14.95, 2.02), (-6.15, 14.95, 4.92), (-3.95, 14.35, 2.62)]      # (branches which leave it)
 
 
 def rosettes(seed):
@@ -689,7 +693,7 @@ def painted_heads():
         y, x = np.unravel_index(b.argmax(), b.shape)
         heads.append((x + 331.5, y + 395.5, 4.0 + 7.5 * float(b[y, x])))
         b = b * (1 - np.exp(-((u - u[y, x]) ** 2 + (v - v[y, x]) ** 2) / (2 * 9.0 ** 2)) > .55)
-    return heads
+    return heads + [(434, 490, 5.5), (402, 527, 5), (370, 523, 5), (352, 494, 5.5)]      # (and those it lets one guess in the dusk below)
 
 
 def machines():
@@ -700,7 +704,7 @@ def machines():
     def fits(m, P, h):
         if ((P[:, 0] < -5.22) & ((P[:, 1] < 13.90) | (P[:, 1] > 15.70) & (P[:, 2] < 4.9 + (P[:, 0] + 5.3) * -.6))).any():      # (the two houses)
             return False
-        if ((P[:, 1] > 15.70) & (P[:, 0] < -4.72) & (P[:, 2] < 3.95)).any() or P[:, 2].min() < 2.05:
+        if ((P[:, 1] > 15.70) & (P[:, 0] < -4.72) & (P[:, 2] < 3.95)).any() or P[:, 2].min() < (1.48 if m[0] < -5.2 else 1.95):
             return False
         e = (P + np.roll(P, 1, 0)) / 2
         u, v = to_px(np.concatenate([m + (P - m) * .62, m + (e - m) * .86]))
@@ -732,14 +736,20 @@ def machines():
         I.extend([b, b + 1, b + 2, b, b + 2, b + 3])
         return True
     at = []
-    lumps = lambda d: 1 + .05 * math.sin(4 * d[0] + 1) * math.cos(3 * d[2] + 2 * d[1]) + .04 * math.sin(7 * d[1] + 5 * d[2])
-    for deep_, gap, many in ((.72, .24, 1200), (1.0, .21, 3000)):               # (an inner coat, dark; the outer one)
+    lumps = lambda d: 1 + .07 * math.sin(4 * d[0] + 1) * math.cos(3 * d[2] + 2 * d[1]) + .06 * math.sin(7 * d[1] + 5 * d[2])
+    C_, R_ = np.array([c for c, _ in LUMPS]), np.array([q for _, q in LUMPS])
+    for deep_, gap, many in ((.72, .24, 2500), (1.0, .21, 6000)):              # (an inner coat, dark; the outer one)
+        k = rng.choice(len(C_), many, p=(R_ ** 2).sum(1) / (R_ ** 2).sum())
         on = []
-        for d in unit(rng.normal(size=(many, 3))):
-            if d[2] > -.86 and all(np.linalg.norm(d - o) > gap / 1.1 for o in on):
-                on.append(d)
-        for d in on:
-            p = BUSH + d * ROUND * lumps(d) * deep_
+        for i, d in zip(k, unit(rng.normal(size=(many, 3)))):
+            p = C_[i] + d * R_[i] * lumps(d) * deep_
+            if d[2] > -.9 and (np.linalg.norm((p - C_) / R_, axis=1) > deep_ * .86).all() and all(np.linalg.norm(p - q[0]) > gap for q in on):
+                on.append((p, unit(d / R_[i])))
+        if deep_ == 1:
+            for q in STRAYS:
+                q = np.array(q)
+                on += [(q + rng.normal(size=3) * .05, unit(unit(q - BUSH) + UP * .5)), (q * .86 + BUSH * .14 + rng.normal(size=3) * .08, unit(unit(q - BUSH) + UP))]
+        for p, d in on:
             up = float(smooth(-1.1, .8, d[2] + .25 * (d @ SUN)))
             C = deep * 1.0 + (mid - deep) * up if deep_ < 1 else mid + (lit - mid) * up
             r = rng.uniform(.27, .36)
@@ -757,18 +767,25 @@ def machines():
     spots = []
     for u, v, r in painted_heads():                                            # (the painted flowers, on the bush where one sees them)
         w = unit(np.array([(u - CX) / F, 1, (CY - v) / F]))
-        q, D = (eye - BUSH) / ROUND, w / ROUND
-        b_, c_ = q @ D, q @ q - 1.36
-        g = b_ * b_ - (D @ D) * c_
-        t = (-b_ - math.sqrt(max(g, 0))) / (D @ D)
+        hit = []
+        for c, h_ in zip(C_, R_):                                              # (the nearest mass on the way)
+            q, D = (eye - c) / h_, w / h_
+            b_, c_ = q @ D, q @ q - 1.34
+            g = b_ * b_ - (D @ D) * c_
+            if g > 0:
+                hit.append(((-b_ - math.sqrt(g)) / (D @ D), c, h_))
+        if not hit:
+            continue
+        t, c, h_ = min(hit, key=lambda x: x[0])
         p = eye + w * t
-        spots.append((p, unit((p - BUSH) / ROUND + unit(eye - p) * .7), r / F * 14.3))
+        spots.append((p, unit((p - c) / h_ + unit(eye - p) * .7), r / F * 14.3))
     seen = len(spots)
     for p, d, r in at:                                                         # (as many all round, never two side by side)
         if unit(eye - p) @ d < .12 and all(np.linalg.norm(p - q[0]) > .37 for q in spots):
             spots.append((p + d * .17, d, rng.choice((.11, .17))))
     for p, d, r in spots:
         C = rose + (pale - rose) * rng.uniform(0, .45)
+        C = C * (.60 if p[1] < 14.6 and p[2] < 2.75 else 1)                    # (in the dusk below)
         C = C * (.58 + .42 * float(smooth(-.6, .7, d[2])))
         for j in range(3):
             card(p + d * .03 * j, unit(d + rng.normal(size=3) * (.06 if j == 0 else .30)), r * 1.25 * (1 - .12 * j), int(rng.integers(8, 11)), C * (1, .9, 1.1)[j], turn=rng.normal() * .4)
@@ -794,6 +811,55 @@ def machines():
     w.done('tree_machines_wood')
 
 
+def mound(c, rng, t):
+    """the cherry's soil: a low uneven mound of dark earth, its edge under the ground; a little moss, fallen petals. Returns its reach
+    and its height (each by the way one looks from the trunk), and its piece of the file"""
+    ph = rng.uniform(0, 6.28, 6)
+    at = lambda a: (4.1 + .35 * np.sin(2 * a + ph[0]) + .28 * np.sin(3 * a + ph[1]) + .16 * np.sin(7 * a + ph[2])) * (1 - .36 * smooth(.35, .95, -np.sin(a)))      # (less toward the road)
+
+    def high(a, d):
+        k = d / at(a)
+        bumps = .035 * np.sin(3.1 * d + 2 * a + ph[3]) * np.cos(2 * d - 3 * a + ph[4]) + .018 * np.sin(6.3 * d + 5 * a + ph[5])
+        return .21 * (1 - smooth(.25, .92, k)) + bumps * (1 - smooth(.7, 1, k)) - .10 * smooth(.80, 1, k)
+    n, m, S, W_ = 72, 20, 1024, 4.9
+    V, T, I = [], [], []
+    for j in range(m + 1):
+        for i in range(n + 1):
+            a = i / n * 2 * np.pi
+            d = at(a) * (.14 + .86 * (j / m))
+            V.append(c + np.array([math.cos(a) * d, math.sin(a) * d, float(high(a, d))]))
+            T.append((.5 + math.cos(a) * d / W_ / 2, .5 - math.sin(a) * d / W_ / 2))
+    for j in range(m):
+        for i in range(n):
+            q = j * (n + 1) + i
+            I += [q, q + n + 1, q + n + 2, q, q + n + 2, q + 1]
+    y, x = np.mgrid[0:S, 0:S]
+    X, Y = (x / S - .5) * 2 * W_, (.5 - y / S) * 2 * W_
+    a, d = np.arctan2(Y, X), np.hypot(X, Y)
+    big, mid, fine, hair = noise(S, S, 7, 7, rng), noise(S, S, 34, 34, rng), noise(S, S, 150, 150, rng), noise(S, S, 380, 190, rng)
+    H = high(a, d) + .016 * mid + .010 * fine
+    gy, gx = np.gradient(H, 2 * W_ / S)
+    N = unit(np.dstack([-gx, gy, np.ones((S, S))]))
+    col = rgb('#33262c') + (rgb('#6a5156') - rgb('#33262c')) * np.clip(.42 + .20 * mid + .17 * fine + .12 * big, 0, 1)[..., None]
+    moss = smooth(.45, 1.15, big + .45 * mid) * smooth(4.0, 2.2, d)
+    col = col + ((rgb('#3d4a34') + (rgb('#66714a') - rgb('#3d4a34')) * np.clip(.5 + .25 * fine, 0, 1)[..., None]) - col) * (moss * .8)[..., None]
+    col = col * (1 + .07 * hair)[..., None]
+    for _ in range(900):                                                       # (petals, thicker where the wind leaves them)
+        u, v = rng.integers(6, S - 6, 2)
+        if d[v, u] > 4.4 or rng.random() > .35 + .4 * (big[v, u] > 0):
+            continue
+        f, L = rng.uniform(0, 3.14), rng.uniform(1.9, 3.1)
+        yy, xx = np.mgrid[-5:6, -5:6]
+        k = smooth(1.25, .75, np.hypot((xx * math.cos(f) + yy * math.sin(f)) / L, (-xx * math.sin(f) + yy * math.cos(f)) / (L * .62)))
+        q = col[v - 5:v + 6, u - 5:u + 6]
+        q += (rgb('#c98a9c') * rng.uniform(.65, 1.15) - q) * k[..., None]
+    light = t.sky * (N[..., 2] ** 1.2)[..., None] + t.glow * (np.maximum(0, N @ SUN) ** 1.3)[..., None] + t.far * (np.maximum(0, N @ -SUN) ** 1.5)[..., None] + t.low
+    pic = col * light * (.50 + .50 * smooth(1.1, 3.0, d))[..., None]           # (the dusk at the trunk's foot)
+    pic = (srgb(np.clip(pic, 0, 1)) * 255).round().astype(np.uint8)
+    V = np.array(V)
+    return at, high, ('tree_cherry_soil', 'soil', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp(pic, quality=82))
+
+
 def cherry():
     """its wood alone; its blossom is walk_trees.py's"""
     rng = np.random.default_rng(9)
@@ -813,15 +879,18 @@ def cherry():
     v = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(p) - k + 6), r[k - 6:])
     n = int((v > .14).sum())
     w.add(q[:n], v[:n] * (.80 + .2 * smooth(0, 4, np.arange(n))), 20, 44)
-    for i in range(10):                                                        # (the roots, half out of the ground)
+    at, soil, ground = mound(p[0], rng, t)
+    for i in range(10):                                                        # (the roots, half out of the soil, diving into it)
         a = i * .628 + rng.normal() * .12
-        e, L = np.array([math.cos(a), math.sin(a), 0]), rng.uniform(2.3, 4.2)
-        s = np.array([-e[1], e[0], 0]) * rng.normal() * .5
-        q = curve([p[0] + e * .35 + UP * .75, p[0] + e * 1.45 + UP * .16, p[0] + e * (1.55 + L * .4) + s - UP * .08, p[0] + e * (1.5 + L) + s * .2 - UP * .42], .25)
-        w.add(q, np.linspace(.42, .17, len(q)), 14, 60, big=1.0)
+        e = np.array([math.cos(a), math.sin(a), 0])
+        side, L = np.array([-e[1], e[0], 0]) * rng.normal() * .35, at(a) * rng.uniform(.80, .96)
+        if L < 2.9:                                                            # (no room before the road)
+            continue
+        q = curve([p[0] + e * .35 + UP * .62, p[0] + e * 1.40 + UP * .34] + [p[0] + e * d + side * k + UP * (soil(a, d) + z) for d, k, z in ((1.45 + (L - 1.45) * .45, .7, .03), (1.45 + (L - 1.45) * .80, 1.6, -.03), (L, 1.2, -.34))], .2)
+        w.add(q, np.linspace(.40, .12, len(q)), 14, 60, big=1.0)
     n = grown(w, 'cherry', .11, lambda r: 18 if r > .4 else 12 if r > .2 else 7, lambda r: 48 if r > .3 else 24, lambda r: .5 if r > .4 else .9 if r > .2 else 1.3, short=1.6, skip=(0,))
     print('cherry', n, 'limbs')
-    w.done('tree_cherry_wood', 84)
+    w.done('tree_cherry_wood', 84, [ground])
 
 
 if __name__ == '__main__':
