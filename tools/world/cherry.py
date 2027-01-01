@@ -579,12 +579,12 @@ def web(tones, rough=.7, glow=.35, k=1.0):
 SNOW_WEB = (((.80, .66, .74), .7, 0, (.10, .07, .09)))
 
 
-def write_glb(path, parts, colours):
+def write_glb(path, parts, colours, most=90000):
     """parts: mesh objects, and scatters (written with EXT_mesh_gpu_instancing, one batch a kind and a tone). colours:
     {material name: (base colour, roughness, metal, emission) or f(tone) for a scatter's}. Axes: y up, -z ahead."""
     buf, views, accs, nodes, meshes, mats, mid = bytearray(), [], [], [], [], [], {}
 
-    def acc(a, comp, typ, target=None):
+    def acc(a, comp, typ, target=None, norm=False):
         a = np.ascontiguousarray(a)
         while len(buf) % 4:
             buf.append(0)
@@ -594,6 +594,8 @@ def write_glb(path, parts, colours):
         views.append(v)
         buf.extend(a.tobytes())
         q = {'bufferView': len(views) - 1, 'componentType': comp, 'count': len(a), 'type': typ}
+        if norm:
+            q['normalized'] = True
         if typ == 'VEC3' and target:
             q['min'], q['max'] = a.min(0).tolist(), a.max(0).tolist()
         accs.append(q)
@@ -620,10 +622,13 @@ def write_glb(path, parts, colours):
         n = len(ob.data.polygons)
         if n < 30000:
             return ob.data, None
+        was, ob.hide_viewport = ob.hide_viewport, False                          # (the snow is hidden: shown, for its modifier to work)
+        bpy.context.view_layer.update()
         m = ob.modifiers.new('slim', 'DECIMATE')
         m.ratio = max(.16, 30000 / n) if 'trunk' in ob.name else .22
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         ob.modifiers.remove(m)
+        ob.hide_viewport = was
         return me, me
 
     def prims(ob, tone=None):
@@ -673,7 +678,11 @@ def write_glb(path, parts, colours):
         cx, cy, cz = np.cos(h).T
         sx, sy, sz = np.sin(h).T
         q = np.stack([sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz], 1)
-        q = np.stack([q[:, 0], q[:, 2], -q[:, 1], q[:, 3]], 1).astype(np.float32)
+        q = np.stack([q[:, 0], q[:, 2], -q[:, 1], q[:, 3]], 1)
+        if n > most:                                                         # (the web gets fewer sprays or sprigs, each larger: as full, lighter)
+            w = np.random.default_rng(1).permutation(n)[:most]
+            co, q, scl, tone, pick = co[w], q[w], scl[w] * (n / most) ** .42, tone[w], pick[w]
+        q = np.round(q * 32767).astype(np.int16)                             # (a turn on four short integers)
         lev = np.clip((tone * 5).astype(int), 0, 4)
         for k, nm in enumerate(ob['instanced']):
             for t in range(5):
@@ -681,7 +690,7 @@ def write_glb(path, parts, colours):
                 if not s.any():
                     continue
                 meshes.append({'name': nm, 'primitives': prims(bpy.data.objects[nm], (t + .5) / 5)})
-                at = {'TRANSLATION': acc(yup(co[s]), 5126, 'VEC3'), 'ROTATION': acc(q[s], 5126, 'VEC4'),
+                at = {'TRANSLATION': acc(yup(co[s]), 5126, 'VEC3'), 'ROTATION': acc(q[s], 5122, 'VEC4', norm=True),
                       'SCALE': acc(scl[s][:, [0, 2, 1]].astype(np.float32), 5126, 'VEC3')}
                 nodes.append({'name': '%s_%d_%d' % (ob.name, k, t), 'mesh': len(meshes) - 1, 'extensions': {'EXT_mesh_gpu_instancing': {'attributes': at}}})
     while len(buf) % 4:
@@ -1258,7 +1267,7 @@ def crown(rng, may, sk, trunk_ids, lead, tops, strokes):
     return A, pads
 
 
-def build(seed=4, density=2.5, log=True):
+def build(seed=4, density=3.3, log=True):
     rng = np.random.default_rng(seed)
     coll = bpy.data.collections.new('cherry')
     bpy.context.scene.collection.children.link(coll)
@@ -1342,16 +1351,16 @@ def build(seed=4, density=2.5, log=True):
     ok = ~hide | (rng.uniform(size=len(c)) < .07)
     base, ax, scl, c = base[ok], ax[ok], scl[ok], c[ok]
     # tufts: the sprays gather in puffs two hands wide, each with its lit cap and its plum underside, gaps between them
-    T, ti = tufts(c, .44, seed)
-    sz = rng.uniform(.185, .285, len(T))[ti]                                    # (each puff its size)
+    T, ti = tufts(c, .54, seed)
+    sz = rng.uniform(.25, .36, len(T))[ti]                                    # (each puff its size)
     d = c - T[ti]
     far = np.linalg.norm(d, axis=1)
     loose = rng.uniform(size=len(c)) < .05                                      # (and some sprays alone between them, along the twig)
     u_ = d / np.maximum(far, 1e-6)[:, None]
     u_[:, 2] += .22
     u_ = unit(u_ + .35 * rng.normal(size=u_.shape) * (far < .05)[:, None])
-    rag = 1 + .22 * gnoise(T[ti] * 5 + u_ * 1.5, 12)                            # (ragged, never a ball)
-    to = T[ti] + u_ * (sz * rag * rng.uniform(.62, 1.0, len(c)) ** .5)[:, None] * [1.08, 1.08, .80]
+    rag = 1 + .16 * gnoise(T[ti] * 5 + u_ * 1.5, 12)                            # (ragged, never a ball)
+    to = T[ti] + u_ * (sz * rag * rng.uniform(.74, 1.0, len(c)) ** .5)[:, None] * [1.08, 1.08, .80]
     ok = loose | (rng.uniform(size=len(c)) < .92)
     c = np.where(loose[:, None], c, to)
     ax = np.where(loose[:, None], ax, unit(u_ + .25 * ax))
@@ -1407,11 +1416,11 @@ def build(seed=4, density=2.5, log=True):
     q = np.clip(.52 + 1.75 * (q - np.median(q)) + .08 * gnoise(T * .45, 33) + rng.normal(0, .02, len(T)), 0, 1)
     rim = np.clip((rank(sun) - .62) / .30, 0, 1)
     q, rim = q[ti], rim[ti]
-    cap = own @ unit(np.array([-.14, -.24, .96]))
-    cap = np.clip((cap + .10 + .05 * gnoise(c * 4.5, 41)) / .18, 0, 1)          # (the edge between cap and base is crisp)
-    tone = (.07 + .30 * q) * (1 - cap) + (.42 + .52 * q) * cap + .24 * rim * (.35 + .65 * cap)
+    up_ = own @ unit(np.array([-.14, -.24, .96])) + .10 * gnoise(c * 3.2, 41)
+    lvl = np.where(up_ > .30, 1.0, np.where(up_ > -.20, .52, 0.0))               # (three flat tones a puff: its lit cap, its side, its plum underside)
+    tone = .10 + .22 * q + lvl * (.20 + .36 * q) + .14 * rim * (.35 + .65 * lvl)
     tone *= 1 - .10 * np.clip((c[:, 2] - 23) / 7, 0, 1)                          # (the top sinks a little in the violet sky)
-    tone = np.clip(tone - .085 + rng.normal(0, .012, len(c)), 0, 1)
+    tone = np.clip(tone - .03 + rng.normal(0, .006, len(c)), 0, 1)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 7) + .5) / 7, 0, 1)                         # (flat touches: seven tones)
     mat = blossom_mat()
     kinds = [spray('s%d' % i, n, mat, i + 1, rc, buds=b, leaves=l) for i, (n, rc, b, l) in enumerate([(7, .078, 1, 0), (8, .078, 2, 0), (6, .086, 1, 1), (9, .092, 0, 0), (5, .070, 3, 0), (7, .098, 1, 0), (4, .078, 3, 2), (2, .070, 4, 1)])]
@@ -1432,7 +1441,11 @@ def build(seed=4, density=2.5, log=True):
         while n > 1 and not full[q[n - 1]]:
             n -= 1
         trim.append(q[:n])
-    sk.chains = [q for q in trim if len(q) > 1]
+    for _ in range(4):
+        held = {q[0] for q in trim if len(q) > 1}                               # (and no cut stub: its end bears flowers, or another limb)
+        trim = [q if len(q) < 2 or q[0] <= nt or full[q[-1]] and len(kd.find_range(sk.P[q[-1]], .6)) > 2 or any(w in held for w in q[-2:]) else [] for q in trim]
+        trim = [q for q in trim if len(q) > 1]
+    sk.chains = trim
     _, great = skin(sk, 'cherry_wood', [bark, twig], coll, seed=seed, great=.26)
     up = unit(sk.P[nt - 1] - sk.P[nt - 3])                                       # (it ends inside the fork of the limbs)
     tpth = np.vstack([sk.P[:nt], sk.P[nt - 1] + np.outer([.35, .7, 1.0, 1.15], up)])

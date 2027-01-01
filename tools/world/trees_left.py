@@ -1,7 +1,8 @@
 """The two trees of the street's left side, whole (Blender 5.3): the big dark evergreen on the sidewalk before the dojo, its
 trunk out of the painted frame, and the rhododendron in flower behind the drinks machines.
 
-    blender -b --factory-startup -P tools/world/trees_left.py -- --tree dojo|machines [--preview] [--only front,...] [--out DIR] [--glb]
+    blender -b --factory-startup -P tools/world/trees_left.py -- --tree dojo|machines [--preview] [--only front,...] [--out DIR]
+    blender -b --factory-startup -P tools/world/trees_left.py -- --glb
 
 dojo: the crown is made of cushions of small pointed leaves, those of the painting set where it shows them (CUSHIONS, poster
 pixels), the others closing a whole crown that leans from the dojo's front over the road.
@@ -789,12 +790,14 @@ if __name__ == '__main__':
     kit.painting_camera()
     kit.evening_light()
     which = val('--tree', 'dojo')
-    T = dojo_tree() if which == 'dojo' else machines_tree()
-    T['stage'] = dojo_stage if which == 'dojo' else machines_stage
-    if '--glb' in a:
+    if '--glb' in a:                                                             # assets/world_parts/trees_left.glb: the two trees and their snow
+        T = [dojo_tree(), machines_tree()]
         wood = ((.030, .024, .034), .85, 0, None)
         col = {k + '_' + n: v for k in ('dojo', 'rhodo') for n, v in (('twig', wood), ('bark', ((.09, .07, .09), .85, 0, None)), ('snow', C.SNOW_WEB))}
         col.update({'dojo_leaf': C.web(LEAF_TONES, .55, .4), 'rhodo_leaf': C.web(RHODO_TONES, .55, .4), 'rhodo_flower': C.web(PINKS, .6, .35), 'kit_leaf': ((.05, .07, .035), .7, 0, None),
                     'kit_pit_earth': ((.035, .024, .026), .95, 0, None), 'kit_stone': ((.12, .11, .14), .8, 0, None)})
-        C.write_glb(os.path.join(kit.ASSETS, 'world_parts', 'tree_%s.glb' % which), [o for o in T['coll'].all_objects if o.type == 'MESH'], col)
-    proofs(T, val('--out', os.path.join(HERE, 'proofs', 'tree_' + which)), val('--only', 'front,close,back,views,street,side,leaves,trunk,snow,snow_near').split(','), '--preview' in a)
+        C.write_glb(os.path.join(kit.ASSETS, 'world_parts', 'trees_left.glb'), [o for t in T for o in t['coll'].all_objects if o.type == 'MESH'], col)
+        sys.exit()
+    T = dojo_tree() if which == 'dojo' else machines_tree()
+    T['stage'] = dojo_stage if which == 'dojo' else machines_stage
+    proofs(T, val('--out', os.path.join(HERE, 'proofs', 'trees_left', which)), val('--only', 'front,close,back,views,street,side,leaves,trunk,snow,snow_near').split(','), '--preview' in a)
