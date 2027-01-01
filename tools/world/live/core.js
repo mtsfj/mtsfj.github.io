@@ -245,16 +245,17 @@
   function makeLights(o, rnd, C) {
     var still = !!o.reduced, A = { list: [], t: 0, settled: false, flicker: !still };
     var byName = {};
+    var SLEEPS = { home: 1, tv: 1, room: 1, center: 1 };
     function may(u) {                                                              // may it be on now: a place's hours, a home's bedtime (its rank)
       if (u.hours) return C.openNow(u.hours);
-      if (u.kind === 'vend' || u.kind === 'lamp') return true;
+      if (!SLEEPS[u.kind]) return true;
       if (u.rank === undefined) u.rank = rnd();
       return u.rank < C.night.home;
     }
     var bed = function () { return C.over ? 0.3 + rnd() * 3 : 2 + rnd() * 40; };
     function gate(u, dt) {                                                         // its hours: a tube catching as it opens, sputtering as it shuts
       var open = may(u);
-      if (u.gOpen === undefined || A.snap) { u.gOpen = open; u.gT = 99; }
+      if (u.gOpen === undefined || u.fresh) { u.gOpen = open; u.gT = 99; }
       if (open !== u.gOpen) { u.gOpen = open; u.gT = 0; }
       u.gT += dt;
       if (still) return open ? 1 : 0;
@@ -383,11 +384,11 @@
       if (k === 'arcade') { u.next = 20 + rnd() * 40; u.flick = 1; }
       if (k === 'ramenKitchen') u.own = C.open('ramen') > d.share ? 1 : 0;
       if (k === 'panes') { u.pane = [1, 1, 1, 1]; u.state = 'on'; u.t = 10; u.next = 120 + rnd() * 480; u.busy = false; }
-      if (k === 'room') { u.on = false; u.own = 0; u.tv = false; u.shot = 0; u.lvl = 1; u.cool = false; u.next = (d.offT ? d.offT[0] : 60) * rnd(); }
+      if (k === 'room') { u.on = false; u.own = 0; u.tv = false; u.shot = 0; u.lvl = 1; u.cool = false; u.span = [17.5, 26]; u.onT = [240, 660]; u.offT = [120, 240]; u.next = (d.offT ? d.offT[0] : 60) * rnd(); }
       if (k === 'roof') { u.drawn = u.warm = u.on = false; u.own = 0; u.a = 19; u.b = 23.5; u.stut = 0; }
       Object.assign(u, d);
       if (!K[u.kind]) throw new Error('live: no kind of light named ' + u.kind);
-      A.list.push(u); byName[u.name] = u; A.settled = false;
+      u.fresh = true; A.list.push(u); byName[u.name] = u;
       return u;
     };
     A.kind = function (name, f) { K[name] = f; };                                  // a kind of one's own: f(light, dt, t) writes light.own
@@ -398,8 +399,8 @@
     A.step = function (dt) {
       var L = A.list, i, u;
       A.t += dt; A.snap = !A.settled;
-      if (A.snap) for (i = 0; i < L.length; i++) { u = L[i]; if ((u.kind === 'home' || u.kind === 'tv') && !may(u)) { u.on = false; u.own = 0; u.next = 20 + rnd() * 40; } if (u.kind === 'panes' && C.open(u.hours) <= 0.5) { u.state = 'off'; u.t = 0; u.pane[0] = u.pane[1] = u.pane[2] = u.pane[3] = 0; } }   // (as the page opens: every light as the hour has it, at once)
-      for (i = 0; i < L.length; i++) { u = L[i]; K[u.kind](u, dt, A.t); u.level = u.own * u.power; }
+      for (i = 0; i < L.length; i++) { u = L[i]; if (A.snap) u.fresh = true; if (!u.fresh) continue; if ((u.kind === 'home' || u.kind === 'tv') && !may(u)) { u.on = false; u.own = 0; u.next = 20 + rnd() * 40; } if (u.kind === 'panes' && C.open(u.hours) <= 0.5) { u.state = 'off'; u.t = 0; u.pane[0] = u.pane[1] = u.pane[2] = u.pane[3] = 0; } }   // (a light just added, or all as the page opens: as the hour has it, at once)
+      for (i = 0; i < L.length; i++) { u = L[i]; A.snap = u.fresh; K[u.kind](u, dt, A.t); u.fresh = false; u.level = u.own * u.power; }
       A.settled = true;
     };
     A.life = life; A.stutter = stutter; A.tube = tube;
@@ -416,7 +417,7 @@
       stats: { yes: 0, hold: 0, busy: 0, gap: 0, pull: 0, place: 0, yield: 0 }
     };
     var hit = function (A, B) { return B.some(function (b) { return A.some(function (a) { return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; }); }); };
-    function tick() { var t = time(); ['street', 'sky'].forEach(function (l) { var c = S.on[l]; if (c && t >= c.until) { S.on[l] = null; if (l === 'street') S.end = c.until; } }); }
+    function tick() { var t = time(), c = S.on.street; if (c && t >= c.until) { S.on.street = null; S.end = c.until; } c = S.on.sky; if (c && t >= c.until) S.on.sky = null; }
     function cast(name) { var y = false; S.holds.forEach(function (c) { if (c === '*' || (c && c.indexOf(name) >= 0)) y = true; }); return y; }
     function meet(A, sky, dur, name, call, own) {                                  // the live places in the way (each grown by its sweep meanwhile)
       var t = time(), L = [];
@@ -467,7 +468,7 @@
       delete S.q[name]; if (!keep) delete S.res[name];
     };
     S.due = function (name, seconds) {                                             // an idle timer: itself, or 0 when the street has been quiet too long
-      var t = time(); tick(); S.q[name] = [seconds, t];
+      var t = time(), w = S.q[name]; tick(); if (w) { w[0] = seconds; w[1] = t; } else S.q[name] = [seconds, t];
       if (!(seconds > 0) || S.holds.size || S.on.street || t - Math.max(S.end, S.lastS) < S.MAX) return seconds;
       if (S.pulled && t - S.pulled.t < 3) return seconds;
       var best = null, bn = Infinity, alt = null, an = Infinity;

@@ -93,7 +93,7 @@ ok('the lights: each kind beside the site\'s own loop, at seven hours and throug
     const u = L.lights.add({ name: 'x', kind, hours: hours[kind] || null, rank: 0.4, on: true }), st = u.stut;
     S.comps.push({ userData: { name: names[kind] || 'x', kind: mine[kind], shop: kind === 'center', seed: u.seed, next: u.next, burst: 0, on: true, stut: st || 0, onT: u.onT, offT: u.offT, w: u.w, rank: 0.4 },
       material: { opacity: u.own, color: { r: 1, g: 1, b: 1, setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; } } }, position: {} });
-    L.lights.settled = true; again();
+    L.lights.settled = true; u.fresh = false; again();
     for (let i = 0; i < 60 * 400; i++) {
       const h = (h0 + i / 60 / 3600 * 6) % 24, dt = 1 / 60;                          // (the clock six times as fast: a closing in each run)
       S.hourTo(h); C.fixed = h; C.next = 0; C.step(0); S.t += dt; S.NIGHT.snap = false;
