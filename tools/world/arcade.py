@@ -12,7 +12,9 @@ THE NAMES TO ANIMATE (each its own object; a screen is one flat quad, UV 0..1 fr
   screen_arcade_1 .. 7     the painted row, left to right as painted (1 to 3 are the ones seen through the door)
   screen_arcade_8 .. 11    the uprights along the right-hand wall, left to right as one faces them
   screen_arcade_12, 13     the white cabinets facing the door (far, near)     14, 15   the two behind them
+  screen_claw_1, _2        the claw machines' display, on top of them (1: the painted one)      screen_fuse   the fuse box's letters
   screen_arcade_16         the racing seat                                    17       the office's monitor, upstairs
+  (1 to 7 are upright, .75 wide for 1 high, as painted; 8 to 16 are 1.03 wide for 1 high, as the page's games are)
   (no screen hangs on a wall, in the painting or here: no screen_arcade_wall_*)
   light_game_bulbs_a, _b, _c   the sign's bulbs, every third one, in the order of the chase (a is the lit one at rest)
   light_game_letters, light_game_claw, light_game_band   the sign's golden letters, pink panel, cyan band
@@ -258,6 +260,9 @@ PARTS, SCREENS, GLOWS = {}, [], []
 def part(name, g):
     """The same place as g, but gathered in an object of its own, under a name that an animation can find."""
     q = PARTS.setdefault(name, Geo(name)); q.M = g.M.copy(); return q
+
+
+def named_quad(name, g, m, *c): part(name, g).pic(m, *c)          # the same, for what is not a cabinet
 
 
 def screen_quad(g, m, *c):
@@ -508,6 +513,8 @@ CRAB = ['.#..#.', '######', '#.##.#', '.#..#.']
 SHIP = ['....#....', '....#....', '...###...', '...#o#...', '..##o##..', '..#####..', '.##.#.##.', '##..#..##', '#..###..#', '...!.!...']
 CAT = ['##........##', '###......###', '############', '############', '##o####o####', '############', '#####nn#####', '###n####n###', '.####nn####.', '..########..']
 
+FONT.update({'4': ['101', '101', '111', '001', '001'], '6': ['111', '100', '111', '101', '111'], ':': ['000', '010', '000', '010', '000']})
+
 
 def ramp(cols, at, n=32):
     a = np.zeros((n, 4, 3), np.float32); C = np.array([Px.c(c) for c in cols])
@@ -515,7 +522,32 @@ def ramp(cols, at, n=32):
     return a
 
 
+def game(i):
+    """The same two games and the claw's own, on the near-square tubes (64 x 62)."""
+    if i == 7:       # HOSHIKUZU: the lone visitor above, two ranks, the ship
+        p = Px(64, 62, '#10a8ae').grad(0, 62, '#12b6b8', '#0e98a4', 6); L, M = '#62ffe0', '#0a6f7c'; p.stars(26, 62, 3, '#3fd8cc')
+        p.txt(3, 2, '04 850', L).txt(40, 2, 'HI 92', L); p.sprite(27, 10, BUG, {'#': '#b8fff0'})
+        for r_ in range(2):
+            for c_ in range(6): p.sprite(5 + c_ * 9 + r_ * 2, 24 + r_ * 9, CRAB, {'#': L})
+        for x in (8, 28, 48): p.rect(x, 45, 8, 3, M).rect(x + 1, 44, 6, 1, M)
+        p.rect(31, 40, 1, 4, '#ffffff').sprite(27, 50, SHIP, {'#': '#d8fff6', 'o': '#107890', '!': '#ffd070'}); return p.a
+    if i == 8:       # YUHI DRIVE: the road into the striped sun
+        p = Px(64, 62, '#5a1cc0').grad(0, 30, '#e828a8', '#ff6ab8', 6); p.disc(32, 20, 10, '#ffc0c8', 10); [p.rect(21, y, 22, 1, '#ff62b4') for y in (18, 21, 24, 26, 28)]
+        for k in range(16): h_ = (6, 10, 4, 8, 12, 5, 3, 4, 3, 5, 4, 9, 6, 12, 7, 9)[k]; p.rect(k * 4, 30 - h_, 4, h_, '#7a1a9c'); p.rect(k * 4 + 1, 31 - h_ + 1, 1, 1, '#ffb0d8')
+        p.rect(0, 30, 64, 1, '#ff8ad8'); [p.rect(0, y, 64, 1, '#8a34e0') for y in (33, 37, 43, 51)]; p.poly([(29, 31), (35, 31), (60, 62), (4, 62)], '#3a1478')
+        for k in range(31): p.rect(29 - k * .8, 31 + k, 1, 1, '#ff6ad0').rect(34 + k * .8, 31 + k, 1, 1, '#ff6ad0')
+        for y, h_ in ((34, 2), (39, 3), (46, 4)): p.rect(31, y, 2, h_, '#ffd8e6')
+        p.rect(24, 50, 16, 5, '#e02a50').rect(27, 46, 10, 4, '#ff5a78').rect(28, 47, 8, 2, '#2a0a6a').rect(25, 52, 3, 2, '#ffe08a').rect(36, 52, 3, 2, '#ffe08a').rect(25, 55, 4, 3, '#180630').rect(35, 55, 4, 3, '#180630')
+        p.txt(2, 2, '186 KM', '#ffe8f2').txt(46, 2, '0:42', '#ffe8f2'); return p.a
+    p = Px(64, 62, '#ffc4dc').grad(0, 62, '#ff9ccc', '#ffe0ea', 6); p.rect(0, 0, 64, 9, '#c81e78').ctxt(2, 'KUMA SUKUI', '#fff0c0')          # the bears and the claw
+    p.rect(31, 9, 2, 14, '#8a8aa8').rect(27, 23, 10, 3, '#6a6a90').rect(25, 26, 2, 8, '#6a6a90').rect(37, 26, 2, 8, '#6a6a90').rect(27, 33, 2, 2, '#6a6a90').rect(35, 33, 2, 2, '#6a6a90')
+    for x, y, c_ in ((10, 50, '#c88a50'), (26, 53, '#f4e3c8'), (42, 50, '#a86a3c'), (56, 53, '#e8a0b8'), (32, 41, '#d89a5c')):
+        p.disc(x - 4, y - 5, 2.2, c_).disc(x + 4, y - 5, 2.2, c_).disc(x, y, 6.2, c_).disc(x, y + 2, 2.4, '#fff4e0').rect(x - 3, y - 1, 1, 2, '#2a1420').rect(x + 2, y - 1, 1, 2, '#2a1420').rect(x, y + 1, 1, 1, '#2a1420')
+    return p.a
+
+
 def screen(i):
+    if i > 6: return game(i)
     p = Px(44, 58, '#061226')
     if i == 0:
         p = Px(23, 31, '#10b0b4'); L = '#62ffe0'; p.sprite(9, 2, ['.#.#..', '.####.', '######', '######', '######', '.##.#.'], {'#': L})
@@ -561,6 +593,10 @@ def marquee(i):
             p = Px(26, 11, '#5c1a5e'); rr = random.Random(5); [p.rect(rr.randrange(8), rr.randrange(11), 1 + rr.randrange(2), 1, rr.choice(('#d84a9c', '#b83a94', '#8a2a84', '#c65cae'))) for _ in range(60)]
             [st(x, w, c) for x, w, c in ((7.6, 4, '#e24a98'), (11.6, 1.2, '#b03a90'), (12.8, 3.4, '#22207a'), (16.2, 2.4, '#4a1a6a'), (18.6, 3.6, '#e04a84'), (22.2, 1.4, '#7a1c60'))]; [p.rect(20 + rr.randrange(6), rr.randrange(11), 1, 1 + rr.randrange(2), rr.choice(('#9a4a98', '#3a1048', '#3a1048', '#7c2c78'))) for _ in range(26)]
         return p.a
+    if i in (2, 3):
+        p = Px(92, 24, '#0c6a7c' if i == 2 else '#7a1a8c')
+        for k in range(9): p.poly([(k * 12 + 4, 0), (k * 12 + 9, 0), (k * 12 - 9, 24), (k * 12 - 14, 24)], (('#12a8ac', '#2ac8c0', '#0e8896') if i == 2 else ('#e8409c', '#ff8a5a', '#b02aa0'))[k % 3])
+        s = ('HOSHIKUZU', 'YUHI DRIVE')[i - 2]; w = 8 * len(s) + 2; p.rect(46 - w / 2 - 1, 4, w + 2, 15, '#04202c' if i == 2 else '#2a0a4a'); p.ctxt(7, s, '#8ffff0' if i == 2 else '#ffd8e6', 2); return p.a
     p = Px(64, 24, '#202a66')
     if i % 2 == 0:
         for k, c in enumerate(['#5b6fd0', '#e8b9c0', '#e2457f', '#3757c8', '#48b7e8', '#6b2f8e', '#e8b9c0', '#e2457f']): p.poly([(k * 9 + 4, 0), (k * 9 + 11, 0), (k * 9 - 9, 24), (k * 9 - 16, 24)], c)
@@ -704,7 +740,7 @@ def palette():
     gold = ramp(('#ffb400', '#ffd81a', '#ffe23c', '#fff8d0', '#fffbe6'), (0, .3, .55, .8, 1))          # the brightest golds that the view can show, by hand
     for i in range(32): _SHOW[tuple(round(float(v), 2) for v in gold[i, 0])] = tuple(float(np.interp(1 - i / 31, (0, .25, .5, .74, 1), k)) for k in ((1.33, 1.3, 1.6, 4.2, 7.0), (.72, .80, 1.1, 3.1, 5.0), (-1.6, -1.1, -1.0, .1, .3)))
     P['gameY'] = picture('gameY', gold, 1.0, smooth=True)
-    for i in range(7): P['scr%d' % i] = picture('scr%d' % i, screen(i), 1.0)
+    for i in range(10): P['scr%d' % i] = picture('scr%d' % i, screen(i), 1.0)
     for i in range(15): P['mar%d' % i] = picture('mar%d' % i, marquee(i), 1.0)
     for i in range(18): P['pos%d' % i] = picture('pos%d' % i, poster(i), (1.0, .65, .6)[i] if i < 3 else .3, .4)
     for i in range(4): P['art%d' % i] = picture('art%d' % i, sideart(i), .06, .4)
@@ -767,7 +803,7 @@ def cabinet(g, M, w=.6, h=1.72, d=.72, scr=0, mar=0, art=0, body='cab', slim=Fal
     # tube in its bezel
     p0, p1 = Vector((0, .165 * k, .56 * h)), Vector((0, .27 * k, .83 * h)); up = (p1 - p0).normalized(); nm = Vector((0, -up.z, up.y)); mid = (p0 + p1) / 2; ph = (p1 - p0).length
     rot = Matrix((Vector((1, 0, 0)), -nm, up)).transposed()
-    sh = ph * .84; sw = min(iw * 1.62, sh * .78)
+    sw = min(iw * 1.72, ph * .84 * 1.03); sh = sw / 1.03
     def slab(m, cx, cu, off, sx, su, th, b=.003): c = mid + up * cu + nm * off; g.box(P[m], c.x + cx - sx / 2, c.x + cx + sx / 2, c.y - th / 2, c.y + th / 2, c.z - su / 2, c.z + su / 2, b, rot)
     slab('cabin', 0, 0, -.03, 2 * iw, ph, .02)
     for s in (-1, 1): slab('black', s * (iw + sw / 2) / 2, 0, -.012, iw - sw / 2, ph, .024, .008); slab('black', 0, s * (ph + sh) / 4, -.012, 2 * iw, (ph - sh) / 2, .024, .008)
@@ -821,14 +857,14 @@ def barstool(g, x, y, m='leather', h=.48):
     g.lathe(P[m], (x, y, h - .05), (0, 0, 1), [(.15, 0), (.165, .012), (.165, .045), (.15, .058), (.05, .064)], 22); g.lathe(P['chrome'], (x, y, h - .052), (0, 0, 1), [(.167, 0), (.17, .006), (.167, .012)], 22)
 
 
-def candycab(g, M, scr=3, m='candy', stool=True):
+def candycab(g, M, scr=7, m='candy', stool=True):
     """A white sit-down cabinet, Japanese style: rounded shell, big tilted tube, two-player deck."""
     g.push(M); w = .74
     prof = [(.16, .0), (.16, .52), (.0, .60), (.0, .67), (.2, .72), (.36, 1.18), (.22, 1.26), (.26, 1.36), (.5, 1.4), (.72, 1.26), (.8, .9), (.8, 0)]
     for s in (-1, 1):
         g.prism(P[m], (s * w / 2 - (.05 if s > 0 else 0), 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), prof, .05, .016)
         x = s * w / 2; ins = [(.2, .16), (.2, .5), (.1, .62), (.24, .7), (.42, 1.2), (.32, 1.27), (.5, 1.33), (.66, 1.22), (.74, .88), (.74, .16)]
-        g.prism(P['black'], (x - (.0 if s > 0 else .003), 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), ins, .003, .001, P['cart%d' % (scr // 2 % 2)])
+        g.prism(P['black'], (x - (.0 if s > 0 else .003), 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), ins, .003, .001, P['cart%d' % (scr % 2)])
         for a, b in zip(prof, prof[1:] + prof[:1]): g.bar(P['black'], (x - s * .006, a[0], a[1]), (x - s * .006, b[0], b[1]), .013, .012, .003)
         g.box(P['steel'], x - (.0 if s > 0 else .004), x + (.004 if s > 0 else 0), .18, .78, .02, .13, .001)
         for q in ((.24, .2), (.7, .2), (.7, .84), (.46, 1.27)): g.cyl(P['chrome'], (x, *q), (x + s * .006, *q), .009, 8, .002)
@@ -841,10 +877,10 @@ def candycab(g, M, scr=3, m='candy', stool=True):
         for b in range(6): r_, c = divmod(b, 3); button(g, x + .07 + c * .032, .07 + r_ * .036 + c * .005, .684 + r_ * .009, ('blue', 'yellow', 'red', 'white', 'green', 'red')[b], .0115)
     p0, p1 = Vector((0, .2, .72)), Vector((0, .36, 1.18)); up = (p1 - p0).normalized(); nm = Vector((0, -up.z, up.y)); mid = (p0 + p1) / 2; rot = Matrix((Vector((1, 0, 0)), -nm, up)).transposed(); ph = .487
     def slab(m_, cx, cu, off, sx, su, th, b=.01): c = mid + up * cu + nm * off; g.box(P[m_], cx - sx / 2, cx + sx / 2, c.y - th / 2, c.y + th / 2, c.z - su / 2, c.z + su / 2, b, rot)
-    slab('black', 0, 0, -.03, 2 * i, ph, .02); sw, sh = .5, .4
+    slab('black', 0, 0, -.03, 2 * i, ph, .02); sh = .42; sw = sh * 1.03
     for s in (-1, 1): slab('black', s * (i + sw / 2) / 2, 0, -.008, i - sw / 2, ph, .03); slab('black', 0, s * (ph + sh) / 4, -.008, 2 * i, (ph - sh) / 2, .03)
     c = [mid + Vector((u * sw / 2, 0, 0)) + up * v * sh / 2 - nm * .015 for u, v in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; screen_quad(g, P['scr%d' % scr], *c)
-    g.pic(P['mar%d' % {3: 12, 5: 13, 4: 14}.get(scr, scr)], (-i, .243, 1.355), (i, .243, 1.355), (i, .215, 1.262), (-i, .215, 1.262))
+    g.pic(P['mar%d' % (scr - 5)], (-i, .243, 1.355), (i, .243, 1.355), (i, .215, 1.262), (-i, .215, 1.262))
     g.cb(P[m], (0, .39, 1.375), (2 * i, .26, .03), rx=10, b=.008); g.cb(P[m], (0, .61, 1.325), (2 * i, .27, .03), rx=-32, b=.008); g.cb(P[m], (0, .76, 1.08), (2 * i, .03, .37), rx=-12, b=.006); g.box(P[m], -i, i, .77, .8, .03, .9, .006)
     for q in range(6): g.box(P['black'], -.2, .2, .796, .803, .55 + q * .03, .565 + q * .03, .002)
     if stool: barstool(g, 0, -.34, 'blue' if scr % 2 else 'leather', .42)
@@ -910,16 +946,18 @@ def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46, clear=False):
         a = 2 * math.pi * i / 3 + .15; q = lambda rr, z: (cx + rr * math.cos(a), cy + rr * math.sin(a) * .9, zc + z); g.tube(P['clawx'], [q(.02, .02), q(.05, 0), q(.052, -.05), q(.018, -.09)], .006, 8, .03)
     g.box(P['panelpk'], -hw - .01, hw + .01, -.01, d + .01, zt, zt + .04, .006); lit.box(P['pinkpanel'], -hw, hw, 0, d, zt + .04, h - .02, .012); lit.box(P['headl'], hw - .15, hw - .03, -.004, .01, zt + .055, h - .04, .004); lit.box(P['hotp'], -hw + .002, hw - .002, .012, .03, .475, .655, .006); lit.box(P['headl'], hw - .125, hw - .05, .002, .02, .565, .625, .004); g.box(P['trimpk'], -hw - .008, hw + .008, -.008, d + .008, h - .025, h, .008)
     lit.box(P['white_l'], -hw + .02, hw - .02, .024, .05, zt - .065, zt - .002, .003)
+    tl = lambda u, v, o: Vector((u, .1 - o + (v - .2) * -.18, h + .03 + v)); g.box(P['trimpk'], -.25, .25, .1, .34, h - .005, h + .03, .01); g.cb(P['clawb'], (0, .165, h + .215), (.46, .1, .39), rx=10.2, b=.02); g.cb(P['black'], (0, .117, h + .217), (.41, .02, .37), rx=10.2, b=.006)
+    named_quad('screen_claw_' + lit.name[-1], g, P['scr9'], tl(-.175, .358, -.003), tl(.175, .358, -.003), tl(.175, .018, -.003), tl(-.175, .018, -.003))
     g.text(P['cream'], 'CATCH', F['bold'], (-.31, -.004, zt + .058), (1, 0, 0), (0, 0, 1), .13, .006, .004, width=.44); g.pop()
 
 
-def racer(g, M, scr=6):
+def racer(g, M, scr=8):
     g.push(M)
     g.box(P['black'], -.36, .36, 0, 1.5, 0, .07, .015); g.box(P['red'], -.36, .36, .95, 1.5, .07, .8, .03); g.box(P['black'], -.3, .3, .9, .97, .12, .5, .01)
     for s in (-1, 1): g.prism(P['red'], (s * .36 - (.03 if s > 0 else 0), 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), [(.8, .07), (.88, .8), (1.02, 1.5), (1.15, 1.72), (1.5, 1.72), (1.5, .07)], .03, .008, P['art2'])
     g.cb(P['black'], (0, 1.08, 1.12), (.66, .05, .66), rx=-9, b=.01); y = lambda z: 1.05 + (z - 1.12) * .158
-    screen_quad(g, P['scr%d' % scr], (-.29, y(1.4), 1.4), (.29, y(1.4), 1.4), (.29, y(.86), .86), (-.29, y(.86), .86))
-    g.box(P['black'], -.33, .33, 1.08, 1.45, 1.46, 1.7, .01); g.pic(P['mar7'], (-.31, 1.076, 1.68), (.31, 1.076, 1.68), (.31, 1.076, 1.49), (-.31, 1.076, 1.49))
+    screen_quad(g, P['scr%d' % scr], (-.281, y(1.4), 1.4), (.281, y(1.4), 1.4), (.281, y(.86), .86), (-.281, y(.86), .86))
+    g.box(P['black'], -.33, .33, 1.08, 1.45, 1.46, 1.7, .01); g.pic(P['mar3'], (-.31, 1.076, 1.68), (.31, 1.076, 1.68), (.31, 1.076, 1.49), (-.31, 1.076, 1.49))
     g.cb(P['black'], (0, .92, .78), (.64, .22, .06), rx=-25, b=.015)
     c = Vector((0, .78, .84)); ax = Vector((0, -.85, .5)).normalized(); u = Vector((1, 0, 0)); v = ax.cross(u); ring = [c + (u * math.cos(t) + v * math.sin(t)) * .15 for t in [i * 2 * math.pi / 28 for i in range(29)]]
     g.tube(P['rubber'], ring, .016, 10, .005); g.cyl(P['chrome'], c - ax * .12, c, .02); g.ball(P['yellow'], c + ax * .002, .035, (1, 1, .6))
@@ -1334,7 +1372,7 @@ def room(col):
     # conduit down to the fuse box
     g.tube(P['duct2'], [(7.912, yb - .025, CEIL), (7.912, yb - .025, 2.14)], .012, 8)
     for z in (2.95, 2.4, 2.15): g.cyl(P['duct2'], (7.912, yb - .025, z), (7.912, yb - .025, z + .03), .019, 10)
-    g.box(P['fibox'], 7.804, 7.945, yb - .09, yb, 1.771, 2.127, .006); g.box(P['black'], 7.804, 7.945, yb - .096, yb - .08, 2.025, 2.125, .003); g.pic(P['fuse'], (7.807, yb - .098, 2.122), (7.942, yb - .098, 2.122), (7.942, yb - .098, 2.03), (7.807, yb - .098, 2.03))
+    g.box(P['fibox'], 7.804, 7.945, yb - .09, yb, 1.771, 2.127, .006); g.box(P['black'], 7.804, 7.945, yb - .096, yb - .08, 2.025, 2.125, .003); named_quad('screen_fuse', g, P['fuse'], (7.807, yb - .098, 2.122), (7.942, yb - .098, 2.122), (7.942, yb - .098, 2.03), (7.807, yb - .098, 2.03))
     g.pic(P['warnp'], (7.862, yb - .092, 1.99), (7.905, yb - .092, 1.99), (7.905, yb - .092, 1.935), (7.862, yb - .092, 1.935)); g.box(P['black'], 7.915, 7.93, yb - .1, yb - .085, 1.85, 1.9, .002); g.cyl(P['chrome'], (7.845, yb - .092, 1.8), (7.845, yb - .092, 1.98), .004, 6); g.tube(P['duct2'], [(7.912, yb - .03, 1.76), (7.912, yb - .03, 1.5)], .01, 8)
     # the way out, clock, speakers, ceiling camera, extinguisher
     g.box(P['white'], 9.27, 9.53, yb - .05, yb, 2.62, 2.75, .006); g.box(P['ledg'], 9.285, 9.515, yb - .054, yb - .04, 2.635, 2.735, .002)
@@ -1355,10 +1393,10 @@ def room(col):
 
     g = Geo('arcade_cabinets')
     for i in range(7):                       # the painted row: seven slim uprights side by side
-        slimcab(g, T(7.573 + i * .3565, 10.5, FL), scr=(0, 1, 0, 2, 5, 3, 4)[i], mar=(0, 1, 0, 8, 9, 10, 11)[i], art=i)
-    for i, y in enumerate((9.35, 8.62, 7.89, 7.16)): cabinet(g, T(9.2, y, FL, -90), .64, 1.75, .76, scr=(2, 1, 5, 4)[i], mar=(2, 7, 5, 4)[i], art=i + 1, body='cab2' if i % 2 else 'cab', stool=i == 0)
-    for i, y in enumerate((7.13, 6.35)): candycab(g, T(6.65, y, FL, -90), (3, 5)[i])
-    for i, y in enumerate((7.13, 6.35)): candycab(g, T(8.29, y, FL, 90), (4, 6)[i], 'candy', False)
+        slimcab(g, T(7.573 + i * .3565, 10.5, FL), scr=i % 2, mar=i % 2, art=i)
+    for i, y in enumerate((9.35, 8.62, 7.89, 7.16)): cabinet(g, T(9.2, y, FL, -90), .64, 1.75, .76, scr=7 + i % 2, mar=2 + i % 2, art=i + 1, body='cab2' if i % 2 else 'cab', stool=i == 0)
+    for i, y in enumerate((7.13, 6.35)): candycab(g, T(6.65, y, FL, -90), (7, 8)[i])
+    for i, y in enumerate((7.13, 6.35)): candycab(g, T(8.29, y, FL, 90), (8, 7)[i], 'candy', False)
     g.done(col)
     g = Geo('arcade_games'); claw_machine(g, T(6.692, 10.12, FL), .9, .85); claw_machine(g, T(9.12, 6.3, FL, -90), .9, .82, clear=True)
     racer(g, T(8.42, 4.74, FL, -90)); changer(g, T(6.0, 4.22 + .44, FL, 180)); gacha(g, T(6.72, 4.58, FL, 180), 2, 2)
@@ -1628,7 +1666,7 @@ def lights(col):
     A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#ece8b4', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('solo_lampw', 'POINT', (AX - .25, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
-    for k, (p_, c_) in enumerate(GLOWS): A('scr%d' % (k + 1), 'POINT', p_, {'0': '#30e8e0', '1': '#ff50c0', '2': '#6080ff', '3': '#ff9a60', '4': '#80e0ff', '5': '#b070ff', '6': '#ff60d8'}[c_], .55, .06)
+    for k, (p_, c_) in enumerate(GLOWS): A('scr%d' % (k + 1), 'POINT', p_, {'0': '#30e8e0', '1': '#ff50c0', '2': '#6080ff', '3': '#ff9a60', '4': '#80e0ff', '5': '#b070ff', '6': '#ff60d8', '7': '#30e8e0', '8': '#ff50c0'}[c_], .55, .06)
     A('office', 'AREA', (7.5, 4.95, 5.9), '#ffcf98', 22, 1.1); A('officeS', 'POINT', (7.5, 4.9, 5.33), '#ffc88a', 11, .06); A('kitchen', 'POINT', (9.62, 5.5, 5.05), '#ffd8a8', 15, .06); A('kitchenA', 'AREA', (9.35, 5.7, 5.9), '#ffe0b8', 14, 1.0); A('mats', 'POINT', (7.37, 6.55, 5.44), '#ffc890', 8, .19); A('matsA', 'AREA', (7.5, 6.6, 5.92), '#ffd8a8', 16, 1.1); A('solo_store', 'POINT', (5.4, 10.1, 2.55), '#ffd8a0', 30, .06); A('solo_store2', 'AREA', (5.35, 9.2, 3.1), '#ffe0b8', 16, .8)
     A('vendin', 'AREA', (5.475, 3.58, SW + 1.7), '#f0f4ff', 9, .8, sy=.35); A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
 
