@@ -47,7 +47,7 @@ def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
     P('concrete', (132, 132, 172), (96, 98, 130), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=.55, damp=.9, wear=(124, 116, 130), wear_amt=.5, crisp=(.8, 1.01), rings=tuple(BZ.values()), mottle=.9, broad=.45,
-      cracks=.60, rough_var=.40, spec=.10, tone=.04, stucco=.03, rise=(.5, .92, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .97),
+      cracks=.60, rough_var=.40, spec=.10, tone=.04, stucco=.03, rise=(.5, .95, 6.5, 1.55), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .97),
       kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .140, .186, 5.45, 6.36, (214, 92, 58), 2.1))
     P('mend', (116, 116, 146), (86, 88, 112), rough=.95, bump=.7, stucco=.4, grain=70, grain_amt=.4, streak=.7, grime=.6, mottle=.8, rise=(.5, .88, 6.5, 1.7), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .93))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
@@ -70,7 +70,7 @@ def mats():
     P('paper', (204, 194, 174), (180, 168, 150), rough=.9, streak=.4, bump=.1)
     P('grass', (86, 118, 72), (62, 90, 58), rough=.7, tone=.4, streak=0, ao=False)
     P('brass', (190, 146, 84), (150, 110, 62), rough=.35, metal=.9, streak=0)
-    m['lens'] = milk('p_lens', XL, ZC - .045, AL, BL, ((.0, (254, 236, 232)), (.34, (254, 233, 228)), (.44, (253, 204, 186)), (.56, (253, 164, 140)), (.72, (242, 124, 104)), (1.0, (232, 106, 96)))); m['lens']['base'] = list(lin((255, 190, 168))); m['lens']['emit'] = 1.25
+    m['lens'] = milk('p_lens', XL, ZC + .040, AL, BL, ((.0, (254, 236, 232)), (.34, (254, 233, 228)), (.44, (253, 204, 186)), (.56, (253, 164, 140)), (.72, (242, 124, 104)), (1.0, (232, 106, 96)))); m['lens']['base'] = list(lin((255, 190, 168))); m['lens']['emit'] = 1.25
     m['stain'] = pc.stain('p_stain', (12, 12, 20), .5); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .18); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6)
     return m
 

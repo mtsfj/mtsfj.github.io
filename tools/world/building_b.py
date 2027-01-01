@@ -64,7 +64,7 @@ def mats():
         for ax in 'xyz':
             P(k + ax, c, a, wood=ax, rough=.5, streak=0, grime=.2, wear=(200, 164, 122), wear_amt=.35, bump=.1, ao=False)
     P('wallrose', (164, 136, 124), (146, 119, 110), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
-    P('wallcream', (150, 98, 30), (128, 80, 22), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
+    P('wallcream', (116, 76, 24), (98, 62, 18), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
     P('wallblue', (88, 96, 142), (76, 83, 126), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
     P('ceiling', (222, 212, 196), rough=.9, streak=0, grime=.1, bump=.05, ao=False)
     P('tatami', (170, 160, 104), (150, 138, 88), rough=.9, streak=0, grime=.1, wood='x', ao=False)
@@ -77,7 +77,7 @@ def mats():
     P('sheetold', (134, 122, 122), (118, 82, 70), scale=3.5, wear=(150, 92, 66), tone=.25, streak=.9, rough=.6, metal=.3, bump=.15); P('block2', (142, 132, 130), (112, 104, 108), wear=(170, 160, 156), streak=.3, bump=.7, stucco=1.5, rough=.95, grain=120, grain_amt=.3, tone=.3)
     P('doorred', (140, 66, 58), (116, 54, 50), wear=(178, 150, 138), wear_amt=.9, crisp=(.7, .9), rough=.6, streak=.5, grime=.8, bump=.08)
     P('doorgreen', (66, 96, 82), (54, 80, 70), wear=(150, 150, 138), wear_amt=.9, crisp=(.7, .9), rough=.6, streak=.5, grime=.8, bump=.08)
-    P('amberwood', (206, 142, 58), (184, 120, 44), wood='z', rough=.5, streak=0, grime=.1, bump=.08, ao=False); P('ceilwarm', (196, 128, 62), (174, 108, 48), rough=.9, streak=0, grime=.1, bump=.05, ao=False); P('bare', (112, 110, 120), (90, 88, 102), rough=.95, bump=.5, streak=.2, stucco=1.2)
+    P('amberwood', (238, 172, 72), (218, 148, 56), wood='z', rough=.5, streak=0, grime=.1, bump=.08, ao=False); P('ceilwarm', (196, 128, 62), (174, 108, 48), rough=.9, streak=0, grime=.1, bump=.05, ao=False); P('bare', (112, 110, 120), (90, 88, 102), rough=.95, bump=.5, streak=.2, stucco=1.2)
     P('repair', (88, 94, 115), (74, 80, 100), rough=.85, bump=.5, stucco=2.2, spec=.1, streak=.3, grain=90, grain_amt=.24, rise=(1.0, .88, 8.8, 1.75)); P('repair2', (92, 97, 115), (78, 83, 101), rough=.9, bump=.5, stucco=2.2, spec=.1, streak=.3, grain=90, grain_amt=.24, rise=(1.0, .88, 8.8, 1.75))
     P('lining', (150, 104, 66), (122, 80, 50), wood='z', rough=.5, streak=0, grime=.2, bump=.1, ao=False, emit=.07, emit_col=(196, 120, 70))
     P('canister', (70, 78, 76), (56, 64, 63), wear=(150, 156, 150), rough=.5, streak=0, bump=.03, ao=False); P('casebox', (150, 130, 126), (128, 110, 108), rough=.6, streak=0, bump=.02, ao=False)
@@ -98,7 +98,7 @@ def mats():
         P(f'book{i}', c, rough=.7, streak=0, grime=.1, tone=.4, bump=.03, ao=False)
     m['bed'] = cloth('b_bed', (96, 108, 160), (78, 88, 140), .1)
     m['sheet'] = cloth('b_sheet', (222, 218, 214), (204, 200, 204), .35)
-    m['curtain'] = cloth('b_curtain', (240, 184, 58), (224, 152, 40), .5)
+    m['curtain'] = cloth('b_curtain', (242, 190, 50), (228, 160, 34), .5)
     m['curtain3'] = cloth('b_curtain3', (176, 120, 104), (150, 98, 88), .45); m['curtain4'] = cloth('b_curtain4', (150, 170, 150), (126, 148, 130), .45)
     m['paperlamp'] = glow('b_paperlamp', (255, 232, 196), 1.0, (246, 204, 152)); m['pinkbulb'] = glow('b_pinkbulb', (255, 226, 214), 1.0, (240, 180, 160)); m['curtain2'] = cloth('b_curtain2', (84, 92, 146), (70, 77, 126), .4)
     m['towel'] = cloth('b_towel', (222, 132, 126), (206, 108, 108), .35)
@@ -1371,7 +1371,7 @@ def shop(g, M, L):
         g.grid(M['noren'], lambda s, t: (a_ + .27 * s, 2.18 - .55 * t, .04 + .015 * math.sin(s * 5 + i) * t), 10, 6)
     g.pop()
     pot(g, M, (7.7, 14.92, z), .15, .28, 'leaf', 150, 'navycup')
-    for x, w in ((5.12, 22), (6.15, 13), (7.15, 10)):
+    for x, w in ((5.12, 22), (6.15, 10), (7.15, 7)):
         light(L, 'b_shop', 'POINT', (x, 16.98, 2.08), w, (255, 190, 138), .06)
     for z_, e_ in ((7.26, 240), (2.42, 10)):                   # what the lit panes throw down their sills, slabs and rails
         light(L, 'b_sill', 'AREA', (X0 - .085, 15.74 if z_ > 5 else 16.12, z_), e_, (255, 180, 104) if z_ > 5 else (255, 200, 160), 2.0, to=(X0 - .11, 15.74 if z_ > 5 else 16.12, 0), size_y=.13, spread=70)
@@ -1475,7 +1475,7 @@ def living(g, M, L):
     light(L, 'b_living', 'POINT', (lx - .05, ly - .35, 7.55), 3, (255, 164, 62), .15)
     light(L, 'b_shelf', 'POINT', (5.85, 17.72, 7.35), 3, (255, 184, 90), .06)
     light(L, 'b_halo', 'POINT', (lx, ly + .10, 7.74), 2.2, (255, 178, 78), .05)
-    light(L, 'b_curtain', 'POINT', (5.35, 16.55, 6.9), 112, (255, 188, 66), .20)
+    light(L, 'b_curtain', 'POINT', (5.35, 16.55, 6.9), 108, (255, 191, 60), .20)
     for y_, z_ in ((16.4, 6.35), (15.4, 6.05)):              # what leaks out over the lining, the slab and the rail
         light(L, 'b_leak', 'POINT', (X0 - .02, y_, z_), 9, (255, 160, 84), .08); light(L, 'b_living2', 'POINT', (lx2, ly2, 7.15), 11, (255, 164, 62), .15)
 
