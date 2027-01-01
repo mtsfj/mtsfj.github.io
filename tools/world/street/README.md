@@ -62,7 +62,8 @@ $B walk_plan.py                       # where one may walk, the ground's height,
 $B walk_ground.py -- 32               # the ground (the assembly's street.py), seen from above; and from the painting's place
 $B walk_bake.py -- dojo               # one piece: see PIECES and PEOPLE there; a number after it: a quick look
 $B walk_trees.py -- cherry            # dojo, machines: the wood, and the leaves in clumps on small cut-out cards
-python3 walk_crowns.py dojo           # the trees painted anew (after walk_trees.py, in its place): round limbs, crowns in masses
+$B walk_skel.py -- cherry               # machines too: their branches, for the next line
+python3 walk_crowns.py dojo machines cherry   # the trees painted anew (after walk_trees.py, in its place; of the cherry, the wood alone)
 python3 walk_finish.py                # all of it copied to the page, with its list
 ```
 

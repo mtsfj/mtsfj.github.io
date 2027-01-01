@@ -39,7 +39,8 @@ def noise(h, w, ny, nx, rng, round_=False):
 
 
 # ---- the leaves' picture: a dozen clumps, each leaf a stroke of two tones with its grain
-def clumps(seed, n=92, length=28, slim=.48):
+def clumps(seed, n=92, length=28, slim=.48, flowers=0):
+    """flowers: that many of the last clumps are of blossoms"""
     rng, S = np.random.default_rng(seed), 2
     N = CARD * S
     out = np.zeros((ROWS * CARD, COLS * CARD, 4))
@@ -48,10 +49,16 @@ def clumps(seed, n=92, length=28, slim=.48):
         yy, xx = np.mgrid[0:N, 0:N] / N - .5
         k = smooth(.21, .16, np.hypot(xx, yy) * (1 + .18 * np.sin(5 * np.arctan2(yy, xx) + c)))      # (the dusk between its leaves: no pinholes)
         col, al = col + .22 * (k > 0)[..., None], np.maximum(al, k)
+        if c >= COLS * ROWS - flowers:
+            al[:] = 0
+            blossoms(col, al, rng, N)
+            n_ = 0
+        else:
+            n_ = n
         r = np.sqrt(rng.uniform(.0, 1, n)) * .37 * N
         r = np.sort(r)[::-1]                                                   # (the outer ones first, the middle over them)
         a = rng.uniform(0, 2 * np.pi) + np.arange(n) * 2.39996
-        for i in range(n):
+        for i in range(n_):
             L = length * S * rng.uniform(.72, 1.12)
             way = a[i] + rng.normal() * .55
             d = np.array([math.cos(way), math.sin(way)])
@@ -89,6 +96,20 @@ def clumps(seed, n=92, length=28, slim=.48):
     return np.clip(out, 0, 1)
 
 
+def blossoms(col, al, rng, N):
+    """a round head of small five-petalled flowers"""
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    for i in range(19):
+        a, d, R = i * 2.39996, math.sqrt((18.5 - i) / 19) * .33 * N, N * rng.uniform(.115, .15)
+        x, y, f = xx - N / 2 - d * math.cos(a), yy - N / 2 - d * math.sin(a), rng.uniform(0, 6.28)
+        q, t = np.hypot(x, y) / R, np.arctan2(y, x) + f
+        w = .62 + .38 * np.abs(np.cos(2.5 * t)) ** .6
+        k = smooth(1.0, .90, q / w)
+        v = (.52 + .30 * i / 19 + rng.normal() * .05) * (.66 + .42 * smooth(.05, .75, q)) * (1 - .16 * np.exp(-(np.cos(2.5 * t) / .16) ** 2)) * (1 - .10 * y / R) * (1 + .05 * np.sin(t * 24))
+        col += (v[..., None] * (1 + rng.normal(size=3) * .03) - col) * k[..., None]
+        al[:] = np.maximum(al, k)
+
+
 # ---- the light: what a leaf or a piece of bark turned toward `n` receives
 class Tone:
     def __init__(self, deep, mid, lit, edge, **k):
@@ -103,7 +124,7 @@ def leaf_light(tone, up, air, rim):
     return c + (tone.edge - c) * np.clip(rim, 0, 1)[:, None]
 
 
-def cards(tufts, tone, pic, rng, out_=None, per=24, size=1.25, bounds=None):
+def cards(tufts, tone, pic, rng, per=24, size=1.25, bounds=None, kinds=(0, COLS * ROWS), stray=.50, dome=1.72):
     """tufts: (centre, radius, outward, air). Each: small cut-out cards on a dome"""
     mean = lin(pic[..., :3][pic[..., 3] > .5]).mean(0)
     V, T, I, Q = [], [], [], []
@@ -113,13 +134,13 @@ def cards(tufts, tone, pic, rng, out_=None, per=24, size=1.25, bounds=None):
         ax = unit(o * .55 + UP * .75)
         n = max(7, int(round(per * (r / .3) ** 1.2)))
         for j in range(n):
-            g = (j + .5) / n * 1.72                                            # (a spiral from the top, down to a little under the middle)
+            g = (j + .5) / n * dome                                            # (a spiral from the top, down to a little under the middle)
             f = j * 2.39996 + rng.normal() * .3
             e1 = unit(np.cross(ax, [.3, .7, .2]))
             e2 = np.cross(ax, e1)
             d = ax * (1 - g) + math.sqrt(max(0, 1 - (1 - g) ** 2)) * (e1 * math.cos(f) + e2 * math.sin(f))
             m = c + d * r * np.array([1, 1, .82]) * rng.uniform(.62, 1.0)
-            z = unit(d + rng.normal(size=3) * .50)
+            z = unit(d + rng.normal(size=3) * stray)
             x = unit(np.cross(z, UP * .9 + rng.normal(size=3) * .55))
             y = np.cross(z, x)
             h = r * size / 2 * rng.uniform(.82, 1.12)
@@ -134,7 +155,7 @@ def cards(tufts, tone, pic, rng, out_=None, per=24, size=1.25, bounds=None):
             w = unit(q + d * .6)
             rim = (smooth(.35, 1.05, w @ SUN) * .55 + smooth(.55, 1.1, w @ o) * .25) * smooth(.25, .7, up) * air ** 2 * dim * rng.uniform(.35, 1.1)
             k = leaf_light(tone, up, np.full(4, air * (.35 + .65 * dim)), rim) * rng.uniform(.84, 1.16)
-            t, b = rng.integers(COLS * ROWS), len(V)
+            t, b = rng.integers(*kinds), len(V)
             V += list(P)
             for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 T.append(((t % COLS + .5 + sx * .496) / COLS, (t // COLS + .5 - sy * .496) / ROWS))
@@ -175,10 +196,10 @@ def curve(pts, step):
 
 class Wood:
     """limbs: (places (n, 3), radii (n), sides, texels a metre)"""
-    def __init__(self, tone, rng, side=1024, lamp=None, shade=None):
+    def __init__(self, tone, rng, side=1024, lamp=None, shade=None, rings=False):
         self.tone, self.rng, self.side, self.lamp, self.shade = tone, rng, side, lamp, shade
         self.V, self.T, self.I, self.P = [], [], [], []
-        self.limbs, self.small = [], None
+        self.limbs, self.rings = [], rings
 
     def add(self, pts, radii, sides, tex, foot=0, **k):
         self.limbs.append(dict(p=np.asarray(pts, float), r=np.asarray(radii, float), n=sides, tex=tex, foot=foot, **k))
@@ -193,6 +214,11 @@ class Wood:
         b = noise(h, w, ny * 3, nx * 2, rng, True)
         f2 = np.exp(-(b / .15) ** 2) * .45
         fine = noise(h, w, max(2, h // 7), max(3, int(w / 2.2)), rng, True)          # (the brush's hairs, along the limb)
+        if self.rings:                                                         # (a cherry's short lines across)
+            g = np.exp(-((noise(h, w, max(3, int(L / (.045 * big))), max(3, int(girth / (.16 * big))), rng, True) - 1.0) / .42) ** 2)
+            b = b + .7 * g
+            H = -.016 * f + .004 * g + .006 * b + .0016 * fine
+            return H * big, f * .8, b, fine
         H = -.020 * f - .008 * f2 + .005 * b + .0016 * fine
         return H * big, f, b, fine
 
@@ -239,7 +265,7 @@ class Wood:
                 E1.append(e)
             l['frame'] = (np.array(E1), np.cross(D, E1), D)
             l['len'] = np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
-            l['px'] = (max(10, int(round(2 * np.pi * np.median(l['r']) * l['tex']))), max(8, int(round(l['len'] * l['tex']))))
+            l['px'] = (l.get('wide') or max(10, int(round(2 * np.pi * np.median(l['r']) * l['tex']))), max(8, int(round(l['len'] * l['tex']))))
         k = 1.0
         while True:                                                            # (packed in rows, the longest first; smaller if they do not fit)
             x = y = 4
@@ -285,6 +311,28 @@ class Wood:
         pic = (srgb(np.clip(self.img, 0, 1)) * 255).round().astype(np.uint8)
         write_glb(work('walk', name + '.glb'), [(name, 'bark', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp(pic, quality=quality))], blend=False)
         return pic
+
+
+def grown(wood, name, least, sides, tex, step, short=.5, sink=0, skip=(), **more):
+    """the limbs of a tree grown before (walk_skel.py): those thicker than `least`; sides(r), tex(r)"""
+    d = np.load(work('walk', 'skel_%s.npz' % name))
+    P, R, n = d['P'], d['R'], 0
+    for k, c in enumerate(np.split(d['C'], np.cumsum(d['L'])[:-1])):
+        c = c[R[c] > least * (.8 if R[c].max() > 2 * least else 1)]
+        if k in skip or len(c) < 3:
+            continue
+        p, r = P[c], R[c].copy()
+        L = np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
+        if L < short:
+            continue
+        r[0] = min(r[0], r[1] * 1.15)                                          # (it leaves its parent at its own size, with a little collar)
+        j = np.unique(np.linspace(0, len(c) - 1, max(3, int(L / step(r.max())) + 1)).round().astype(int))
+        k_ = (np.pad(p, ((1, 1), (0, 0)), 'edge')[:-2] + p * 2 + np.pad(p, ((1, 1), (0, 0)), 'edge')[2:]) / 4
+        k_[0], k_[-1] = p[0], p[-1]
+        r[-1] *= .5
+        wood.add(k_[j], r[j], sides(r.max()), tex(r.max()), **more)
+        n += 1
+    return n
 
 
 def limb_to(wood, skeleton, q, r, tex, sides, rng, sag=.12, least=.006, step=.14, **more):
@@ -429,6 +477,75 @@ def dojo():
         sk = join(sk, b[2:], r[2:])
     twigs(w, sk, tufts, rng)
     w.done('tree_dojo_wood')
+
+
+PLUM = Tone('#0c0a18', '#251d33', '#564763', '#8a5570')
+PINK = Tone('#42192c', '#70324a', '#99506a', '#ac5c68')
+PLUM.__dict__.update({k: v for k, v in DUSK.__dict__.items() if k in ('bark', 'sky', 'glow', 'far', 'low')})
+MACH = np.array([(200, 400), (331, 411), (345, 402), (365, 399), (386, 402), (406, 408), (425, 420), (438, 435), (448, 450), (457, 470), (463, 488), (460, 500), (448, 508), (437, 512),
+                 (428, 535), (400, 560), (200, 620)], float)
+
+
+def machines():
+    rng = np.random.default_rng(3)
+    d = np.load(work('walk', 'skel_machines.npz'))
+    lo, hi = d['Fc'].min(0) - .12, d['Fc'].max(0) + .12
+
+    def fits(m, P, h):
+        if (P.min(0) < lo).any() or (P.max(0) > hi).any():
+            return False
+        e = (P + np.roll(P, 1, 0)) / 2
+        u, v = to_px(np.concatenate([m + (P - m) * .64, m + (e - m) * .88]))
+        return not ((u > 331) & ~inside(MACH, u, v) & (apart(MACH, u, v) > 1.5)).any()
+    mid = d['Fc'].mean(0)
+    tufts, heads = [], []
+    for c, a, r, f in zip(d['Fc'], d['Fd'], d['Fr'], d['Ff']):
+        r = float(np.clip(r * .92, .22, .40))
+        o = unit(unit(c - mid) + a * .4)
+        tufts.append([c - o * r * .25, r, o, .62 + .38 * float(smooth(-.9, .6, (c - mid)[2]))])
+        if f > 0:
+            heads.append([c + o * r * .46, r * rng.uniform(.30, .44), unit(o + a * .8), 1.0])
+    pic = clumps(5, flowers=3)
+    a = cards(tufts, PLUM, pic, rng, per=30, bounds=fits, kinds=(0, 9))
+    b = cards(heads, PINK, pic, rng, per=9, size=1.7, bounds=fits, kinds=(9, 12), stray=.16, dome=.55)
+    n = len(a[0])
+    V, T, I, Q = np.concatenate([a[0], b[0]]), a[1] + b[1], a[2] + [i + n for i in b[2]], np.concatenate([a[3], b[3]])
+    print('machines', len(tufts), 'tufts', len(heads), 'in flower', len(I) // 3, 'triangles')
+    write_glb(work('walk', 'tree_machines.glb'), [('tree_machines', 'leaves', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp((pic * 255).round().astype(np.uint8), quality=86, alpha_quality=92, exact=True), Q)], blend='MASK')
+    w = Wood(PLUM, rng, 1024, shade=lambda a: 1 - .40 * smooth(1.9, 3.0, a[:, 2]))
+    grown(w, 'machines', .012, lambda r: 18 if r > .1 else 12 if r > .035 else 6, lambda r: 220 if r > .03 else 90, lambda r: .10 if r > .035 else .2, short=.25)
+    w.limbs[0]['foot'], w.limbs[0]['floor'] = .22, .15
+    w.done('tree_machines_wood')
+
+
+def cherry():
+    """its wood alone; its blossom is walk_trees.py's"""
+    rng = np.random.default_rng(9)
+    t = Tone('#000000', '#000000', '#000000', '#000000')
+    t.__dict__.update({k: v for k, v in DUSK.__dict__.items() if k in ('sky', 'glow', 'far', 'low')})
+    t.bark = (rgb('#3c2a34'), rgb('#8a6c7a'))
+    t.low = np.array([.085, .060, .095])
+    w = Wood(t, rng, 2048, shade=lambda a: 1 - .22 * smooth(4, 9, a[:, 2]), rings=True)
+    d = np.load(work('walk', 'skel_cherry.npz'))
+    c = d['C'][:d['L'][0]]
+    p, r = d['P'][c], d['R'][c]
+    k = int(np.argmax(p[:, 2] > 5.9))                                          # (the trunk to its fork, then what goes on from there)
+    q = curve(p[:k + 1], .22)
+    f = np.linspace(0, 1, len(q))
+    w.add(q, np.interp(f, np.linspace(0, 1, k + 1), r[:k + 1]) * (1 - .42 * smooth(.80, 1, f)), 36, 140, foot=1.0, floor=0, wide=1900, keep=True, big=1.9)
+    q = curve(p[k - 6:], .6)
+    v = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(p) - k + 6), r[k - 6:])
+    n = int((v > .14).sum())
+    w.add(q[:n], v[:n] * (.80 + .2 * smooth(0, 4, np.arange(n))), 20, 44)
+    for i in range(10):                                                        # (the roots, half out of the ground)
+        a = i * .628 + rng.normal() * .12
+        e, L = np.array([math.cos(a), math.sin(a), 0]), rng.uniform(2.3, 4.2)
+        s = np.array([-e[1], e[0], 0]) * rng.normal() * .5
+        q = curve([p[0] + e * .35 + UP * .75, p[0] + e * 1.45 + UP * .16, p[0] + e * (1.55 + L * .4) + s - UP * .02, p[0] + e * (1.5 + L) + s * .2 - UP * .12], .25)
+        w.add(q, np.linspace(.42, .05, len(q)) ** 1.1, 14, 60, big=1.0)
+    n = grown(w, 'cherry', .11, lambda r: 18 if r > .4 else 12 if r > .2 else 7, lambda r: 48 if r > .3 else 24, lambda r: .5 if r > .4 else .9 if r > .2 else 1.3, short=1.6, skip=(0,))
+    print('cherry', n, 'limbs')
+    w.done('tree_cherry_wood', 84)
 
 
 if __name__ == '__main__':
