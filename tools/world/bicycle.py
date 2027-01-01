@@ -437,7 +437,7 @@ def basket(g, M):
     lx_, ly_ = cx + .012, -.018
     g.tube(M['cable'], [(lx_ + (.050 + .004 * math.sin(t * .7)) * math.cos(t), ly_ + (.066 + .005 * math.cos(t * .9)) * math.sin(t), z0 + .009 + .0046 * t / 2 + .002 * math.sin(t * 2.3)) for t in (i * math.pi / 14 for i in range(88))], .0048, 10)
     g.cyl(M['steel'], (lx_ + .038, ly_ - .030, z0 + .036), (lx_ + .050, ly_ + .026, z0 + .038), .0105, seg=20, bev=.002); g.cyl(M['yellow'], (lx_ + .0455, ly_ + .006, z0 + .0375), (lx_ + .0475, ly_ + .014, z0 + .0378), .0109, seg=20, bev=.0005)
-    a, b = Vector((cx - .050, .070, z0 + .006)), Vector((cx + .030, .098, z0 + .226)); v = (b - a).normalized(); e1 = v.orthogonal().normalized(); e2 = v.cross(e1)
+    a, b = Vector((cx + .050, -.088, z0 + .024)), Vector((cx + .056, .096, z0 + .030)); v = (b - a).normalized(); e1 = v.orthogonal().normalized(); e2 = v.cross(e1)
     rl = [((.0195 - .0008 * i / 9) * math.cos(i * .33), (.0195 - .0008 * i / 9) * math.sin(i * .33)) for i in range(130) if .0195 - .0008 * i / 9 > .004]       # the evening paper, rolled, in its band
     g.grid(M['sheet'], lambda p_, t: tuple(a.lerp(b, t) + e1 * rl[min(len(rl) - 1, int(p_ * (len(rl) - 1) + .5))][0] + e2 * rl[min(len(rl) - 1, int(p_ * (len(rl) - 1) + .5))][1]), len(rl) - 1, 2, True, .5)
     g.cyl(M['red'], a.lerp(b, .47), a.lerp(b, .485), .0201, seg=28)

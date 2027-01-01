@@ -1326,7 +1326,7 @@ def shop(g, M, L):
     pot(g, M, (7.7, 14.92, z), .15, .28, 'leaf', 150, 'navycup')
     for x, w in ((5.12, 46), (6.15, 54), (7.15, 50)):
         light(L, 'b_shop', 'POINT', (x, 16.98, 2.08), w, (255, 206, 180), .06)
-    for z_, e_ in ((7.26, 95), (2.42, 34)):                   # what the lit panes throw down their sills, slabs and rails
+    for z_, e_ in ((7.26, 95), (2.42, 10)):                   # what the lit panes throw down their sills, slabs and rails
         light(L, 'b_sill', 'AREA', (X0 - .085, 15.74 if z_ > 5 else 16.12, z_), e_, (255, 180, 104) if z_ > 5 else (255, 200, 160), 2.0, to=(X0 - .11, 15.74 if z_ > 5 else 16.12, 0), size_y=.13, spread=70)
     light(L, 'b_spill', 'AREA', (X0 - .10, 16.05, 2.1), 110, (255, 196, 148), 2.0, to=(X0 - 1.5, 16.0, 0), size_y=.6)
     light(L, 'b_case', 'POINT', (5.62, 17.70, 1.93), 6, (255, 214, 190), .05)
