@@ -36,9 +36,9 @@ def U(y):
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('b_' + k, *a, **kw))
-    P('plaster', (74, 82, 106), (57, 64, 86), wear=(100, 108, 136), wear_amt=.6, streak=.22, bump=.26, stucco=1.1, mottle=1.0, cracks=.35, crisp=(.28, .42), broad=.45, damp=1.5, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
+    P('plaster', (74, 82, 106), (57, 64, 86), wear=(100, 108, 136), wear_amt=.6, streak=.22, bump=.26, stucco=1.1, mottle=1.0, cracks=.35, crisp=(.28, .42), broad=.45, damp=.8, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
     P('plaster2', (74, 81, 104), (59, 65, 86), wear=(104, 110, 136), wear_amt=.5, streak=.22, bump=.26, stucco=1.1, mottle=1.0, cracks=.3, crisp=(.28, .42), broad=.6, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
-    P('trim', (90, 95, 114), (73, 78, 97), wear=(168, 142, 160), wear_amt=.85, streak=.45, bump=.2, stucco=.6, rough=.82, spec=.12, grain=90, tone=.08, rise=(1.0, .88, 8.8, 1.75))
+    P('trim', (102, 102, 114), (84, 85, 99), wear=(168, 142, 160), wear_amt=.85, streak=.45, bump=.2, stucco=.6, rough=.82, spec=.12, grain=90, tone=.08, rise=(1.0, .88, 8.8, 1.75))
     P('concrete', (112, 112, 122), (84, 86, 98), wear=(156, 154, 156), grime=.6, streak=.4, bump=.3, rough=.85, cracks=.5)
     P('party', (94, 92, 104), (74, 73, 86), wear=(146, 144, 150), streak=.4, bump=.4, stucco=1.8, broad=.6, crisp=(.5, .36), rough=.92, cracks=.4, grain=90, grain_amt=.24, tone=.05, grime=1.0, damp=1.5)
     P('party2', (128, 118, 116), (98, 92, 96), wear=(140, 136, 140), streak=.5, bump=.5, stucco=1.2, rough=.92, cracks=.5, grain=90, grain_amt=.3)
@@ -64,7 +64,7 @@ def mats():
         for ax in 'xyz':
             P(k + ax, c, a, wood=ax, rough=.5, streak=0, grime=.2, wear=(200, 164, 122), wear_amt=.35, bump=.1, ao=False)
     P('wallrose', (170, 142, 142), (152, 126, 128), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
-    P('wallcream', (206, 148, 88), (184, 126, 70), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
+    P('wallcream', (196, 126, 62), (172, 104, 48), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
     P('wallblue', (118, 122, 158), (102, 106, 142), rough=.85, streak=0, grime=.15, bump=.08, ao=False)
     P('ceiling', (222, 212, 196), rough=.9, streak=0, grime=.1, bump=.05, ao=False)
     P('tatami', (170, 160, 104), (150, 138, 88), rough=.9, streak=0, grime=.1, wood='x', ao=False)
@@ -645,8 +645,6 @@ def front(g, M):
             if d < 2 and R.random() < .07:
                 crack(u, v, a + R.choice((-.8, .8)), L * .4, w, d + 1)
         k_ = len(pts); g.tube(M['ink'], pts, [max(.0004, (.0019 - .0005 * d) * (1 - i / k_)) for i in range(k_)], 5, flat=.4)
-    for u, v, a, b, m, w in ((4.62, 4.05, .26, .17, 'repair2', .0222), (.80, 6.42, .19, .30, 'repair2', .0002), (2.9, 2.86, .48, .13, 'repair', .0002), (.66, 1.10, .17, .24, 'repair2', .0002)):
-        patch(u, v, a, b, m, w)
     for u, v, a, L, w in ((3.80, 5.05, -1.2, 1.1, .0012), (1.45, 3.50, -2.0, .9, .0012), (3.52, 1.00, -1.0, .7, .0012), (5.0, 7.80, -1.8, 1.4, .0236), (4.25, 5.40, -1.3, 1.2, .0236), (.55, 7.80, -1.4, 1.3, .0012), (1.15, 2.42, -2.1, .8, .0012), (2.2, 8.75, -1.6, .6, .0012), (4.75, 8.80, -1.3, .7, .0012)):
         crack(u, v, a, L, w)
     for z_, p_ in ((3.39, .072), (5.68, .072), (8.05, .082)):  # the mouldings' lips knocked off in places, the pale render under
@@ -1426,7 +1424,7 @@ def shop(g, M, L):
     pot(g, M, (7.7, 14.92, z), .15, .28, 'leaf', 150, 'navycup')
     for x, w in ((5.12, 46), (6.15, 54), (7.15, 50)):
         light(L, 'b_shop', 'POINT', (x, 16.98, 2.08), w, (255, 206, 180), .06)
-    for z_, e_ in ((7.26, 95), (2.42, 10)):                   # what the lit panes throw down their sills, slabs and rails
+    for z_, e_ in ((7.26, 240), (2.42, 10)):                   # what the lit panes throw down their sills, slabs and rails
         light(L, 'b_sill', 'AREA', (X0 - .085, 15.74 if z_ > 5 else 16.12, z_), e_, (255, 180, 104) if z_ > 5 else (255, 200, 160), 2.0, to=(X0 - .11, 15.74 if z_ > 5 else 16.12, 0), size_y=.13, spread=70)
     light(L, 'b_spill', 'AREA', (X0 - .10, 16.05, 2.1), 110, (255, 196, 148), 2.0, to=(X0 - 1.5, 16.0, 0), size_y=.6)
     light(L, 'b_case', 'POINT', (5.62, 17.70, 1.93), 6, (255, 214, 190), .05)
@@ -1525,12 +1523,12 @@ def living(g, M, L):
     for i, mt in enumerate(('darkx', 'navycup')):
         for k in (-.06, .06):
             soft(g, mt, (7.62, 16.85 + i * .5 + k, z + .05), (.27, .095, .09), (0, .06, 0), .6)
-    light(L, 'b_living', 'POINT', (lx - .05, ly - .35, 7.55), 16, (255, 166, 84), .15)
+    light(L, 'b_living', 'POINT', (lx - .05, ly - .35, 7.55), 7, (255, 166, 84), .15)
     light(L, 'b_shelf', 'POINT', (5.85, 17.72, 7.35), 2.2, (255, 208, 150), .06)
-    light(L, 'b_halo', 'POINT', (lx, ly + .10, 7.74), 6.5, (255, 190, 112), .05)
+    light(L, 'b_halo', 'POINT', (lx, ly + .10, 7.74), 4.5, (255, 190, 112), .05)
     light(L, 'b_curtain', 'POINT', (5.35, 16.55, 6.9), 130, (255, 216, 160), .20)
     for y_, z_ in ((16.4, 6.35), (15.4, 6.05)):              # what leaks out over the lining, the slab and the rail
-        light(L, 'b_leak', 'POINT', (X0 - .02, y_, z_), 2.2, (255, 176, 104), .08); light(L, 'b_living2', 'POINT', (lx2, ly2, 7.15), 32, (255, 176, 92), .15)
+        light(L, 'b_leak', 'POINT', (X0 - .02, y_, z_), 9, (255, 160, 84), .08); light(L, 'b_living2', 'POINT', (lx2, ly2, 7.15), 32, (255, 176, 92), .15)
 
 
 def bedroom(g, M, L):
@@ -1557,9 +1555,9 @@ def bedroom(g, M, L):
     g.wall(PX, yw, 0, '-x'); bookcase(g, M, 3.0, 4.2, z, 1.95, rows=5, wood='pale'); picture(g, M, 1.1, 4.25, 1.75, 4.8, 0, 'palez'); g.pop()
     curtain(g, M['curtain2'], 16.44, 16.02, 3.62, 5.09, X0 + .125, .022, 5)
     def tied(s, t):                                          # the right-hand one drawn aside by its cord: its edge falls slantwise over the dark
-        q = min(1, t / .66); q = q * q * (3 - 2 * q) * .55 + q * .45; yl = 15.42 - .42 * q + .06 * max(0, t - .66) / .34
+        q = min(1, t / .66); q = q * q * (3 - 2 * q) * .55 + q * .45; yl = 15.44 - .26 * q + .04 * max(0, t - .66) / .34
         return X0 + .100 + .020 * math.sin(s * 44 + 1.5 * t) * (.7 + .5 * q), yl + (14.66 - yl) * s, 5.09 - 1.47 * t
-    g.grid(M['curtain2'], tied, 90, 26); g.tube(M['curtain2'], [(X0 + .100 + .030 * math.cos(a_), 14.83 + .17 * math.sin(a_), 4.12 + .02 * math.sin(a_)) for a_ in (i * math.pi / 12 for i in range(24))], .008, 8, True)
+    g.grid(M['curtain2'], tied, 90, 26); g.tube(M['curtain2'], [(X0 + .100 + .030 * math.cos(a_), 14.92 + .25 * math.sin(a_), 4.12 + .02 * math.sin(a_)) for a_ in (i * math.pi / 12 for i in range(24))], .008, 8, True)
     g.box(M['towel2'], (5.25, 14.28, z), (7.1, 15.75, z + .012), .005)
     g.box(M['oakx'], (7.55, 15.72, z), (7.95, 16.10, z + .46), .008); g.box(M['oakz'], (7.542, 15.75, z + .24), (7.552, 16.07, z + .43), .003); g.ball(M['brass'], (7.535, 15.91, z + .335), .012, 12, 8)
     g.lathe(M['ceramic'], [[(0, 0), (.05, 0)], [(.05, 0), (.058, .05), (.030, .12), (.012, .15), (.012, .19)]], Matrix.Translation((7.76, 15.91, z + .46)), 26); g.lathe(M['paper'], [[(.055, .31), (.100, .16)], [(.098, .16), (.053, .31)]], Matrix.Translation((7.76, 15.91, z + .46)), 30); g.ball(M['warm'], (7.76, 15.91, z + .675), .026, 14, 8)
@@ -1638,6 +1636,19 @@ def behind(g, M, L):
     for i, c in enumerate(('sheet', 'bed', 'sheet')):        # futons folded in the corner
         soft(g, c, (x1 - .42, 17.15 + .0, z + .09 + i * .15), (.66, .50, .18), (0, 0, .04 * (i - 1)), .22)
     lx_, ly_ = (x0 + x1) / 2, 16.35; g.tube(M['rubber'], [(lx_, ly_, CE[1]), (lx_, ly_, z + 1.72)], .005, 6); g.lathe(M['paper'], [[(.05, .20), (.16, .08), (.21, 0)], [(.207, 0), (.157, .078), (.05, .195)]], Matrix.Translation((lx_, ly_, z + 1.52)), 32); g.ball(M['warm'], (lx_, ly_, z + 1.56), .042, 18, 10)
+    for px_, py_, z_, c_, e_ in ((9.86, 17.40, FL[0], CE[0], 34), (x1 - .62, 15.55, FL[2], CE[2], 22)):      # a lamp on its cord in each kitchen
+        pendant(g, M, px_, py_, c_, z_ + 1.72, .15, 'doorred' if z_ < 1 else 'doorgreen'); light(L, 'b_cord', 'POINT', (px_, py_, z_ + 1.60), e_, (255, 206, 146), .05)
+    garment(g, M, 'towel', (x1 - .10, 17.48, FL[0] + 1.66), math.pi / 2, .86, .36, .20, .8)      # an apron behind the yard door, a cap shelf by it, baskets
+    g.box(M['oakx'], (x1 - .30, 16.52, FL[0] + 1.42), (x1 - .01, 16.98, FL[0] + 1.445), .004)
+    for i, c in enumerate(('yellow', 'green', 'red')):
+        g.cyl(M[c], (x1 - .15, 16.60 + i * .15, FL[0] + 1.445), (x1 - .15, 16.60 + i * .15, FL[0] + 1.58 + .03 * (i % 2)), .052, seg=22, bev=.005)
+    for z_ in (FL[2],):                                      # the top kitchen's wall: a shelf of plates, pans on their hooks, two prints, a tall plant
+        g.wall(PX + .1, Y0, 0, '+x'); picture(g, M, 14.35 - Y0, z_ + 1.25, 14.95 - Y0, z_ + 1.70, 0, 'palez'); g.box(M['oakx'], (16.34 - Y0, z_ + 1.38, 0), (17.10 - Y0, z_ + 1.405, .20), .004)
+        for i in range(5):
+            q_ = 16.42 - Y0 + i * .145; g.push(Matrix.Translation((q_, z_ + 1.405 + .085, .07)) @ Matrix.Rotation(-.22, 4, 'X')); g.cyl(M[('ceramic', 'bed', 'ceramic', 'casebox', 'ceramic')[i]], (0, 0, 0), (0, 0, .010), .080 - .008 * (i % 2), seg=28, bev=.003); g.pop()
+        for i in range(4):
+            q_ = 16.44 - Y0 + i * .19; g.cyl(M['brass'], (q_, z_ + 1.33, 0), (q_, z_ + 1.33, .035), .005, seg=8); g.cyl(M['iron'], (q_, z_ + 1.14, .012), (q_, z_ + 1.14, .040), .070 - .010 * (i % 2), seg=26, bev=.004); g.box(M['iron'], (q_ - .008, z_ + 1.18, .016), (q_ + .008, z_ + 1.34, .024), .002)
+        g.pop(); pot(g, M, (8.42, 14.42, z_), .15, .28, 'leaf', 170, 'navycup')
     g.cyl(M['iron'], (9.15, 14.02, 2.02), (9.15, 14.02, 2.10), .018, seg=12); g.ball(M['warm'], (9.15, 14.02, 1.985), .034, 16, 10); light(L, 'b_under', 'POINT', (9.15, 13.98, 1.86), 26, (255, 212, 158), .05)      # a bulb under the stair, a shelf of bottles, brooms
     g.box(M['palex'], (8.75, 13.62, 1.02), (9.75, 13.92, 1.045), .004)
     for i in range(6):
