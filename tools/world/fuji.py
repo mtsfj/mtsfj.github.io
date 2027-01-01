@@ -167,7 +167,7 @@ def mountain(col, na=2600, nr=900):
     snow = smooth(-26, 26, s)
     # the couloirs: long thin tongues down the shaded side, each its own length
     uu = u + 0.0035 * (fbm2(u * 30, q * 1.6, 55, 30, 2) - 0.5)
-    for f, sd, wd in ((46, 56, 0.86), (97, 57, 0.90)):
+    for f, sd, wd in ((46, 56, 0.90), (97, 57, 0.925)):
         cw = 1 - np.abs(2 * noise2(uu * f, 0 * u + 0.5, sd, f) - 1)
         end = line - carry * (0.1 + 1.35 * noise2(uu * f * 2, 0 * u + 9.5, sd + 4, f * 2))
         side = smooth(250, 268, deg) + smooth(28, 10, deg) + 0.5 * smooth(195, 215, deg) * smooth(262, 250, deg)
@@ -257,7 +257,7 @@ def haze(n, surface, low=(112, 87, 103), high=(126, 78, 94), k=1.0):
     # from above, the ray crosses less of the basin's haze
     zc = n.math('ADD', z, n.math('MULTIPLY', n.sep(n.new('ShaderNodeNewGeometry').outputs['Incoming'])[2], d))
     f = n.math('DIVIDE', n.math('MAXIMUM', n.math('SUBTRACT', 1900.0, z), 1.0), n.math('MAXIMUM', n.math('ABSOLUTE', n.math('SUBTRACT', zc, z)), 1.0))
-    f = n.mix(n.smooth(300.0, 1500.0, zc), (1.0, 1.0, 1.0, 1.0), n.comb(*[n.math('MULTIPLY', n.math('MINIMUM', f, 1.0), 0.38)] * 3))
+    f = n.mix(n.smooth(300.0, 1500.0, zc), (1.0, 1.0, 1.0, 1.0), n.comb(*[n.math('MULTIPLY', n.math('MINIMUM', f, 1.0), 0.46)] * 3))
     seen = n.sep(f)[0]
     basin = n.math('MULTIPLY', n.math('POWER', n.smooth(2500.0, 350.0, z), 1.25),
                    n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('MULTIPLY', n.math('MINIMUM', d, 6500.0), seen), -4.2e-4 * k))))
@@ -269,9 +269,9 @@ def rock_material():
     m, n = fc.material('fuji_rock_snow')
     col, snow = n.attr('Col'), n.attr('snow', 'Fac')
     p = n.pos()
-    near = n.smooth(7000.0, 3200.0, fc.distance(n)); crumb = n.noise(p, 0.11, 6, 0.72)          # what only shows from near by
+    near = n.smooth(7000.0, 3200.0, fc.distance(n)); rb = n.new('ShaderNodeTexNoise', noise_type='RIDGED_MULTIFRACTAL'); n.put(rb.inputs['Vector'], n.vmath('MULTIPLY', p, (1.0, 1.0, 0.55))); rb.inputs['Scale'].default_value = 0.016; rb.inputs['Detail'].default_value = 7; rb.inputs['Roughness'].default_value = 0.62; crumb = n.math('MULTIPLY', rb.outputs[0], 0.55, clamp=True)          # its sharp ribs, which only show from near by
     fine = n.noise(p, 0.022, 6, 0.65); veins = n.noise(p, 0.006, 5, 0.6, 1.2)
-    broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62), n.math('MULTIPLY', n.math('SUBTRACT', crumb, 0.5), 0.75))))
+    broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62), n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.5), 0.75))))
     c = n.mix(1.0, col, n.ramp(fine, [(0.25, (150, 150, 150)), (0.75, (255, 255, 255))]), 'MULTIPLY')
     c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.7, veins), n.math('SUBTRACT', 0.5, n.math('MULTIPLY', snow, 0.45))), c, rgba((150, 104, 104)))
     # the woods, crown by crown; the clearings' lanes
@@ -282,21 +282,21 @@ def rock_material():
     c = n.mix(1.0, c, n.comb(sk, sk, sk), 'MULTIPLY')                       # beds of lava, one on another
     b = n.new('ShaderNodeBump'); n.put(b.inputs['Strength'], n.math('MULTIPLY_ADD', near, 0.25, 0.75)); b.inputs['Distance'].default_value = 26.0
     n.put(b.inputs['Height'], n.math('ADD', n.math('ADD', fine, n.math('MULTIPLY_ADD', broken, 0.25, n.math('MULTIPLY', n.math('MULTIPLY', st, bare), -0.30))), n.math('MULTIPLY', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 3.2)), 0.045, 4, 0.7, 0.8), 0.55)))
-    hh = b.inputs['Height'].links[0].from_socket; n.put(b.inputs['Height'], n.math('MULTIPLY_ADD', n.math('MULTIPLY', crumb, near), 0.42, hh))
+    hh = b.inputs['Height'].links[0].from_socket; n.put(b.inputs['Height'], n.math('MULTIPLY_ADD', n.math('MULTIPLY', n.math('MULTIPLY', crumb, near), n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.82))), 0.95, hh))
     face = n.ramp(crumb, [(0.30, (110, 100, 122)), (0.50, (214, 200, 206)), (0.70, (255, 250, 244))]); c = n.mix(n.math('MULTIPLY', near, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.75))), c, n.mix(1.0, n.mix(0.4, c, rgba((150, 118, 128))), face, 'MULTIPLY'))
     s = n.new('ShaderNodeBsdfPrincipled')
     n.put(s.inputs['Base Color'], c); n.put(s.inputs['Normal'], b.outputs[0])
     n.put(s.inputs['Roughness'], n.math('SUBTRACT', 0.95, n.math('MULTIPLY', broken, 0.35)))
     s.inputs['Specular IOR Level'].default_value = 0.15
     # the snow's own relief: runnels, wind ripples, small shelves, turned to or from the light
-    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), n.math('MULTIPLY_ADD', near, 0.58, 0.40), n.math('MULTIPLY_ADD', near, -0.58, 0.78))
-    g = n.mix(n.smooth(3150.0, 2050.0, n.sep(p)[2]), glow((245, 198, 162)), glow((222, 142, 138)))
+    lit = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-0.86, -0.28, 0.42)).normalized()), out=1); lit = n.math('MULTIPLY_ADD', n.smooth(0.02, 0.62, lit), n.math('MULTIPLY_ADD', near, 0.72, 0.22), n.math('MULTIPLY_ADD', near, -0.68, 0.90))
+    g = n.mix(n.smooth(3000.0, 1900.0, n.sep(p)[2]), glow((245, 198, 162)), glow((236, 156, 148)))
     g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
-    n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), lit), 1.04)), a.inputs[1])
+    n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), lit), 1.16)), a.inputs[1])
     # the lakes keep the sky's last colour; windows along their shores
     sky = fc.sky_of(n, n.vmath('REFLECT', fc.view_dir(n), (0.0, 0.0, 1.0)))
-    w = n.mixs(n.attr('lake', 'Fac'), a.outputs[0], n.emit(n.mix(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (0.004, 0.02, 0.0)), 1.0, 3), 0.45, 0.10), glow((92, 66, 94)), sky), n.math('MULTIPLY_ADD', n.smooth(0.3, 1.0, n.attr('lake', 'Fac')), 0.55, 0.40)))
+    w = n.mixs(n.attr('lake', 'Fac'), a.outputs[0], n.emit(n.mix(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (0.004, 0.02, 0.0)), 1.0, 3), 0.28, 0.06), glow((104, 76, 102)), sky), n.math('MULTIPLY_ADD', n.smooth(0.3, 1.0, n.attr('lake', 'Fac')), 0.55, 0.40)))
     v = n.new('ShaderNodeTexVoronoi'); n.put(v.inputs['Vector'], p); v.inputs['Scale'].default_value = 1 / 60.0
     dot = n.math('MULTIPLY', n.smooth(0.17, 0.09, v.outputs['Distance']), n.math('MULTIPLY', n.smooth(0.25, 0.5, n.attr('shore', 'Fac')), n.math('GREATER_THAN', n.sep(v.outputs['Color'])[0], 0.62)))
     q = n.new('ShaderNodeAddShader'); n.t.links.new(w, q.inputs[0]); n.t.links.new(n.emit(glow((255, 168, 104)), n.math('MULTIPLY', dot, 2.2)), q.inputs[1])
@@ -390,13 +390,6 @@ def clouds(col, prof):
         look_r = lambda x, y: dm[int(np.clip(round(y), 0, dm.shape[0] - 1)), int(np.clip(round(x), 0, dm.shape[1] - 1))]
         for x, y, r in discs:
             balls.append((x, y, 0.0, r))
-            for _ in range(int(1 + r * 0.55)):                            # medium heads on its upper half
-                v = rng.normal(size=3); v /= np.linalg.norm(v)
-                if v[1] > 0.25:
-                    continue
-                c = np.array([x, y, 0]) + v * r * 0.66; rr = min(r * rng.uniform(0.42, 0.70), look_r(c[0], c[1]))
-                if rr > 1.2:
-                    balls.append((*c, rr))
             if r > 2.2:
                 for _ in range(4):                                        # its depth: it rolls on behind and before, never in rows
                     dz = rng.uniform(-2.9, 2.9) * r; rr = r * (1.05 - 0.19 * abs(dz) / r) * rng.uniform(0.75, 1.1)
@@ -409,10 +402,10 @@ def clouds(col, prof):
         T = (f[None] + (np.arange(len(B)) * k)[:, None, None]).reshape(-1, 3)
         tmp = fc.mesh('tmp', V, T, col)
         md = tmp.modifiers.new('r', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.42 if __name__ == '__main__' else 0.7
-        sm = tmp.modifiers.new('s', 'SMOOTH'); sm.factor = 0.5; sm.iterations = 5
-        t1 = bpy.data.textures.new('puffs', 'VORONOI'); t1.noise_scale = 7.5; t1.distance_metric = 'DISTANCE'
+        sm = tmp.modifiers.new('s', 'SMOOTH'); sm.factor = 0.5; sm.iterations = 6
+        t1 = bpy.data.textures.new('puffs', 'VORONOI'); t1.noise_scale = 9.0; t3 = bpy.data.textures.new('puffs', 'VORONOI'); t3.noise_scale = 4.3; t4 = bpy.data.textures.new('puffs', 'VORONOI'); t4.noise_scale = 2.1
         t2 = bpy.data.textures.new('wisps', 'CLOUDS'); t2.noise_scale = 2.2; t2.noise_depth = 4
-        for t, s, mid in ((t1, -1.15, 0.52), (t2, 0.9, 0.5)):
+        for t, s, mid in ((t1, -3.4, 0.42), (t3, -1.9, 0.45), (t4, -0.95, 0.48), (t2, 0.45, 0.5)):
             dd = tmp.modifiers.new('d', 'DISPLACE'); dd.texture = t; dd.strength = s; dd.mid_level = mid
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
         bpy.data.objects.remove(tmp)
@@ -433,7 +426,7 @@ def clouds(col, prof):
         me.vertices.foreach_set('co', out.astype(np.float32).ravel()); me.name = 'fuji_cloud_' + name
         ob = bpy.data.objects.new('fuji_cloud_' + name, me); col.objects.link(ob)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.update()
-        st = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.50, (110, 77, 106)), (0.68, (142, 90, 114)), (0.84, (190, 107, 119)), (1.0, (240, 142, 132))]
+        st = CLOUD_RAMP
         cc = np.stack([np.interp(g, [s[0] for s in st], [em(s[1])[j] for s in st]) for j in range(3)], 1)
         fc.set_colour(ob, cc); fc.set_value(ob, t, 'height')
         ob.data.materials.clear(); ob.data.materials.append(mat); ob['kind'] = 'solid'; ob['depth_m'] = round(D)
@@ -443,27 +436,22 @@ def clouds(col, prof):
 
 
 # more banks all around the flank, behind it from the painting's eye: (which one, angle about the summit, radius, height, scale, turn)
-CLOUD_RAMP = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.50, (110, 77, 106)), (0.68, (142, 90, 114)), (0.84, (190, 107, 119)), (1.0, (236, 142, 132))]
+CLOUD_RAMP = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.46, (118, 83, 110)), (0.64, (156, 99, 120)), (0.80, (204, 118, 126)), (1.0, (248, 158, 146))]
 
 
 def billow(col, name, seed, L=520.0, W=230.0, H=150.0, vox=5.0):
     """a bank of cumulus for the sides no painting shows: great billows on a flat base, smaller and smaller towards its rim"""
     rng = np.random.default_rng(seed); b = []
-    core = [(rng.uniform(-.75, .75), rng.uniform(-.5, .5), rng.uniform(.7, 1.0)) for _ in range(5)]                 # its towers
-    tall = lambda x, y: max(k * math.exp(-(((x - a) / .34) ** 2 + ((y - c) / .5) ** 2)) for a, c, k in core) * .85 + .15
-    for i in range(190):
-        x, y = rng.uniform(-1, 1), rng.uniform(-1, 1); e = math.hypot(x, y)
-        if e > .92 or e > .74 + .18 * rng.random():
-            continue
-        h = tall(x, y) * (1 - e ** 3); r = H * (.10 + .34 * h) * rng.uniform(.75, 1.25); z = rng.uniform(.0, .8) * h * H; b.append((x * L, y * W, z, r))
-        for _ in range(int(2 + 4 * h)):
-            a, t = rng.uniform(0, 6.28), rng.uniform(.0, 1.4); q = r * rng.uniform(.34, .62); b.append((x * L + r * .75 * math.cos(a) * math.cos(t), y * W + r * .75 * math.sin(a) * math.cos(t), z + r * .75 * math.sin(t), q))
-    for _ in range(18):                                                   # wisps that trail from it
-        a = rng.uniform(0, 6.28); k = rng.uniform(.80, .98); b.append((L * k * math.cos(a), W * k * math.sin(a), rng.uniform(-4, 8), rng.uniform(20, 40)))
+    for i in range(9):                                                    # the great lobes, tallest in the middle, lower and smaller to the ends
+        x = -0.78 + 1.56 * (i + rng.uniform(.1, .9)) / 9; k = (1 - abs(x) ** 2.2) * rng.uniform(.55, 1.05); r = H * (.34 + .42 * k); b.append((x * L, rng.normal() * W * .22, H * .10 + H * .42 * k, r))
+        for _ in range(3):
+            a, t = rng.uniform(0, 6.28), rng.uniform(-.1, 1.1); q = r * rng.uniform(.45, .72); b.append((x * L + r * .7 * math.cos(a) * math.cos(t), b[-1][1] * .3 + W * .45 * math.sin(a) * math.cos(t), H * .12 + H * .42 * k + r * .62 * math.sin(t), q))
+    for i in range(16):                                                   # the low shelf it stands on, thinning to its rim
+        a = 6.28 * i / 16 + rng.normal() * .15; k = rng.uniform(.62, .92); b.append((L * k * math.cos(a), W * .8 * k * math.sin(a), H * .06, H * rng.uniform(.16, .30)))
     b = np.array(b); v, f = _ico(2); V = (v[None] * b[:, 3, None, None] + b[:, None, :3]).reshape(-1, 3); low = V[:, 2] < 0; V[low, 2] *= .22       # the flat base
     T = (f[None] + (np.arange(len(b)) * len(v))[:, None, None]).reshape(-1, 3); o = fc.mesh('tmp', V, T, col)
-    m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 4
-    for kind, sc, st in (('VORONOI', 52, -15), ('VORONOI', 21, -8), ('CLOUDS', 11, 8)):
+    m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 7
+    for kind, sc, st in (('CLOUDS', 130, 46), ('VORONOI', 74, -44), ('VORONOI', 36, -22), ('VORONOI', 17, -10), ('CLOUDS', 8, 5)):
         t = bpy.data.textures.new('billow', kind); t.noise_scale = sc
         if kind == 'CLOUDS':
             t.noise_depth = 4
