@@ -998,8 +998,10 @@ def build(collection):
         s = rng.uniform(0.5, 0.8) if y < 330 else rng.uniform(0.6, 1.0) if y < 1200 else rng.uniform(0.9, 1.6)
         if len(t) == 3:
             for i in range(22):                                           # a clump, its top on the painted row
-                q = rng.uniform(0.9, 1.5) if i < 2 else rng.uniform(1.4, 2.1); top = t[2] - (0 if i == 0 else rng.uniform(6, 22))
-                put('town_tree', tr[(1, 2, 4, 5)[rng.integers(4)]], x + (rng.uniform(-5, 5) if i else 0), y + rng.normal() * 3, top - 7.0 * q, rng.uniform(0, 6), q)
+                q = rng.uniform(0.9, 1.5) if i < 2 else rng.uniform(1.4, 2.1); top = t[2] - (0 if i == 0 else 3.2 * i if i < 5 else rng.uniform(8, 22))
+                put('town_tree', tr[(1, 2, 4, 5)[rng.integers(4)]], x + (rng.uniform(-1.6, 1.6) * min(i, 3) if i else 0), y + rng.normal() * 3, top - 7.0 * q, rng.uniform(0, 6), q)
+            continue
+        if -20 < x < -9 and y < 189:                                     # (the painted red sign stays in sight)
             continue
         if -36 < x < 22 and 158 <= y < 430:                               # (nothing tall before the painted roofs)
             s *= 0.42
