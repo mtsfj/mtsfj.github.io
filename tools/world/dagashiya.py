@@ -115,6 +115,24 @@ def paper_pane(k=1.0):
         h = g.step(g.v('LENGTH', g.v('SUBTRACT', p, (-10.6, 12.5, 1.85))), 1.6, .2, .45, 1.15)
         c = g.noise(p, 7, 4, .6)
         w = g.m('MULTIPLY', g.m('MULTIPLY', g.step(e, 0, .12, .45, 1.0), g.m('MULTIPLY', z, h)), g.step(c, .3, .7, .82, 1.1))
+        # what stands behind them: the gathered curtains at both sides, the bottles on the sill
+        x_, y_, z_ = g.sep(p)[:3]
+        sh = None
+        for on, u, half in ((g.m('LESS_THAN', x_, -10.80), g.m('SUBTRACT', y_, 12.44), .55), (g.m('GREATER_THAN', y_, 13.60), g.m('SUBTRACT', x_, -9.98), .35)):
+            off = g.m('MULTIPLY', g.m('GREATER_THAN', g.m('ABSOLUTE', u), half + .03), 1.0)                # (the door's own panes: none)
+            edge = g.m('ADD', half * .46, g.m('MULTIPLY', g.step(z_, 1.15, 1.9), half * .18))
+            cur = g.step(g.m('ABSOLUTE', u), edge, g.m('ADD', edge, .035))
+            fold = g.m('ADD', .30, g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', u, 150.0)), .10))
+            m_ = g.m('MULTIPLY', g.m('MULTIPLY', cur, on), g.m('SUBTRACT', 1.0, off))
+            f_ = g.m('SUBTRACT', 1.0, g.m('MULTIPLY', m_, g.m('SUBTRACT', 1.0, fold)))
+            sh = f_ if sh is None else g.m('MULTIPLY', sh, f_)
+        for yc_, w_, h_, neck in ((12.33, .034, .17, .25), (12.245, .030, .15, .22), (12.60, .042, .09, .09), (12.70, .034, .19, .27)):
+            dy_ = g.m('ABSOLUTE', g.m('SUBTRACT', y_, yc_))
+            body = g.m('MULTIPLY', g.step(dy_, w_ + .008, w_ - .004), g.step(z_, 1.135 + h_ + .012, 1.135 + h_ - .012))
+            nk = g.m('MULTIPLY', g.step(dy_, .017, .009), g.step(z_, 1.135 + neck + .008, 1.135 + neck - .004))
+            m_ = g.m('MULTIPLY', g.m('MAXIMUM', body, nk), g.m('LESS_THAN', x_, -10.80))
+            sh = g.m('MULTIPLY', sh, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', m_, .68)))
+        w = g.m('MULTIPLY', w, sh)
         warm = g.v('SCALE', kit.emit_colour('#dca050'), g.m('MULTIPLY', w, k))
         cool = g.v('SCALE', (.020, .024, .075), g.m('MULTIPLY', z, g.step(c, .3, .7, .7, 1.2)))
         b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': (.10, .10, .14), 'Roughness': .32, 'Emission Color': g.mix(out, cool, warm), 'Emission Strength': 1.0})
@@ -198,7 +216,7 @@ def mats():
         shelf=wood('#7c4c30', vary=.35), shelf2=wood('#5e331b', vary=.4), dark=wood('#24110a', vary=.4, coat=.1, rough=.75),
         slat=wood('#5f3120', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#ad7450', vary=.3),
         floor=wood('#956047', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.45, wear=.30, wear_width=.002, wear_col=(.17, .080, .045), grime=.6), floor2=wood('#704632', vary=.42, tone=.5, coat=.4, coat_rough=.3, rough=.5, rough_var=.4, wear=.3, wear_width=.002, grime=.8), sill=wood('#2c190d', vary=.4), dusk1=wood('#33190d', vary=.4, coat=.1, rough=.75), dusk2=wood('#45230f', vary=.4, coat=.1, rough=.7), backs=wood('#2e160b', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
-        beam=wood('#271810', rough=.6, coat=.2), ceil=wood('#150e0a', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#7c4b2e', vary=.35, wear=.8), wall=wood('#70533c', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
+        beam=wood('#271810', rough=.6, coat=.2), ceil=wood('#150e0a', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#7c4b2e', vary=.35, wear=.8), wall=wood('#6c452f', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
         oldwood=kit.aged_boards('#6a5142', streaks=.4, splash=.9, grime=.9), crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.35, vary=.15, grime=.8, flakes=.10, wear_col=(.22, .15, .09)), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
         brass=kit.bare_metal('#b88a48'), steel=kit.bare_metal('#c6c2ba', rough=.26), iron=kit.painted_metal('#2b2725', grime=.4),
         cream=kit.painted_metal('#cfc4ac', grime=.4), glass=jar_glass('#fbfbfc', .03, .006), jar=jar_glass('#ffffff', 1.35), jarrim=jar_glass('#f4f8f6', 1.3, .16), lid=sweet('#d2c9bd', .15, 1.0, 0, .25), paper=kit.cardboard('#a5815c', vary=.06),
@@ -965,12 +983,12 @@ def lamp(c, M):
         q.visible_camera = q.visible_glossy = False
     ob.children[fill]['fill'] = 1
     h = kit.Build(PART + '_lamp_halo', 4)                                       # the dusty air glowing round the bulb (a volume, for the stills)
-    R0 = .27
+    R0 = .20
 
     def air(mt, g):
         d = g.v('LENGTH', g.v('SUBTRACT', g.n('ShaderNodeNewGeometry').outputs['Position'], (x, d0, zr - .03)))
         k = g.m('POWER', g.step(d, R0, .0), 2.2)
-        em = g.n('ShaderNodeEmission', {'Color': (1.0, .38, .05), 'Strength': g.m('MULTIPLY', k, 4.0)}).outputs[0]
+        em = g.n('ShaderNodeEmission', {'Color': (1.0, .38, .05), 'Strength': g.m('MULTIPLY', k, 6.0)}).outputs[0]
         g.nt.links.new(em, g.n('ShaderNodeOutputMaterial').inputs['Volume'])
     d0 = d
     am = kit._cached('lamp_air', 1, air)
@@ -1063,9 +1081,9 @@ def soda_case(c, M):
             for i in range(9):
                 px = x0 + .066 + i * .0575
                 py = d + .075 + row * .115
-                if px > x1 - .065:
+                if px > x1 - .065 or (k, row, i) in ((0, 0, 2), (1, 0, 4), (0, 0, 6), (0, 1, 6)):
                     continue
-                o = T((px, py, z))
+                o = T((px, py, z)) @ Rz((i * 37 + k * 11) % 50 - 25)
                 s = (zi1 - zi0) / .44
                 b.lathe([(r * .90, h * s) for r, h in ((0, 0), (.024, 0), (.026, .006), (.026, .078), (.020, .088), (.018, .096), (.024, .106), (.025, .128), (.014, .150), (.012, .166), (.014, .170))], teal, 12, m=o)
                 b.lathe([(r * .84, h * s) for r, h in ((0, .001), (.022, .004), (.022, .076), (.016, .09), (.020, .11), (.016, .126), (0, .128))], sweet('#3c5854', .10, 1.0), 10, m=o)
@@ -1118,7 +1136,7 @@ def ball_crate(c, M):
     for r in (689, 691, 702.5, 705.5):
         for x in (x0 + .012, x0 + .036, x1 - .012, x1 - .036):
             strew(b, BALL, [T((x, d - .0005, Z(r, d))) @ S(.0042, .0022, .0042)], [nail])
-    ball(b, T((X(209.3, d + .11), d + .11, Z(679.4, d + .11))) @ Rz(-8) @ Rx(24) @ Ry(20), .0775, ('#3d5878', '#b49021', '#efe3cf', '#b82a1c', '#fbc209', '#d8260c', '#f2ead8', '#526d90'), '#f2ead8', .20)
+    ball(b, T((X(209.3, d + .11), d + .11, Z(679.4, d + .11))) @ Rz(-8) @ Rx(24) @ Ry(20), .0715, ('#3d5878', '#b49021', '#efe3cf', '#b82a1c', '#fbc209', '#d8260c', '#f2ead8', '#526d90'), '#f2ead8', .20)
     ball(b, T((X(218.0, d + .09), d + .09, Z(686.2, d + .09))) @ Rz(30) @ Rx(-60), .072, ('#e07f9c', '#f2e6da') * 4, '#f2e6da', .18)
     m3 = T((X(219.6, d + .22), d + .22, Z(675.5, d + .22)))
     ball(b, m3 @ Rx(8), .066, ('#c63524',) * 8, '#5a8a50', .55)
@@ -1146,6 +1164,7 @@ def shop_room(c, M):
         for p, q in zip(e, e[1:]):
             b.box(p + .0008, q - .0008, y + .0007, y + w - .0007, FL - .03, FL + b.r.uniform(-.0006, .0006), M['floor' if y + b.r.uniform(-.25, .25) < 11.75 else 'floor2'], .0022, 0, 0)
         y += w
+    b.box(XF - .10, XF + .006, 9.990, 11.02, FL - .100, FL - .006, M['floor'], .010, .001, 1)                 # its nosing, which the street sees lit
     b.box(XB + .1, XF - .03, YN + .05, YF - .05, .16, FL - .03, M['dark'], 0)
     b.box(XB + .1, XF - .02, YN + .05, YF - .05, CEIL + .012, ZT - .005, M['dark'], 0)
     x = XP
@@ -1507,8 +1526,7 @@ def front(c, M):
     b.box(xo - .035, xo + .012, ye, yz, Z0, zh + .08, M['navyb'], .005, .001, 2)
     b.box(xo - .132, xo - .034, 11.070, 11.090, FL, 2.40, M['navyb'], .003, along=2)       # the jamb's inner face
     # the sill, its two grooves
-    b.box(xo - .10, xo + .004, yb - .01, yz, FL - .065, FL - .008, M['floor'], .008, .001, 1)
-    b.box(xo - .10, xo - .004, y0 - .02, yz, Z0 - .01, FL - .064, M['sill'], .006, .002, 1)
+    b.box(xo - .10, xo - .004, y0 - .02, yz, Z0 - .01, FL - .100, M['sill'], .006, .002, 1)
     for x in (xo - .066, xo - .030):
         b.box(x, x + .010, y0, yc + .1, FL - .010, FL - .003, M['brass'], .002, along=1)
     # the sign
