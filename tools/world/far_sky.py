@@ -137,7 +137,7 @@ def materials(z0, z1, tint, name, dusk):
             if k == 'tile':                                               # tile over tile, down the slope
                 f = n.math('FRACT', n.math('MULTIPLY', n.sep(p)[2], 1 / (PX * 0.62))); f = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, f), 0.65, 0.42); c = n.mix(1.0, c, n.comb(f, f, f), 'MULTIPLY')
                 w = n.new('ShaderNodeTexWhiteNoise'); n.put(w.inputs[0], n.vmath('FLOOR', n.vmath('MULTIPLY', p, (1 / (PX * 1.15), 1 / (PX * 1.15), 1 / (PX * .62))))); c = n.mix(1.0, c, n.ramp(w.outputs[0], [(0.0, (150, 138, 150)), (0.5, (226, 218, 224)), (0.93, (255, 250, 246)), (1.0, (255, 214, 190))]), 'MULTIPLY')      # no two tiles fired alike
-                mo = n.noise(p, 0.05, 4, 0.7); c = n.mix(n.math('MULTIPLY', n.smooth(0.53, 0.62, mo), 0.70), c, rgba((108, 96, 92)))
+                mo = n.noise(p, 0.05, 4, 0.7); c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.64, mo), 0.42), c, rgba((108, 96, 92)))
             else:                                                         # the grain, streaks of weather
                 f = n.noise(n.vmath('MULTIPLY', p, (1.1, 1.1, 0.12)), 0.9, 5, 0.72); c = n.mix(1.0, c, n.ramp(f, [(0.30, (138, 126, 140)), (0.66, (255, 252, 250))]), 'MULTIPLY')
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.5
@@ -479,7 +479,7 @@ def build(collection, sky=True):
     only = bpy.data.collections.new('far_sky_lit')
     for o in lit:
         only.objects.link(o)
-    for nm, e, c, d, ang in (('far_last_light', 8.5, (255, 158, 122), (-0.78, -0.34, 0.34), 1), ('far_rim', 4.5, (255, 126, 112), (0.72, 0.62, 0.24), 3), ('far_dusk', 2.1, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
+    for nm, e, c, d, ang in (('far_last_light', 8.5, (255, 158, 122), (-0.90, -0.16, 0.32), 1), ('far_rim', 4.5, (255, 126, 112), (0.72, 0.62, 0.24), 3), ('far_dusk', 2.1, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
         l = bpy.data.lights.new(nm, 'SUN'); l.energy = e; l.color = tuple(lin(c)); l.angle = math.radians(ang); o = bpy.data.objects.new(nm, l); collection.objects.link(o)
         o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only; o.light_linking.blocker_collection = only
     return out + lit

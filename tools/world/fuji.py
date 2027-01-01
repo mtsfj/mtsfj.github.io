@@ -58,7 +58,7 @@ def islands(u, q, h, deg):
     v = fbm2(u * 74 - q * 1.1, q * 2.6, 58, 0, 3) + 0.05 * (fbm2(u * 700, q * 30, 59, 700, 2) - 0.5)
     w = fbm2(u * 330 - q * 3.0, q * 13, 60, 0, 3); w = smooth(0.735, 0.785, w + 0.10 * (v - 0.5)) * smooth(3150, 2950, h) * (1 - 0.9 * smooth(196, 214, deg))      # small rocks, in strings
     v = v + 0.16 * (fbm2(u * 300, q * 48, 94, 300, 4) - 0.5)               # (ragged at the edges, as the rock is)
-    return np.maximum(smooth(0.640, 0.70, v), w) * smooth(3290, 3090, h) * smooth(150, 200, deg) * smooth(262, 250, deg)
+    return np.maximum(smooth(0.640, 0.70, v), w) * smooth(3380, 3040, h + 520 * (fbm2(u * 90, 0 * u + 3, 61, 90, 3) - 0.5)) * smooth(150, 200, deg) * smooth(262, 250, deg)
 
 
 def relief(phi, r, prof):
@@ -555,22 +555,22 @@ def cloud_material():
 
 # ---------------------------------------------------------------- the land beyond
 def beyond(col):
-    """the plain on past the mountain's foot and three ranges of hills in the evening haze, all round but towards the street"""
-    out = []; a = np.radians(np.linspace(-44, 224, 720)); u = np.linspace(0, 1, 720)
+    """the plain on past the mountain's foot and three ranges of hills in the evening haze, all round (the nearest stops short of the street)"""
+    out = []; a = np.radians(np.linspace(-90, 270, 720)); u = np.linspace(0, 1, 720)
     def strip(name, rows, cols):
         v = np.array([(X0 + r * math.cos(t), D0 + r * math.sin(t), z) for (rr, zz) in rows for t, r, z in zip(a, rr, zz)]); n = len(a)
         f = np.array([(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n - 1)]); o = fc.mesh(name, v, f, col)
         fc.set_colour(o, np.repeat(np.stack([em(c) for c in cols]), n, 0)); o['kind'] = 'backdrop'; out.append(o)
         m = bpy.data.materials.get('fuji_beyond')
         if not m:
-            m, q = fc.material('fuji_beyond'); c = q.attr('Col'); p = q.pos(); g = q.noise(p, 0.0016, 5, 0.65); w = q.math('MULTIPLY_ADD', g, 0.9, 0.55); q.out(q.emit(q.mix(1.0, c, q.comb(w, w, w), 'MULTIPLY')))
+            m, q = fc.material('fuji_beyond'); c = q.attr('Col'); p = q.pos(); rad = q.vmath('LENGTH', q.vmath('SUBTRACT', p, (X0, D0, 0.0)), out=1); g = q.noise(p, 0.0016, 5, 0.65); w = q.math('MULTIPLY_ADD', g, 0.9, 0.55); q.out(q.mixs(q.smooth(19500.0, 25500.0, rad), q.emit(q.mix(1.0, c, q.comb(w, w, w), 'MULTIPLY')), q.new('ShaderNodeBsdfTransparent').outputs[0]))
         o.data.materials.append(m)
         for k in ('visible_shadow', 'visible_diffuse', 'visible_glossy'):
             setattr(o, k, False)
     one = np.ones(720)
     strip('fuji_plain', [(7600 * one, -26 * one), (11000 * one, -26 * one), (16000 * one, -26 * one), (26000 * one, -26 * one)], [(84, 62, 80), (98, 72, 90), (122, 84, 100), (150, 96, 108)])
     for i, (r, h, c0, c1) in enumerate(((10800, 620, (74, 55, 78), (96, 70, 90)), (14200, 950, (98, 70, 92), (118, 82, 100)), (18500, 1300, (126, 84, 102), (140, 92, 106)))):
-        k = 26 - 5 * i; z = h * np.clip(0.25 + 1.5 * (fbm2(u * k, 0 * u + i, 300 + i, 0, 6, .55) - .38), 0.02, 2) * smooth(0, .05, u) * smooth(1, .95, u); w = 900 * (fbm2(u * 14, 0 * u + 5, 310 + i, 0, 3) - .5)
+        k = 26 - 5 * i; z = h * np.clip(0.25 + 1.5 * (fbm2(u * k, 0 * u + i, 300 + i, k, 6, .55) - .38), 0.02, 2) * (smooth(.10, .20, u) * smooth(.90, .80, u) if i == 0 else 1); w = 900 * (fbm2(u * 14, 0 * u + 5, 310 + i, 14, 3) - .5)
         strip('fuji_range_%d' % i, [(r - 1500 + w, -30 * one), (r - 700 + w, z * .46), (r + w, z), (r + 1100 + w, z * .35)], [c1, c0, c0, c1])
     return out
 
