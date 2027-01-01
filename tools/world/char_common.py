@@ -529,6 +529,8 @@ def skin(ob, arm, bones, names, power=5.0):
 
 # ================================================================ out: the .glb, the proofs
 def export(coll, path):
+    for me in {o.data for o in coll.all_objects if o.type == 'MESH'}:
+        if me.validate(): print('repaired', me.name)                     # (a doubled or flat face left by a joint)
     bpy.ops.object.select_all(action='DESELECT')
     for o in coll.all_objects:
         o.hide_set(False); o.select_set(True)
