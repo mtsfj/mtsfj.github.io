@@ -715,7 +715,7 @@ def sign(c):
     b = kit.Build('center_bracket', 52)
     dx = X0 - C.x                                                            # how far the wall is from the ball's middle
     rw = math.sqrt(R * R - (dx - .030) ** 2)                                 # the ball's width where the seat meets it
-    b.lathe([(rw + .034, -.03), (rw + .034, .018)] + [(rw + .022 + .012 * math.cos(t), .018 + .012 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 7)] + [(rw + .006, .031), (rw - .010, .026)], navy, 96, sharp=40,
+    b.lathe([(rw + .014, -.03), (rw + .014, .010)] + [(rw + .006 + .008 * math.cos(t), .010 + .008 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 7)[1:]] + [(rw + .002, .018), (rw - .010, .016)], navy, 96, sharp=40,
             m=Matrix.Translation((X0, C.y, C.z)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'))
     return b.done(coll=c)
 
