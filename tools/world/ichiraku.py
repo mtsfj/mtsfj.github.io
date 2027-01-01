@@ -196,10 +196,9 @@ def build():
     for pd in (a + sw + .04, b - sw - .04):
         d.box(x - .006, x + .004, pd - .015, pd + .015, 1.0, 1.18, iron, .003)    # the pulls
     d.light((XR + .3, BAY[0] + .15, 2.2), 10, (1.0, .58, .30), .02, 'SPOT', to=(-1, 0, -1.2), spread=90)
-    d.light((XR - .25, (BAY[0] + BAY[1]) / 2, 2.2), 70, (1.0, .58, .30), .02, 'SPOT', to=(0, 0, -1), spread=80)   # (its pool on the step)   # (the room's light spilling out)
+    d.light((XR - .25, (BAY[0] + BAY[1]) / 2, 2.2), 110, (1.0, .58, .30), .02, 'SPOT', to=(0, 0, -1), spread=80)   # (its pool on the step)   # (the room's light spilling out)
     ym = dcol(1174, XD)                                                              # the pale mullion
     d.box(XD - .008, XD + .036, ym - .012, ym + .012, z0 + .12, z1 - .07, pale, .003)
-    d.light((XR + .12, (BAY[0] + BAY[1]) / 2, .55), 45, (1.0, .56, .26), .9, 'AREA', to=(-1, 0, -.35))   # (its spill out)
     d.done(coll=c)
     # the granite step (x 1119..1235, rows 727..762)
     kit.step(BAY[1] - BAY[0] + 0.25, 0.34, 0.15, mat=kit.stone('#4a4250', wet=.95, wear=.8),
@@ -209,8 +208,8 @@ def build():
     xn = XR - 0.06
     nd0, nd1 = dcol(1224, xn), dcol(1150, xn)
     n_top = H(1187, 508, xn)
-    kit.noren(nd1 - nd0, n_top - H(1187, 595, xn), panels=3, colour='#8f1626', text_=' 一楽', text_colour='#e8dcd0',
-              text_h=0.16, slit=0.6, folds=0.045, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
+    kit.noren(nd1 - nd0, n_top - H(1187, 595, xn), panels=3, colour='#a01c2c', text_=' 一楽', text_colour='#e8dcd0',
+              text_h=0.16, slit=0.6, folds=0.02, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
 
     # the sign: a straight lacquered box 0.27 m deep parallel to the front, its face on the painted corners (top-left
     # (1113, 392), bottom-left (1116, 442)), its near end by Ichiraku's corner; its emblem at (1129, 411); the neon from
@@ -343,7 +342,7 @@ def build():
                 name='jar_up_%d' % i)
     # the far wall packed with warm brown round plates and bowls (rows 595..628: H 1.28..1.66): a close grid, four rows
     # on narrow rails, sizes and tones varying, some tilted, bowls stacked here and there
-    browns = [kit.ceramic(h) for h in ('#a0582a', '#8a4422', '#c0783a', '#b06a34', '#7a3a1c', '#d08a48')]
+    browns = [kit.ceramic(h) for h in ('#c8806a', '#e0b89a', '#b0584a', '#e8d0b0', '#a05a3a', '#d89a80')]
     for row, z in enumerate((1.60, 1.50, 1.40, 1.30)):
         it.box(xin + .02, xe - .02, dfw - .06, dfw - .005, z - .01, z, wd, .002)
         x = sx1 + .01 + .02 * (row % 2)
@@ -397,7 +396,7 @@ def build():
     it.box(cx0, cx1, cf, cf + .45, FLOOR, ct - .04, wd, .01)
     for i in range(int((cx1 - cx0) / .16)):
         x = cx0 + .08 + i * .16
-        it.box(x - .065, x + .065, cf - .012, cf, FLOOR + .08, ct - .1, kit.varnished_wood('#7a4426'), .004)
+        it.box(x - .065, x + .065, cf - .012, cf, FLOOR + .08, ct - .1, kit.varnished_wood('#b0705a'), .004)
     it.box(cx0 - .03, cx1 + .02, cf - .06, cf + .5, ct - .04, ct, kit.varnished_wood('#8a4a22'), .008)
     bx = (1168.5 - CX) * 9.98 / F
     for s_ in range(5):
@@ -460,7 +459,7 @@ if __name__ == '__main__':
     only = set(a[a.index('--only') + 1].split(',')) if '--only' in a else {'front', 'close', 'back', 'views', 'interior'}
     kit.new_scene()
     kit.painting_camera()
-    kit.evening_light()
+    kit.evening_light(bloom=0.2)
     part = build()
     kit.export_glb(part, os.path.join(kit.ASSETS, 'world_parts', 'ichiraku.glb'))
     kit.paving(4.2, W_FRONT + 3.0, at=(kit.KERB, YC, 0), face='-X', name='paving')       # (the street, for the proofs)
