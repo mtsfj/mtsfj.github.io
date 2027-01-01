@@ -128,10 +128,10 @@ def paper_pane(k=1.0):
             sh = f_ if sh is None else g.m('MULTIPLY', sh, f_)
         for yc_, w_, h_, neck in ((12.33, .034, .17, .25), (12.245, .030, .15, .22), (12.60, .042, .09, .09), (12.70, .034, .19, .27)):
             dy_ = g.m('ABSOLUTE', g.m('SUBTRACT', y_, yc_))
-            body = g.m('MULTIPLY', g.step(dy_, w_ + .008, w_ - .004), g.step(z_, 1.135 + h_ + .012, 1.135 + h_ - .012))
-            nk = g.m('MULTIPLY', g.step(dy_, .017, .009), g.step(z_, 1.135 + neck + .008, 1.135 + neck - .004))
+            body = g.m('MULTIPLY', g.step(dy_, w_ + .022, w_ - .014), g.step(z_, 1.135 + h_ + .03, 1.135 + h_ - .03))
+            nk = g.m('MULTIPLY', g.step(dy_, .026, .004), g.step(z_, 1.135 + neck + .02, 1.135 + neck - .02))
             m_ = g.m('MULTIPLY', g.m('MAXIMUM', body, nk), g.m('LESS_THAN', x_, -10.80))
-            sh = g.m('MULTIPLY', sh, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', m_, .68)))
+            sh = g.m('MULTIPLY', sh, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', m_, .55)))
         w = g.m('MULTIPLY', w, sh)
         warm = g.v('SCALE', kit.emit_colour('#dca050'), g.m('MULTIPLY', w, k))
         cool = g.v('SCALE', (.020, .024, .075), g.m('MULTIPLY', z, g.step(c, .3, .7, .7, 1.2)))
@@ -158,9 +158,9 @@ def pane():
         s = g.n('ShaderNodeMixShader', {0: f, 1: s, 2: du}).outputs[0]
         q = g.sep(p)
         w = g.m('ADD', g.m('MULTIPLY', q[1], 1.0), g.m('MULTIPLY', q[2], .55))
-        band = g.m('ADD', g.m('MULTIPLY', g.step(w, 10.44, 10.46), g.step(w, 10.56, 10.54)), g.m('MULTIPLY', g.step(w, 10.60, 10.61), g.step(w, 10.64, 10.63)))
+        band = g.m('ADD', g.m('MULTIPLY', g.step(w, 10.38, 10.48), g.step(w, 10.62, 10.52)), g.m('MULTIPLY', g.step(w, 10.62, 10.66), g.step(w, 10.72, 10.68)))
         em = g.n('ShaderNodeEmission', {'Color': (.45, .50, .80), 'Strength': .30}).outputs[0]
-        s = g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', band, .038), 1: s, 2: em}).outputs[0]        # (two slant gleams of the evening)
+        s = g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', band, .030), 1: s, 2: em}).outputs[0]        # (two slant gleams of the evening)
         g.nt.links.new(s, g.n('ShaderNodeOutputMaterial').inputs[0])
         mt.diffuse_color = (.95, .95, 1, .2)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_glass'] = (.95, .95, 1), .05, 0.0, 'clear'
@@ -208,7 +208,7 @@ def mats():
         violet=kit.painted_wood((.012, .055, .215), under='#3c4c90', flakes=.05, wear=.3, grime=.3),
         navyb=kit.painted_wood((.008, .034, .165), under='#1a2448', flakes=.05, wear=.25, grime=.5),
         band=kit.painted_wood((.003, .008, .035), under='#3a3c50', flakes=.08, wear=.3),
-        corner=kit.painted_wood('#4c485c', under='#423e50', flakes=.08, wear=.25),
+        corner=kit.painted_wood('#57464e', under='#4a3e46', flakes=.08, wear=.25),
         red=kit.painted_wood((165, 150, 210, 230), under='#5c4440', flakes=.07, wear=.22, tone=.75, streaks=.45, grime=1.0, splash=1.0, bump=.7),
         redlow=kit.painted_wood(kit.albedo((165, 150, 210, 230), .80), under='#4a3a38', flakes=.22, wear=.3, tone=.7, streaks=.6, grime=1.0, splash=1.0, bump=.8),
         redpale=kit.painted_wood(kit.albedo((165, 150, 210, 230), 1.12), under='#7a6a64', flakes=.14, wear=.3, tone=.6, streaks=.4, grime=.9, splash=1.0, bump=.8),
@@ -216,7 +216,7 @@ def mats():
         shelf=wood('#7c4c30', vary=.35), shelf2=wood('#5e331b', vary=.4), dark=wood('#24110a', vary=.4, coat=.1, rough=.75),
         slat=wood('#5f3120', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#ad7450', vary=.3),
         floor=wood('#956047', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.45, wear=.30, wear_width=.002, wear_col=(.17, .080, .045), grime=.6), floor2=wood('#704632', vary=.42, tone=.5, coat=.4, coat_rough=.3, rough=.5, rough_var=.4, wear=.3, wear_width=.002, grime=.8), sill=wood('#2c190d', vary=.4), dusk1=wood('#33190d', vary=.4, coat=.1, rough=.75), dusk2=wood('#45230f', vary=.4, coat=.1, rough=.7), backs=wood('#2e160b', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
-        beam=wood('#271810', rough=.6, coat=.2), ceil=wood('#150e0a', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#7c4b2e', vary=.35, wear=.8), wall=wood('#6c452f', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
+        beam=wood('#33200f', rough=.6, coat=.2), ceil=wood('#20160f', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#7c4b2e', vary=.35, wear=.8), wall=wood('#6c452f', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
         oldwood=kit.aged_boards('#6a5142', streaks=.4, splash=.9, grime=.9), crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.35, vary=.15, grime=.8, flakes=.10, wear_col=(.22, .15, .09)), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
         brass=kit.bare_metal('#b88a48'), steel=kit.bare_metal('#c6c2ba', rough=.26), iron=kit.painted_metal('#2b2725', grime=.4),
         cream=kit.painted_metal('#cfc4ac', grime=.4), glass=jar_glass('#fbfbfc', .03, .006), jar=jar_glass('#ffffff', 1.35), jarrim=jar_glass('#f4f8f6', 1.3, .16), lid=sweet('#d2c9bd', .15, 1.0, 0, .25), paper=kit.cardboard('#a5815c', vary=.06),
@@ -283,6 +283,10 @@ def uvring(seg=12, sec=7, r=.36):
 
 
 BALL, STRIPED, LUMP, STAR = uvball(), uvball(12, 6, 4), uvball(8, 5, 0, .10), uvball(10, 7, 0, .13)
+_v, _f, _n = uvball(12, 8)
+_q = _v / np.maximum((np.abs(_v) ** 6).sum(1, keepdims=True) ** (1 / 6), 1e-6)
+CUBE = (_q, _f, np.sign(_q) * np.abs(_q) ** 5 / np.linalg.norm(np.abs(_q) ** 5, axis=1, keepdims=True))      # a caramel, its corners soft
+LENTIL = (_v * (1, 1, .48), _f, _n)
 STICK, TWIST = uvcyl(8), uvcyl(8, tuple((.0 if i in (0, 9) else 1, max(0, min(1, (i - 1) / 7))) for i in range(10)), 1)
 COOKIE, RING = uvcyl(14, ((0, 0), (.8, 0), (1, .25), (1, .7), (.8, 1), (0, 1.06))), uvring()
 WRAP = uvcyl(9, ((.0, -1.9), (.75, -1.9), (.18, -1.05), (.75, -.75), (1, 0), (.75, .75), (.18, 1.05), (.75, 1.9), (0, 1.9)))
@@ -502,12 +506,13 @@ def jar(b, M, x, y, z, r, h, kind, cols, lid='steel', rnd=R, fill=.80, seg=22):
             cs.append(_pair(rnd, cols))
         strew(b, COOKIE if kind == 'cookie' else RING, ms, cs)
     else:
-        s = r * rnd.choice((.84, 1.0, 1.0, 1.16)) * {'ball': .225, 'mint': .25, 'star': .22, 'wrap': .20, 'nut': .185}[kind]
-        tpl = {'ball': BALL, 'mint': STRIPED, 'star': STAR, 'wrap': WRAP, 'nut': LUMP}[kind]
+        s = r * rnd.choice((.84, 1.0, 1.0, 1.16)) * {'ball': .225, 'mint': .25, 'star': .22, 'wrap': .20, 'nut': .185, 'cube': .20, 'lentil': .23}[kind]
+        tpl = {'ball': BALL, 'mint': STRIPED, 'star': STAR, 'wrap': WRAP, 'nut': LUMP, 'cube': CUBE, 'lentil': LENTIL}[kind]
         ps = packing(q, H, s, rnd)
         k = S(s * .98) if kind != 'wrap' else S(s * .95, s * .95, s * .80)
         clear = kind == 'ball' and rnd.random() < .6
-        pick = (lambda: boiled(dusty(rnd.choice(cols), 0))) if clear and not isinstance(cols[0], tuple) else (lambda: _pair(rnd, cols))
+        sug = lambda: sweet(dusty(rnd.choice(cols)), .75, 0.0)
+        pick = sug if kind == 'star' and not isinstance(cols[0], tuple) else (lambda: boiled(dusty(rnd.choice(cols), 0))) if clear and not isinstance(cols[0], tuple) else (lambda: _pair(rnd, cols))
         strew(b, tpl, [o @ T(p) @ spin(rnd) @ k @ S(rnd.uniform(.92, 1.13)) for p in ps], [pick() for p in ps])
     b.cyl((0, 0, .003), q * .62, H * .80, sweet(shade_hex(cols[0], .35), .8, 0), seg=10, m=o)
 
@@ -589,12 +594,12 @@ def tray(b, x0, x1, z, yf, dp, h, c1, kind, c2, c3, goods, rnd=R):
 MIX = (RED, ORANGE, YEL, PINK, CREAM)
 JARS = (            # (first column, last, foot row, top row, kind, colours, lid): the three shelves of jars seen through the door
     (146.0, 155.6, 605.8, 591.0, 'star', ('#d8525a', '#e58a80', '#c8404a', '#e8b0a0'), '#b02c22'), (156.4, 166.6, 605.8, 590.2, 'star', (PINK, '#e0a8b0', LILAC, CREAM), 'steel'),
-    (167.4, 177.6, 605.8, 590.2, 'wrap', (ORANGE, '#d8863c', '#e09a50', '#c8603a'), 'steel'), (178.6, 188.0, 605.8, 590.2, 'star', (YEL, '#b9a04a', ORANGE, CREAM, YEL), 'steel'),
+    (167.4, 177.6, 605.8, 590.2, 'wrap', (ORANGE, '#d8863c', '#e09a50', '#c8603a'), 'steel'), (178.6, 188.0, 605.8, 590.2, 'lentil', (YEL, '#b9a04a', ORANGE, CREAM, YEL), 'steel'),
     (189.0, 198.4, 605.8, 590.0, 'mint', ((RED, '#f0dcc8'), (RED, RED), ('#b82820', RED)), 'steel'), (199.4, 206.8, 605.8, 592.4, 'mint', ((RED, '#f0dcc8'), ('#b82820', RED)), 'steel'),
     (210.0, 218.6, 605.8, 591.0, 'nut', (GOLD, ORANGE, YEL, '#d8902c'), '#b02c22'), (219.6, 228.0, 605.8, 590.8, 'mint', ((PINK, CREAM), (RED, CREAM)), 'steel'),
     (146.8, 156.8, 622.8, 606.8, 'stick', (GOLD, '#e8b048', ORANGE, GOLD), 'steel'), (157.8, 167.6, 622.8, 606.6, 'star', ('#dc6a50', PINK, '#e09a60', RED), 'steel'),
     (168.4, 177.4, 622.8, 607.4, 'ring', (CREAM, '#e0b468', GOLD), 'steel'), (178.6, 186.6, 622.8, 607.2, 'ball', (RED, '#b9a04a', GOLD, CREAM, RED, '#8e5a62'), 'steel'),
-    (187.6, 196.6, 622.8, 607.6, 'star', (ORANGE, GOLD, '#d86a30', '#e8a050'), 'steel'), (197.4, 206.8, 622.8, 606.8, 'wrap', (RED, '#b82820', '#d84a38', '#e8a090'), 'steel'),
+    (187.6, 196.6, 622.8, 607.6, 'cube', (ORANGE, GOLD, '#d86a30', '#e8a050'), 'steel'), (197.4, 206.8, 622.8, 606.8, 'wrap', (RED, '#b82820', '#d84a38', '#e8a090'), 'steel'),
     (209.8, 219.8, 622.8, 607.2, 'star', (YEL, '#e0a070', '#b9a04a', CREAM, PINK, YEL), 'steel'), (220.6, 229.6, 622.8, 607.0, 'mint', ((PINK, CREAM),), 'steel'),
     (146.4, 157.0, 639.5, 624.2, 'stick', (BRN, '#c07830', '#8a4a1e', '#d8943c'), 'steel'), (158.0, 167.8, 639.5, 623.8, 'nut', (GOLD, '#dca048', '#c88a34'), 'steel'),
     (168.6, 177.4, 639.5, 624.4, 'twist', ((ORANGE, RED), (GOLD, '#b05a24'), (RED, GOLD)), 'steel'), (178.8, 186.6, 639.5, 624.6, 'ball', (PINK, '#f0c8c0', '#f0dcd0'), 'steel'),
@@ -605,7 +610,7 @@ SHELF_ROWS = (588.5, 605.8, 622.8, 639.5, 655.2)
 
 def jar_shelves(b, M, x0, x1, z, y, rnd, kinds=None, hmax=.205):
     """a shelf of other jars, packed side by side"""
-    K = (('ball', MIX), ('mint', ((RED, CREAM), (PINK, CREAM))), ('star', (PINK, LILAC, CREAM, YEL)), ('wrap', (RED, GOLD, BLU, GRN)), ('stick', (PINK, CREAM, RED)),
+    K = (('cube', ('#8a4a22', '#b87838', '#5f3016')), ('cube', (PINK, CREAM, '#d8707a', GRN)), ('lentil', (RED, YEL, GRN, ORANGE, BLU)), ('ball', MIX), ('mint', ((RED, CREAM), (PINK, CREAM))), ('star', (PINK, LILAC, CREAM, YEL)), ('wrap', (RED, GOLD, BLU, GRN)), ('stick', (PINK, CREAM, RED)),
          ('twist', ((RED, CREAM), (GRN, CREAM))), ('cookie', (TAN, BRN, GOLD)), ('ring', (GOLD, CREAM, TAN)), ('nut', (BRN, TAN, CHO)), ('ball', (BLU, GRN, YEL, RED)), ('star', (YEL, GRN, ORANGE)))
     x = x0 + .008
     while x < x1 - .11:
@@ -983,7 +988,7 @@ def lamp(c, M):
         q.visible_camera = q.visible_glossy = False
     ob.children[fill]['fill'] = 1
     h = kit.Build(PART + '_lamp_halo', 4)                                       # the dusty air glowing round the bulb (a volume, for the stills)
-    R0 = .20
+    R0 = .245
 
     def air(mt, g):
         d = g.v('LENGTH', g.v('SUBTRACT', g.n('ShaderNodeNewGeometry').outputs['Position'], (x, d0, zr - .03)))
@@ -1411,7 +1416,7 @@ def back_room(c, M):
         b.cyl((x0 + 1.77 + k * .075, y1 - .075, 1.685), .007, .06, M['top'], axis='Y', seg=10)
     b.lathe([(.165, 0), (.160, .006), (.085, .020), (.075, .075), (.05, .095), (0, .10)], M['straw'], 32, m=T((x0 + 1.84, y1 - .03, 1.56)) @ Rx(82), rib=lambda t, z: 1 + .010 * math.sin(40 * t + z * 300))
     for k in range(3):                                                      # the folded quilts, by the partition
-        b.sheet(lambda u, v: (x1 - 1.10 + u * .46, y1 - .62 + v * .56, zt + .07 + .092 * k + .004 * np.sin(u * 9 + k) * np.sin(v * 11) + .050 * (np.sin(math.pi * u) * np.sin(math.pi * v)) ** .3), 16, 16, kit.fabric(('#b8a888', '#7a8aa0', '#a86a5c')[k], thin=0), thick=.068)
+        b.sheet(lambda u, v: (x1 - 1.20 + u * .46, y1 - .62 + v * .56, zt + .07 + .092 * k + .004 * np.sin(u * 9 + k) * np.sin(v * 11) + .050 * (np.sin(math.pi * u) * np.sin(math.pi * v)) ** .3), 16, 16, kit.fabric(('#b8a888', '#7a8aa0', '#a86a5c')[k], thin=0), thick=.068)
     for q in (-.06, .06):                                                   # slippers at the step
         b.sheet(lambda u, v: ((u - .5) * .085 * (1 - .25 * (2 * v - 1) ** 2), v * .24, .012 + .035 * np.clip(v * 2 - 1, 0, 1) * np.sin(math.pi * u)), 8, 12, kit.fabric('#8a3a3c', thin=0), thick=.010, m=T((cx + .2 + q, ym - .32, FL + .004)))
     # the ring and its kettle, on a low chest by the far wall
@@ -1471,7 +1476,7 @@ def front(c, M):
     obs = []
     b = kit.Build(PART + '_front', 31)
     N, xo = M['navy'], XF
-    y0, ya, yb, yc, yd, ye, yz = 9.387, 9.955, 9.998, 10.888, 10.934, 10.957, 11.02
+    y0, ya, yb, yc, yd, ye, yz = 9.387, 9.948, 9.998, 10.888, 10.934, 10.957, 11.02
     zh, zs = 2.21, .775                                                    # the door's head, its lower rail's top
     zg = .812
     # the corner: the bright navy post, the dark one behind the door's frame
