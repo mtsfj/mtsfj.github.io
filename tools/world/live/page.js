@@ -8,7 +8,8 @@
     var live = LIVE.create(o); live.viewer = viewer; live.lite = !!o.lite; live.base = o.base || ''; live.assets = o.assets || (live.base + '../../../assets/'); live.fx = {}; live.cost = 0;
     ['hours', 'wind', 'rain', 'sky'].forEach(function (k) {
       if (!LIVE[k] || (o.off || []).indexOf(k) >= 0) return;
-      var f = LIVE[k](live, viewer), on = true;                                    // (an effect: {step(dt), show(yes)})
+      var f = null, on = true; live.bag.add(function () { if (f && f.show) f.show(false); });   // (live.dispose(): the page as it was)
+      f = LIVE[k](live, viewer);                                    // (an effect: {step(dt), show(yes)})
       live.fx[k] = { step: f.step, get on() { return on; }, set on(v) { on = !!v; if (f.show) f.show(on); } };
       for (var i in f) if (i !== 'step' && i !== 'show') live.fx[k][i] = f[i];
     });

@@ -87,9 +87,9 @@
     '  float id = floor(i.r * 255. + .5) + 256. * floor(i.g * 255. + .5);',
     '  if (id > .5) { o = texture2D(tOff, vU).rgb; float ph = fract(id * .618034), p = ph * 6.2832, dp = clamp((600. - q.y) / 100., 0., 1.);',
     '    float n = (.5 + .25 * sin(uTime * (1.3 + .1 * floor(20. * fract(ph * 7.1))) + p) + .25 * sin(uTime * (3.1 + .1 * floor(25. * fract(ph * 13.7))) + p * 2.7)) * uShim;',   // (the air's shimmer, the more the farther)
-    '    l = (c - o) * texture2D(tOn, vec2((mod(id, 32.) + .5) / 32., (floor(id / 32.) + .5) / 32.)).r * (1. - (.025 + .055 * dp) * n); }',
+    '    l = (1. - .6 * uNT * (1. - smoothstep(20., 34., abs(q.x - 703.))) * step(500., q.y)) * (c - o) * max(texture2D(tOn, vec2((mod(id, 32.) + .5) / 32., (floor(id / 32.) + .5) / 32.)).r, step(i.b, .7)) * (1. - (.025 + .055 * dp) * n); }',
     '  float L = dot(o, W); vec3 b = o;',
-    '  if (uNT + uDW > 0.) { b = o * uFarC; b = mix(b, ntFar(b, L), uNT); b = mix(b, dwFar(b, L, 1., q), uDW); b += vec3(.17, .115, .15) * glow(q) * uGlw * .8; l *= uLit; }',
+    '  if (uNT + uDW > 0.) { b = o * uFarC; b = mix(b, ntFar(b, L), uNT); b = mix(b, dwFar(b, L, 1., q), uDW); b += vec3(.17, .115, .15) * glow(q) * uGlw * .8; } l *= uLit;',
     '  gl_FragColor = vec4(b + l, t.a * uA); }'].join('\n');
   // the panorama all round: the same, each direction read as the painting's px (behind one's back: as the sky at that height)
   var PANO = FS + [
@@ -100,7 +100,7 @@
     '  if (id > 253.) { float x0 = 1922. / 4096., x1 = 1964. / 4096.; s = mix(sky0(vec2(x0, vU.y)), sky0(vec2(x1, vU.y)), clamp((vU.x - x0) / (x1 - x0), 0., 1.)); if (uMoon.x + uMoon.y < .5) add = (c - s) * uMoon.z * uMoonT; }',
     '  else if (id > .5 && m.r < .5) { vec2 d = vec2(5. / 4096., 0.); s = min(sky0(vU - d), sky0(vU + d)); add = (c - s) * texture2D(tStar, vec2((mod(id, 17.) + .5) / 32., .5)).r * 3.; }',
     '  else if (id > .5) { vec3 o = texture2D(tOff, vec2((vU.x * 4096. - 1400.) / 1360., (vU.y * 2048. - 968.) / 220.)).rgb; float p = fract(id * .618034) * 6.2832, n = (.5 + .25 * sin(uTime * (1.3 + .1 * mod(id, 20.)) + p) + .25 * sin(uTime * (3.1 + .1 * mod(id, 25.)) + p * 2.7)) * uShim;',
-    '    l = max(c - o, 0.) * texture2D(tOn, vec2((mod(id * 2., 32.) + .5) / 32., (floor(id * 2. / 32.) + .5) / 32.)).r * (1. - .05 * n); c = min(c, o); }',
+    '    l = (1. - .6 * uNT * (1. - smoothstep(20., 34., abs(q.x - 703.))) * step(500., q.y)) * max(c - o, 0.) * texture2D(tOn, vec2((mod(id * 2., 32.) + .5) / 32., (floor(id * 2. / 32.) + .5) / 32.)).r * (1. - .05 * n); c = min(c, o); }',
     '  if (uMoon.x + uMoon.y >= .5 && abs(lon) < 1.) { vec2 r = q - uMoon.xy; if (uMoon.z > 0. && r.x > 526. && r.x < 582. && r.y > 36. && r.y < 136.) { vec2 w = uvOf(r); float x0 = 1922. / 4096., x1 = 1964. / 4096.;',
     '    vec3 b = mix(sky0(vec2(x0, w.y)), sky0(vec2(x1, w.y)), clamp((w.x - x0) / (x1 - x0), 0., 1.)); add += max(sky0(w) - b, 0.) * uMoon.z * uMoonT; } }',
     '  float L = dot(s, W), lc = dot(c, W); vec3 a = s, b = c;',
@@ -111,16 +111,16 @@
     '      float town = smoothstep(470., 520., q.y), late = 1. - (1. - uNT) * (1. - uDW), snow = smoothstep(.4, .5, lc) * step(q.y, 400.) * (1. - m.g) * step(abs(q.x - 610.), 260.), E = 260. + 82. * pow(max(1. - late, 0.), .8);',
     '      vec3 cr = mix(c, c * vec3(.95, .68, .8), .85 * pow(late, 1.3)), co = mix(vec3(.455, .298, .416), vec3(.565, .376, .494), clamp((lc - .45) * 5., 0., 1.)), f = mix(c, mix(cr, co, smoothstep(E - 2., E + 2., q.y)), snow * min(1., late * 6.) * (1. - uDW)) * uFarC;',
     '      vec3 n = mix(ntFar(f, lc), ntSky(.6) * (.62 + .3 * clamp((lc - .2) / .4, 0., 1.)), m.g), dc = mix(dwSky(.6) * (.55 + .8 * lc), dwFar(c, lc, 1., q), .5);',
-    '      b = mix(f, n, uNT); b = mix(b, mix(dwFar(f, lc, town, q), dc, m.g), uDW); b += vec3(.17, .115, .15) * glow(q) * uGlw * step(abs(lon), 1.2); l *= uLit;',
+    '      b = mix(f, n, uNT); b = mix(b, mix(dwFar(f, lc, town, q), dc, m.g), uDW); b += vec3(.17, .115, .15) * glow(q) * uGlw * step(abs(lon), 1.2);',
     '    }',
     '  }',
     '  a += add; if (uFlash.x + uFlash.y > 0.) { vec2 g = vec2((q.x - 231.) / 760., (440. - q.y) / 380.); vec4 t = abs(lon) < 1.2 && g.x > 0. && g.x < 1. && g.y > 0. && g.y < 1. ? texture2D(tFlash, g) : vec4(0.);',
     '    a += t.rgb * t.a * .38 * uFlash.x + vec3(.753, .824, 1.) * .065 * uFlash.y; float up = texture2D(tM, vU + vec2(0., 2. / 2048.)).r; b += vec3(.62, .68, .9) * max(m.r - up, 0.) * .5 * uFlash.x * step(q.y, 420.) * step(300., q.x) * step(q.x, 1000.) * (1. - step(q.y, 322.) * step(abs(q.x - 455.), 46.)) * (1. - step(q.y, 350.) * step(abs(q.x - 774.), 28.)); }',
-    '  gl_FragColor = vec4(mix(a, b, m.r) + l, uA); }'].join('\n');
+    '  gl_FragColor = vec4(mix(a, b, m.r) + l * uLit, uA); }'].join('\n');
   var VS = 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
   LIVE.hours = function (live, v) {
-    LIVE.zones(v);
+    LIVE.zones(v, live.bag); var on = true;
     var core = live.lights, clk = live.clock, still = live.reduced, bag = live.bag, L = {}, g3 = [0, 0, 0], whole = false;
     var tex = function (u, near, done) { var t = new T.TextureLoader().load(u, done); if (near) { t.magFilter = t.minFilter = T.NearestFilter; } else t.minFilter = T.LinearFilter; t.generateMipmaps = false; bag.add(function () { t.dispose(); }); return t; };
     live.texture = tex;
@@ -186,14 +186,14 @@
     })();
     live.lampAt = P;
 
-    // ---- the road's two mists (night only): flat sheets over the asphalt, thinned by a gust
+    // ---- the road's mists (night only): flat sheets over the asphalt, thinned by a gust
     var mists = [], mt = (function () {
       var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 5, 64, 64, 63);
       r.addColorStop(0, 'rgba(180,170,215,.5)'); r.addColorStop(.55, 'rgba(180,170,215,.24)'); r.addColorStop(1, 'rgba(180,170,215,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
     })();
     bag.add(function () { mt.dispose(); });
-    [[-1.8, 10.5, 7.5, 10, .3, .13], [3, 12.5, 6, 11, .24, .19]].forEach(function (d, i) {
-      for (var k = 0, n = live.lite ? 1 : 2; k < n; k++) {
+    [[-1.6, 10.5, 7.5, 10, .3, .13], [1.5, 12.5, 6, 11, .24, .19], [-.8, 25, 7.5, 12, .27, .15], [.8, 37, 7, 10, .24, .17], [0, -5, 7.5, 12, .27, .16], [-.6, -19, 7.5, 12, .27, .14]].forEach(function (d, i) {
+      for (var k = 0, n = live.lite || i > 1 ? 1 : 2; k < n; k++) {
         var m = new T.Mesh(new T.PlaneGeometry(d[2], d[3]).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: mt, transparent: true, depthWrite: false, opacity: 0 }));
         m.position.set(d[0], .22 + .3 * k, -d[1]); m.renderOrder = 2; m.visible = false; m.userData = { x: d[0], o: d[4] / n, dr: d[5], ph: 2.1 * (i + 1) }; v.add(m); mists.push(m);
         (function (m) { bag.add(function () { v.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); })(m);
@@ -217,29 +217,30 @@
         o.onBeforeRender = function () { V.uA.value = this.material.opacity; };     // (the page fades the painting's own far pictures away from its place)
         was.push([o, o.material, m]); far.on = true; if (town) far.card = o; else if (pano) far.round = o; else far.sky = o;
       });
-      var wait = setInterval(function () { if (was.every(function (w) { var u = w[2].uniforms; return ['tM', 'tOff', 'tId'].every(function (k) { return !u[k] || u[k].value.image && u[k].value.image.width; }); })) { clearInterval(wait); was.forEach(function (w) { w[0].material = w[2]; }); far.ready = true; } }, 50);   // (the pictures in: then the change, seen by no one)
+      var wait = setInterval(function () { if (was.every(function (w) { var u = w[2].uniforms; return ['tM', 'tOff', 'tId'].every(function (k) { return !u[k] || u[k].value.image && u[k].value.image.width; }); })) { clearInterval(wait); if (on) was.forEach(function (w) { w[0].material = w[2]; }); far.ready = true; } }, 50);   // (the pictures in: then the change, seen by no one)
       bag.add(function () { clearInterval(wait); was.forEach(function (w) { w[0].material = w[1]; w[2].dispose(); }); });
     })();
     var bg = v.scene.background && v.scene.background.isColor ? v.scene.background : null, bg0 = bg && bg.clone(), cherry = [];
-    function late() { v.scene.traverse(function (o) { if (o.isMesh && /^tree_cherry/.test(o.name)) cherry.push(v.tint(o.material)); }); whole = true; }
+    function late() { v.scene.traverse(function (o) { if (o.isMesh && /^tree_cherry/.test(o.name)) cherry.push(v.tint(o.material)); }); whole = true; told = {}; sky3[0] = 0; }   // (the pieces that come last take the hour too)
     if (v.whole) late(); else bag.on(window, 'viewer-whole', late);
 
     var sky3 = [0, 0, 0];
     function skyStep() {
       var s = clk.sky, U = far.U; grade('sky', s, g3); U.uSkyC.value.set(g3[0], g3[1], g3[2]); grade('fuji', s, g3); U.uFarC.value.set(g3[0], g3[1], g3[2]);
       var f0 = g3[0], f1 = g3[1], f2 = g3[2], i;
-      U.uNT.value = s.nt; U.uDW.value = s.dw; U.uDP.value = s.dp; U.uSun.value.set(s.sunY, s.sunSoft, s.sunK, s.sunOn); U.uGlw.value = s.nt * (1 - s.dw) * far.pow; U.uLit.value = s.far; U.uTime.value = still ? 0 : live.t % (20 * Math.PI);
+      U.uNT.value = s.nt; U.uDW.value = s.dw; U.uDP.value = s.dp; U.uSun.value.set(s.sunY, s.sunSoft, s.sunK, s.sunOn); U.uGlw.value = s.nt * (1 - s.dw) * far.pow; U.uLit.value = s.far * far.pow; U.uTime.value = still ? 0 : live.t % (20 * Math.PI);
       grade('city', s, g3); if (sky3[0] !== g3[0] || sky3[1] !== g3[1] || sky3[2] !== g3[2]) { for (i = 0; i < 3; i++) sky3[i] = g3[i]; v.sky(Math.pow(g3[0], 2.2), Math.pow(g3[1], 2.2), Math.pow(g3[2], 2.2), 1); for (i = 0; i < cherry.length; i++) cherry[i].set(Math.pow(f0 / g3[0], 2.2), Math.pow(f1 / g3[1], 2.2), Math.pow(f2 / g3[2], 2.2)); } v.sun(s.nt * (1 - s.dw), s.dw, Math.max(0, Math.min(1, s.dp - 1)));
       if (bg) bg.setRGB(back(s, bg0.r, .0863, .1333, .2353, .2902), back(s, bg0.g, .0784, .1569, .3216, .4235), back(s, bg0.b, .2039, .3608, .5882, .7059));   // (what is behind everything: the zenith's colour)
     }
     function back(s, a, n, e, f, h) { var w = e + (f - e) * Math.min(1, s.dp) + (h - f) * Math.max(0, s.dp - 1); a += (n - a) * s.nt; return a + (w - a) * s.dw; }
-    var told = {};
+    var told = {}, rail = -1;
     function put(n, k, f, zone) { if (zone) k /= zone; var t = told[n]; if (t === undefined || Math.abs(t - k) > .006 * Math.max(1, k) || (k === 1 || k < .013) && t !== k) { told[n] = k; f(n, k); } }   // (the page's own calls go over every picture: only when it shows)
     function dark(a, k) { return a + (1 - a) * k; }                                // (never black: the street's light on an unlit screen)
     var pw = {}, cabs = v.info.screens.filter(function (n) { return /^screen_(arcade|claw|fuse)/.test(n); });
     function lightStep(dt) {
       for (var z in ZONES) v.fine(z, L[ZONES[z]].level);
       for (z in KIT) { var K = KIT[z], a = 0; for (var i = 0; i < K.length; i++) a += L[K[i]].level; put(z, pw[z] = Math.max(.04, a / K.length), v.power); }   // (never quite nothing: what has its own light divides by it)
+      v.fine('rail', rail = still || rail < 0 ? clk.night.home : rail + (clk.night.home - rail) * Math.min(1, dt / 30));   // (the railing at the street's end: a dark line once the town behind it sleeps)
       v.fine('b_mid', 1 + 1.2 * L.b_mid.level);                                   // (its room is baked nearly dark: a television's light comes over it)
       if (L.vending.fail) v.fine('vending', L.vending.level * (1 - 0.3 * L.vending.fail));
       v.fine('ramen_lanterns', (L.ramen_lantern_1.level + L.ramen_lantern_2.level) / 2);
@@ -248,6 +249,7 @@
       var S = L.arcade_sign, f = .03 + .97 * S.level, k;
       put('light_game_letters', f, v.light, pw.arcade); put('light_game_band', f, v.light, pw.arcade); put('light_game_claw', f * S.claw, v.light, pw.arcade);
       for (k = 0; k < 3; k++) put(BULBS[k], .03 + .97 * S.bulbs * S.power * (still || S.chase === k ? 1 : .45), v.light, pw.arcade);
+      extra.roof.rotation.y = Math.atan2(v.camera.position.x - extra.roof.position.x, v.camera.position.z - extra.roof.position.z);   // (a few small lights: toward the eye, never an edge)
       for (n in extra) { var u = L[n], m = extra[n], c = u.color; m.visible = u.level > .004; m.material.opacity = u.level; if (c) m.material.color.setRGB(c[0], c[1], c[2]); }
       for (k = 0; k < folk.length; k++) { var w = folk[k], o = w.o, lv = o.moved ? 1 : .04 + .96 * L[w.l].level; if (lv !== w.k) { w.k = lv; for (var j = 0; j < w.m.length; j++) w.m[j].setScalar(lv); } }
       stepHeal(dt);
@@ -264,7 +266,7 @@
         grade('mist', s, g3);
         for (var i = 0; i < mists.length; i++) { var m = mists[i], u = m.userData; m.position.x = u.x + Math.sin(t * .13 + u.ph) * u.dr; m.material.opacity = u.o * (1 - .35 * live.wind.k) * (.92 + .08 * Math.sin(t * .21 + u.ph)) * ng; m.visible = m.material.opacity > .003; m.material.color.setRGB(g3[0], g3[1], g3[2]); }
       },
-      show: function (on) {                                                        // (its switch: off, the painted dusk)
+      show: function (yes) { on = yes;                                                        // (its switch: off, the painted dusk)
         was.forEach(function (w) { var m = on && far.ready ? w[2] : w[1]; m.opacity = w[0].material.opacity; w[0].material = m; }); if (on) return;
         v.fineZones.forEach(function (z) { v.fine(z, 1); }); v.power('all', 1); v.sky(1, 1, 1, 1); told = {}; sky3[0] = 0; v.sun(0, 0, 0); for (var n in THINGS) v.light(n, 1); cabs.forEach(function (n) { v.light(n, 1); }); BULBS.concat('light_game_letters', 'light_game_band', 'light_game_claw').forEach(function (n) { v.light(n, 1); });
         cone.visible = false; mists.forEach(function (m) { m.visible = false; }); for (n in extra) extra[n].visible = false; heal.m.forEach(function (m) { m.visible = false; }); cherry.forEach(function (m) { m.set(1, 1, 1); }); if (bg) bg.copy(bg0); folk.forEach(function (w) { w.k = -1; w.m.forEach(function (m) { m.setScalar(1); }); });
