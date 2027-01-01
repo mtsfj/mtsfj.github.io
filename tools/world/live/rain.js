@@ -19,7 +19,7 @@
       bu: [[-4.43, 2.06, -10.9], [-4.43, 2.06, -13]] },                                                                                                          // the drinks corner's canopy
     { bi: [3, 8], rr: 0, k: .8, st: [], bu: [[-4.68, 6.44, -13.72], [-4.7, 6.44, -13.7]], to: 2.6 },                                                              // the gutter under the roof's hero, on the low roof
     { bi: [2, 6], rr: 0, k: .75, st: [], bu: [[4.6, 5.98, -9.64], [4.6, 5.98, -8.37]], to: 4.9 }];                                                                // the slab over the balcony, on its rail
-  var MAP = { x0: -12, x1: 12, z0: -57, z1: 3, w: 256, h: 512, top: 16 };
+  var MAP = { x0: -42, x1: 42, z0: -60, z1: 40, w: 512, h: 1024, top: 16 };   // (the street, what goes on behind the painting's place, the crossing's two arms)
   // ---- the light on a drop, and where a roof is: shared by both shaders
   var LIT = 'uniform vec4 uP[16]; uniform vec3 uC[16]; uniform vec4 uCone; uniform float uAmb; uniform sampler2D tRoof;\n'
     + 'float roofAt(vec2 p) { vec2 u = vec2((p.x - (' + MAP.x0.toFixed(1) + ')) / ' + (MAP.x1 - MAP.x0).toFixed(1) + ', (' + MAP.z1.toFixed(1) + ' - p.y) / ' + (MAP.z1 - MAP.z0).toFixed(1) + '); if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return -1.; vec2 c = texture2D(tRoof, u).rg; return (c.r + c.g / 255.) * ' + MAP.top.toFixed(1) + '; }\n'
