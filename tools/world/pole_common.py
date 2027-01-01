@@ -92,7 +92,7 @@ class Net:
 def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, grain=55, grain_amt=.16, bump=.12,
         wear=None, wear_amt=.75, grime=.45, grime_col=(12, 12, 18), streak=.35, tone=.22, wood=None, emit=0.0,
         emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0, mottle=1.0,
-        stucco=0.0, soot=None, broad=0.0, dirt_scale=4, flecks=.45, rise=None, kiss=None, crisp=0.0):
+        stucco=0.0, soot=None, broad=0.0, dirt_scale=4, flecks=.45, rise=None, kiss=None, crisp=0.0, rings=()):
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -142,7 +142,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         fr_ = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), -soot[3]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[2]))      # (its near half only)
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .10))
-        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.105, .045), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((14, 14, 22)))
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.078, -.004), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((14, 14, 22)))
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
         fine_ = dirt_scale >= 9
         if fine_:                                            # a small thing chips at its joints and rims
@@ -150,6 +150,8 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         else:                                                # a wall or a post: here and there in groups, and low down where things knock it
             q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
             at_ = N.math('ADD', N.step(N.noise(1.3, 3, .6), .56, .68), N.math('MULTIPLY', N.step(q.outputs[2], 1.5, .4), N.step(N.noise(3.1, 3, .6), .46, .60)), clamp=True)
+            for zr in rings:                                 # and under each band, each joint
+                at_ = N.math('MAXIMUM', at_, N.math('MULTIPLY', N.step(N.math('ABSOLUTE', N.math('SUBTRACT', q.outputs[2], zr - .05)), .20, .03), N.step(N.noise(5.0, 3, .6), .44, .58)))
         for sc, lo, k in ((15, .618, 1.0), (48, .640, .8)):
             sc = sc * 7 if fine_ else sc * size_; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
             c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), N.math('MULTIPLY', k, crisp * .55)), col, lin((26, 24, 34)))

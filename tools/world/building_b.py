@@ -1435,7 +1435,7 @@ def main():
     if '--glb' in a:
         import pole_export; pole_export.write(coll, pc.opt('--glb')); return
     pc.kit.evening_light(); pc.ground((2.65, 13.6, 9.5, 21.4))
-    pc.proofs(coll, VIEWS, (930, 40, 1070, 720), ('pole', 'bicycle'), sky=(1.8, 6.0), zoom=4, openings=((956, 232, 1008, 336), (956, 366, 1008, 480), (950, 542, 1004, 646), (1000, 540, 1024, 700)))
+    pc.proofs(coll, VIEWS, (930, 40, 1070, 720), ('pole', 'bicycle'), sky=(1.8, 1.5), zoom=4, openings=((956, 232, 1008, 336), (956, 366, 1008, 480), (950, 542, 1004, 646), (1000, 540, 1024, 700)))
 
 
 if __name__ == '__main__':
