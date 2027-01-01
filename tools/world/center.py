@@ -12,9 +12,9 @@ THE COPING, LEFT FREE FOR WHO SITS THERE: top z = 5.23, inner edge 0.30 behind i
 GROUND: the pavers rise gently (a ramp, no step) from 0.15 to 0.255 against the walls, over 1.2 m before the front and 0.9 m in the alley
 
 WHAT THE PAINTING SHOWS (poster column, row -> where it is built)
-   1 round sign: middle (870.5, 470.7), 42.8 px across -> a ball, middle (4.016, 22.60, 4.81), radius 0.50; glossy red above, lavender
+   1 round sign: middle (870.5, 470.7), 42.8 px across -> a ball, middle (4.155, 23.38, 4.93), radius 0.515; glossy red above, lavender
      below going blue underneath: two enamelled half shells on a navy core, a raised navy ring, an opal button with its lamp behind
-   2 its bracket, hidden behind it -> an iron saddle, three straps, a braced arm to a bolted plate on the red band, a long stay
+   2 its fixing -> none to see: the ball's side sits straight in the front, on the red band, in a plain round navy seat
    3 flat roof, a blue-grey metal parapet (side rows 443..455) -> z 4.955 to 5.23
    4 red band (side rows 455..483), blotchy, a paler strip near the corner (900..908) -> z 4.346 to 4.955
    5 a dark shadow line under the band, row 484
@@ -646,9 +646,11 @@ def milk_glass(name):
 
 
 def sign(c):
-    """two enamelled half shells on a navy core, a raised navy ring, an opal button with its lamp behind, an iron bracket"""
+    """two enamelled half shells on a navy core, a raised navy ring, an opal button with its lamp behind;
+    middle (4.155, 23.38, 4.93), radius 0.515, its side set straight in the red band, in a round navy seat: no mount to see"""
     m = mats()
-    C, R = V((4.016, 22.60, 4.81)), .498
+    k = 1.0346                                                               # slid along the eye's line until its side is in the wall: the same picture
+    C, R = V((4.016 * k, 22.60 * k, 1.41 + 3.40 * k)), .498 * k
     look = ((V((0, 0, 1.41)) - C).normalized() + V((0, 0, .040))).normalized()
     zax = (V((0, 0, 1)) - look * look.z).normalized()
     M = Matrix((zax.cross(-look) * -1, -look, zax)).transposed().to_4x4()     # x right as one faces it, y away, z up
@@ -656,7 +658,6 @@ def sign(c):
     red = enamel_mat('ball_red', '#a80c18', '#2a0614', (204, 36, 58), .68)
     low = enamel_mat('ball_low', '#d4cede', '#2c2c62', (182, 172, 204), .80, low=('#7a7ac0', (92, 98, 170)))
     navy = kit.surface('sign_navy', kit.hexcol('#44287c'), rough=.45, spec=.15, coat=.15, coat_rough=.08, bump=0, wear=0, grime=0, streaks=0, splash=0, vary=.04, tone=0)
-    iron = kit.surface('sign_iron', kit.hexcol('#1c1b22'), rough=.55, spec=.35, bump=.5, wear=.5, wear_col=kit.hexcol('#4a4650'), grime=.4, streaks=0, splash=0, vary=.2, tone=.1)
     half, rr, lip = .084, .365, .016                                         # the groove's half height, the ring, the shells' rolled edge (of the radius)
 
     def shell(mt, sgn, name):
@@ -710,40 +711,12 @@ def sign(c):
     for o in shells:
         rc.objects.link(o)
     lo.light_linking.receiver_collection = rc
-    # the bracket: an iron saddle and two straps under the ball, a square arm and a strut to a bolted plate, a long stay down the front
+    # fixed on the front itself, no arm: the ball's side sits in the red band, in a plain round navy seat that follows it
     b = kit.Build('center_bracket', 52)
-    N = M.to_3x3()
-    on = lambda az, el, k=1.0: M @ (V((math.cos(el) * math.sin(az), math.cos(el) * math.cos(az), math.sin(el))) * R * k)       # from the ball's back
-    b.lathe([(R * .29, zf(R * .29) + .001), (R * .30, zf(R * .30) + .014), (R * .16, zf(R * .16) + .020), (.062, R + .026), (.055, R + .080), (0, R + .080)], iron, 64, m=M @ Matrix.Rotation(-math.pi / 2, 4, 'X'), sharp=35)
-    Mn = np.array(M)
-    for phi in (-math.pi / 2 - .62, -math.pi / 2 + .62, math.pi / 2):        # three flat arms out of the saddle, bent to the shells, each bolted at its foot
-        out, side = np.array((math.cos(phi), 0, math.sin(phi))), np.array((-math.sin(phi), 0, math.cos(phi)))
-        L = 1.02 if phi < 0 else .88
-        def strap(u, v, out=out, side=side, L=L):
-            t, k = .16 + u * L, R * 1.010
-            w_ = (v - .5) * (.062 - .014 * u)
-            p = (np.sin(t) * k)[None] * out[:, None, None] + (np.cos(t) * k)[None] * np.array((0, 1.0, 0))[:, None, None] + side[:, None, None] * w_
-            return tuple((Mn[:3, :3] @ p.reshape(3, -1) + Mn[:3, 3:4]).reshape(3, *u.shape))
-        b.sheet(strap, 30, 2, iron, .011)
-        t = .16 + L - .07
-        p = M @ (V(out * math.sin(t)) * R + V((0, math.cos(t) * R, 0))) * 1.0
-        p = C + (p - C) * 1.018
-        b.lathe([(.017, 0), (.017, .004), (.012, .005), (.012, .012), (0, .015)], m['steel'], 6, m=Matrix.Translation(p) @ (p - C).to_track_quat('Z', 'Y').to_matrix().to_4x4(), sharp=20)
-    hub = M @ V((0, R + .07, 0))
-    wall = V((X0 - .020, 23.80, 4.79))
-    b.box(X0 - .034, X0 - .016, 23.57, 24.03, 4.605, 4.935, iron, .006)
-    for y_ in (23.62, 23.98):
-        for z_ in (4.66, 4.885):
-            b.lathe([(.022, 0), (.022, .004), (.015, .005), (.015, .017), (.012, .020), (0, .020)], m['steel'], 6, m=Matrix.Translation((X0 - .034, y_, z_)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), sharp=20)
-    sq = lambda p, q, w: b.box(-w / 2, w / 2, 0, (q - p).length, -w / 2, w / 2, iron, .005, along=1, m=Matrix.Translation(p) @ (q - p).to_track_quat('Y', 'Z').to_matrix().to_4x4())
-    sq(hub, wall + V((0, 0, .06)), .052)
-    top = wall + V((0, 0, .06))
-    sq(hub.lerp(top, .42), wall + V((0, .0, -.14)), .034)                     # the knee brace
-    sq(hub + V((0, .02, 0)), V((X0 - .03, 25.02, 4.82)), .034)
-    b.box(X0 - .032, X0 - .016, 24.92, 25.12, 4.70, 4.93, iron, .005)
-    for z_ in (4.745, 4.885):
-        b.lathe([(.018, 0), (.018, .004), (.013, .005), (.013, .015), (0, .018)], m['steel'], 6, m=Matrix.Translation((X0 - .032, 25.02, z_)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), sharp=20)
-    b.tube(kit.smooth_path([hub + V((.03, .0, .03)), hub + V((.12, .20, .07)), V((X0 - .10, 23.70, 4.93)), V((X0 - .03, 23.80, 4.945))], 8), .007, m['rub'], 8)
+    dx = X0 - C.x                                                            # how far the wall is from the ball's middle
+    rw = math.sqrt(R * R - (dx - .030) ** 2)                                 # the ball's width where the seat meets it
+    b.lathe([(rw + .034, -.03), (rw + .034, .018)] + [(rw + .022 + .012 * math.cos(t), .018 + .012 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 7)] + [(rw + .006, .031), (rw - .010, .026)], navy, 96, sharp=40,
+            m=Matrix.Translation((X0, C.y, C.z)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'))
     return b.done(coll=c)
 
 
