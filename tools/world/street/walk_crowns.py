@@ -8,7 +8,7 @@ import sys
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CX, CY, EYE, F, W, webp, work, write_glb  # noqa: E402
+from common import CX, CY, EYE, F, REPO, W, webp, work, write_glb  # noqa: E402
 
 UP = np.array([0, 0, 1.0])
 SUN = np.array([.42, -.91, 0])                                                 # (where the horizon glows most: behind the painting's place)
@@ -94,6 +94,117 @@ def clumps(seed, n=92, length=28, slim=.48, flowers=0):
     e = out[..., :3].sum(2) == 0
     out[e, :3] = .5
     return np.clip(out, 0, 1)
+
+
+def sprays(seed, n=31, length=40, wide=.76):
+    """the dojo tree's leaves: small ovals which overlap like tiles, each of one of three tones, black between them"""
+    rng, S = np.random.default_rng(seed), 2
+    N = CARD * S
+    out = np.zeros((ROWS * CARD, COLS * CARD, 4))
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    for c in range(COLS * ROWS):
+        col, al = np.full((N, N, 3), .03), np.zeros((N, N))
+        ang = np.arctan2(yy - N / 2, xx - N / 2)
+        al = smooth(.29, .26, np.hypot(xx / N - .5, yy / N - .5) * (1 + .16 * np.sin(3 * ang + c) + .10 * np.sin(7 * ang + 2 * c)))
+        p = []
+        while len(p) < n:                                                      # (evenly strewn)
+            q = rng.uniform(-.40, .40, (30, 2))
+            q = q[np.hypot(q[:, 0], q[:, 1]) < .40]
+            p.append(q[np.argmax([min([9] + [np.hypot(*(a - b)) for b in p]) for a in q])])
+        for x, y in sorted(p, key=lambda a: -a[1]):                            # (the lowest first, the next row over it)
+            L, w = length * S * rng.uniform(.8, 1.15), wide * rng.uniform(.85, 1.15)
+            a = math.pi / 2 + x * 1.5 + rng.normal() * .75                     # (they hang, fanned out)
+            d = (math.cos(a), math.sin(a))
+            X, Y = xx - (x + .5) * N, yy - (y + .5) * N
+            u, v = (X * d[0] + Y * d[1]) / L + .5, (-X * d[1] + Y * d[0]) / L
+            h = w / 2 * np.sin(np.pi * np.clip(u, 0, 1) ** .85) ** .62
+            k = smooth(0, 2.2 * S / L, (h - np.abs(v)) * ((u > 0) & (u < 1)))
+            t = rng.choice((.42, .74, 1.0), p=(.26, .40, .34)) * rng.uniform(.93, 1.07)
+            t = t * (.86 + .18 * u) * (1 - .12 * np.exp(-(v / .03) ** 2)) * (1 + .05 * np.sin(v * 70 + 4 * u))
+            tone = 1 + rng.normal(size=3) * (.06, .03, .04)
+            col += (t[..., None] * tone - col) * k[..., None]
+            al = np.maximum(al, k)
+        q = np.dstack([col, al]).reshape(CARD, S, CARD, S, 4).mean((1, 3))
+        y, x = c // COLS * CARD, c % COLS * CARD
+        out[y:y + CARD, x:x + CARD] = q
+    return np.clip(out, 0, 1)
+
+
+def painted(poly, sigma=2.6, more=.95):
+    """the painting's own light on a crown, leaf by leaf evened: f(u, v) -> (its colour, how sure)"""
+    a = lin(np.asarray(Image.open(os.path.join(REPO, 'assets', 'poster_settled.webp')).convert('RGB')) / 255.0)
+    h, w = a.shape[:2]
+    v, u = np.mgrid[0:h, 0:w] + .5
+    on = (inside(poly, u, v) & (a[..., 0] < a[..., 2] * 1.5 + .012)).astype(float)
+    k = np.exp(-.5 * (np.arange(-12, 13) / sigma) ** 2)
+    k /= k.sum()
+
+    def soft(x):
+        for ax in (0, 1):
+            x = np.apply_along_axis(lambda q: np.convolve(q, k, 'same'), ax, x)
+        return x
+    m = soft(on)
+    c = np.dstack([soft(a[..., i] * on) for i in range(3)]) / np.maximum(m, 1e-4)[..., None]
+
+    def f(u, v):
+        x, y = np.clip(np.asarray(u).astype(int), 0, w - 1), np.clip(np.asarray(v).astype(int), 0, h - 1)
+        return c[y, x], (m[y, x] > .02) * (np.asarray(u) > -4) * (np.asarray(v) > -4)
+    lum = c.sum(2)
+    c = c * np.clip(lum / lum[on > 0].mean(), .05, 2.2)[..., None] ** more * np.minimum(1, 4 * lum[on > 0].mean() / np.maximum(lum, 1e-5))[..., None]      # (its patches a little stronger: the cards even them)
+    return f
+
+
+def tiled(tufts, pic, rng, tones, cover=2.0, bounds=None, paint=None, gain=1.0, before=None):
+    """the cards of the dojo tree: laid on each clump as tiles on a roof, the same size on the screen from the painting's place.
+    tones: (under, middle, light, rim). Lit by the height in its tier: three clear zones, the rim on the edge of the shelf"""
+    mean = float(lin(np.array(.92)))                                           # (a light leaf shows its tone as it is)
+    deep, mid, lit, edge = [rgb(t) for t in tones]
+    full = lin(pic[..., :3])[pic[..., 3] > .5].mean(0) / mean                  # (what its gaps and its tones leave of a colour)
+    V, T, I, Q = [], [], [], []
+    A, B = np.array([t[0] for t in tufts]), np.array([t[1] for t in tufts])
+    for i, (c, r, o, air, kind) in enumerate(tufts):
+        fore = paint is not None and -40 < to_px(c)[0] < W and to_px(c)[1] > -40 and c[1] < 6.2     # (shown by the painting: finer)
+        h0 = float(np.clip((11.5 if fore else 18.5) / F * np.linalg.norm(c - (0, 0, EYE)), .046, .120))
+        flat = np.array([1, 1, .72])
+        n = int(np.clip(cover * 2.9 * r * r * 3.14 / (4 * h0 * h0 * .55), 9, 130))
+        e1 = unit(np.cross(UP, o) + 1e-6)
+        for j in range(n):
+            z_ = 1 - (j + .5) / n * 1.62                                       # (from its top down to its underside)
+            f = j * 2.39996 + rng.normal() * .25
+            d = np.array([math.cos(f) * math.sqrt(1 - z_ * z_), math.sin(f) * math.sqrt(1 - z_ * z_), z_])
+            m = c + d * flat * r * rng.uniform(.74, 1.08)
+            if (np.linalg.norm((A - m) / flat, axis=1) < B * .72).sum():       # (inside another clump)
+                continue
+            z = unit(d * (1, 1, 1.25) + rng.normal(size=3) * .40)
+            look = unit(np.array([0, 0, EYE]) - m)
+            if kind < -2 and j % 4:                                            # (most of the painted ones look toward the painting's place)
+                z = unit(look + d * .35 + rng.normal(size=3) * .16)
+            x = unit(np.cross(UP + rng.normal(size=3) * .18, z))
+            y = np.cross(z, x)
+            h = h0 * rng.uniform(.9, 1.15) * (1.45 if z_ < -.2 and kind >= 0 else .88 if kind < -2 else 1)
+            P = np.array([m + (x * sx + y * sy) * h for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            if bounds and not bounds(m, P, h) or kind >= 0 and before and before(P):
+                continue
+            s = (P - c)[:, 2] / (r * .72) * .80 + ((P - c) @ o) / r * .30 + rng.normal() * .10
+            over = ((A[:, 2] - m[2] > .12) & (A[:, 2] - m[2] < .8) & (np.hypot(*(A - m)[:, :2].T) < B * .9)).sum()
+            k = air * math.exp(-.45 * over)
+            a, b = smooth(.06, .36, s) * (.06 + .94 * k), smooth(.30, .60, s) * k
+            e = float(rng.random() < .30) * smooth(.66, .9, s) * k
+            C = deep + (mid - deep) * a[:, None]
+            C = C + (lit - C) * b[:, None]
+            C = C + (edge - C) * e[:, None]
+            if paint:                                                          # (seen from the painting's place: the painting's light)
+                c_, w_ = paint(*to_px(m + (P - m) * .85))
+                w_ = np.full(4, w_.max())
+                w_ = w_ * (1 if kind < -2 else smooth(-.75, -.45, d @ look)) * smooth(7.6, 6.6, m[1])
+                C = C + (np.minimum(c_ / full * gain, .40) - C) * w_[:, None]
+            t, q = rng.integers(COLS * ROWS), len(V)
+            V += list(P)
+            for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                T.append(((t % COLS + .5 + sx * .496) / COLS, (t // COLS + .5 - sy * .496) / ROWS))
+            Q += list(C * rng.uniform(.88, 1.12))
+            I += [q, q + 1, q + 2, q, q + 2, q + 3]
+    return np.array(V), T, I, np.array(Q) / mean
 
 
 def blossoms(col, al, rng, N):
@@ -335,7 +446,7 @@ def grown(wood, name, least, sides, tex, step, short=.5, sink=0, skip=(), **more
     return n
 
 
-def limb_to(wood, skeleton, q, r, tex, sides, rng, sag=.12, least=.006, step=.14, **more):
+def limb_to(wood, skeleton, q, r, tex, sides, rng, sag=.12, least=.006, step=.14, unless=None, **more):
     """a branch from the nearest place of the skeleton to q, leaving along its limb"""
     P, D, R = skeleton
     d = np.linalg.norm(P - q, axis=1) + 1.2 * np.maximum(0, P[:, 2] - q[2] + .05)
@@ -343,6 +454,8 @@ def limb_to(wood, skeleton, q, r, tex, sides, rng, sag=.12, least=.006, step=.14
     a, L = P[i], np.linalg.norm(q - P[i])
     m = a + (q - a) * .45 + D[i] * L * .18 + np.array([0, 0, sag * L]) + rng.normal(size=3) * .06 * L
     c = curve([a, m, q], min(step, max(.05, L / 3)))
+    while unless and len(c) > 3 and unless(c):
+        c = c[:-1]
     r0 = min(r, R[i] * .7)
     k = r0 + (least - r0) * np.linspace(0, 1, len(c)) ** .8
     wood.add(c, k, sides, tex, **more)
@@ -357,7 +470,7 @@ def twigs(wood, sk, tufts, rng, r=.022, reach=1.0):
         q, L = left.pop(int(np.argmin(d))), min(d)
         if L < .10:
             continue
-        b, k = limb_to(wood, sk, q, r * min(1, .5 + L), 60, 5, rng, sag=-.05, least=.005, step=.22, dim=.5)
+        b, k = limb_to(wood, sk, q, r * min(1, .5 + L), 60, 5, rng, sag=-.05, least=.005, step=.22, dim=.3)
         sk = join(sk, b, k)
 
 
@@ -368,6 +481,9 @@ def join(sk, c, r):
 DUSK = Tone('#0b0d20', '#22264a', '#625e9a', '#94608a')
 DUSK.bark = (rgb('#2c2129'), rgb('#7c626c'))
 DUSK.sky, DUSK.glow, DUSK.far, DUSK.low = np.array([.25, .22, .40]), np.array([.50, .22, .20]), np.array([.16, .09, .15]), np.array([.035, .032, .065])
+
+TIER = .41
+LEAF = ('#03050c', '#2a2e52', '#64629a', '#b58aae')
 
 # the dojo tree's outline in the painting, px (its right side down, then its underside)
 EDGE = np.array([(0, 42), (30, 35), (50, 46), (66, 72), (84, 70), (112, 74), (126, 95), (128, 140), (145, 143), (170, 156), (175, 186), (200, 194), (219, 232), (230, 252), (230, 318),
@@ -410,20 +526,36 @@ def dojo():
         seen = (u > -2) & (u < W) & (v > -60)
         return not (seen & ~inside(poly, u, v) & (apart(poly, u, v) > 1.5)).any()
     tufts = []
-    for p, d, k in spread(masses, .37, rng):
-        r = rng.uniform(.25, .38)
-        u, v = to_px(p)
-        if u > 0 and v > -20:                                                  # (drawn back behind the painted edge)
-            for _ in range(40):
-                u, v = to_px(p)
-                if (inside(poly, u, v) and apart(poly, u, v) > .55 * r / p[1] * F) or u < 0:
-                    break
-                p = p + np.array([-.05, 0, .0]) + (np.array([0, 0, -.03]) if v < 200 else 0)
-            else:
+    C, R = np.array([m[0] for m in masses]), np.array([m[1] for m in masses])
+    deep_ = lambda P: np.min(np.linalg.norm((P[:, None] - C) / R, axis=2), axis=1)      # (1 on the outside of the masses)
+    for i, z in enumerate(np.arange(2.12, 5.7, TIER)):                         # (the tiers: each a shelf of clumps, lower toward its rim)
+        Z = rng.uniform((-5.3, 1.6), (-2.0, 8.0), (9000, 2))
+        P = np.column_stack([Z, np.full(len(Z), z)])
+        q = deep_(P)
+        P = P[(q < 1.0) & (q > .52)]
+        q = q[(q < 1.0) & (q > .52)]
+        P = P[np.argsort(-q + rng.normal(size=len(q)) * .12)]
+        on = []
+        for p in P:
+            if all(np.hypot(*(p - o)[:2]) > .35 for o in on):
+                on.append(p)
+        for p in on:
+            near_ = C[np.argmin(np.linalg.norm((p - C) / R, axis=1))]
+            d = unit(unit((p - near_) * (1, 1, .3)) + .5 * unit((p - (-4.1, 4.8, z)) * (1, 1, 0)))
+            p = p + UP * (.05 * math.sin(p[1] * 2.1 + i * 2) + rng.normal() * .025 - .10 * float(smooth(.7, 1, deep_(p[None])[0])))
+            r = rng.uniform(.22, .31)
+            u, v = to_px(p)
+            if u > 0 and v > -20:                                              # (drawn back behind the painted edge)
+                for _ in range(40):
+                    u, v = to_px(p)
+                    if (inside(poly, u, v) and apart(poly, u, v) > .55 * r / p[1] * F) or u < 0:
+                        break
+                    p = p + np.array([-.05, 0, .0]) + (np.array([0, 0, -.03]) if v < 200 else 0)
+                else:
+                    continue
+            if p[0] - r * .5 < -5.3:
                 continue
-        if p[0] - r * .5 < -5.3:
-            continue
-        tufts.append([p, r, d, 1.0, k])
+            tufts.append([p, r, d, 1.0, i])
     # the painted edge itself, and what the painting shows whole
     L = np.concatenate([np.linspace(a, b, max(2, int(np.hypot(*(b - a)) / 7)), endpoint=False) for a, b in zip(EDGE[:-1], EDGE[1:])])
     for i in range(0, len(L), 3):
@@ -442,79 +574,220 @@ def dojo():
         c = L[i] + np.array([-t[1], t[0]]) * rng.uniform(9, 15)
         if c[0] > 0 and inside(poly, c[0], c[1]):
             tufts.append([np.array([(c[0] - CX) / F * dist, dist, EYE + (CY - c[1]) / F * dist]), rng.uniform(.10, .13), unit(np.array([.8, -.3, .3])), 1.0, -3])
-    for v in range(40, 464, 17):
-        for u in range(4, 236, 17):
-            if not inside(poly, u, v) or apart(poly, u, v) < 14:
-                continue
-            near = [q for q in tufts if (lambda a: math.hypot(a[0] - u, a[1] - v))(to_px(q[0])) < .8 * q[1] / q[0][1] * F]
-            if not near:
-                dist = 4.9 + rng.normal() * .35
-                p = np.array([(u - CX) / F * dist, dist, EYE + (CY - v) / F * dist])
-                tufts.append([p, .24, unit(np.array([.5, -.5, .4])), .9, -2])
-    # the air round each: how many others stand over and out of it
-    A = np.array([t[0] for t in tufts])
-    for t in tufts:
-        q = A - t[0]
-        n = np.linalg.norm(q, axis=1)
-        over = ((n > .05) & (n < 1.1) & ((q @ unit(t[2] + UP * 1.1)) > .55 * n)).sum()
-        t[3] = float(np.clip(1.12 - .085 * over, .30, 1)) * (.72 + .28 * smooth(2.2, 4.2, t[0][2])) * (.58 + .42 * smooth(-.6, .45, t[2][2]))
-    pic = clumps(5)
-    V, T, I, Q = cards([t[:4] for t in tufts], DUSK, pic, rng, per=29, bounds=fits)
+    # the painted shelves: small clumps along what the painting lights, the lower the nearer, so that each tier stands before the dark
+    # under the one above it; behind them larger dark ones
+    light_ = painted(poly_ := np.concatenate([EDGE, [(0, 464)]]), 5.0)
+    away = lambda v: 5.35 - 1.15 * np.clip((v - 60) / 400, 0, 1)
+    tufts = [t for t in tufts if not (to_px(t[0])[0] > -12 and to_px(t[0])[1] > -12 and t[0][1] < away(to_px(t[0])[1]) + .30)]
+    Z = np.column_stack([rng.uniform(-8, 236, 5000), rng.uniform(36, 466, 5000)])
+    Z = Z[inside(poly_, np.maximum(Z[:, 0], 1), Z[:, 1]) & (apart(EDGE, Z[:, 0], Z[:, 1]) > 7)]
+    lum = light_(np.maximum(Z[:, 0], 1), Z[:, 1])[0].sum(1)
+    for small, pick in ((True, lum > np.quantile(lum, .50)), (False, lum > -1)):
+        on = []
+        for p in Z[pick][np.argsort(-lum[pick])] if small else Z:
+            if all(np.hypot(p[0] - o[0], (p[1] - o[1]) * 1.25) > (22 if small else 34) for o in on):
+                on.append(p)
+        for u, v in on:
+            d = away(v) + (rng.normal() * .03 if small else .34)
+            r = (min(21, 6 + apart(EDGE, u, v)) if small else min(30, 6 + apart(EDGE, u, v))) / F * d
+            tufts.append([np.array([(u - CX) / F * d, d, EYE + (CY - v) / F * d]), float(r), unit(np.array([.35, -.85, .3])), 1.0 if small else .35, -4 if small else -5])
+    def hides(P):
+        u, v = to_px(P)
+        return bool(((u > 0) & (v > 0) & (P[:, 1] < away(v) + .2)).any())
+    pic = sprays(5)
+    V, T, I, Q = tiled([t[:5] for t in tufts], pic, rng, LEAF, bounds=fits, before=hides, gain=.87, paint=painted(np.concatenate([EDGE, [(0, 464)]])))
     print('dojo', len(tufts), 'tufts', len(I) // 3, 'triangles', V.min(0).round(2), V.max(0).round(2))
     im = (pic * 255).round().astype(np.uint8)
     write_glb(work('walk', 'tree_dojo.glb'), [('tree_dojo', 'leaves', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp(im, quality=86, alpha_quality=92, exact=True), Q)], blend='MASK')
     # the wood
-    w = Wood(DUSK, rng, 1024, shade=lambda a: 1 - .45 * smooth(2.1, 3.3, a[:, 2]))
-    path = [(-4.22, 4.72, .08), (-4.16, 4.74, .45), (-4.08, 4.78, .85), (-4.20, 4.80, 1.35), (-4.13, 4.79, 1.85), (-4.05, 4.76, 2.25), (-4.14, 4.80, 2.9), (-4.05, 4.72, 3.6), (-4.25, 4.78, 4.5)]
+    w = Wood(DUSK, rng, 1024, shade=lambda a: 1 - .84 * smooth(2.0, 2.9, a[:, 2]))
+    path = [(-4.22, 4.72, .08), (-4.16, 4.74, .45), (-4.08, 4.78, .85), (-4.20, 4.80, 1.35), (-4.13, 4.79, 1.85), (-4.05, 4.76, 2.25), (-4.14, 4.80, 2.9), (-4.16, 4.90, 3.6), (-4.38, 5.05, 4.5)]
     c = curve(path, .075)
     k = .205 - .04 * smooth(0, 2.2, c[:, 2]) - .135 * smooth(1.9, 4.5, c[:, 2])
+    bare = lambda c: bool(((to_px(c)[0] > -15) & (to_px(c)[1] > -15) & (c[:, 1] < away(to_px(c)[1]) + .1)).any())     # (wood the painting does not show)
+    c, k = (c[:-12], k[:-12]) if bare(c) else (c, k)
     w.add(c, k, 20, 200, foot=.34, floor=.12)
     sk = (c, unit(np.gradient(c, axis=0)), k)
     sk = tuple(a[c[:, 2] > 1.75] for a in sk)
     for m, _ in sorted(masses[1:], key=lambda m: m[0][2]):
         q = np.array(m) - [0, 0, .15]
-        b, r = limb_to(w, sk, q, .105, 130, 12, rng, sag=.10, least=.030, step=.11)
-        sk = join(sk, b[2:], r[2:])
-    twigs(w, sk, tufts, rng)
+        b, r = limb_to(w, sk, q, .105, 130, 12, rng, sag=.10, least=.030, step=.11, unless=bare)
+        sk = join(sk, b[2:], r[2:]) if len(b) > 4 else sk
+    twigs(w, sk, [t for t in tufts if t[4] >= 0 or t[4] == -5], rng)
     w.done('tree_dojo_wood')
 
 
-PLUM = Tone('#0c0a18', '#251d33', '#564763', '#8a5570')
-PINK = Tone('#42192c', '#70324a', '#99506a', '#ac5c68')
-PLUM.__dict__.update({k: v for k, v in DUSK.__dict__.items() if k in ('bark', 'sky', 'glow', 'far', 'low')})
 MACH = np.array([(200, 400), (331, 411), (345, 402), (365, 399), (386, 402), (406, 408), (425, 420), (438, 435), (448, 450), (457, 470), (463, 488), (460, 500), (448, 508), (437, 512),
                  (428, 535), (400, 560), (200, 620)], float)
 
 
+CAMELLIA = ('#0a0c14', '#262434', '#51475c', '#857d9c')
+BUSH, ROUND = np.array([-4.74, 14.78, 3.42]), np.array([1.10, 1.08, 1.10])
+
+
+def rosettes(seed):
+    """the camellia's picture: eight rosettes of long pointed leaves, three heads of small pointed petals, one cell of petals strewn"""
+    rng, S = np.random.default_rng(seed), 2
+    N = CARD * S
+    out = np.zeros((ROWS * CARD, COLS * CARD, 4))
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+
+    def blade(col, al, x, y, a, L, w, v, grow=.62, tone=None, vein=.3):
+        """one pointed leaf or petal from (x, y) on, along a"""
+        X, Y = xx - x, yy - y
+        u, t = (X * math.cos(a) + Y * math.sin(a)) / L, (-X * math.sin(a) + Y * math.cos(a)) / L
+        h = w / 2 * np.sin(np.pi * np.clip(u, 0, 1) ** grow) * (1 - np.clip(u, 0, 1) ** 5)
+        k = smooth(0, 2.2 * S / L, (h - np.abs(t)) * ((u > 0) & (u < 1)))
+        q = v * (.55 + .55 * np.clip(u, 0, 1)) * (1 - vein * np.exp(-(t / .022) ** 2)) * (1 + .05 * np.sin(t * 120)) + v * .35 * smooth(.6, .95, -t / np.maximum(h, 1e-3)) * (u > .3)
+        col += (q[..., None] * (tone if tone is not None else 1) - col) * k[..., None]
+        al[:] = np.maximum(al, k)
+    for c in range(COLS * ROWS):
+        col, al = np.full((N, N, 3), .04), np.zeros((N, N))
+        if c < 8:
+            al = smooth(.27, .23, np.hypot(xx / N - .5, yy / N - .5))
+            for ring, n, L in ((.20, 19, .29), (.115, 15, .27), (.04, 10, .22)):      # (the outer leaves first, the inner ones over them)
+                for i in range(n):
+                    a = (i + rng.normal() * .22) / n * 2 * np.pi + ring * 9 + c
+                    blade(col, al, N * (.5 + ring * math.cos(a)), N * (.5 + ring * math.sin(a)), a + rng.normal() * .13, N * L * rng.uniform(.85, 1.1), .30, rng.choice((.40, .68, 1.0), p=(.38, .40, .22)),
+                          tone=1 + rng.normal(size=3) * (.05, .05, .05))
+        elif c < 11:
+            n = (34, 26, 22)[c - 8]
+            for i in range(n):
+                d, a = math.sqrt((n - i - .5) / n) * .36, i * 2.39996 + rng.normal() * .3
+                x, y = N * (.5 + d * math.cos(a) * 1.12), N * (.5 + d * math.sin(a) * .86)
+                for j in range(3):                                             # (petals by threes, their heart dark)
+                    blade(col, al, x, y, a + (j - 1) * 1.25 + rng.normal() * .35, N * rng.uniform(.10, .15), .62, (.50 + .5 * d / .36) * rng.uniform(.75, 1.1), .8, 1 + rng.normal(size=3) * .04, .12)
+        else:
+            for i in range(9):
+                x, y, a = N * rng.uniform(.12, .88), N * rng.uniform(.12, .88), rng.uniform(0, 6.28)
+                for j in range(rng.integers(1, 4)):
+                    blade(col, al, x, y, a + j * 1.4, N * rng.uniform(.06, .085), .66, rng.uniform(.6, 1), .8, None, .1)
+        y, x = c // COLS * CARD, c % COLS * CARD
+        q = np.dstack([col * np.maximum(al, 1e-4)[..., None], al]).reshape(CARD, S, CARD, S, 4).mean((1, 3))
+        q[..., :3] /= np.maximum(q[..., 3:], 1e-4)
+        if c >= 8:                                                             # (the petals' colour carried past their edge)
+            q[..., :3] = np.where(q[..., 3:] > .02, q[..., :3], q[q[..., 3] > .5][:, :3].mean(0))
+        out[y:y + CARD, x:x + CARD] = q
+    return np.clip(out, 0, 1)
+
+
+def painted_heads():
+    """where the painting has its flowers: (u, v, their reach in px)"""
+    a = np.asarray(Image.open(os.path.join(REPO, 'assets', 'poster_settled.webp')).convert('RGB')).astype(float)[395:548, 331:466]
+    v, u = np.mgrid[395:548, 331:466] + .5
+    on = ((a[..., 0] > 72) & (v < 522) & (a[..., 0] > a[..., 1] * 1.5) & (a[..., 0] > a[..., 2] * 1.12) & inside(MACH, u, v)).astype(float)
+    k = np.exp(-.5 * (np.arange(-9, 10) / 3.5) ** 2)
+    k /= k.sum()
+    b = on
+    for ax in (0, 1):
+        b = np.apply_along_axis(lambda q: np.convolve(q, k, 'same'), ax, b)
+    heads = []
+    while b.max() > .11 and len(heads) < 26:
+        y, x = np.unravel_index(b.argmax(), b.shape)
+        heads.append((x + 331.5, y + 395.5, 4.0 + 7.5 * float(b[y, x])))
+        b = b * (1 - np.exp(-((u - u[y, x]) ** 2 + (v - v[y, x]) ** 2) / (2 * 9.0 ** 2)) > .55)
+    return heads
+
+
 def machines():
+    """a camellia: one full round bush on its trunks, in the mouth of the alley; toward the painting's place, the painted outline and flowers"""
     rng = np.random.default_rng(3)
-    d = np.load(work('walk', 'skel_machines.npz'))
-    lo, hi = d['Fc'].min(0) - .12, d['Fc'].max(0) + .12
+    eye = np.array([0, 0, EYE])
 
     def fits(m, P, h):
-        if (P.min(0) < lo).any() or (P.max(0) > hi).any():
+        if ((P[:, 0] < -5.22) & ((P[:, 1] < 13.90) | (P[:, 1] > 15.70) & (P[:, 2] < 4.9 + (P[:, 0] + 5.3) * -.6))).any():      # (the two houses)
+            return False
+        if ((P[:, 1] > 15.70) & (P[:, 0] < -4.72) & (P[:, 2] < 3.95)).any() or P[:, 2].min() < 2.05:
             return False
         e = (P + np.roll(P, 1, 0)) / 2
-        u, v = to_px(np.concatenate([m + (P - m) * .64, m + (e - m) * .88]))
-        return not ((u > 331) & ~inside(MACH, u, v) & (apart(MACH, u, v) > 1.5)).any()
-    mid = d['Fc'].mean(0)
-    tufts, heads = [], []
-    for c, a, r, f in zip(d['Fc'], d['Fd'], d['Fr'], d['Ff']):
-        r = float(np.clip(r * .92, .22, .40))
-        o = unit(unit(c - mid) + a * .4)
-        tufts.append([c - o * r * .25, r, o, .62 + .38 * float(smooth(-.9, .6, (c - mid)[2]))])
-        if f > 0:
-            heads.append([c + o * r * .46, r * rng.uniform(.30, .44), unit(o + a * .8), 1.0])
-    pic = clumps(5, flowers=3)
-    a = cards(tufts, PLUM, pic, rng, per=30, bounds=fits, kinds=(0, 9))
-    b = cards(heads, PINK, pic, rng, per=9, size=1.7, bounds=fits, kinds=(9, 12), stray=.16, dome=.55)
-    n = len(a[0])
-    V, T, I, Q = np.concatenate([a[0], b[0]]), a[1] + b[1], a[2] + [i + n for i in b[2]], np.concatenate([a[3], b[3]])
-    print('machines', len(tufts), 'tufts', len(heads), 'in flower', len(I) // 3, 'triangles')
-    write_glb(work('walk', 'tree_machines.glb'), [('tree_machines', 'leaves', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp((pic * 255).round().astype(np.uint8), quality=86, alpha_quality=92, exact=True), Q)], blend='MASK')
-    w = Wood(PLUM, rng, 1024, shade=lambda a: 1 - .40 * smooth(1.9, 3.0, a[:, 2]))
-    grown(w, 'machines', .012, lambda r: 18 if r > .1 else 12 if r > .035 else 6, lambda r: 220 if r > .03 else 90, lambda r: .10 if r > .035 else .2, short=.25)
-    w.limbs[0]['foot'], w.limbs[0]['floor'] = .22, .15
+        u, v = to_px(np.concatenate([m + (P - m) * .62, m + (e - m) * .86]))
+        return not ((u > 331) & ~inside(MACH, u, v) & (apart(MACH, u, v) > 1.6)).any()
+    pic = rosettes(5)
+    white = float(lin(np.array(.95)))
+    deep, mid, lit, edge = [rgb(t) for t in CAMELLIA]
+    full = np.array([lin(pic[y * CARD:(y + 1) * CARD, x * CARD:(x + 1) * CARD])[pic[y * CARD:(y + 1) * CARD, x * CARD:(x + 1) * CARD, 3] > .5][:, :3].mean() for y in range(ROWS) for x in range(COLS)]) / white
+    paint = painted(np.array([(336, 406), *MACH[2:-2], (428, 535), (336, 520)]), 3.0, .30)
+    V, T, I, Q = [], [], [], []
+
+    def card(m, z, h, cell, C, turn=None, paint_=False):
+        a = rng.uniform(0, 6.28) if turn is None else turn
+        e1 = unit(np.cross(z, UP * .9 + (.1, .3, 0)))
+        e2 = np.cross(z, e1)
+        x, y = e1 * math.cos(a) + e2 * math.sin(a), -e1 * math.sin(a) + e2 * math.cos(a)
+        P = np.array([m + (x * sx + y * sy) * h for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        if not fits(m, P, h):
+            return h > .17 and cell < 8 and card(m - unit(m - BUSH) * h * .3, z, h * .66, cell, C, turn, paint_)
+        C = np.broadcast_to(C, (4, 3)).copy()
+        if paint_:
+            c_, w_ = paint(*to_px(m + (P - m) * .8))
+            w_ = w_.max() * float(smooth(-.1, .3, unit(eye - m) @ unit(m - BUSH)))
+            C = C + (np.minimum(c_ / full[cell] * (.60, .76, .76), .5) - C) * w_
+        b = len(V)
+        V.extend(P)
+        T.extend(((cell % COLS + .5 + sx * .496) / COLS, (cell // COLS + .5 - sy * .496) / ROWS) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)))
+        Q.extend(C / white)
+        I.extend([b, b + 1, b + 2, b, b + 2, b + 3])
+        return True
+    at = []
+    lumps = lambda d: 1 + .05 * math.sin(4 * d[0] + 1) * math.cos(3 * d[2] + 2 * d[1]) + .04 * math.sin(7 * d[1] + 5 * d[2])
+    for deep_, gap, many in ((.72, .24, 1200), (1.0, .21, 3000)):               # (an inner coat, dark; the outer one)
+        on = []
+        for d in unit(rng.normal(size=(many, 3))):
+            if d[2] > -.86 and all(np.linalg.norm(d - o) > gap / 1.1 for o in on):
+                on.append(d)
+        for d in on:
+            p = BUSH + d * ROUND * lumps(d) * deep_
+            up = float(smooth(-1.1, .8, d[2] + .25 * (d @ SUN)))
+            C = deep * 1.0 + (mid - deep) * up if deep_ < 1 else mid + (lit - mid) * up
+            r = rng.uniform(.27, .36)
+            n = 0
+            for j in range(3 if deep_ < 1 else 6):
+                z = unit(d + rng.normal(size=3) * (.10 if j == 0 else .36))
+                k = C * rng.uniform(.8, 1.2)
+                if deep_ == 1 and j and rng.random() < .10 * up:
+                    k = k + (edge - k) * .6                                    # (a cold edge, now and then)
+                n += card(p + z * r * (.10 if j else .16), z, r * (1 if j < 2 else .85), rng.integers(8), k, paint_=deep_ == 1)
+            if deep_ == 1 and n:
+                at.append((p, d, r))
+    n0 = len(I)
+    rose, pale = rgb('#ae4666'), rgb('#d87c90')
+    spots = []
+    for u, v, r in painted_heads():                                            # (the painted flowers, on the bush where one sees them)
+        w = unit(np.array([(u - CX) / F, 1, (CY - v) / F]))
+        q, D = (eye - BUSH) / ROUND, w / ROUND
+        b_, c_ = q @ D, q @ q - 1.36
+        g = b_ * b_ - (D @ D) * c_
+        t = (-b_ - math.sqrt(max(g, 0))) / (D @ D)
+        p = eye + w * t
+        spots.append((p, unit((p - BUSH) / ROUND + unit(eye - p) * .7), r / F * 14.3))
+    seen = len(spots)
+    for p, d, r in at:                                                         # (as many all round, never two side by side)
+        if unit(eye - p) @ d < .12 and all(np.linalg.norm(p - q[0]) > .37 for q in spots):
+            spots.append((p + d * .17, d, rng.choice((.11, .17))))
+    for p, d, r in spots:
+        C = rose + (pale - rose) * rng.uniform(0, .45)
+        C = C * (.58 + .42 * float(smooth(-.6, .7, d[2])))
+        for j in range(3):
+            card(p + d * .03 * j, unit(d + rng.normal(size=3) * (.06 if j == 0 else .30)), r * 1.25 * (1 - .12 * j), int(rng.integers(8, 11)), C * (1, .9, 1.1)[j], turn=rng.normal() * .4)
+    for p, d, r in at:                                                         # (single petals between them)
+        if rng.random() < .75:
+            card(p + d * .15 + rng.normal(size=3) * .08, unit(d + rng.normal(size=3) * .2), .20, 11, rose * rng.uniform(.6, 1.2))
+    V = np.array(V)
+    print('machines', len(at), 'rosettes', seen, 'flowers painted', len(spots), 'in all', len(I) // 3, 'triangles', V.min(0).round(2), V.max(0).round(2))
+    write_glb(work('walk', 'tree_machines.glb'), [('tree_machines', 'leaves', V[:, [0, 2, 1]] * (1, 1, -1), T, I, webp((pic * 255).round().astype(np.uint8), quality=86, alpha_quality=92, exact=True), np.array(Q))], blend='MASK')
+    w = Wood(DUSK, rng, 1024, shade=lambda a: .8 - .55 * smooth(1.9, 2.8, a[:, 2]))
+    for k in range(5):                                                         # (five crooked stems from one foot, in the alley's mouth)
+        a = k * 1.257 + .4
+        e = np.array([math.cos(a), math.sin(a), 0])
+        foot = np.array([-5.78, 14.74, .12]) + e * (.11, .08, 0)
+        top = BUSH + e * (.50, .48, 0) + UP * rng.uniform(-.1, .45)
+        c = curve([foot, foot + e * (.07, .05, 0) + UP * .7 + rng.normal(size=3) * .02, (-5.68 + e[0] * .22, 14.75 + e[1] * .2, 1.55), (-5.48 + e[0] * .30, 14.76 + e[1] * .3, 2.35), top], .09)
+        r0 = rng.uniform(.060, .085)
+        w.add(c, r0 * (1 - .72 * np.linspace(0, 1, len(c))), 14, 230, foot=.16, floor=.12)
+        sk = (c, unit(np.gradient(c, axis=0)), r0 * (1 - .72 * np.linspace(0, 1, len(c))))
+        sk = tuple(q[len(c) // 2:] for q in sk)
+        mine = [[p, r, d] for i, (p, d, r) in enumerate(at) if i % 5 == k]
+        twigs(w, sk, mine, rng, r=.016)
     w.done('tree_machines_wood')
 
 

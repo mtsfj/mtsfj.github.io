@@ -63,7 +63,7 @@ $B walk_ground.py -- 32               # the ground (the assembly's street.py), s
 $B walk_bake.py -- dojo               # one piece: see PIECES and PEOPLE there; a number after it: a quick look
 $B walk_near.py -- oden                # ichiraku too: the tableware within reach of the eye, in files of its own
 $B walk_trees.py -- cherry            # dojo, machines: the wood, and the leaves in clumps on small cut-out cards
-$B walk_skel.py -- cherry               # machines too: their branches, for the next line
+$B walk_skel.py -- cherry               # its branches, for the next line
 python3 walk_crowns.py dojo machines cherry   # the trees painted anew (after walk_trees.py, in its place; of the cherry, the wood alone)
 python3 walk_finish.py                # all of it copied to the page, with its list
 ```
