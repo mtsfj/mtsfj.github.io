@@ -24,7 +24,7 @@ F, CX, CY, EYE = kit.F, kit.CX, kit.CY, kit.EYE
 WALK = kit.WALK
 
 
-def leaf_mat(name, tones, tint=(1, 1, 1), emit=.5, rough=.42, thin=.25, scale=1.0, part=.26):
+def leaf_mat(name, tones, tint=(1, 1, 1), emit=.5, rough=.42, thin=.25, scale=1.0, part=.26, fan=0.0, size=.35):
     """foliage in flat touches: each sprig one tone (its 'tone'), each leaf a little apart (its 'kp' 0..1), a midrib"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -32,7 +32,10 @@ def leaf_mat(name, tones, tint=(1, 1, 1), emit=.5, rough=.42, thin=.25, scale=1.
     g = kit.Nodes(m.node_tree)
     tone = g.n('ShaderNodeAttribute', attribute_name='tone', attribute_type='INSTANCER').outputs['Fac']
     kp = g.n('ShaderNodeAttribute', attribute_name='kp').outputs['Fac']
-    t = g.m('ADD', tone, g.m('MULTIPLY', g.m('SUBTRACT', kp, .5), part), clamp=True)
+    t = g.m('ADD', tone, g.m('MULTIPLY', g.m('SUBTRACT', kp, .5), part), clamp=not fan)
+    if fan:                                                                     # (where the leaf is in its fan: lit at the crest, black at the foot)
+        d = g.v('SUBTRACT', g.n('ShaderNodeNewGeometry').outputs['Position'], g.n('ShaderNodeObjectInfo').outputs['Location'])
+        t = g.m('ADD', t, g.m('MULTIPLY', g.step(g.m('DIVIDE', g.v('DOT_PRODUCT', d, (.22, -.25, .94)), size), -.9, .9, -1.0, 1.0), fan), clamp=True)
     c = g.ramp(t, [(p, kit.hexcol(h)) for p, h in tones])
     col = g.mix(1.0, c, tuple(scale * v for v in tint), 'MULTIPLY')
     b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': rough, 'Specular IOR Level': .35})
@@ -326,36 +329,37 @@ def dojo_tree(seed=3, log=True):
 # =====================================================================================================================
 MACH_ROOT = np.array([-5.35, 16.4, WALK])
 MACH_BOX = (318, 380, 480, 565)
-MACH_C, MACH_R = np.array([-5.34, 16.3, 3.47]), np.array([1.50, 1.42, 1.58])
-# the painted trusses of flowers: column, row, half width in pixels
-TRUSSES = [(384, 411, 7), (362, 421, 4), (374, 423, 5), (351, 416, 4), (339, 429, 7), (399, 434, 8), (407, 415, 5), (432, 435, 9), (375, 452, 9), (427, 460, 10), (445, 455, 5),
-           (341, 462, 8), (396, 486, 9), (428, 489, 7), (454, 487, 6), (457, 469, 5), (350, 492, 7), (401, 527, 7), (369, 524, 6), (436, 501, 4), (420, 423, 3), (410, 505, 4)]
+MACH_C, MACH_R = np.array([-5.47, 16.3, 3.49]), np.array([1.44, 1.42, 1.60])
+# the painted fans of leaves: column, row, radius in pixels; how wide their flowers are (0..1), how much light they get (0..1)
+FANS = [(375, 453, 23, .9, .8), (427, 462, 23, 1, .85), (397, 488, 24, .95, .7), (400, 434, 18, .8, .9), (385, 414, 18, .75, .95), (431, 437, 17, 1, 1), (341, 430, 18, .8, .8), (343, 463, 20, .8, .6),
+        (434, 496, 17, .7, .55), (452, 487, 11, .9, .85), (409, 414, 12, .6, 1), (403, 526, 20, .6, .25), (371, 524, 19, .5, .15), (348, 494, 20, .7, .25), (364, 423, 13, .7, .9), (452, 469, 11, .7, 1),
+        (350, 416, 11, .6, .9), (420, 506, 15, .4, .3)]
 RHODO_TONES = [(0.0, '#03050a'), (.30, '#070911'), (.50, '#14131c'), (.68, '#282431'), (.84, '#3d3341'), (1.0, '#65485e')]
 PINKS = [(0.0, '#1c0c18'), (.28, '#4a2238'), (.50, '#7c3c54'), (.70, '#a8586e'), (.88, '#c87c88'), (1.0, '#e0a4a8')]
 
 
-def dome(name, mat, twig, seed, R=.34, L=.125, w=.031):
-    """a cushion of leaves round a truss, +Z outwards: rings of short leaves that all point away from its middle, each ring
-    over the next like tiles"""
+def dome(name, mat, twig, seed, R=.34, L=.150, w=.054):
+    """a fan of broad leathery leaves round a truss, +Z outwards: rings that all point away from its middle, each over the
+    next like tiles"""
     r = np.random.default_rng(seed)
     Vs, Ts, Ks, base = [], [], [], 0
-    for k, n in enumerate((9, 14, 19, 24, 28, 31, 32)):
-        th = .14 + .235 * k
+    for k, n in enumerate((6, 9, 12, 15, 17, 18, 18, 17)):
+        th = .12 + .225 * k
         for i in range(n):
-            a = 2 * np.pi * (i + .5 * (k % 2)) / n + r.normal(0, .07)
+            a = 2 * np.pi * (i + .5 * (k % 2)) / n + r.normal(0, .08)
             t = th + r.normal(0, .05)
             o = np.array([math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t)])
             e = np.array([math.cos(t) * math.cos(a), math.cos(t) * math.sin(a), -math.sin(t)])
-            V, T = blade(L * r.uniform(.8, 1.2), w * r.uniform(.85, 1.15), r.uniform(.2, .6), r.uniform(.05, .3), 3, 1.1)
-            V = turn_to(V, e + o * r.uniform(.25, .6), o + r.normal(0, .12, 3)) + o * R * (1 - .012 * k) * [1, 1, .72] - [0, 0, R * .55]
+            V, T = blade(L * r.uniform(.8, 1.2), w * r.uniform(.85, 1.15), r.uniform(.15, .45), r.uniform(.10, .38), 4, .85)
+            V = turn_to(V, e + o * r.uniform(.15, .5), o + r.normal(0, .12, 3)) + o * R * [1, 1, .72] - [0, 0, R * .55]
             Vs.append(V)
             Ts.append(T + base)
-            Ks.append(shades(len(V), 3, 0, r.uniform(.75, 1.05)))                 # (dark where it goes under the ring above, pale at its tip)
+            Ks.append(shades(len(V), 4, .05, r.uniform(.70, 1.0), .20))           # (dark where it goes under the ring above, pale at its tip)
             base += len(V)
     return C.mesh(name, np.vstack(Vs), [np.vstack(Ts)], [mat], {'kp': np.concatenate(Ks)}, smooth=False)
 
 
-def rosette(name, mat, twig, seed, n=30, L=.135, w=.032):
+def rosette(name, mat, twig, seed, n=30, L=.130, w=.044):
     """a shoot's end, +Z along it: three whorls of long narrow leaves, spread in a star, the lowest hanging"""
     r = np.random.default_rng(seed)
     Vs, Ts, Ks, Ms, base = [], [], [], [], 0
@@ -415,11 +419,11 @@ def truss(name, mat, green, seed, n=15, R=.080):
     Vs, Ts, Ks, base = [], [], [], 0
     for i in range(n):
         q = (i + .5) / n
-        th, ph = math.acos(1 - 1.05 * q) + r.normal(0, .08), i * 2.39996 + r.normal(0, .15)
+        th, ph = math.acos(1 - 1.0 * q) + r.normal(0, .16), i * 2.39996 + r.normal(0, .15)
         d = np.array([math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)])
         V, T, K = bell(.043 * r.uniform(.85, 1.15) * (.62 if r.uniform() < .15 else 1), seed * 41 + i)
         x = C.unit(np.cross(d, [.3, .7, .2]))
-        V = V @ np.array([x, np.cross(d, x), d]) + d * R * r.uniform(.45, .75)
+        V = V @ np.array([x, np.cross(d, x), d]) + d * R * (r.uniform(.35, .8) if r.uniform() < .84 else r.uniform(.9, 1.3)) * [1, 1, .8]
         Vs.append(V)
         Ts.append(T + base)
         Ks.append(np.clip(K * r.uniform(.75, 1.1), 0, 1))
@@ -446,7 +450,7 @@ def machines_tree(seed=5, log=True):
     bpy.context.scene.collection.children.link(coll)
     vis = machines_mask()
     yy, xx = np.mgrid[0:kit.H, 0:kit.W]
-    hid = (xx < 331) | (yy > 556) | ((yy > 482) & ~vis)                          # (the red house, the machines' roof, the oden's)
+    hid = (xx < 331) | (yy > 556)                                                # (the red house, the machines' roof)
     near = C.dilate(vis, 1) | (xx < 331) | (yy > 556)
     u_ = 6.0
     G = MACH_ROOT
@@ -475,57 +479,75 @@ def machines_tree(seed=5, log=True):
             t_ = g[len(g) // 2]                                                   # (a third fork, outwards: it carries the crown's skirt)
             b += rng.choice([-1, 1]) * rng.uniform(.5, .9)
             f = np.array([math.cos(b), math.sin(b), 0])
-            tip = MACH_C + f * rng.uniform(1.0, 1.2) + [0, 0, rng.uniform(-.75, -.1)]
+            tip = MACH_C + f * rng.uniform(.80, .98) + [0, 0, rng.uniform(-1.05, -.60)]
+            if not C.look(~C.dilate(~near, 12), tip[None], True)[0]:
+                continue
             n_ = C.spline([sk.p[t_], sk.p[t_] * .5 + tip * .5 + [0, 0, .08], tip], .08)
             lead += sk.chain(n_[1:], t_, (.024, .010))[1:]
             skirt.append(tip)
-    # the shoots' ends: where the painting shows a truss, then evenly over a round, slightly lumpy crown
-    Rk = lambda d: 1 + .045 * C.gnoise(d * 1.9, 4) + .04 * C.gnoise(d * 4.5, 5)
-    S, D_, T_ = [], [], []
-
-    def on_crown(x, y):
-        """where the eye's ray meets the crown's skin"""
-        o = np.array([0, 0, EYE])
+    # ---- the fans: those of the painting where it shows them, then others all round, of every size, some further out
+    Fc, Fd, Fr, Ff, Fl = [], [], [], [], []
+    o = np.array([0, 0, EYE])
+    for x, y, rp, fl, li in FANS:
         v = np.array([(x - CX) / F, 1.0, (CY - y) / F])
-        a, b = v / MACH_R, (o - MACH_C) / MACH_R
-        A, B, Q = a @ a, a @ b, b @ b - .88
-        t = B * B - A * Q
-        return o + v * ((-B - math.sqrt(max(t, 0))) / A)
-    for x, y, r in TRUSSES:
-        q = on_crown(x, y)
-        S.append(q)
-        D_.append(C.unit((q - MACH_C) / MACH_R))
-        T_.append(r / 8.0)
-    n = 560
-    for i in range(n):
-        z = 1 - 2 * (i + .5) / n
-        a = i * 2.39996
-        d = C.unit(np.array([math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z]) + rng.normal(0, .07, 3))
-        if d[2] < -.72 + .30 * C.gnoise(d[None] * 2.3, 9)[0]:                    # (its underside is uneven)
-            continue
-        for lay in (1.0, .84, .66, .50) if i % 2 else (1.0, .76, .58):
-            q = MACH_C + d * MACH_R * lay * Rk(d[None])[0] * rng.uniform(.95, 1.02)
-            if lay == 1.0 and min(np.linalg.norm(q - w) for w in S) < .11:
+        R_ = MACH_R * .86
+        a, b = v / R_, (o - MACH_C) / R_
+        A, B, Q = a @ a, a @ b, b @ b - 1
+        q = o + v * ((-B - math.sqrt(max(B * B - A * Q, 0))) / A)
+        d = C.unit((q - MACH_C) / MACH_R)
+        Fc.append(q)
+        Fd.append(C.unit(d * .55 + C.unit(o - q) * .75 + [0, 0, .28]))           # (turned a little to the eye, as painted)
+        Fr.append(rp * q[1] / F / .36)
+        Ff.append(fl)
+        Fl.append(li)
+    painted_ = len(Fc)
+    ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+
+    def fits(q, ra):
+        """a fan of radius ra there stays inside the painted outline, and hides no painted one"""
+        u, v = C.project(q[None])
+        px = ra * F / q[1]
+        k = np.c_[u + np.cos(ang) * px, v + np.sin(ang) * px]
+        ij = np.clip(k[:, ::-1].astype(int), 0, [kit.H - 1, kit.W - 1])
+        if not near[ij[:, 0], ij[:, 1]].all():
+            return False
+        return q[1] > MACH_C[1] - .1 or not any(math.hypot(u[0] - x, v[0] - y) < .80 * rp + .70 * px for x, y, rp, _, _ in FANS)
+    for tip in skirt:
+        ra = rng.uniform(.26, .36)
+        if fits(tip, ra * .8):
+            Fc.append(tip), Fd.append(C.unit(np.r_[(tip - MACH_C)[:2], .35])), Fr.append(ra / .36), Ff.append(rng.choice([0, .7])), Fl.append(.45)
+    for ra_, n in ((.46, 900), (.36, 1500), (.27, 2200), (.20, 2500)):
+        for _ in range(n):
+            d = C.unit(rng.normal(size=3))
+            if d[2] < -.62 + .35 * C.gnoise(d[None] * 2.3, 9)[0]:                # (its underside is uneven)
                 continue
+            ra = ra_ * rng.uniform(.88, 1.12)
+            q = MACH_C + d * MACH_R * (.91 + .11 * C.gnoise(d[None] * 1.7, 4)[0] + rng.uniform(-.05, .05)) - d * (ra - .36) * .6
+            if min(np.linalg.norm(q - c) / (ra + .36 * rr) for c, rr in zip(Fc, Fr)) < .56 or not fits(q, ra * .58):
+                continue
+            Fc.append(q)
+            Fd.append(C.unit(d + [0, 0, .18] + rng.normal(0, .10, 3)))
+            Fr.append(ra / .36)
+            Ff.append(rng.uniform(.6, 1) if rng.uniform() < (.78 if ra > .25 else .35) else 0)
+            Fl.append(np.clip(.52 + .42 * d[2] + .15 * d[0], .12, 1))
+    Fc, Fd, Fr, Ff, Fl = (np.array(q) for q in (Fc, Fd, Fr, Ff, Fl))
+    # ---- small stars between and behind them, in the dark
+    S, D_ = [], []
+    inner = ~C.dilate(~near, 4)
+    for i in range(900):
+        d = C.unit(rng.normal(size=3))
+        if d[2] < -.66 + .35 * C.gnoise(d[None] * 2.3, 9)[0]:
+            continue
+        q = MACH_C + d * MACH_R * rng.uniform(.42, .84)
+        if C.look(inner, q[None], True)[0]:
             S.append(q)
             D_.append(d)
-            T_.append(0.0 if lay < 1 else -1.0)
-    for tip in skirt:                                                            # (the low limbs end in a bunch of stars)
-        for _ in range(9):
-            d = C.unit(rng.normal(size=3) + [0, 0, .5])
-            S.append(tip + d * [.26, .26, .17] * rng.uniform(.5, 1))
-            D_.append(d)
-            T_.append(0.0)
-    S, D_, T_ = np.array(S), np.array(D_), np.array(T_)
-    inner = ~C.dilate(~near, 4)                                                 # (the leaves' tips, not their stars' hearts, make the outline)
-    ok = C.look(inner, S, True)
-    S, D_, T_ = S[ok], D_[ok], T_[ok]
+    S, D_ = np.array(S), np.array(D_)
     fixed = len(sk.p)
-    sk.grow(S - D_ * .05, step=.07, kill=.05, reach=2.5, gnarl=.45, scale=3.5, pull=(0, 0, .05), rng=rng)
-    P = np.array(sk.p)                                                          # every shoot is joined to its wood
-    for s, d in zip(S, D_):
-        j = sk.nearest(s - d * .05)
-        sk.chain([s - d * .02, s], j, 0)
+    ends = np.vstack([Fc - Fd * .16, S - D_ * .05])
+    sk.grow(ends, step=.07, kill=.05, reach=2.5, gnarl=.45, scale=3.5, pull=(0, 0, .05), rng=rng)
+    for s_, d in zip(ends, np.vstack([Fd, D_])):                                 # (every shoot is joined to its wood)
+        sk.chain([s_ + d * .05, s_ + d * .10], sk.nearest(s_), 0)
     sk.finish(tip=.005, power=2.3, smooth=1, fixed=fixed)
     bark = C.bark_mat('rhodo_bark', dark='#3a2c34', light='#8a7280', moss=.7, cracked=.6, high=((.4, .38, .45), 1.4, 2.6))
     twig = C.bark_mat('rhodo_twig', dark='#1a1418', light='#352a30', twig=True)
@@ -534,72 +556,46 @@ def machines_tree(seed=5, log=True):
     _, great = C.skin(sk, 'rhodo_wood', [bark, twig], coll, seed=seed, u=u_, great=.20)
     up = np.array([0, 0, 1.0])
     stem = C.trunk(sk, np.vstack([tp, tp[-1] + np.outer([.05, .09, .13], up)]), np.r_[np.linspace(.13, .125, len(tp)), .11, .07, .01], 'rhodo_stem', bark, coll, seed=seed, ground=WALK,
-            u=u_, lobes=5, flare=.7, burls=2)
-    # ---- the leaves, in stars
-    ax = C.unit(D_ + [0, 0, .25] + rng.normal(0, .12, D_.shape))
-    lit = C.sunlight(S, [((0, -.1, 1.0), 1.0), ((.8, .25, .5), .6), ((.1, -1, .3), .35)], cell=.22, reach=5, dens=.75)
-    q = np.argsort(np.argsort(lit)) / len(lit)
-    v_, h_ = D_[:, 2], D_[:, 0]
-    tone = np.clip(.10 + .26 * q + .16 * (v_ + .35) + .12 * h_ + rng.normal(0, .06, len(S)), 0, 1)
-    lm = leaf_mat('rhodo_leaf', RHODO_TONES, emit=.55, scale=1.1, rough=.45, tint=(.8, .95, 1.1), part=.72)
-    # ---- the cushions of leaves round the big trusses
-    big = np.where((T_ > .8) | (T_ == -1))[0]
-    keep = []
-    for i in big:                                                                # (far enough from one another)
-        if T_[i] > 0 or (all(np.linalg.norm(S[i] - S[j]) > .46 for j in keep) and v_[i] > -.5):
-            keep.append(i)
-    keep = np.array(keep)
-    under = np.array([min([np.linalg.norm(S[i] - S[j]) for j in keep]) < .27 and T_[i] != 0 and i not in keep for i in range(len(S))])   # (shoots that a cushion covers)
-    view = np.abs(D_ @ C.unit(MACH_C - [0, 0, EYE]))
-    out_ = .11 - .17 * (1 - view) ** .7 * np.where(D_[:, 2] > .75, .55, 1)                                          # (those seen from the side stay within the painted outline)
-    C.scatter('rhodo_cushions', S[keep] + D_[keep] * out_[keep][:, None], C.unit(D_[keep] + [0, 0, .12]), np.where(T_[keep] > 0, rng.uniform(.9, 1.05, len(keep)), rng.uniform(.75, 1.05, len(keep))),
-              np.clip(.34 + .30 * (v_[keep] + .6) + .20 * tone[keep], .18, .80), rng.integers(0, 4, len(keep)), [dome('do%d' % i, lm, twig, i) for i in range(4)], coll)
-    m = ~under & ~np.isin(np.arange(len(S)), keep)                               # (small stars fill what the cushions leave)
-    C.scatter('rhodo_leaves', S[m], ax[m], rng.uniform(.85, 1.2, m.sum()), np.clip(tone[m] + .14 * np.clip(v_[m] + .1, 0, 1), 0, 1), rng.integers(0, 5, m.sum()), [rosette('ro%d' % i, lm, twig, i, n_) for i, n_ in enumerate((34, 30, 38, 28, 32))], coll)
-    T_[keep[T_[keep] < 0]] = np.where(rng.uniform(size=(T_[keep] < 0).sum()) < .8, .01, -1)  # (most of the hidden ones flower too)
-    # ---- the flowers: the painted trusses, as many again on the sides one does not see, single ones between
+                   u=u_, lobes=5, flare=.7, burls=2)
+    lm = leaf_mat('rhodo_leaf', RHODO_TONES, emit=.62, scale=1.35, rough=.34, tint=(1.0, .92, 1.0), part=.50, fan=.24)
+    C.scatter('rhodo_cushions', Fc, Fd, Fr, .36 + .36 * Fl, rng.integers(0, 4, len(Fc)), [dome('do%d' % i, lm, twig, i) for i in range(4)], coll)
+    C.scatter('rhodo_leaves', S, C.unit(D_ + [0, 0, .2] + rng.normal(0, .15, D_.shape)), rng.uniform(.85, 1.2, len(S)), rng.uniform(.12, .42, len(S)), rng.integers(0, 5, len(S)),
+              [rosette('ro%d' % i, lm, twig, i, n_) for i, n_ in enumerate((26, 22, 28, 20, 24))], coll)
+    # ---- the flowers, ragged, wider than high, and loose ones that trail off over the leaves
     pm = leaf_mat('rhodo_flower', PINKS, emit=.36, scale=.58, rough=.55, thin=.4, tint=(.85, 1, 1.15), part=.62)
-    u, v = C.project(S)
-    seen = C.look(vis, S, False) & (S[:, 1] < MACH_C[1] + .3)
-    pick = (T_ > 0) | (~seen & (T_ < 0) & (v_ > -.35) & (rng.uniform(size=len(S)) < .12))
-    f = np.where(pick)[0]
-    sz = np.where(T_[f] > .1, np.clip(T_[f], .5, 1.25), rng.uniform(.6, 1.15, len(f))) * 1.15
-    ft = np.clip(.30 + .46 * (v_[f] + .25) + .20 * h_[f] + rng.normal(0, .05, len(f)), .08, 1)
-    C.scatter('rhodo_flowers', S[f] + D_[f] * np.where(np.isin(f, keep), out_[f] + .03, .05)[:, None], ax[f], sz[:, None] * np.c_[rng.uniform(1.1, 1.45, len(f)), rng.uniform(.95, 1.25, len(f)), rng.uniform(.5, .7, len(f))], ft, rng.integers(0, 4, len(f)), [truss('tr%d' % i, pm, twig, i, n_) for i, n_ in enumerate((19, 23, 16, 21))], coll)
-    k = np.where((T_ < 0) & ~np.isin(np.arange(len(S)), f) & (v_ > -.3) & (v_ < .72))[0]
-    k = np.repeat(k, 1)[rng.uniform(size=len(k)) < .30]
-    k = np.r_[k, np.repeat(f[T_[f] > .1], 7)]                                    # (and loose ones all round the painted trusses)
-    off = C.unit(rng.normal(size=(len(k), 3))) * .07
-    off[len(k) - 7 * (T_[f] > .1).sum():] *= rng.uniform(1.6, 3.4, (7 * (T_[f] > .1).sum(), 1))
-    off -= D_[k] * (off * D_[k]).sum(1)[:, None]                                 # (they lie on the leaves, none hovers)
-    sp = S[k] + D_[k] * (out_[k] + .02)[:, None] + off - D_[k] * (np.linalg.norm(off, axis=1) ** 2 * 1.5)[:, None]
-    m = C.look(vis | hid, sp, True)
-    k, off, sp = k[m], off[m], sp[m]
-    C.scatter('rhodo_singles', sp, C.unit(ax[k] + off * 4), rng.uniform(.75, 1.25, len(k)), np.clip(.36 + .42 * v_[k] + .22 * h_[k] + rng.normal(0, .1, len(k)), .06, 1),
-              rng.integers(0, 3, len(k)), [truss('si%d' % i, pm, twig, 20 + i, n_, .05) for i, n_ in enumerate((1, 2, 3))], coll)
+    f = np.where(Ff > 0)[0]
+    top = Fc[f] + Fd[f] * (.075 * Fr[f])[:, None]
+    sz = np.clip(Ff[f] * Fr[f], .35, 1.1)[:, None] * np.c_[rng.uniform(1.0, 1.5, len(f)), rng.uniform(.8, 1.2, len(f)), rng.uniform(.55, .8, len(f))] * 1.22
+    ft = np.clip(.08 + .62 * Fl[f] + rng.normal(0, .04, len(f)), .05, 1)
+    C.scatter('rhodo_flowers', top, Fd[f], sz, ft, rng.integers(0, 6, len(f)), [truss('tr%d' % i, pm, twig, i, n_) for i, n_ in enumerate((24, 28, 21, 26, 18, 30))], coll, spin=rng.normal(0, .35, len(f)))
+    k = np.repeat(f, rng.poisson(9 * Ff[f] + 1))
+    off = C.unit(np.cross(Fd[k], rng.normal(size=(len(k), 3)))) * rng.uniform(.30, 1.0, len(k))[:, None]
+    th = np.linalg.norm(off, axis=1)
+    n_ = C.unit(Fd[k] * np.cos(th)[:, None] + C.unit(off) * np.sin(th)[:, None])
+    sp = Fc[k] + (n_ * .36 - Fd[k] * (.36 * .28 * np.cos(th) + .187)[:, None]) * Fr[k][:, None] + n_ * .035
+    m = C.look(near, sp, True)
+    C.scatter('rhodo_singles', sp[m], C.unit(n_[m] + rng.normal(0, .25, (m.sum(), 3))), rng.uniform(.7, 1.15, m.sum()), np.clip(.05 + .66 * Fl[k[m]] + rng.normal(0, .1, m.sum()), .05, 1),
+              rng.integers(0, 3, m.sum()), [truss('si%d' % i, pm, twig, 20 + i, n_i, .045) for i, n_i in enumerate((1, 1, 2))], coll)
     foot(coll, G, rng, lm, bark, u_, seed, 1.25, name='rhodo', petals=pm, wood=[stem, great])
     # ---- the snow day: a cap on each star that looks up
     sn = C.snow_mat('rhodo_snow')
-    snow = [C.snow_on_wood(sk, 'rhodo_snow_wood', sn, coll, .22, seed, u=u_)]
-    sn_n = []
-    top = []                                                                     # (a bow of snow on the brow of every cushion)
-    for i in keep:
-        n_ = C.unit(rng.normal(size=(420, 3)))
-        m = (n_[:, 2] > .52 + .14 * C.gnoise(n_ * 2.0 + i, 3)) & (n_ @ D_[i] < .80) & (n_ @ D_[i] > -.1)
-        top.append(S[i] + D_[i] * (out_[i] - .19) + n_[m] * [.40, .40, .34])
-        sn_n.append(n_[m])
-    k = np.where((v_ > .5) & (T_ != 0) & ~under & ~np.isin(np.arange(len(S)), keep))[0]
-    top.append(np.repeat(S[k] + ax[k] * .07, 4, 0) + rng.normal(0, .05, (len(k) * 4, 3)) * [1, 1, .2])
-    sn_n.append(np.tile([0, 0, 1.0], (len(k) * 4, 1)))
-    sn_n = np.vstack(sn_n)
-    top = np.vstack(top)
-    m = C.look(C.dilate(near, 2), top, True)
-    snow.append(C.scatter('rhodo_snow_leaves', top[m], C.unit(sn_n[m] + [0, 0, .5]), rng.uniform(.7, 1.35, m.sum()), np.ones(m.sum()), rng.integers(0, 5, m.sum()),
-                          [C.clump('rc%d' % i, sn, i, .046, .55) for i in range(5)], coll))
+    snow = [C.snow_on_wood(sk, 'rhodo_snow_wood', sn, coll, .30, seed, u=u_)]
+    top, nor = [], []                                                            # (a smooth bow of snow over the brow of every fan)
+    for c_, d_, r_ in zip(Fc, Fd, Fr):
+        n_ = C.unit(rng.normal(size=(int(900 * r_ * r_), 3)))
+        e_ = n_ @ C.unit(np.array([0, .25, 1.0])) + .08 * C.gnoise(n_ * 4 + c_, 3)
+        n_ = n_[(n_ @ d_ > -.15) & (e_ > .60) & (n_ @ d_ < .93)]
+        top.append(c_ + (n_ * .385 - d_ * (.36 * .28 * (n_ @ d_) + .187)[:, None]) * r_)
+        nor.append(n_)
+    top, nor = np.vstack(top), np.vstack(nor)
+    cover = C.sunlight(np.vstack([top, Fc + [0, 0, .1]]), [((0, 0, 1), 1)], cell=.16, reach=6, dens=.8)[:len(top)]
+    m = C.look(C.dilate(near, 3), top, True) & (cover > .32)
+    snow.append(C.scatter('rhodo_snow_leaves', top[m], C.unit(nor[m] + [0, 0, .5]), rng.uniform(.8, 1.25, m.sum()), np.ones(m.sum()), rng.integers(0, 5, m.sum()),
+                          [C.clump('rc%d' % i, sn, i, .046, .70) for i in range(5)], coll))
     for w in snow:
         w.hide_render = w.hide_viewport = True
     if log:
-        print('shoots %d trusses %d nodes %d' % (len(S), len(f), len(sk.P)))
+        print('fans %d in flower %d stars %d nodes %d' % (len(Fc), len(f), len(S), len(sk.P)))
     return dict(coll=coll, vis=vis, snow=snow, box=MACH_BOX, hid=hid, at=G, shots={
         'street': ((-1.6, 11.4, 1.75), (-5.3, 16.3, 2.7), 38), 'side': ((-1.0, 20.6, 2.0), (-5.3, 16.4, 2.5), 38),
         'leaves': ((-3.6, 13.7, 3.7), (-5.0, 15.9, 3.75), 50), 'trunk': ((-3.4, 14.0, 1.1), (-5.35, 16.4, 1.0), 42)})
