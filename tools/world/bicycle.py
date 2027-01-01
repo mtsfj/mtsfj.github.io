@@ -30,7 +30,7 @@ RING, COG, PITCH, CY = .0808, .0283, .0127, -.046            # chainring, cog, c
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('k_' + k, *a, **{**dict(grime=.35, streak=0, damp=.4, dirt_scale=70), **kw}))
-    P('paint', (82, 104, 150), (66, 86, 130), wear=(112, 58, 42), wear_amt=1.0, flecks=.0, crisp=(1.0, .24), rough=.30, rough_var=.45, bump=.010, grain_amt=.07, spec=.5, coat=.8, tone=.03, grime=.45, grime_col=(34, 32, 42), damp=.8, mottle=.7, streak=.2, dirt_scale=22)
+    P('paint', (116, 134, 174), (96, 113, 152), wear=(112, 58, 42), wear_amt=1.0, flecks=.0, crisp=(1.0, .24), rough=.30, rough_var=.45, bump=.010, grain_amt=.07, spec=.5, coat=.8, tone=.03, grime=.45, grime_col=(34, 32, 42), damp=.8, mottle=.7, streak=.2, dirt_scale=22)
     P('stand', (52, 58, 74), (38, 43, 58), wear=(120, 76, 56), flecks=.3, rough=.5, metal=.5, bump=.03, grain_amt=.14); P('rack', (98, 108, 130), (70, 79, 101), wear=(126, 72, 50), wear_amt=.8, flecks=.4, crisp=(1.0, .36), rough=.46, metal=.6, grain_amt=.14, dirt_scale=22)
     P('teal', (29, 40, 68), (23, 32, 58), wear=(138, 92, 74), wear_amt=.8, flecks=.1, crisp=(1.0, .36), rough=.34, rough_var=.3, bump=.015, grain_amt=.07, coat=.25, grime=.20, grime_col=(84, 74, 76), damp=.9, mottle=.7, streak=.25, dirt_scale=22)
     P('guard', (70, 78, 98), (52, 59, 80), wear=(150, 158, 182), wear_amt=.9, flecks=.05, crisp=(1.0, .36), rough=.30, rough_var=.28, metal=.45, bump=.012, grain_amt=.14, grime=.50, grime_col=(86, 88, 104), damp=.9, mottle=.7, streak=.35, coat=.4, dirt_scale=22)
@@ -38,7 +38,7 @@ def mats():
     P('grease', (44, 40, 42), (30, 28, 30), wear=(150, 146, 146), rough=.35, metal=.6, bump=.04)
     P('news', (104, 103, 110), (92, 91, 100), rough=.9, bump=.1, ao=False)
     P('chrome', (198, 206, 226), (150, 160, 184), wear=(112, 70, 54), wear_amt=.6, flecks=.25, rough=.30, rough_var=.25, metal=.82, bump=.01, grain_amt=.10, spec=.5, grime=.4, damp=.6, ao=False)
-    P('spoke', (104, 113, 138), (78, 87, 112), rough=.35, metal=.8, bump=0, grain_amt=.06, streak=0, grime=.2, ao=False); P('rim', (82, 92, 120), (62, 71, 97), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.35, metal=.85, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
+    P('spoke', (104, 113, 138), (78, 87, 112), rough=.35, metal=.8, bump=0, grain_amt=.06, streak=0, grime=.2, ao=False); P('rim', (124, 134, 160), (98, 107, 133), wear=(224, 228, 238), wear_amt=1, flecks=.15, rough=.30, rough_var=.35, metal=.85, bump=.02, grain_amt=.14, spec=.6, grime=.5, damp=.8, ao=False)
     P('bar', (150, 162, 194), (128, 140, 174), wear=(120, 84, 68), wear_amt=.5, flecks=.12, rough=.24, metal=.45, bump=.005, grain_amt=.05, spec=.6, ao=False)
     P('tote', (104, 104, 116), (90, 90, 104), rough=.95, bump=.25, grain=260, grain_amt=.2, wear=(150, 146, 150), ao=True); P('seam', (150, 144, 140), rough=.9, bump=0, ao=False)
     P('steel', (116, 120, 136), (84, 88, 104), wear=(122, 78, 58), flecks=.3, rough=.42, metal=.8, bump=.03, grain_amt=.14)

@@ -30,12 +30,13 @@ XL, AL, BL, BULGE = 1.695, .215, .104, .042
 COLLAR = (1.95, 2.02, .032, .05)
 
 
-def milk(name, x0, a, b, stops):
+def milk(name, x0, y0, a, b, stops):
     """Milky glass lit from inside: its glow goes evenly from its long middle line to its edge, whatever the mesh."""
     N = Net(name); q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
-    dx = N.math('MAXIMUM', N.math('SUBTRACT', N.math('ABSOLUTE', N.math('SUBTRACT', q.outputs[0], x0)), a - b), 0.0); dy = N.math('SUBTRACT', q.outputs[1], ZC)
+    dx = N.math('MAXIMUM', N.math('SUBTRACT', N.math('ABSOLUTE', N.math('SUBTRACT', q.outputs[0], x0)), a - b), 0.0); dy = N.math('SUBTRACT', q.outputs[1], y0)
     t = N.math('DIVIDE', N.math('SQRT', N.math('ADD', N.math('MULTIPLY', dx, dx), N.math('MULTIPLY', dy, dy))), b)
-    r = N.n('ValToRGB'); N.put(r.inputs[0], t); el = r.color_ramp.elements; r.color_ramp.interpolation = 'EASE'
+    r = N.n('ValToRGB'); N.put(r.inputs[0], N.math('MULTIPLY', t, 1 / 1.9));      # (the ramp runs to 1.9 times its half width)
+    el = r.color_ramp.elements; r.color_ramp.interpolation = 'EASE'
     el[0].position, el[0].color = stops[0][0], (*pc.seen(stops[0][1]), 1); el[1].position, el[1].color = stops[-1][0], (*pc.seen(stops[-1][1]), 1)
     for k, c in stops[1:-1]:
         e = el.new(k); e.color = (*pc.seen(c), 1)
@@ -45,7 +46,7 @@ def milk(name, x0, a, b, stops):
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (112, 114, 152), (78, 82, 110), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=.55, damp=.9, wear=(124, 116, 130), wear_amt=.5, crisp=(.8, 1.01), rings=tuple(BZ.values()), mottle=.9, broad=.45,
+    P('concrete', (132, 132, 172), (96, 98, 130), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=.55, damp=.9, wear=(124, 116, 130), wear_amt=.5, crisp=(.8, 1.01), rings=tuple(BZ.values()), mottle=.9, broad=.45,
       cracks=.60, rough_var=.40, spec=.10, tone=.04, stucco=.03, rise=(.5, .92, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .97),
       kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .140, .186, 5.45, 6.36, (214, 92, 58), 2.1))
     P('mend', (116, 116, 146), (86, 88, 112), rough=.95, bump=.7, stucco=.4, grain=70, grain_amt=.4, streak=.7, grime=.6, mottle=.8, rise=(.5, .88, 6.5, 1.7), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .93))
@@ -54,7 +55,7 @@ def mats():
     P('band', (184, 186, 218), (150, 152, 186), wear=(222, 220, 230), rough=.45, metal=.45, streak=.25, bump=.03)
     P('galv', (160, 162, 184), (126, 130, 154), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
     P('arm', (112, 134, 184), (90, 110, 156), wear=(156, 156, 176), rough=.42, metal=.35, streak=.8, bump=.06, crisp=.5, rough_var=.35)
-    P('hood', (142, 150, 192), (122, 130, 170), wear=(176, 168, 186), wear_amt=.4, rough=.5, metal=.2, streak=.25, grime=.2, bump=.03, mottle=.3, rough_var=.35)
+    P('hood', (152, 146, 184), (134, 128, 164), wear=(176, 168, 186), wear_amt=.4, rough=.5, metal=.2, streak=.25, grime=.2, bump=.03, mottle=.3, rough_var=.35)
     P('pvc', (132, 136, 142), (104, 108, 116), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
     P('box', (188, 178, 156), (160, 150, 132), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
@@ -69,8 +70,7 @@ def mats():
     P('paper', (204, 194, 174), (180, 168, 150), rough=.9, streak=.4, bump=.1)
     P('grass', (86, 118, 72), (62, 90, 58), rough=.7, tone=.4, streak=0, ao=False)
     P('brass', (190, 146, 84), (150, 110, 62), rough=.35, metal=.9, streak=0)
-    m['lens'] = milk('p_lens', XL, AL, BL, ((.0, (254, 236, 232)), (.46, (253, 226, 218)), (.64, (253, 192, 170)), (.80, (253, 158, 132)), (1.0, (240, 118, 100)))); m['lens']['base'] = list(lin((255, 206, 184))); m['lens']['emit'] = 1.25
-    m['rim'] = milk('p_rim', XH, AH, BH, ((.80, (240, 118, 100)), (1.06, (230, 104, 96)))); m['rim']['base'] = list(lin((232, 108, 98))); m['rim']['emit'] = 1.0
+    m['lens'] = milk('p_lens', XL, ZC - .045, AL, BL, ((.0, (254, 236, 232)), (.34, (254, 233, 228)), (.44, (253, 204, 186)), (.56, (253, 164, 140)), (.72, (242, 124, 104)), (1.0, (232, 106, 96)))); m['lens']['base'] = list(lin((255, 190, 168))); m['lens']['emit'] = 1.25
     m['stain'] = pc.stain('p_stain', (12, 12, 20), .5); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .18); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6)
     return m
 
@@ -226,10 +226,6 @@ def arm(g, M):
             nut(g, M['band'], (xx, D - ra - .008, z), (xx, D - ra - .020, z), .0058); nut(g, M['band'], (xx, D + ra + .008, z), (xx, D + ra + .020, z), .0058)
             g.cyl(M['band'], (xx, D - ra, z), (xx, D + ra, z), .005, seg=10)
         on(g, 180 - TURN, z); g.box(M['band'], (-.036, -.013, .002), (.036, .013, .010), .003); g.pop()
-    # its cable: out of the tube's foot, back round the pole to the riser
-    f = P(1010.5, 227)
-    g.tube(M['rubber'], bend([(f[0], D + ra, sz(222)), (f[0], D + .07, sz(223)), (f[0] + .02, D + .15, sz(226)), around(140, R + .02, sz(229)), around(118, R + .024, sz(236))], .05), .006, 10)
-    g.cyl(M['pvc'], (f[0], D + ra - .002, sz(222)), (f[0], D + ra + .016, sz(222)), .012, seg=6)
 
 
 def head(g, M):
@@ -254,19 +250,16 @@ def head(g, M):
     def hood(s, t):
         p = math.sin(t * math.pi / 2) ** .8; x, y = plan(s, p, XH, AH, BH)
         return x, y, YB + .010 + (crown(x) - .010) * max(0, 1 - p ** 6) ** (1 / 6)
-    n = 96
-    g.grid(M['hood'], hood, n, 22, True, .5)
+    n = 64
+    g.grid(M['hood'], hood, n, 12, True, .5)
     rim = lambda o, z: [(plan(i / n, 1 + o / BH, XH, AH, BH) + (z,)) for i in range(n)]
     g.tube(M['hood'], rim(-.001, YB + .0115), .0040, 8, True, .6)      # its rolled edge, over the glass
-    # the milky pan: a flat border, then the long bowl, in one piece to the eye
-    fa = [Vector((*plan(i / n, 1.025, XH, AH, BH), YB + .005)) for i in range(n)]; fb = [Vector((*plan(i / n, .995, XL, AL, BL), YB + .0005)) for i in range(n)]
-    vs = [a.lerp(b, t / 4) for t in range(5) for a, b in zip(fa, fb)]
-    g.add(M['rim'], [tuple(v) for v in vs], [(t * n + i, t * n + (i + 1) % n, (t + 1) * n + (i + 1) % n, (t + 1) * n + i) for t in range(4) for i in range(n)], None, True)
-    vs, fs = [], []; k = 12
+    # the milky glass: one shallow sheet from rim to rim, no joint in it (the street's baking cuts a deep bowl into tiles)
+    vs, fs = [], []; k = 7; n = 72
     for j in range(k + 1):
-        p = max(j / k, 1e-3)
+        p = max(j / k, 1e-3) * 1.02
         for i in range(n):
-            x, y = plan(i / n, p, XL, AL, BL); vs.append((x, y, YB - BULGE * math.sqrt(max(0, 1 - p * p))))
+            x, y = plan(i / n, p, XH, AH, BH); vs.append((x, y, YB + .004 - .024 * (1 - min(1, p / 1.02) ** 2)))
     for j in range(k):
         for i in range(n):
             a, b = j * n + i, j * n + (i + 1) % n; fs.append((a, a + n, b + n, b))
@@ -355,11 +348,11 @@ def back(g, M):
     for i, t in enumerate(('東', '町', '12')):
         g.at(0, .094 - i * .092, .0078); g.text(M['white'], t, .066, .0006); g.pop()
     g.warp = None; g.pop(); run(g, M['ruststain'], 146, 158, 2.12, .3)
-    plate(168, 3.02, .085, .20, 'white', 'galv')             # on the street's side: the lamp's number, scraps of old bills, a stencil
+    plate(152, 3.02, .085, .20, 'white', 'galv')             # on the street's side: the lamp's number, scraps of old bills, a stencil
     for i, t in enumerate(('街灯', '24', '7')):
         g.at(0, .058 - i * .058, .0078); g.text(M['ink'], t, (.030, .040, .040)[i], .0005); g.pop()
-    g.warp = None; g.pop(); run(g, M['ruststain'], 160, 176, 2.92, .4)
-    for a_, z_, w_, h_ in ((172, 1.62, .11, .15), (160, 1.36, .08, .10), (176, 1.20, .07, .12), (166, 2.02, .06, .05)):
+    g.warp = None; g.pop(); run(g, M['ruststain'], 146, 160, 2.92, .4)
+    for a_, z_, w_, h_ in ((152, 1.62, .11, .15), (146, 1.36, .08, .10), (158, 1.20, .07, .12), (150, 2.02, .06, .05)):
         on(g, a_, z_, R); g.warp = pc.bent(R); f1, f2 = g.rnd.uniform(0, 6), g.rnd.uniform(0, 6); q = []
         for i in range(26):
             t = 2 * math.pi * i / 26; c_, s__ = math.cos(t), math.sin(t); k_ = 1 - .30 * max(0, math.sin(2 * t + f1)) - .16 * max(0, math.sin(5 * t + f2)) + g.rnd.uniform(-.06, .06)
@@ -398,11 +391,6 @@ def back(g, M):
         a0 = Vector(around(90, R + .080 + .024, 5.78 + k * .19)); e = Vector(around(118, R + .016 + .002 * (k - 1), sz(238) + .02))
         g.tube(M['rubber'], bend([a0, Vector(around(100 + 2 * k, R + .088 - .01 * k, 5.70 + k * .17)), Vector(around(112 + 2 * k, R + .045 + .012 * k, 5.35)), Vector(around(120, R + .030, 5.05 + .02 * k)), e], .10, 6), .0036, 7)
         t0 = Vector(around(82, R + .080, 5.78 + k * .19)); g.tube(M['rubber'], bend([t0, t0 + Vector((.03, .03, .01)), t0 + Vector((.05, .045, -.05 - .02 * k))], .02), .0036, 7); g.cyl(M['brass'], t0 + Vector((.05, .045, -.05 - .02 * k)), t0 + Vector((.052, .046, -.062 - .02 * k)), .0016, seg=6, bev=0)
-    # the light's own eye (it lights the lamp at dusk), on a small bent bracket
-    on(g, 150, 5.60, R)
-    g.box(M['galv'], (-.014, -.03, 0), (.014, .03, .004), .001); g.box(M['galv'], (-.014, .026, 0), (.014, .030, .07), .001)
-    g.push(Matrix.Translation((0, .030, .052)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')); g.lathe(M['ink'], [['e', (.022, 0), (.024, .003)], [(.024, .003), (.024, .022)]], None, 22)
-    g.lathe(M['porcelain'], [[(.022 * math.cos(a), .022 + .018 * math.sin(a)) for a in (i * math.pi / 16 for i in range(9))]], None, 22); g.pop(); g.pop()
     # a few old bolts and their rust; the one the painting shows (1031, 330)
     for a, z in ((360 - math.degrees(math.acos((sx(1031.5) - PX) * .94 / R)), sz(330)), (20, 3.9), (75, 3.5), (190, 2.7), (165, 1.2)):
         p, q = around(a, R - .004, z), around(a, R + .018, z); nut(g, M['rust'], p, q, .012)

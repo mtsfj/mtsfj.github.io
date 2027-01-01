@@ -142,7 +142,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         fr_ = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), -soot[3]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[2]))      # (its near half only)
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .06))
-        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.math('ADD', N.math('MULTIPLY', N.step(d, -.046, -.020), .10), N.math('MULTIPLY', N.step(d, -.192, -.078), .90))      # (its lit strip: nine columns of the painting, gone before its middle)
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.math('ADD', N.math('MULTIPLY', N.step(d, -.046, -.020), .10), N.math('MULTIPLY', N.step(d, -.188, -.068), .90))      # (its lit strip: nine columns of the painting, gone before its middle)
        , N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.math('ADD', .45, N.math('MULTIPLY', N.step(fr_, .10, -.02), .55)))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((8, 9, 15)))
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
         fine_ = dirt_scale >= 9
