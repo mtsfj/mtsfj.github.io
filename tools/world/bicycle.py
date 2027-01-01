@@ -52,7 +52,7 @@ def mats():
     P('white', (228, 226, 220), rough=.4, bump=.01, ao=False); P('ink', (38, 40, 60), rough=.6, bump=0, ao=False)
     P('paper', (86, 84, 96), (68, 67, 80), rough=.9, bump=.15, ao=False); P('leek', (120, 158, 84), (78, 122, 66), rough=.5, bump=.05, ao=False)
     P('leekw', (230, 228, 206), rough=.45, bump=.03, ao=False); P('yellow', (226, 178, 70), rough=.5, bump=.02, ao=False)
-    P('rust', (128, 74, 54), (92, 52, 42), rough=.9, bump=.2); P('scuff', (146, 150, 160), (120, 124, 136), rough=.8, bump=0, ao=False)
+    P('rust', (128, 74, 54), (92, 52, 42), rough=.9, bump=.2); P('decal', (146, 150, 160), (120, 124, 136), rough=.8, bump=0, ao=False); P('scuff', (88, 97, 116), (74, 82, 100), rough=.8, bump=0, ao=False)
     m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (56, 62, 88), (42, 47, 70), .05)
     m['bulb'] = glow('k_bulb', (150, 140, 136), .4)
     return m
@@ -242,10 +242,13 @@ def drive(g, M):
     g.tube(M['teal'], [(v.x, y + .024, v.z) for v in out], .0016, 8, True, pv=.5)
     for a_, b_ in ((.16, .84),):                              # a pressed rib along it
         q0, q1 = c1.lerp(c0, a_), c1.lerp(c0, b_ - .06); g.tube(M['teal'], [(q0.x, y - .0014, q0.z + .010), (q1.x, y - .0014, q1.z + .018)], .0030, 8, pv=.5)
-    g.push(Matrix.Translation((.150, y - .0023, R - .002)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); g.text(M['scuff'], '東町自転車', .0150, .0003); g.pop()      # the shop's decal
+    g.push(Matrix.Translation((.150, y - .0023, R - .002)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); g.text(M['decal'], '東町自転車', .0150, .0003); g.pop()      # the shop's decal
     R_ = g.rnd
     for k in range(26):                                      # where shoes and walls have rubbed it, most round the crank and along the foot
         u = c0 + Vector((R_.gauss(0, .045), 0, R_.gauss(-.030, .030))) if k < 16 else c1.lerp(c0, R_.uniform(.2, .9)) + Vector((0, 0, -.030 - .022 * R_.random()))
+        dx_ = (u.x - c0.x) / r0; low_ = c0.z - r0 * math.sqrt(max(0, 1 - dx_ * dx_)) if u.x > c0.x - .01 else c1.z - r1 + (c0.z - r0 - c1.z + r1) * u.x / c0.x
+        if u.z < low_ + .014 or u.x > c0.x + r0 - .034:       # (never off its edge)
+            continue
         a_ = R_.uniform(-.5, .5); l_ = R_.uniform(.006, .028); e_ = Vector((math.cos(a_), 0, math.sin(a_))) * l_
         g.tube(M['scuff' if R_.random() < .7 else 'rust'], [(u.x, y - .0023, u.z), (u.x + e_.x * .5, y - .0024, u.z + e_.z * .5 + .0008), (u.x + e_.x, y - .0023, u.z + e_.z)], R_.uniform(.0003, .0007), 5)
     for x, z in ((.075, R + .004), (.260, R + .006)):
