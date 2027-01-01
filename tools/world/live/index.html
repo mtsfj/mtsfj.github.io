@@ -13,7 +13,7 @@
   var walk = '../proofs/viewer_walk/', here = new URL('.', location.href).href, x = new XMLHttpRequest();
   x.open('GET', walk + 'index.html', false); x.send();
   window.LIVE_BASE = here;
-  var add = ['core.js', 'shim.js', 'hours.js', 'rain.js', 'wind.js', 'sky.js', 'page.js'].map(function (f) { return '<script src="' + here + f + '"><\/script>'; }).join('');
+  var add = ['core.js', 'zones.js', 'hours.js', 'rain.js', 'wind.js', 'sky.js', 'page.js'].map(function (f) { return '<script src="' + here + f + '"><\/script>'; }).join('');
   document.open(); document.write(x.responseText.replace('<meta charset="utf-8">', '<meta charset="utf-8"><base href="' + walk + '">').replace('</html>', add + '</html>')); document.close();
 })();
 </script>

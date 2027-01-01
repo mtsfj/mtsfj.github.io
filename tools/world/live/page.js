@@ -21,7 +21,6 @@
     return live;
   };
   function go() {
-    if (window.viewerShim) viewerShim(viewer);
     window.live = LIVE.start(viewer, {
       hour: num('hour'), seed: num('seed'), reduced: q.get('still') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches,
       lite: q.has('lite') ? q.get('lite') === '1' : matchMedia('(pointer: coarse)').matches, season: q.get('season') === 'april' ? { dawn: 0, duskA: 20, duskB: 21 } : undefined,
