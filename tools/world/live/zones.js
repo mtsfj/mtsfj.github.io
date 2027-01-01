@@ -16,14 +16,14 @@
     oden: [/^oden/, -16, -4, -1, 3.1, 15.6, 28], oden_sign: [/^oden/, -16, -4, 3.1, 5.6, 20, 28],
     study: [/^end_houses/, -10.3, -4.9, 4.2, 7.3, 43, 55],
     house9_up: [/^end_houses/, 4.4, 8.4, 5.2, 7.5, 43, 55], house9_room: [/^end_houses/, 3.4, 5.05, .9, 3.5, 43, 55], house9_hall: [/^end_houses/, 5.05, 8.4, 0, 3.6, 43, 55],
-    lantern9: [/^end_houses/, 3.2, 4.3, 3.6, 5.1, 43, 49],
+    rail: [/^end_houses/, -4.86, 3.28, -.6, 1.2, 49.7, 52.8], lantern9: [/^end_houses/, 3.2, 4.3, 3.6, 5.1, 43, 49],
     center: [/^center/, 3, 14, -1, 3.75, 20, 27], emblem: [/^center/, 3, 6, 3.75, 6, 20, 24],
     b_shop: [/^building_b/, 4, 13, -1, 3, 12.4, 18.7], b_mid: [/^building_b/, 4, 13, 3, 5.3, 12.4, 18.7], b_top: [/^building_b/, 4, 13, 5.3, 8.6, 12.4, 18.7],
     c_top: [/^tower/, 4.3, 7.6, 5.3, 7.8, 10.55, 12.7], narrow: [/^tower/, 4.3, 7.6, 3.1, 5.3, 10.55, 12.7], balcony: [/^tower/, 4.9, 11, 4.3, 8.2, 8.1, 10.55],
-    ramen_neon: [/^ichiraku/, 4, 4.75, 2.9, 4.2, 7, 11], ramen_lanterns: [/^ichiraku/, 4, 4.72, 1.9, 2.9, 7, 11], ramen: [/^ichiraku/, 4.72, 7.5, -1, 2.95, 7, 11],
+    ramen_neon: [/^ichiraku/, 4, 4.75, 2.9, 4.2, 7, 11], ramen_lanterns: [/^ichiraku/, 4, 4.72, 1.9, 2.9, 7, 11], ramen: [/^ichiraku/, 4.4, 7.5, -1, 2.62, 7, 11],
     arcade_sign: [/^arcade/, 3.9, 4.57, 2.35, 3.4, 5.3, 7.3], arcade: [/^arcade/, 4.57, 11, -1, 4, 3.8, 12], lamp: [/^pole/, 1.3, 2.25, 5.2, 6.1, 8.4, 9.6]
   };
-  LIVE.zones = function (v) {
+  LIVE.zones = function (v, bag) {
     if (v.fine) return;
     var T = THREE, names = v.fineZones = Object.keys(BOX), lv = {}, mats = [], sunU = { value: new T.Vector3(0, 0, 0) }, seen = new WeakSet();
     names.forEach(function (z) { lv[z] = 1; });
@@ -43,7 +43,7 @@
       names.forEach(function (z) { var b = BOX[z]; if (b[0].test(n)) { zs.push(z); bx.push(new T.Vector3(b[1], b[3], -b[6]), new T.Vector3(b[2], b[4], -b[5])); } });
       var N = zs.length, sun = /^(kirua|dojo|dagashi|pole|tower)/.test(n); if (!N && !sun) return;
       seen.add(m);
-      var p = new Float32Array(Math.max(1, N)), was = m.onBeforeCompile, key = 'fine' + N + sun + !!two + (two ? '' : o.name ? '' : '');
+      var p = new Float32Array(Math.max(1, N)), was = m.onBeforeCompile, key = 'fine' + N + sun + !!two + /^pole/.test(n);
       zs.forEach(function (z, i) { p[i] = lv[z]; }); mats.push({ z: zs, p: p });
       var find = N ? 'for (int i = 0; i < ' + N + '; i++) { vec3 e = smoothstep(zB[2 * i] - .03, zB[2 * i] + .03, vZ) * (1. - smoothstep(zB[2 * i + 1] - .03, zB[2 * i + 1] + .03, vZ)); float s = e.x * e.y * e.z; w += s; f += s * zP[i]; }\n' : '';
       m.onBeforeCompile = function (s, r) {
@@ -55,11 +55,11 @@
           head += 'float zRed(vec3 a) { return smoothstep(1.5, 2.6, a.r / max(max(a.g, a.b), 1e-4)) * smoothstep(.7, 1., a.b / max(a.g, 1e-4)); }\n'
             + 'vec3 zSky(vec3 a) { float u = zRed(a); if (u * (zU.x + zU.y) <= 0.) return a; float L = dot(a, vec3(.3, .55, .15));\n'
             + ' a = mix(a, L * .18 * vec3(.61, .91, 3.2), u * zU.x); return mix(a, L * mix(.3, .375, zU.z) * mix(vec3(.65, .94, 2.6), vec3(.79, .94, 1.78), zU.z), u * zU.y); }\n';
-          F = F.replace('kDec(kA.rgb) * kSky', (sun ? 'zSky(kDec(kA.rgb))' : 'kDec(kA.rgb)') + ' * kSky').replace('diffuseColor.rgb = kShow(', '{ float w = 0., f = 0.; ' + find + 'kp = mix(kp, f / max(w, 1e-4), min(w, 1.)); ' + (sun ? 'kp *= 1. - .8 * zU.x * zRed(kDec(kA.rgb)); ' : '') + '}\ndiffuseColor.rgb = kShow(');
+          F = F.replace('kDec(kA.rgb) * kSky', (sun ? 'zSky(kDec(kA.rgb))' : 'kDec(kA.rgb)') + ' * kSky').replace('diffuseColor.rgb = kShow(', '{ float w = 0., f = 0.; ' + find + 'kp = mix(kp, f / max(w, 1e-4), min(w, 1.)); ' + (sun ? 'kp *= 1. - .8 * max(zU.x, zU.y) * zRed(kDec(kA.rgb)); ' : '') + '}\ndiffuseColor.rgb = kShow(');
         } else F = F.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 c = diffuseColor.rgb; float w = 0., f = 0.; ' + find + ' float pw = f / max(w, 1e-4); w = min(w, 1.);\n'
-          + 'float m = max(c.r, max(c.g, c.b)), lit = w * (1. - .022 * (1. - exp(-m / .022)) / max(m, 1e-4));\n'                      // (the lamps' share of this pixel)
-          + (sun ? 'float su = smoothstep(.015, .08, c.r - mix(1.12, 1.35, w) * max(c.g, c.b)) * mix(1., smoothstep(.75, 1.05, c.b / max(c.g, 1e-3)), w); lit *= 1. - su;\n' : '')
-          + 'vec3 B = c * lit, A = c - B, D = mix(A, dot(A, vec3(.3, .6, .1)) * vec3(.62, .78, 1.45), .75 * lit * (1. - min(pw, 1.)));\n'   // (unlit: the night's grey-blue)
+          + 'float m = max(c.r, max(c.g, c.b)), lit = w * (1. - .012 * (1. - exp(-m / .012)) / max(m, 1e-4));\n'                      // (the lamps' share of this pixel)
+          + (sun ? 'float su = smoothstep(.015, .08, c.r - 1.35 * max(c.g, c.b)) ' + (/^pole/.test(n) ? '* step(vZ.y, 5.1)' : '* smoothstep(.75, 1.05, c.b / max(c.g, 1e-3))') + '; lit *= 1. - su;\n' : '')
+          + 'vec3 B = c * lit, A = c - B, D = mix(A, dot(A, vec3(.3, .6, .1)) * vec3(.66, .74, 1.3), .95 * lit * (1. - min(pw, 1.)));\n'   // (unlit: the night's grey-blue)
           + (sun ? 'if (su > 0. && zU.x + zU.y > 0.) { vec3 d = pow(A, vec3(1. / 2.2)); float L = dot(d, vec3(.299, .587, .114)); vec3 n = mix(d, L * .46 * vec3(.8, .96, 1.7), su * zU.x); n = mix(n, L * mix(.58, .64, zU.z) * mix(vec3(.82, .97, 1.55), vec3(.9, .97, 1.3), zU.z), su * zU.y); D = pow(max(n, 0.), vec3(2.2)); }\n' : '')
           + 'diffuseColor.rgb = c + (D - A) + B * (pw - 1.); }');
         s.fragmentShader = head + F;
@@ -68,6 +68,6 @@
       m.needsUpdate = true;
     }
     function all() { v.scene.traverse(function (o) { if (o.isMesh) patch(o); }); }
-    all(); if (!v.whole) addEventListener('viewer-whole', all, { once: true });
+    all(); if (!v.whole) bag.on(window, 'viewer-whole', all);
   };
 })();
