@@ -74,11 +74,11 @@ def tint(c, *k):
     return tuple(min(.8, v * q) for v, q in zip(c, k))
 
 
-def cast(base):
-    return lambda g, b, p, d, c: _cast(g, b, p, d, c, base)
+def cast(base, soot=1.0):
+    return lambda g, b, p, d, c: _cast(g, b, p, d, c, base, soot)
 
 
-def _cast(g, b, p, d, c, base):
+def _cast(g, b, p, d, c, base, soot):
     """cast blocks: pores of two sizes, a fine sandy grain, patches worn smoother than others"""
     tn = g.n('ShaderNodeAttribute', attribute_name='ktone').outputs['Fac']
     wp = g.n('ShaderNodeNewGeometry').outputs['Position']
@@ -90,7 +90,7 @@ def _cast(g, b, p, d, c, base):
     edge = g.m('MULTIPLY', g.step(d, .075, .0), g.step(g.noise(wp, 7, 4, .65), .36, .66))       # dirt creeps in from the joints
     foot = g.m('MULTIPLY', g.step(g.m('ADD', z, g.m('MULTIPLY', g.noise(g.v('MULTIPLY', wp, (5, 5, 1.4)), 1.0, 5, .7), -.9)), .62, .12), .85)      # rain splash over the plinth
     head = g.m('MULTIPLY', g.step(g.m('ADD', z, g.m('MULTIPLY', g.noise(g.v('MULTIPLY', wp, (9, 9, .6)), 1.0, 4, .6), .9)), 4.52, 4.86), g.step(g.noise(g.v('MULTIPLY', wp, (.9, .9, 0)), 1.0, 2), .42, .60, .04, .85))
-    dirt = g.m('MAXIMUM', g.m('MULTIPLY', edge, .62), g.m('MAXIMUM', foot, head))
+    dirt = g.m('MAXIMUM', g.m('MULTIPLY', edge, .62 * soot), g.m('MAXIMUM', g.m('MULTIPLY', foot, .5 + .5 * soot), g.m('MULTIPLY', head, .3 + .7 * soot)))
     col = g.mix(dirt, col, g.v('SCALE', base, .20))
     chip = g.m('MULTIPLY', g.step(g.noise(p, 23, 5, .75), .60, .635), g.step(d, .030, .012))    # corners knocked off, paler inside
     col = g.mix(chip, col, g.v('SCALE', base, 2.1))
@@ -156,11 +156,11 @@ def mats():
         return mats.m
     k, al = kit, kit.albedo
     g = dict(wear=.45, streaks=.12, grime=.85, vary=.11, tone=.42, flakes=.07, scale=1.5, bump=.55, rough=.72, splash=.95, wear_width=.005)
-    FR, SD = tint(al((876, 490, 896, 510)), 1.75, 2.7, 1.95), tint(al((910, 490, 926, 578)), 1.78, 1.08, .98)
+    FR, SD = tint(al((876, 490, 896, 510)), 1.75, 2.7, 1.95), tint(al((910, 490, 926, 578)), 1.50, .98, 1.0)
     PI = tint(FR, 1.02, .86, .66)
     OT = tint(al((910, 490, 926, 578)), 1.85, 1.75, 1.25)
     mats.m = dict(
-        front=k.concrete(FR, extra=cast(FR), **g), pier=k.concrete(PI, extra=cast(PI), **g), side=k.concrete(SD, extra=cast(SD), **g),
+        front=k.concrete(FR, extra=cast(FR, .22), **g), pier=k.concrete(PI, extra=cast(PI, .22), **g), side=k.concrete(SD, extra=cast(SD, .22), **g),
         other=k.concrete(OT, extra=cast(OT), **g), joint=k.concrete('#15141c', streaks=0, grime=0),
         plinth=k.stone('#302f39', rough=.5, wear=.55, wear_col=k.hexcol('#3a3a48'), tone=.3, splash=.3),
         band_o=k.painted_metal('#7c1a24', grain='blotch', scale=.5, vary=.16, rough=.48, wear=.4, streaks=.5, grime=.8, flakes=.26, wear_col=k.hexcol('#6a4a4c'), wear_metal=0, tone=.55, coat=.15, bump=.2), band=k.painted_metal('#e8383e', grain='blotch', vary=.24, rough=.5, wear=.3, streaks=.75, grime=.7, flakes=.05, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.12, coat=.12, bump=.25),
@@ -172,7 +172,7 @@ def mats():
         hem=k.fabric('#e06a78', thin=.1, vary=.2, sheen=0), soffit=k.painted_metal('#94706a', rough=.5, wear=.2, streaks=0, splash=0, vary=.2, tone=.3),
         lintel=k.surface('lintel', (.0022, .0018, .0032), rough=.9, spec=.05, bump=.1, wear=.15, grime=0, streaks=0, splash=0, wear_col=(.01, .009, .012)), frame=k.painted_metal('#0d0b10', wear=.25, wear_col=k.hexcol('#2c2830'), wear_metal=0, coat=0, spec=.06, rough=.6, streaks=.2, splash=.2), frame_in=k.painted_metal('#2c2026', wear=.3, rough=.4, streaks=0),
         steel=k.bare_metal('#a0a2aa', streaks=0, splash=0), dsteel=k.painted_metal('#262833', wear=.4), black=k.painted_metal('#0c0c11', wear=.3, rough=.35), galv=k.galvanised('#a4a8b4', metal=.35, rough=.55),
-        red_wood=k.varnished_wood('#6e1e1a', wear=.5, wear_col=k.hexcol('#a8604a'), splash=.25, coat=.4, vary=.5), glass=k.glass((.97, .96, .95), kind='clear', dirt=.32), glass2=k.glass((.9, .93, .94), kind='clear', dirt=.15),
+        red_wood=k.varnished_wood('#6e1e1a', wear=.5, wear_col=k.hexcol('#a8604a'), splash=.25, coat=.4, vary=.5), glass=k.glass((.97, .96, .95), kind='clear', dirt=.10), glass2=k.glass((.9, .93, .94), kind='clear', dirt=.15),
         box=k.painted_metal(tint(al((866, 605, 869, 620)), .22, .33, .5), wear=.5, streaks=.4), sdoor=k.painted_metal('#77727f', wear=.45, streaks=.5, grime=.7, vary=.16, tone=.1, rough=.5), sframe=k.painted_metal('#6f6a7c', wear=.5, streaks=.4),
         step=k.concrete('#6a6478', wear=.6, splash=.2),
         peach=k.plaster('#dc866a', extra=fine(k.hexcol('#dc866a'), 1.0), grain='speckle', scale=2.0, bump=.9, grime=.6, streaks=.06, splash=0, vary=.07), peach2=k.plaster('#cf8068', grime=.35, streaks=.1, splash=0), ceil=k.plaster('#c4ac9c', extra=fine(k.hexcol('#c4ac9c'), .8), grime=.2, streaks=0, splash=0),
@@ -358,7 +358,6 @@ def blocks(b, ax, pl, out, vs, zs, holes, mat, thick=.035, gap=.005, gapv=None, 
                         TT_ = Matrix.Translation(p) @ V((0, out, 0) if ax == 'x' else (out, 0, 0)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
                         b.lathe([(.014, 0), (.0135, .0012), (.0105, .0012), (.010, .0004), (0, .0004)], mats()['joint'], 14, m=TT_)
                         b.lathe([(.0085, .0004), (.008, .0035), (0, .004)], mats()['galv'], 6, m=TT_, sharp=20)
-                        False and b.lathe([(.011, 0), (0, .0008)], mats()['dsteel'], 10, m=Matrix.Translation(p) @ V((0, out, 0) if ax == 'x' else (out, 0, 0)).to_track_quat('Z', 'Y').to_matrix().to_4x4())
     for r in rects(vs[0] + .034, vs[-1] - .034, zs[0], zs[-1], holes):
         wbox(b, ax, pl, out, *r, -thick - (back or .12), -.007, mats()['joint'], bevel=0)
 
@@ -1353,11 +1352,6 @@ def furnish(c, b):
     def desk(rr, z0, z1, mt, bv=.008):
         return stadium(b, cx, cy0, cy1, rr, z0, z1, mt, bv)
 
-    def _old(rr, z0, z1, mt, bv=.008):
-        n = 14
-        pts = [(cx - rr * math.cos(t), cy0 - rr * math.sin(t)) for t in np.linspace(0, math.pi, n)][::-1]
-        pts = [(cx + rr * math.cos(t), cy0 - rr * math.sin(t)) for t in np.linspace(0, math.pi, n)] + [(cx - rr * math.cos(t), cy1 + rr * math.sin(t)) for t in np.linspace(0, math.pi, n)]
-        b.prism([(x, y) for x, y in pts], z1 - z0, mt, bv, m=Matrix.Translation((0, 0, z0)) @ Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))))
     desk(r - .05, FL, FL + .10, m['dark'])
     desk(r, FL + .10, FL + h - .05, m['white'], .004)
     desk(r + .006, FL + .10, FL + .30, m['red'], .004)
@@ -1409,8 +1403,6 @@ def furnish(c, b):
     # the back rooms: an office towards the alley, a store towards the cross street
     yp = 23.72
     b.box(x1 + .12, XB - .16, yp, yp + .10, .15, CEIL, m['paint_w'], 0)
-    b.box(x1 + .12, x1 + .125, y0, y1, FL, CEIL, m['paint_w'], 0) if False else None
-    b.box(x1 + .12, XB - .16, y0, y1, FL - .02, FL, kit.varnished_wood('#5a3c2a', streaks=0, splash=0), 0) if False else None
     for i in range(20):                                                      # the back rooms' floorboards
         a_ = y0 + (y1 - y0) * i / 20
         b.box(x1 + .12, XB - .16, a_ + .001, a_ + (y1 - y0) / 20 - .001, FL - .02, FL, kit.varnished_wood('#6a4a34', streaks=0, splash=0, scale=2.2, vary=.25, tone=.5), .002, along=0)
@@ -1553,7 +1545,6 @@ def furnish(c, b):
     for y_ in (23.91, 24.84):                                                # the rack's posts
         for x_ in (x1 + .16, x1 + .54):
             b.box(x_ - .014, x_ + .014, y_ - .014, y_ + .014, FL, 2.55, m['galv'], .002)
-    b.box(11.0, 11.02, yp + .10, yp + .102, 1.5, 1.7, m['white'], 0) if False else None
     for i, n_ in enumerate(('form', 'note4', 'paper')):
         pr.quad(n_, (10.76 - i * .27, yp + .1035, 1.45 + .02 * (i % 2)), (-.2, 0, 0), (0, 0, .27))
     b.box(10.85, 11.95, yp + .10, yp + .122, 1.80, 1.87, m['wood_d'], .004)   # a rail of pegs: a broom, a dustpan, keys, a coil of rope, a torch
@@ -1752,8 +1743,8 @@ def far_and_back(c):
     pf.done(c)
     g.box(5.02, 5.40, YF + .072, YF + .076, 1.34, 1.92, m['glass2'], 0)
     g.done(coll=c)
-    kit.wall_lamp('cone', at=(5.21, YF + .002, 2.45), watts=11, **f)
-    kit.wall_lamp('cone', at=(11.1, YF + .002, 4.18), watts=11, reach=.30, **f)
+    kit.wall_lamp('cone', at=(5.21, YF + .002, 2.45), watts=70, **f)
+    kit.wall_lamp('cone', at=(11.1, YF + .002, 4.18), watts=70, reach=.30, **f)
     kit.pipes([[(3.49, -.035, 4.02), (-2.4, -.035, 4.02), (-2.4, -.035, 4.15)], [(3.49, -.035, 4.02), (3.49, -.035, 2.6)]], r=.012, at=(8.7, YF, 0), **f)
     b = dict(coll=c, face='+X')
     y0, z0, y1, z1 = BDOOR
