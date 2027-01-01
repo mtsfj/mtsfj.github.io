@@ -922,7 +922,7 @@ def bark_mat(name='cherry_bark', high=None, dark='#46323c', light='#8f7280', len
         cr = g.noise(g.v('MULTIPLY', k, (9, 9, 1.5)), 1.0, 6, .68, .9)
         crack = g.m('MULTIPLY', g.step(g.m('ABSOLUTE', g.m('SUBTRACT', cr, .5)), .035, .0), g.m('MAXIMUM', g.m('MULTIPLY', old, g.step(big, .40, .58)), cracked))
         c = g.mix(g.step(big, .30, .72), kit.hexcol(dark), kit.hexcol(light))
-        c = g.mix(g.m('MULTIPLY', bands, .55), c, g.mix(fine, kit.hexcol('#54323a'), kit.hexcol('#a87472')))
+        c = g.mix(g.m('MULTIPLY', bands, .55 * (1 - cracked)), c, g.mix(fine, kit.hexcol('#54323a'), kit.hexcol('#a87472')))
         c = g.v('SCALE', c, g.step(fine, .2, .8, .72, 1.25))
         c = g.mix(g.m('MULTIPLY', lent, .75 * (1 - cracked)), c, kit.hexcol(lenticel))
         c = g.mix(g.m('MULTIPLY', crack, .9), c, (.006, .004, .006))
@@ -1069,8 +1069,9 @@ def snow_mat(name):
     f = g.noise(p, 9, 5, .7)
     nz = g.sep(g.n('ShaderNodeNewGeometry').outputs['Normal'])[2]
     up = g.step(g.m('ADD', nz, g.m('MULTIPLY', g.m('SUBTRACT', f, .5), .5)), -.05, .60)         # (rose where it looks at the sky, lavender in its own shade)
-    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.52, .36, .52), (1.0, .60, .54)), 'Roughness': .62, 'Subsurface Weight': .25,
-                                         'Subsurface Radius': (.06, .05, .05), 'Emission Color': g.mix(up, kit.hexcol('#7c6494'), kit.hexcol('#ffc4bc')), 'Emission Strength': .95})
+    hi, lo = (tuple(kit.display_to_scene(kit.lin_to_srgb(kit.hexcol(h)))) for h in ('#f0b4ac', '#8d6c98'))   # (the painted snow's two colours)
+    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.30, .20, .30), (.62, .36, .32)), 'Roughness': .62,
+                                         'Emission Color': g.mix(up, lo, hi), 'Emission Strength': .62})
     g.set(b.inputs['Normal'], g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .02, 'Height': f}).outputs[0])
     m.cycles.emission_sampling = 'NONE'
     g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
