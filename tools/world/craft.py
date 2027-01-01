@@ -113,6 +113,8 @@ class Bench:
         self.stack = []
         self.group = 'main'
         self.alias = {}
+        self.extra = set()
+        self.round = False               # (low reliefs: each turned piece shaded round by its own colour)
         self.grime = None                # (a function of the world positions (n, 3) -> a factor on the vertex colour)
 
     # -- placing
@@ -265,6 +267,10 @@ class Bench:
                 fc = tuple(range(k, k + m))
                 FF.append(fc if s > 0 else fc[::-1])
                 k += m
+        if self.round:
+            NN = np.concatenate(N); NN = NN / np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-9)
+            c_ = np.clip(-NN[:, 1], 0, 1); hi = np.exp(-((NN[:, 0] + .45) / .16) ** 2)
+            t = t * (.42 + .62 * c_ + .42 * hi)
         self.add(mat, np.concatenate(V), FF, np.concatenate(N), np.concatenate(U), t)
 
     def tube(self, mat, pts, r, n=10, tint=1.0, bend=0.0, spread=0.05):
@@ -289,9 +295,9 @@ class Bench:
             e = (e - d * e.dot(d)).normalized()
             f = d.cross(e)
             R = np.outer(np.cos(an), e) + np.outer(np.sin(an), f)
-            V.append(np.array(p) + R * r); N.append(R)
+            V.append(np.array(p) + R * (r[min(i, len(r) - 1)] if isinstance(r, list) else r)); N.append(R)
             s += (p - P[i - 1]).length if i else 0
-            U.append(np.stack([an * r, np.full(n + 1, s)], 1))
+            U.append(np.stack([an * (r[0] if isinstance(r, list) else r), np.full(n + 1, s)], 1))
         FF = [(i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j)
               for i in range(len(P) - 1) for j in range(n)]
         k = len(P) * (n + 1)
@@ -397,9 +403,12 @@ class Bench:
         """flakes gone from a painted face (facing -y): crooked little patches, most of them along its edges; tall > 1: runs;
         foot: the share of them kept near the bottom"""
         r = self.r
+        home = None
         for _ in range(n):
             u, z = r.uniform(u0, u1), r.uniform(z0, z1)
-            if edge:
+            if home and r.random() < .72:                           # (they gather: most beside the one before)
+                u, z = min(u1, max(u0, home[0] + r.gauss(0, size * 1.5))), min(z1, max(z0, home[1] + r.gauss(0, size * 1.5 * tall)))
+            elif edge:
                 e = abs(r.gauss(0, size * .8))
                 q = r.random() * (u1 - u0 + z1 - z0) * 2
                 if q < 2 * (z1 - z0):
@@ -408,6 +417,7 @@ class Bench:
                     z = z0 + e if q < 2 * (z1 - z0) + (u1 - u0) else z1 - e
             if r.random() < foot:
                 z = z0 + abs(r.gauss(0, size * 3))
+            home = (u, z)
             s = size * r.choice((.35, .5, .5, .8, 1.3)) * r.uniform(.7, 1.3)
             k = r.randint(5, 8)
             a0 = r.uniform(0, 6)
@@ -508,6 +518,8 @@ class Bench:
 def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012, cap=None):
     """kawara on a slope, in the slope's own frame (x along the eave, y up the slope, z out): each tile its own piece, its
     roll on the right, its lip lying on the one below; the eave's row closed by round ends"""
+    PU, PZ = np.array([-.02, .10, .28, .46, .60, .64]), np.array([.020, .004, 0, .006, .020, .028])
+    RU = np.array([.56, .60, .68, .78, .88, .96, 1.00]); RZ = np.array([.012, .040, .062, .070, .062, .040, .012])
     nx, ny = max(1, round(wid / pw)), max(1, round(run / pl))
     pw, pl = wid / nx, run / ny
     u = np.array([0, .12, .3, .5, .62, .74, .86, 1.0])
@@ -516,18 +528,22 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
         for i in range(nx):
             t = b.r.uniform(-seed_tilt, seed_tilt)
             y0, y1 = j * pl - .02 + b.r.uniform(-.004, .004), (j + 1) * pl + .035
-            lift = .026
-            x = (i + u * 1.03) * pw
-            zz = z * (pw / .27) + .008
-            P = np.stack([np.stack([x, np.full(8, y), zz + lift * (1 - k) + t * (u - .5) * pw * 2], 1)
-                          for k, y in ((0, y0), (.5, (y0 + y1) / 2), (1, y1))])
-            tn = b.r.choice([1, 1, 1, 1, .9, 1.1, .8, 1.16]) * b.r.uniform(.94, 1.06)
-            b.grid(mat, P, tint=tn, spread=.03, col=np.array([[1.3] * 8, [1.0] * 8, [.55] * 8]) * np.array([.72, .82, .9, .95, 1.06, 1.22, 1.12, .8]))
-            lip = np.stack([P[0] - (0, 0, .03), P[0]])
-            b.grid(mat, lip, tint=tn * 1.08, spread=.02)
+            lift = .032
+            tn = b.r.choice([1, 1, 1, 1, .9, 1.1, .78, 1.2]) * b.r.uniform(.94, 1.06)
+            slip = b.r.uniform(-.004, .004)
+            for U, Z, sh in ((PU, PZ, .86), (RU, RZ, 1.10)):
+                m = len(U)
+                x = (i + U) * pw + slip
+                zz = Z * (pw / .27) + .008
+                P = np.stack([np.stack([x, np.full(m, y), zz + lift * (1 - k) + t * (U - .5) * pw * 2], 1)
+                              for k, y in ((0, y0), (.5, (y0 + y1) / 2), (1, y1))])
+                b.grid(mat, P, tint=tn * sh, spread=.02, col=np.array([[1.28] * m, [1.0] * m, [.45] * m]))
+                lip = np.stack([P[0] - (0, 0, .036), P[0]])
+                b.grid(mat, lip, tint=tn * sh * 1.25, spread=.02)
+                b.grid('tileg' if 'tileg' in b.extra else mat, np.stack([P[0] - (0, -.006, .050), P[0] - (0, -.006, .020)]), tint=.25, spread=0)
     if disc:
-        for i in range(nx + 1):
-            x = min(max((i - .26) * pw, disc * .9), wid - disc * .4)
+        for i in range(1, nx + 1):
+            x = min(max((i - .22) * pw, disc * .9), wid - disc * .4)
             tn = b.r.uniform(.95, 1.15)
             b.lathe(cap or mat, [(disc, .10), (disc, .004), (disc * .94, 0), (disc * .84, 0), (disc * .80, .005), (disc * .42, .003), (disc * .34, -.004), (disc * .1, -.006)],
                     (x, -.034, .022), (0, 1, 0), 20, tint=tn * 1.15)
@@ -691,7 +707,7 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
             if len(grad) > 4:                                             # (old stains, in the foot of the pane and its outer edge)
                 sv_ = noise(11, 44, 5, .70, 21.0)
-                low = n.math('ADD', n.rng(sp.outputs[1], .34, .0, .0, .55), n.rng(n.math('ABSOLUTE', u2), .55, 1.0, .0, .30))
+                low = n.math('ADD', n.rng(sp.outputs[1], .20, .0, .0, .42), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
                 e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .72, 1.05, 0, .8))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
     if trans:
