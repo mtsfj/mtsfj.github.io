@@ -345,7 +345,7 @@ _SHOW = {}
 def show(c):
     """What must be emitted for the kit's view to show the drawn colour (0..1, sRGB). The view pales whatever is vivid: the answer
     may ask for LESS than no light in a channel. The renderer keeps such light but its denoiser does not, so the part below zero
-    travels in a pass of its own ('vivid', see vivid_pass) and is added back before the view."""
+    travels in the kit's pass for it ('kit_vivid'), which its compositor adds back before the view."""
     c = tuple(round(float(v), 2) for v in c)
     if c not in _SHOW:
         want = np.clip(np.array(c), .01, .97); B = np.eye(3) * 1.35 - np.outer(np.ones(3), (.21, .72, .07)) * .8; want = B @ want       # (the hue before the lightness)
@@ -365,22 +365,11 @@ def show(c):
 
 
 def vivid_node(m, src, k=1.0):
-    """The part below zero, to the 'vivid' pass: a colour, or the picture that holds it."""
-    nt = m.node_tree; a = nt.nodes.new('ShaderNodeOutputAOV'); a.aov_name = 'vivid'; v = nt.nodes.new('ShaderNodeVectorMath'); v.operation = 'SCALE'; v.inputs['Scale'].default_value = k
+    """The part below zero, to the kit's 'kit_vivid' pass: a colour, or the picture that holds it."""
+    nt = m.node_tree; a = nt.nodes.new('ShaderNodeOutputAOV'); a.aov_name = 'kit_vivid'; v = nt.nodes.new('ShaderNodeVectorMath'); v.operation = 'SCALE'; v.inputs['Scale'].default_value = k
     if isinstance(src, tuple): v.inputs[0].default_value = src
     else: nt.links.new(src, v.inputs[0])
     nt.links.new(v.outputs[0], a.inputs['Color'])
-
-
-def vivid_pass():
-    """Adds the 'vivid' pass to the picture, between the kit's bloom and its view (call it after kit.evening_light())."""
-    vl = bpy.context.scene.view_layers[0]
-    if 'vivid' not in [a.name for a in vl.aovs]: a = vl.aovs.add(); a.name = 'vivid'; a.type = 'COLOR'
-    ng = bpy.context.scene.compositing_node_group
-    if not ng: return
-    rl = next(n for n in ng.nodes if n.bl_idname == 'CompositorNodeRLayers'); x = ng.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'ADD'; x.clamp_result = False; x.inputs[0].default_value = 1
-    sk = next(n for n in ng.nodes if n.bl_idname == 'NodeGroupOutput').inputs[0]; src = sk.links[0].from_socket; ng.links.remove(sk.links[0])      # (after the bloom, which drops what is under zero)
-    ng.links.new(src, x.inputs[6]); ng.links.new(rl.outputs['vivid'], x.inputs[7]); ng.links.new(x.outputs[2], sk)
 
 
 def glow(name, col, k):
@@ -1691,7 +1680,7 @@ def context(col, block=True):
 
 def dusk(front):
     """The kit's evening; the painted view adds the last red on the big unit's edge and keeps the doorway's spill low."""
-    kit.evening_light(.95, .25, 1.1) if front else kit.evening_light(1.5, 3.2, 2.9); vivid_pass(); c = bpy.context.scene.collection
+    kit.evening_light(.95, .25, 1.1) if front else kit.evening_light(1.5, 3.2, 2.9); c = bpy.context.scene.collection
     if not front:
         for n, k in (('sign', 1.0), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 3.4), ('room1', 3.6), ('room2', 3.0), ('room3', 3.0), ('pool', 1.6), ('flank', 2), ('farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
         o = lamp('low_sun', 'SUN', (0, 0, 9), '#ff7a4a', 3.2, .05, collection=c); o.rotation_euler = Vector((-.42, 1, .33)).to_track_quat('Z', 'Y').to_euler(); o.data.angle = .3      # the last sun down the street, where the painting has it
