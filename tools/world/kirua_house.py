@@ -79,10 +79,17 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         fib = g.noise(g.v('ADD', g.v('MULTIPLY', p, (2.2, 60, 60)), g.v('SCALE', warp, 4.0)), 1.0, 4, 0.62)
         spk = g.noise(p, 75, 3, 0.75)
         cloud = g.noise(g.v('MULTIPLY', p, (1.0, 2.2, 2.2)), 2.2, 4, 0.6)
-        k = g.m('ADD', g.m('MULTIPLY', g.step(fib, 0.32, 0.68), 0.28), g.m('MULTIPLY', g.step(spk, 0.34, 0.66), 0.32))
-        k = g.m('ADD', k, g.m('MULTIPLY', g.step(cloud, 0.3, 0.7), 0.20))
-        k = g.m('ADD', k, g.m('MULTIPLY', tn, patch))
-        c = g.v('SCALE', c, g.m('ADD', 0.43, k))
+        # (as painted: a mottle of small strokes along the board, no long streaks; each board its age, some faded, some newer)
+        mot = g.noise(g.v('MULTIPLY', p, (11, 30, 30)), 1.0, 5, 0.72, 0.5)
+        k = g.m('ADD', g.m('MULTIPLY', g.step(mot, 0.34, 0.66), 0.34), g.m('MULTIPLY', g.step(spk, 0.36, 0.64), 0.22))
+        k = g.m('ADD', k, g.m('MULTIPLY', g.step(fib, 0.34, 0.66), 0.08))
+        k = g.m('ADD', k, g.m('MULTIPLY', g.step(cloud, 0.3, 0.7), 0.22))
+        k = g.m('ADD', k, g.m('MULTIPLY', g.m('SUBTRACT', tn, .5), patch * 1.25))
+        c = g.v('SCALE', c, g.m('ADD', 0.56, k))
+        lum = g.v('DOT_PRODUCT', c, (.4, .4, .2))
+        fade = g.m('MULTIPLY', g.step(tn, .74, .95), .34)                     # (the sun-bleached ones greyer, the newest redder)
+        c = g.mix(fade, c, g.v('SCALE', (1.22, .98, .96), lum))
+        c = g.mix(g.m('MULTIPLY', g.step(tn, .22, .04), .30), c, g.v('SCALE', (1.9, .52, .55), lum))
         # worn, paler paint in patches on the lower half; rain runs, darker; the dust of the lap
         worn = g.m('MULTIPLY', g.step(g.noise(g.v('MULTIPLY', p, (3, 22, 22)), 2.0, 6, 0.75), 0.57, 0.66), 0.36)
         c = g.mix(worn, c, tuple(np.clip(foot * 1.15 + 0.035, 0, .85)))
@@ -99,7 +106,7 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         if name in ('siding_far', 'wing_near', 'siding_back', 'wing_back'):
             c = g.v('SCALE', c, g.step(g.m('ADD', z, g.m('MULTIPLY', cloud, .9)), 2.9, 4.5, .55, 1.0))            # (damp at its foot)
         c = g.v('SCALE', c, g.step(z, lift[0], lift[1], 1.0, lift[2]))                       # (paler where the eave kept the sun off it)
-        h = g.m('ADD', g.m('MULTIPLY', fib, 0.7), g.m('MULTIPLY', spk, 0.3))
+        h = g.m('ADD', g.m('MULTIPLY', fib, 0.35), g.m('MULTIPLY', mot, 0.65))
         nrm = g.n('ShaderNodeBump', {'Strength': 0.75, 'Distance': 0.0028, 'Height': h}).outputs[0]
         b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Roughness': g.m('ADD', 0.52, g.m('MULTIPLY', spk, 0.28)),
                                              'Specular IOR Level': 0.3, 'Normal': nrm})
@@ -217,17 +224,17 @@ def matte(col):
 def mats():
     R.update(
         hopper=kit.painted_metal('#b8a0cc', wear=.15, rough=.5, coat=0),
-        siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.12, 1.24, 1.16), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3)), 'y', .30, .84),
-        siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.98, 1.12, .96), (5.6, 6.6, 1.35)),
+        siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.17, 1.26, 1.18), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3)), 'y', .24, .84),
+        siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.98, 1.26, 1.06), (5.4, 6.6, 1.0)),
         siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3), ((9.85, 10.45, 2.95, .45), (11.75, 13.15, 2.80, .3), (9.5, 10.0, 4.6, .9))),
-        siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.34, .52, .42), (6.3, 7.9, .62), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
+        siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.27, .50, .48), (5.6, 7.6, .42), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
         wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
-        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (.98, 1.12, .98), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .40, .46, .50),
+        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (.90, 1.10, .95), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .44, .58, .42),
         line=kit.plaster('#520c1e', grime=0, wear=0, streaks=0, vary=.3, bump=0),
-        cornerb=kit.painted_wood('#9c4452', wear=.2, flakes=.04, streaks=.35, tone=.1),
+        cornerb=kit.painted_wood('#7c3844', wear=.3, flakes=.08, streaks=.35, tone=.1),
         linew=kit.plaster('#3a1428', grime=0, wear=0, streaks=0, vary=.3, bump=0),
-        trimf=kit.painted_wood('#7a3a42', wear=.35, flakes=.12, streaks=.6, vary=.35, tone=.5, bump=.6),
+        trimf=kit.painted_wood('#4c2830', wear=.35, flakes=.12, streaks=.6, vary=.35, tone=.5, bump=.6),
         lineb=kit.plaster('#2c0a12', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         nail=kit.painted_metal('#5e2a32', wear=.2, rough=.5),
         trim=kit.painted_wood('#b8606c', wear=.25, flakes=.05, streaks=.15, tone=.1),
@@ -280,11 +287,11 @@ def place(at, face):
     return Matrix.Translation(at) @ Matrix.Rotation(kit.turn(face), 4, 'Z')
 
 
-def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), rake=None, joints=0.0, nails=True, out=0.022, line=None):
+def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), rake=None, joints=0.0, nails=True, out=0.022, line=None, gap=0.014):
     """lapped boards in the wall's frame b.M: u from u0 to u1, heights z0 .. z1, one board per course, its foot `out` off the
     wall, a recessed maroon line under it. ops: openings (u0, z0, u1, z1). mitre: an end that turns an outer corner.
     rake(z) -> (u0, u1): the gable's slopes. joints: butt joints, per metre."""
-    r, gap = b.r, 0.014
+    r = b.r
     k = math.floor((z0 - line0) / course + 1e-6)
     while True:
         a = line0 + k * course
@@ -333,7 +340,7 @@ def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), ra
                     m_ = (V[5 + 3][0] + V[3][0]) / 2
                     V[3], V[4], V[8], V[9] = (m_, *V[3][1:]), (m_, *V[4][1:]), (m_ + .001, *V[8][1:]), (m_ + .001, *V[9][1:])
                 F = [[j, (j + 1) % 5, 5 + (j + 1) % 5, 5 + j][::-1] for j in range(5)] + [[0, 1, 2, 3, 4][::-1], [5, 6, 7, 8, 9]]
-                b.add(V, F, mat, kc=kc, tone=min(1, max(0, tone + r.uniform(-.15, .15))))
+                b.add(V, F, mat, kc=kc, tone=min(1, max(0, tone + r.uniform(-.28, .28))))
                 if foot:                                                      # the line under the foot
                     l0, l1 = lo(za) - .004 * mitre[0], hi(za) + .004 * mitre[1]
                     b.add([(l0, -.006, za - .002), (l1, -.006, za - .002), (l1, -.006, za + gap + .004), (l0, -.006, za + gap + .004)], [[0, 1, 2, 3]], line or R['line'])
@@ -422,7 +429,7 @@ def walls(c):
     hn = MID - YH
     w = (WIN[0] - MID, WIN[2], WIN[1] - MID, WIN[3])
     ob = [(w[0] - .07, w[1] - .03, w[2] + .07, w[3] + .03)]
-    clap(b, -hn, half - .045, Z1, ZT + .05, sd, Z1, C1, ob, (True, False))
+    clap(b, -hn, half - .045, Z1, ZT + .05, sd, Z1, C1, ob, (True, False), joints=.22)
     b.box(half - .046, half + .026, -.030, .02, Z1 - .01, ZT + .03, R['cornerb'], .004)            # the far corner's board: a straight end
     core(b, -hn + .01, half - .01, Z1, ZT, [(w[0], w[1], YR - MID, w[3])], R['core'])
     b.box(w[2], YR - MID, 0, .082, w[1], w[3], R['core'], 0)                                       # (thin beside the jamb: the desk stands in the recess)
@@ -458,7 +465,7 @@ def walls(c):
     b = Build('wing_wall_street', 4)
     b.M = place((XWING, wm, 0), '+X')
     l = (LAT[0] - wm, LAT[2], LAT[1] - wm, LAT[3])
-    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5, line=R['linew'])
+    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5, line=R['linew'], gap=.022)
     core(b, -wh + .01, wh, ZW1, ZTW, [l], R['core'])
     b.box(wh - .15, wh + .004, -.010, .02, ZW1 - .02, ZTW, R['corner'], .005)                    # the dark corner post
     b.done(coll=c)
@@ -963,7 +970,7 @@ def picture_mountain(w=132, h=112):
         blob(cx, cy, rx, ry, col, 30, k)
     top = .36
     d_ = np.abs(X - .56)
-    ridge_ = top + np.maximum(0, d_ - .045) * .60 + .22 * np.maximum(0, .22 - d_) ** 2 * -1 + .006 * np.sin(X * 23)
+    ridge_ = top + np.maximum(0, d_ - .040) * .95 - .22 * np.maximum(0, d_ - .22) + .22 * np.maximum(0, .22 - d_) ** 2 * -1 + .006 * np.sin(X * 23)
     ridge_ = np.maximum(ridge_, top)
     m = Y > ridge_
     a[m] = (56, 42, 54)
@@ -977,12 +984,12 @@ def picture_mountain(w=132, h=112):
     a[hill] = (50, 38, 32)
     for k in range(60):                                                              # dark masses of trees, a tall one at the right
         x = r.uniform(.02, .44) if k < 30 else r.uniform(.70, .96) if k < 48 else r.uniform(.4, .75)
-        top_ = .80 - .30 * np.exp(-((x - .15) / .17) ** 2) if x < .45 else .70 if x > .70 else .86
+        top_ = .80 - .34 * np.exp(-((x - .13) / .16) ** 2) if x < .45 else .70 if x > .70 else .86
         y = r.uniform(top_ + .03, .97)
         a[((X - x) / r.uniform(.03, .06)) ** 2 + ((Y - y) / r.uniform(.025, .05)) ** 2 < 1] = [(44, 33, 31), (50, 38, 33), (40, 30, 32)][k % 3]
     for k in range(26):                                                              # (the tall one: a dark plume)
         y = .50 + k * .018
-        a[((X - .86 - .012 * np.sin(k * 1.9)) / (.022 + .0021 * k)) ** 2 + ((Y - y) / .030) ** 2 < 1] = (44, 34, 34) if k % 4 else (52, 40, 36)
+        a[((X - .86 - .012 * np.sin(k * 1.9)) / (.034 + .0028 * k)) ** 2 + ((Y - y) / .030) ** 2 < 1] = (44, 34, 34) if k % 4 else (52, 40, 36)
     path = (Y > .84) & (np.abs(X - .68 + .5 * (Y - .84)) < .02 + .30 * (Y - .84))
     a[path] = (142, 76, 48)
     return a + r.normal(0, 2.5, (h, w, 1))
@@ -1089,13 +1096,13 @@ def furniture(c):
     LC = (1.0, .61, .30)
     b.light((lx, ly, ZC - .07), 5, LC, .05, 'SPOT', (0, .22, -1), 125)
     b.light((lx - .02, ly - .03, ZC - .09), 3.4, (1.0, .48, .13), .04)
-    b.light((-6.9, 12.0, 4.75), 7, (1.0, .66, .44), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
+    b.light((-6.9, 12.0, 4.75), 4, (1.0, .66, .44), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
     b.light((-6.5, 11.9, 5.25), 9, (1.0, .62, .33), (1.0, .9), 'AREA', (-.05, 1, -.05))              # (and the near walls', on the far one)
     b.light((-5.95, 10.95, 5.5), 17, (1.0, .72, .47), .15)                                           # (behind the curtain)
     for (x, y, w) in ((-7.5, 12.7, 120), (-7.5, 10.9, 150), (-6.15, 10.9, 60)):
         b.lathe([(.060, 0), (.078, 0), (.078, -.008), (.064, -.010)], R['cream'], 24, m=Matrix.Translation((x, y, ZC)))
         b.lathe([(0, 0), (.061, 0)][::-1], pure_light('#ffe2a0'), 24, m=Matrix.Translation((x, y, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
-        b.light((x, y, ZC - .08), w, LC, .05, 'SPOT', (0, 0, -1), 104)
+        b.light((x, y, ZC - .08), w, LC, .05, 'SPOT', (0, 0, -1), 92)
         b.light((x, y, ZC - .10), 2.6, (1.0, .50, .16), .04)
     b.done(coll=c)
 
@@ -1140,12 +1147,12 @@ def furniture(c):
     b.box(xm - .10, xm + .10, ym + .03, ym + .055, a0.z + .10, a1.z - .08, dk, .01)
     b.box(xm - .03, xm + .03, ym + .03, ym + .06, zt, a0.z + .12, dk, .005)
     b.box(xm - .12, xm + .12, ym - .05, ym + .12, zt, zt + .012, dk, .005)
-    b.light((xm + .05, ym - .10, (a0.z + a1.z) / 2), 2.4, (.55, .22, 1.0), (.5, .28), 'AREA', (0, -1, 0))
+    b.light((xm + .05, ym - .10, (a0.z + a1.z) / 2), 7, (.55, .20, 1.0), (.5, .28), 'AREA', (0, -1, 0))
     # the speaker, its two cones; its twin beyond the screen
     for sx in (on_depth(277.8, 340, 13.11).x, a0.x - .09):
         b.box(sx - .036, sx + .036, 13.08, 13.16, zt, on_depth(278, 338.3, 13.08).z, dk, .007)
         for dz, rr in ((.05, .024), (.11, .015)):
-            b.lathe([(rr + .004, 0), (rr + .002, .004), (rr, .002), (rr * .4, -.006), (0, -.002)], R['grey'], 18, m=Matrix.Translation((sx, 13.079, zt + dz)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+            b.lathe([(rr + .004, 0), (rr + .002, .004), (rr, .002), (rr * .4, -.006), (0, -.002)], R['dark'], 18, m=Matrix.Translation((sx, 13.079, zt + dz)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
     # two dark books, a pale sheet under them
     q0, q1 = on_depth(291, 348, 13.09).x, on_depth(301.5, 348, 13.09).x
     b.box(q0 - .012, q1, 13.075, 13.19, zt, zt + .004, kit.cardboard('#e0b890'), 0)
@@ -1528,7 +1535,7 @@ def cased(c, name, w, h, at, face, curtain=None, cols=2, rows=1, glass=None, shu
     o = kit.window(w, h, cols, rows, frame=fr, curtain=curtain, glass_mat=glass or kit.glass(dirt=.15), hood=hood, at=at, face=face, coll=c, name=name, room=.04)
     b = Build(name + '_casing', len(name))
     b.M = place(at, face)
-    m = R['trim'] if not name.startswith('wing') else kit.painted_wood('#a8564c', wear=.3, flakes=.08, streaks=.3)
+    m = R['trim'] if not name.startswith('wing') and 'far' not in name else kit.painted_wood('#6a3640', wear=.3, flakes=.1, streaks=.4) if 'far' in name else kit.painted_wood('#a8564c', wear=.3, flakes=.08, streaks=.3)
     for q in ((-w / 2 - .075, -w / 2 + .004, -.0035, h - .0045), (w / 2 - .004, w / 2 + .075, -.0035, h - .0045), (-w / 2 - .075, w / 2 + .075, h - .004, h + .075)):
         b.box(q[0], q[1], -.052, .05, q[2], q[3], m, .005)
     b.box(-w / 2 - .10, w / 2 + .10, -.095, .05, -.062, -.004, m, .006)
