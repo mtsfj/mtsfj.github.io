@@ -1455,11 +1455,13 @@ def verges(b, col, s, seed=0, far=(18.0, 41.5), near=(26.6, 40.5)):
             if i < n - 1:
                 xh = x + (c - a) / n / 2
                 b.slab(s * xh - 1.1, s * xh + 1.1, *sorted((y0 + d * .30, y0 + d * .78)), WALK - .02, WALK + .50, 'dark_leaf', tone=.3)
-                u, v, t = q.random(90), q.random(90), q.random(90)
-                P = np.stack([s * xh - 1.15 + 2.3 * u, y0 + d * (.27 + .54 * v), np.where(t < .55, WALK + .52, WALK + .08 + .45 * q.random(90))], 1)
+                rose = (i + (d > 0)) % 3 == 0
+                k = 240 if rose else 110
+                u, v, t = q.random((3, k))
+                P = np.stack([s * xh - 1.15 + 2.3 * u, y0 + d * (.27 + .54 * v), np.where(t < .55, WALK + .52, WALK + .08 + .45 * q.random(k))], 1)
                 P[t > .78, 1] = y0 + d * .80
                 P[(t > .55) & (t <= .78), 1] = y0 + d * .28
-                b.leaves(P, .17, ('azalea' if (i + (d > 0)) % 3 == 0 else 'bushy'), .3)
+                b.leaves(P, .085 if rose else .15, 'azalea' if rose else 'bushy', .3)
     for i in range(11):                                                          # the middle line, worn
         x = 12.5 + 3.3 * i
         kit_line(b, s * x, s * (x + 1.9), 36.05, 36.17)
