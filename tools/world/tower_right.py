@@ -116,6 +116,7 @@ MATS = {
     'tatami':     ('9a9458', 0.9, 0.0, 'fabric', dict(grime=0.1)),
     'curtain':    ('d8b27a', 0.9, 0.0, 'cloth_lit', dict(emit='d09a68', power=0.8)),
     'curtain_d':  ('4c5650', 0.9, 0.0, 'fabric', dict(grime=0.1)),
+    'curtain_n':  ('1c2628', 0.9, 0.0, 'fabric', dict(grime=0.1)),
     'ceramic':    ('d8d2c4', 0.25, 0.0, 'plain', dict(grime=0.05)),
     'jar':        ('d9a860', 0.12, 0.0, 'plain', dict(grime=0.0)),
     'clay':       ('a8603a', 0.75, 0.0, 'plaster', dict(grime=0.3, wear='d08a60')),
@@ -141,7 +142,7 @@ MATS = {
     'moss':       ('33402a', 0.95, 0.0, 'plaster', dict(grime=0.3)),
     'puddle':     ('27323c', 0.03, 0.0, 'plain', dict(grime=0.0)),
     'pebble':     ('6e7078', 0.8, 0.0, 'plaster', dict(grime=0.4)),
-    'ceil_dark':  ('3a120a', 0.95, 0.0, 'plain', dict(grime=0.0)),
+    'ceil_dark':  ('28100a', 0.95, 0.0, 'plain', dict(grime=0.0)),
     'recess':     ('0c2630', 0.8, 0.0, 'wood', dict(grime=0.2)),
     'recess2':    ('2c4a4c', 0.75, 0.0, 'plaster', dict(grime=0.3)),
     'night':      ('050f16', 0.8, 0.0, 'wood', dict(grime=0.1)),
@@ -164,7 +165,6 @@ MATS = {
     'glass_h':    ('f0e0c8', 0.05, 0.0, 'glass', dict(haze='c48248')),
     'glass_d':    ('26384c', 0.06, 0.0, 'glass', dict(dark=True)),
     'frost':      ('ffe9cc', 0.4, 0.0, 'pane', dict(emit='f4e0c6', low='806c58', power=0.98)),
-    'frost_soft': ('20180f', 0.6, 0.0, 'lit', dict(emit='d2b48c', power=0.62)),
     'frost_side': ('8a8478', 0.4, 0.0, 'pane', dict(emit='6e675a', low='3a3630', power=0.55)),
     'frost_sh':   ('6a4a30', 0.6, 0.0, 'lit', dict(emit='9a6e40', power=0.8)),
     'stain':      ('0c0d10', 0.95, 0.0, 'stain', dict(power=1.0)),
@@ -242,7 +242,7 @@ def material(key):
         back = _node(nt, 'ShaderNodeMath', operation='SUBTRACT')
         back.inputs[0].default_value = 1.0
         L(geo.outputs['Backfacing'], back.inputs[1])
-        L(_ramp(nt, fr.outputs[0], 0, 1, 0.16 if o.get('dark') else 0.0, 0.85 if o.get('dark') else 0.22), k.inputs[0])
+        L(_ramp(nt, fr.outputs[0], 0, 1, (0.04 if rough > 0.3 else 0.16) if o.get('dark') else 0.0, (0.25 if rough > 0.3 else 0.85) if o.get('dark') else 0.22), k.inputs[0])
         L(back.outputs[0], k.inputs[1])
         L(k.outputs[0], mx.inputs[0])
         L(tr.outputs[0], mx.inputs[1])
@@ -1098,8 +1098,8 @@ def end_wall_things(K):
     FN = Face(K, 'Y-', DN)
     runs(K)
     window(FN, *W_END, recess=0.022, frame='alu', glass='glass_e', wall=0.12, sill_ext=0.045, fw=0.022)
-    curtain(K, 'curtains', DN + 0.17, W_END[0] - 0.02, W_END[0] + 0.30, W_END[2] - 0.03, W_END[3] + 0.02, 'curtain_d', 'x', 9)
-    curtain(K, 'curtains', DN + 0.17, W_END[1] - 0.10, W_END[1] + 0.02, W_END[2] - 0.03, W_END[3] + 0.02, 'curtain_d', 'x', 4)
+    curtain(K, 'curtains', DN + 0.17, W_END[0] - 0.02, W_END[0] + 0.30, W_END[2] - 0.03, W_END[3] + 0.02, 'curtain_n', 'x', 9)
+    curtain(K, 'curtains', DN + 0.17, W_END[1] - 0.10, W_END[1] + 0.02, W_END[2] - 0.03, W_END[3] + 0.02, 'curtain_n', 'x', 4)
     window(FN, *W_BATH, recess=0.05, sashes=1, frame='alu', glass='frost_dim', wall=0.12, sill_ext=0.03, fw=0.018)
     u, z = xcol(1435.5, DN), hrow(123.5, DN)            # the bathroom's round vent
     FN.disc('fittings', u, 0.0, z, [(0.052, 0.0), (0.052, 0.02), (0.044, 0.03), (0.0, 0.03)], 'alu', 20)
@@ -1271,8 +1271,6 @@ def loggia(K):
     for i in range(7):
         x = XR + 0.012 + i * 0.054
         K.box(n, x, x + 0.0535, DN + 0.004, LOG_D, ZC, ZC + 0.014, 'recess', 0.0012, tint=0.5)
-    K.box(n, GX - 0.075, GX - 0.05, 8.52, LOG_D - 0.03, ZC - 0.012, ZC, 'black', 0.002)
-    K.box(n, GX - 0.058, GX - 0.05, 8.54, LOG_D - 0.05, ZC - 0.004, ZC - 0.0005, 'glow_warm', 0.0005)
     # the glazed wall: wood posts at its ends, a dark head and track, three dark mullions (columns 1207, 1226, 1246)
     F = Face(K, 'X-', GX)
     a, b, zb = 8.472, LOG_D - 0.002, ZL + 0.0
@@ -2147,8 +2145,6 @@ def entrance(K):
             F.box(n, *r[:2], 0.011, 0.0145, *r[2:], 'doorleaf', 0.002, tint=0.75)
     F.quad('stains', d1 - 0.22, d1 - 0.02, 0.0135, 1.32, 0.95, 'stain_f')
     F.quad('stains', d0 + 0.05, d1 - 0.05, 0.0172, 0.50, 0.27, 'stain_f')
-    for cu_, cz_, ru, rz in ((0.55, 0.52, 0.10, 0.17), (0.35, 0.72, 0.05, 0.10), (0.5, 1.62, 0.09, 0.26), (0.5, 1.90, 0.05, 0.07)):   # the hall behind the glass
-        K.ball(n, (xe + 0.0045, p2 + (p1 - p2) * cu_, cz_), (0.0008, ru, rz), 'frost_soft', 18, 12)
     hu = dc(1094.2)
     F.box(n, hu - 0.022, hu + 0.022, 0.012, 0.018, 1.13, 1.30, 'steel', 0.003)
     F.tube(n, [(hu, 0.016, 1.225), (hu, 0.06, 1.225), (hu - 0.11, 0.062, 1.222)], 0.0085, 'steel', 8)
@@ -2347,9 +2343,9 @@ def lamps(coll):
     pt('l_back', (9.25, 9.28, ZL + 0.88), 6, warm)
     pt('l_top', (5.33, 12.05, 6.99), 9, (1.0, 0.66, 0.32))
     l = bpy.data.lights.new('tower_l_cove', 'AREA')        # the loggia's cove: a thin strip lighting the ceiling by the glass
-    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 0.02, 1.2, 1.5, (1.0, 0.66, 0.26)
+    l.shape, l.size, l.size_y, l.energy, l.color = 'RECTANGLE', 0.05, 1.2, 1.1, (1.0, 0.66, 0.26)
     o = bpy.data.objects.new('tower_l_cove', l)
-    o.location, o.rotation_euler = (GX - 0.055, 9.13, ZC - 0.022), (math.pi, 0, 0)
+    o.location, o.rotation_euler = (GX - 0.05, 9.13, ZC - 0.075), (math.pi, 0, 0)
     o.visible_camera = o.visible_glossy = False
     coll.objects.link(o)
     pt('l_top2', (5.10, 11.45, 6.45), 2.6, (1.0, 0.72, 0.42), 0.08)
