@@ -121,6 +121,11 @@ class Bench:
         self.M = self.M @ (Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y')
                            @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Scale(sc, 4))
 
+    def squash(self, o, k):
+        """stand on o, everything k times as deep (y): a low relief"""
+        self.stack.append(self.M)
+        self.M = self.M @ Matrix.Translation(o) @ Matrix.Diagonal((1, k, 1, 1))
+
     def pop(self):
         self.M = self.stack.pop()
 
@@ -142,7 +147,7 @@ class Bench:
             mat, paint = 'drink', np.array(rgb(c)[:3]) / .80
         M = np.array(self.M)
         v = v @ M[:3, :3].T + M[:3, 3]
-        n = n @ M[:3, :3].T
+        n = n @ np.linalg.inv(M[:3, :3])
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         if col.ndim == 1:
             col = np.repeat(col[:, None], 3, 1)
@@ -506,7 +511,7 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
     nx, ny = max(1, round(wid / pw)), max(1, round(run / pl))
     pw, pl = wid / nx, run / ny
     u = np.array([0, .12, .3, .5, .62, .74, .86, 1.0])
-    z = np.array([.012, .002, 0, .006, .026, .043, .036, .012])
+    z = np.array([.016, .001, 0, .004, .034, .062, .052, .016])
     for j in range(ny):
         for i in range(nx):
             t = b.r.uniform(-seed_tilt, seed_tilt)
@@ -516,8 +521,8 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
             zz = z * (pw / .27) + .008
             P = np.stack([np.stack([x, np.full(8, y), zz + lift * (1 - k) + t * (u - .5) * pw * 2], 1)
                           for k, y in ((0, y0), (.5, (y0 + y1) / 2), (1, y1))])
-            tn = b.r.choice([1, 1, 1, .86, 1.14, .74, 1.22]) * b.r.uniform(.92, 1.08)
-            b.grid(mat, P, tint=tn, spread=.03, col=np.array([[1.12] * 8, [1.0] * 8, [.8] * 8]))
+            tn = b.r.choice([1, 1, 1, 1, .9, 1.1, .8, 1.16]) * b.r.uniform(.94, 1.06)
+            b.grid(mat, P, tint=tn, spread=.03, col=np.array([[1.3] * 8, [1.0] * 8, [.55] * 8]) * np.array([.72, .82, .9, .95, 1.06, 1.22, 1.12, .8]))
             lip = np.stack([P[0] - (0, 0, .03), P[0]])
             b.grid(mat, lip, tint=tn * 1.08, spread=.02)
     if disc:
@@ -531,7 +536,7 @@ def tiled_slope(b, mat, wid, run, pw=0.27, pl=0.255, disc=0.055, seed_tilt=0.012
                 b.box(mat, (i * pw + .002, -.026, -.040), ((i + 1) * pw - .002, .02, .032), .006, tint=tn)
 
 
-def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, joint=2.2, top=None, tint=1.0, spread=0.12):
+def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, joint=2.2, top=None, tint=1.0, spread=0.12, nails=False):
     """lapped boards on a wall seen from outside (x along it, y into it): cut round the holes (u0, z0, u1, z1), butted here and
     there; top: a function of z giving the wall's ends there (a gable)"""
     n = max(1, round((z1 - z0) / pitch))
@@ -557,6 +562,13 @@ def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, 
                 tt = tint * b.r.uniform(1 - spread, 1 + spread) * (b.r.choice((.72, 1.22, 1.28)) if b.r.random() < .07 else 1)
                 b.obox(mat, o, (f - e - .003, th, pitch + .012), R, .004, tt, grain=0, spread=0, wear=1.3)
                 L, h = f - e - .003, pitch + .012
+                if L > .3 and nails:
+                    b.push(o); b.M = b.M @ R.to_4x4()
+                    for q_ in (-L / 2 + .03, L / 2 - .03):
+                        b.chips('dirt', q_ - .004, q_ + .004, h * .18, h * .24, -th / 2 - .0013, 1, .008, False, 3.0)
+                    if b.r.random() < .55:
+                        b.chips('bare', -L / 2 + .01, L / 2 - .01, -h / 2 + .003, h / 2 - .01, -th / 2 - .0012, b.r.randint(1, 5), .011, True, 1.0, .8)
+                    b.pop()
                 b.skin(mat, -L / 2 + .004, L / 2 - .004, -h / 2 + .004, h / 2 - .004, -th / 2 - .0006, .11, R, o, tt, h * .9)
 
 
@@ -672,17 +684,21 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             sp = n.new('SeparateXYZ', Vector=uv)
             u2, v2 = n.math('SUBTRACT', sp.outputs[0], grad[1]), n.math('SUBTRACT', sp.outputs[1], grad[2])
             d = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', u2, u2), n.math('MULTIPLY', n.math('MULTIPLY', v2, v2), .8)))
-            wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(5, 7, 6, .7, 2.0), .5), .75)
+            wob = n.math('MULTIPLY', n.math('SUBTRACT', noise(3, 10, 5, .6, 2.0), .5), .45)
             g0, g1, gw = grad[3] if len(grad) > 3 else (-.05, .95, 1.0)      # (where it starts to fall, where it ends, its unevenness)
             e = n.mix(e, shine(grad[0], 1.0)[0], n.math('POWER', n.rng(n.math('ADD', d, n.math('MULTIPLY', wob, gw)), g0, g1), 1.25))
-            fib = noise(45, 160, 2, .6, 1.0)
+            fib = noise(30, 150, 2, .5, 1.0)
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
+            if len(grad) > 4:                                             # (old stains, in the foot of the pane and its outer edge)
+                sv_ = noise(11, 44, 5, .70, 21.0)
+                low = n.math('ADD', n.rng(sp.outputs[1], .34, .0, .0, .55), n.rng(n.math('ABSOLUTE', u2), .55, 1.0, .0, .30))
+                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .72, 1.05, 0, .8))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
     if trans:
         n.put(p.inputs['Transmission Weight'], trans); n.put(p.inputs['IOR'], 1.02 if trans == 1 else 1.45)
     if alpha is not None:
         # (thin glass: see-through straight on, a reflection at a glancing look; light passes as if it were not there)
-        lw = n.math('ADD', n.math('MULTIPLY', n.math('POWER', n.new('LayerWeight', Blend=.5).outputs[1], 5.0), .55), .035)
+        lw = n.math('ADD', n.math('MULTIPLY', n.math('POWER', n.new('LayerWeight', Blend=.5).outputs[1], 5.0), .55), .06)
         tr = n.new('BsdfTransparent', Color=(.93, .96, .97, 1)).outputs[0]
         gl = n.new('BsdfAnisotropic', Color=(1, 1, 1, 1), Roughness=0.03).outputs[0]
         mx = n.new('MixShader'); n.put(mx.inputs[0], lw); n.put(mx.inputs[1], tr); n.put(mx.inputs[2], gl)

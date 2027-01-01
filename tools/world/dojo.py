@@ -29,7 +29,7 @@ OUT = os.path.join(C.ROOT, 'assets', 'world_parts', 'dojo.glb')
 XF, XU, XK = -5.65, -5.38, -11.60          # the front downstairs, upstairs; the back
 D0, D1 = 3.90, 9.10                        # the near end, the far one
 TR, FL, Z1 = 0.15, 0.50, 2.95              # the sidewalk, the hall's floor, the storey's top
-ZE = 6.72                                  # the upper walls' top
+ZE = 7.00                                  # the upper walls' top
 XE, ZT = -4.95, 7.02                       # the eave's round tiles
 PITCH = math.radians(25)
 XR = (XF + XK) / 2 + .1                    # the ridge
@@ -41,11 +41,11 @@ def mats():
         'post': m('post', (108, 80, 76), (50, 36, 40), 34, 2.2, .55, rough=(.55, .8), bump=.45),
         'dark': m('dark', (108, 88, 98), (52, 44, 56), 30, 2.0, .6, rough=(.55, .85), bump=.5, stain=(96, 82, 84), stain_at=.68),
         'yaki': m('yaki', (88, 92, 128), (40, 44, 70), 40, 3.0, .7, rough=(.6, .9), bump=.7, stain=(92, 84, 96), stain_at=.69),
-        'red': m('red', (188, 102, 104), (110, 56, 66), 26, 1.6, .55, rough=(.55, .8), bump=.5, stain=(128, 62, 66), stain_at=.61),
+        'red': m('red', (184, 108, 106), (108, 60, 68), 26, 1.6, .55, rough=(.55, .8), bump=.5, stain=(128, 62, 66), stain_at=.61),
         'cedar': m('cedar', (190, 134, 86), (122, 76, 48), 30, 1.6, .5, rough=(.4, .6), bump=.25),
         'floor': m('floor', (186, 122, 72), (118, 70, 40), 22, 1.2, .5, rough=(.22, .4), bump=.15, coat=.25),
         'pale': m('pale', (224, 186, 136), (172, 126, 82), 30, 2.0, .45, rough=(.45, .65), bump=.2),
-        'signw': m('signw', (170, 128, 98), (100, 70, 56), 30, 1.8, .7, rough=(.55, .8), bump=.5, stain=(120, 84, 70), stain_at=.64),
+        'signw': m('signw', (136, 112, 98), (80, 64, 60), 30, 1.8, .7, rough=(.55, .8), bump=.5, stain=(120, 84, 70), stain_at=.64),
         'ink': m('ink', (48, 28, 30), None, 20, 20, .3, rough=(.5, .7)),
         'plaster': m('plaster', (168, 156, 186), (128, 116, 150), 9, 9, .35, .5, rough=(.85, .95), bump=.35, stain=(134, 122, 150), stain_at=.62),
         'wallin': m('wallin', (226, 206, 172), (190, 166, 130), 9, 9, .3, .4, rough=(.85, .95), bump=.2),
@@ -54,9 +54,9 @@ def mats():
         'tile': m('tile', (84, 96, 136), (46, 52, 84), 12, 8, .5, .6, rough=(.28, .5), bump=.2, stain=(104, 110, 124), stain_at=.67),
         'copper': m('copper', (190, 100, 76), (118, 56, 50), 10, 4, .5, .6, rough=(.35, .6), bump=.12, metal=.35, stain=(84, 120, 112), stain_at=.68),
         'pipe': m('pipe', (76, 104, 186), (46, 60, 120), 10, 4, .4, .5, rough=(.4, .6), bump=.12, stain=(110, 84, 82), stain_at=.72),
-        'noren': m('noren', (12, 48, 128), (6, 24, 74), 10, 3, .4, .35, rough=(.85, .95), bump=.25, weave=60),
+        'noren': m('noren', (8, 32, 84), (4, 16, 46), 10, 3, .4, .35, rough=(.85, .95), bump=.25, weave=60),
         'white': m('white', (238, 234, 226), (200, 194, 190), 30, 30, .3, .2, rough=(.7, .85), bump=.1),
-        'letter': m('letter', (244, 242, 238), (214, 210, 210), 30, 30, .3, .2, rough=(.7, .85), bump=.1, emit=(236, 236, 240), emit_k=.45),
+        'letter': m('letter', (244, 242, 238), (214, 210, 210), 30, 30, .3, .2, rough=(.7, .85), bump=.1, emit=(240, 242, 246), emit_k=.72),
         'cloth': m('cloth', (232, 228, 222), (188, 184, 186), 12, 12, .3, .3, rough=(.85, .95), bump=.3, weave=60),
         'redcl': m('redcl', (176, 40, 44), (112, 24, 34), 12, 12, .4, .4, rough=(.75, .9), bump=.3, weave=60),
         'curtain': m('curtain', (226, 158, 96), (176, 102, 62), 10, 3, .3, .3, rough=(.85, .95), bump=.2, weave=50, emit=(196, 104, 50), emit_k=.6),
@@ -74,11 +74,13 @@ def mats():
         'paperw': m('paperw', (240, 232, 212), (208, 194, 168), 14, 14, .3, .3, rough=(.8, .9)),
         'mirror': m('mirror', (214, 222, 228), (200, 208, 216), 2, 2, .1, .1, rough=(.02, .06), metal=1.0, bump=0.0),
         'glass': m('glass', (150, 170, 190), rough=(.02, .05), alpha=.16),
-        'shoji': m('shoji', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(204, 150, 78), emit_k=.88, grad=((132, 60, 28), 1.0, .54)),
+        'shoji': m('shoji', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(204, 154, 82), emit_k=.90, grad=((142, 80, 42), 1.0, .56, (-.02, .80, .8), (112, 50, 34))),
         'shojib': m('shojib', (84, 58, 32), (60, 40, 22), 40, 40, .3, .2, rough=(.8, .9), emit=(206, 146, 74), emit_k=.8, grad=((160, 84, 48), .5, .55)),
         'lamp': m('lamp', (255, 236, 200), rough=(.6, .7), emit=(255, 206, 134), emit_k=4.0),
         'rustm': m('rustm', (150, 82, 50), (84, 44, 34), 40, 40, .8, .5, rough=(.8, .95), bump=.5), 'bare': m('bare', (190, 176, 164), (140, 124, 116), 30, 4, .6, .5, rough=(.7, .9)),
         'dirt': m('dirtm', (62, 54, 56), (40, 36, 40), 20, 20, .5, .4, rough=(.85, .95)),
+        'postn': m('postn', (60, 56, 70), (32, 30, 42), 34, 2.2, .55, rough=(.6, .85), bump=.45),
+        'bluep': m('bluep', (88, 118, 160), (54, 72, 108), 9, 5, .5, .8, rough=(.5, .8), bump=.12, stain=(128, 88, 72), stain_at=.62),
         'lampr': m('lampr', (255, 236, 200), rough=(.6, .7), emit=(255, 176, 96), emit_k=1.6),
         'screen': m('screen', (40, 44, 60), rough=(.1, .2), emit=(70, 110, 190), emit_k=.6),
     }
@@ -123,6 +125,8 @@ def window(b, u0, u1, z0, z1, sash=2, bars=(1, 1), wood='dark', back=None, grill
                 b.box(wood, (a, y + depth - .025, z0 + (z1 - z0) * k / 4 - .006), (c, y + depth - .012, z0 + (z1 - z0) * k / 4 + .006), .002)
             for k in range(1, 3):
                 b.box(wood, (a + w * k / 3 - .006, y + depth - .025, z0), (a + w * k / 3 + .006, y + depth - .012, z1), .002, grain=2)
+    if back == 'sheer':
+        hang(b, 'curtain', u0 - .03, (u0 + u1) / 2 + .01, z0 - .05, z1 + .02, y + depth + .05, .016, 9); hang(b, 'curtain', (u0 + u1) / 2 - .01, u1 + .03, z0 - .05, z1 + .02, y + depth + .06, .016, 9)
     if back == 'curtain':
         for p, q in ((u0 - .03, u0 + (u1 - u0) * .36), (u1 - (u1 - u0) * .3, u1 + .03)):
             hang(b, 'curtain', p, q, z0 - .05, z1 + .02, y + depth + .05, .022, 6 * (q - p) / .3)
@@ -142,18 +146,18 @@ def pane(b, mat, u0, u1, z0, z1, y, flip=False, n=5):
     b.grid(mat, P, uv=uv, spread=0)
 
 
-def hang(b, mat, u0, u1, z0, z1, y, amp, waves, thick=.004, top=.35, ph=None, warp=None, n=None, bulge=0.0):
+def hang(b, mat, u0, u1, z0, z1, y, amp, waves, thick=.004, top=.35, ph=None, warp=None, n=None, bulge=0.0, hem=False):
     """a cloth hanging: its folds open from the rod down"""
     ph = b.r.uniform(0, 6) if ph is None else ph
     n = n or max(9, int(waves * 7))
     us, zs = np.linspace(0, 1, n), np.linspace(0, 1, 9)
     P = np.zeros((9, n, 3))
     for i, z in enumerate(zs):
-        k = top + (1 - top) * (1 - z)
+        k = (top + (1 - top) * (1 - z)) * (np.sqrt(np.clip(np.sin(math.pi * us), 0, 1)) if hem else 1)
         P[i, :, 0] = u0 + (u1 - u0) * us
-        P[i, :, 1] = y - amp * k * (np.sin(us * waves * 2 * math.pi + ph + .5 * z) + .35 * np.sin(us * waves * 4.4 * math.pi + 2 * ph)) - bulge * (1 - z)
+        P[i, :, 1] = y - amp * k * (np.sin(us * waves * 2 * math.pi + ph + .5 * z) + .35 * np.sin(us * waves * 4.4 * math.pi + 2 * ph)) - bulge * (1 - z) * np.sin(math.pi * us)
         P[i, :, 2] = z0 + (z1 - z0) * z + .006 * np.sin(us * 5 + ph) * (1 - z)
-    fold = 1 + .20 * np.clip((y - P[:, :, 1]) / max(amp, 1e-4), -1, 1)
+    fold = 1 + .34 * np.clip((y - P[:, :, 1]) / max(amp, 1e-4), -1, 1)
     b.grid(mat, P, thick=thick, col=fold)
     return P
 
@@ -167,13 +171,10 @@ def door(b, u0, u1, z0, z1, rails, y, flip, wood='post', mid=.83):
     b.box(wood, (u0 + s, y, z0), (u1 - s, y + .036, z0 + .085), .005)
     b.box(wood, (u0 + s, y, z1 - .07), (u1 - s, y + .036, z1), .005)
     b.box(wood, (u0 + s, y - .004, mid - .045), (u1 - s, y + .036, mid), .005, 1.1)
-    vboards(b, wood, u0 + s, u1 - s, z0 + .085, mid - .045, .075, y + .024, .012, .86, gap=.005)
+    vboards(b, wood, u0 + s, u1 - s, z0 + .085, mid - .045, .075, y + .024, .012, .62, gap=.005)
     for z in rails:
         b.box(wood, (u0 + s, y + .008, z - .009), (u1 - s, y + .026, z + .009), .002, .75)
     pane(b, 'shoji', u0 + s, u1 - s, mid, z1 - .07, y + .03, flip, 7)
-    a = u1 - s * .5 if flip is False else u0 + s * .5
-    b.lathe('steel', [(.017, 0), (.017, .004), (.011, .004), (.009, -.002)], (a, y - .006, 1.15), (0, 1, 0), 14)
-    b.box('black', (a - .011, y - .007, 1.02), (a + .011, y + .002, 1.10), .003)
 
 
 def bracket_lamp(b, u, z, y=0.0):
@@ -286,7 +287,7 @@ def front(b):
     for u0, u1, z0, z1 in ((8.735, 8.744, 1.525, 2.625), (8.963, 8.972, 1.525, 2.625), (8.735, 8.972, 1.525, 1.537), (8.735, 8.972, 2.613, 2.625)):
         b.box('post', (u0, -.029, z0), (u1, -.020, z1), .003, .9)
     for ch, z, s in (('心', 2.41, .215), ('源', 2.075, .225), ('流', 1.74, .225)):
-        b.text('ink', ch, (8.853, -.025, z), (1, 0, 0), (0, 0, 1), s, .009, bold=.014, sx=.84)
+        b.text('ink', ch, (8.853, -.025, z), (1, 0, 0), (0, 0, 1), s * .88, .004, bold=.002, sx=.86)
     for z in (1.60, 2.56):
         b.ball('steel', (8.853, -.027, z), .006, 8)
     b.chips('bare', 7.71, 8.71, .31, .36, -.0106, 26, .008); b.chips('dirt', 7.72, 8.70, .375, .47, -.0008, 30, .010, False, 1.5, .5); b.chips('bare', 9.0, D1, .31, 1.2, -.0306, 16, .009, foot=.4)
@@ -299,9 +300,9 @@ def front(b):
         b.lathe('pale', [(.0148, -.004), (.016, 0), (.0148, .004)], (u, ry, rz), (1, 0, 0), 14, False, .65)
     edge = (7.640, 7.882, 8.117, 8.374, 8.622)
     for i, ch in enumerate('空手道場'):
-        a, c = edge[i] + .007, edge[i + 1] - .007
+        a, c = edge[i] + .010, edge[i + 1] - .010
         zb = (2.090, 2.084, 2.089, 2.082)[i]
-        P = hang(b, 'noren', a, c, zb, 2.560, ry + .002, .013, 1.7, .003, .45, n=19, bulge=.012 + .012 * (i % 2))
+        P = hang(b, 'noren', a, c, zb, 2.560, ry + .002, .017, 1.15, .003, .55, n=19, bulge=.016, ph=(.6, 2.2, 4.1, 5.4)[i], hem=True)
         for k in (0, 1, 2):
             u = a + (c - a) * (.09 + .41 * k)
             for q in range(2):
@@ -318,7 +319,7 @@ def front(b):
             y = (Y[i0, j0] * (1 - f) * (1 - g) + Y[i0 + 1, j0] * f * (1 - g) + Y[i0, j0 + 1] * (1 - f) * g + Y[i0 + 1, j0 + 1] * f * g)
             p = p.copy(); p[:, 1] = y - .0035 + (p[:, 1] - ry)
             return p
-        b.text('letter', ch, ((a + c) / 2, ry, 2.334), (1, 0, 0), (0, 0, 1), .126, .002, bold=.018, sx=1.36, warp=onto)
+        b.text('letter', ch, ((a + c) / 2, ry, 2.334), (1, 0, 0), (0, 0, 1), .112, .002, bold=.010, sx=1.34, warp=onto)
     # the lit window of the hall: a lattice over paper, one leaf run back so that the hall is seen
     boards(b, 'yaki', D0 + .12, 7.55, .34, .95, .155, th=.02)
     b.box('post', (D0 + .12, -.03, .93), (7.55, .10, .99), .007)
@@ -398,7 +399,7 @@ def front(b):
 
 
 # ---------------------------------------------------------------- upstairs, the ends, the back
-WF = ((6.75, 4.78, 8.20, 6.00), (4.55, 4.78, 5.95, 6.00))        # the front's windows upstairs (u0, z0, u1, z1)
+WF = ((7.66, 4.92, 8.90, 6.05), (4.70, 4.92, 5.94, 6.05))        # the front's windows upstairs (u0, z0, u1, z1)
 
 
 def upstairs(b):
@@ -407,22 +408,21 @@ def upstairs(b):
     b.box('dark', (D0, -.02, 2.98), (D1, .2, 3.24), .01)
     for u in np.linspace(D0 + .08, D1 - .1, 12):
         b.box('post', (u - .045, -.05, 3.02), (u + .045, .3, 3.14), .008)
-    boards(b, 'red', D0 + .10, D1 - .10, 3.24, ZE, .145, [(w[0] - .06, w[1] - .06, w[2] + .06, w[3] + .06) for w in WF], th=.024, lap=.027)
-    b.box('dark', (D1 - .13, -.085, 2.98), (D1, .10, ZE + .05), .01, grain=2)
+    boards(b, 'red', D0 + .10, D1 - .10, 3.24, ZE, .145, [(w[0] - .06, w[1] - .06, w[2] + .06, w[3] + .06) for w in WF], th=.024, lap=.027, nails=True)
+    b.box('postn', (D1 - .13, -.085, 2.98), (D1, .10, ZE + .05), .01, grain=2)
     b.box('dark', (D0, -.085, 2.98), (D0 + .13, .10, ZE + .05), .01, grain=2)
     for w in WF:
-        window(b, *[w[i] for i in (0, 2, 1, 3)], sash=2, bars=(1, 1), back='curtain', depth=.12)
+        window(b, *[w[i] for i in (0, 2, 1, 3)], sash=2, bars=(1, 1), back='sheer', depth=.12, wood='postn')
         hz = w[3] - .28
-        # its tiled hood on two brackets, its balcony rail
-        c0, c1 = w[0] - .16, w[2] + .16
-        b.frame((c0, -.36, hz + .13), (1, 0, 0), (0, math.cos(.62), math.sin(.62)))
-        b.box('dark', (0, 0, -.05), (c1 - c0, .45, -.022), .004)
-        tiled_slope(b, 'tile', c1 - c0, .43, .20, .19, .034)
-        b.pop()
-        b.box('pipe', (c0 - .01, -.385, hz + .06), (c1 + .01, -.355, hz + .15), .006, .9)
-        for u in (c0 + .05, c1 - .05):
-            b.beam('dark', (u, 0, hz - .12), (u, -.33, hz + .08), .04, .05)
-            b.box('dark', (u - .02, -.36, hz + .07), (u + .02, 0, hz + .11), .004)
+        # its slim hood of dark sheet, seamed, on two irons; its balcony rail
+        c0, c1 = w[0] - .38, w[2] + .10
+        b.prism('postn', [(-.165, 6.045), (-.165, 6.115), (0, 6.175), (0, 6.10)], 'yz', c0, c1, bev=.004)
+        for i in range(8):
+            u = c0 + .02 + i * (c1 - c0 - .04) / 7
+            b.beam('postn', (u, -.166, 6.122), (u, -.004, 6.180), .012, .016, .002, tint=1.2)
+        b.box('postn', (c0 - .004, -.172, 6.038), (c1 + .004, -.160, 6.120), .003, 1.15)
+        for u in (c0 + .12, c1 - .12):
+            b.beam('postn', (u, -.004, 5.96), (u, -.15, 6.05), .014, .02, .002)
         z = w[1] - .12
         b.box('dark', (c0, -.30, z - .05), (c1, 0, z), .005)
         for u in np.linspace(c0 + .02, c1 - .02, 4):
@@ -451,17 +451,17 @@ def upstairs(b):
             holes = [(-10.7, .42, -7.1, 2.42), (-10.4, 4.6, -8.6, 5.95), (-7.2, 4.9, -6.4, 5.7)]
         b.box('conc', (u0, 0, 0), (u1, .16, .34), .01)
         g = [(h[0] - .06, h[1] - .06, h[2] + .06, h[3] + .06) for h in holes]
-        boards(b, 'yaki', u0, u1, .34, 2.98, .18, g, th=.024, lap=.024)
+        boards(b, 'yaki', u0, u1, .34, 2.98, .18, g, th=.024, lap=.024, nails=True)
         b.box('dark', (min(u0, -XU) if end == 'far' else u0, -.045, 2.94), (u1 if end == 'far' else XU, .05, 3.10), .008)
         a0, a1 = (-XU, u1) if end == 'far' else (u0, XU)
-        boards(b, 'red' if end == 'near' else 'yaki', a0, a1, 3.10, ZE, .16, g, th=.024, lap=.027)
+        boards(b, 'red' if end == 'near' else 'yaki', a0, a1, 3.10, ZE, .16, g, th=.024, lap=.027, nails=True)
         hw = (XE - XR) * 1.0
 
         def gable(z, end=end):
-            half = max(0, (ZR - .10 - z) / math.tan(PITCH))
+            half = max(0, (ZR - .16 - z) / math.tan(PITCH))
             p, q = max(XK, XR - half), min(XU, XR + half)
             return (p, q) if end == 'near' else (-q, -p)
-        boards(b, 'red' if end == 'near' else 'yaki', 0, 0, ZE, ZR - .12, .16, th=.024, lap=.027, top=gable)
+        boards(b, 'red' if end == 'near' else 'yaki', 0, 0, ZE, ZR - .18, .16, th=.024, lap=.027, top=gable)
         c = XR if end == 'near' else -XR
         b.box('dark', (c - .36, -.06, ZR - .95), (c + .36, .02, ZR - .55), .008)
         for k in range(9):
@@ -498,9 +498,9 @@ def upstairs(b):
     holes = [(-8.55, .36, -7.75, 2.32), (-7.1, 1.15, -6.0, 2.05), (-5.3, 1.6, -4.7, 2.15), (-8.75, 4.75, -7.55, 5.9), (-6.0, 4.75, -4.7, 5.9)]
     g = [(h[0] - .06, h[1] - .06, h[2] + .06, h[3] + .06) for h in holes]
     b.box('conc', (u0, 0, 0), (u1, .16, .34), .01)
-    boards(b, 'yaki', u0 + .1, u1 - .1, .34, 2.95, .18, g, th=.024, lap=.024)
+    boards(b, 'yaki', u0 + .1, u1 - .1, .34, 2.95, .18, g, th=.024, lap=.024, nails=True)
     b.box('dark', (u0, -.05, 2.95), (u1, .05, 3.10), .008)
-    boards(b, 'red', u0 + .1, u1 - .1, 3.10, ZE, .16, g, th=.024, lap=.027)
+    boards(b, 'red', u0 + .1, u1 - .1, 3.10, ZE, .16, g, th=.024, lap=.027, nails=True)
     for u in (u0 + .06, u1 - .06):
         b.box('dark', (u - .06, -.055, .30), (u + .06, .05, ZE), .008, grain=2)
     # the kitchen door under its tin awning, two steps
@@ -508,17 +508,17 @@ def upstairs(b):
     for a, c in ((h[0] - .06, h[0]), (h[2], h[2] + .06)):
         b.box('post', (a, -.04, .33), (c, .1, 2.38), .006, grain=2)
     b.box('post', (h[0] - .08, -.05, 2.32), (h[2] + .08, .1, 2.40), .006)
-    vboards(b, 'pipe', h[0], h[2], .36, 1.25, .13, .03, .02)
-    b.box('pipe', (h[0], -.004, 1.22), (h[2], .03, 1.32), .005); b.box('pipe', (h[0], -.004, 2.24), (h[2], .03, 2.32), .005)
+    vboards(b, 'bluep', h[0], h[2], .36, 1.25, .13, .03, .02)
+    b.box('bluep', (h[0], -.004, 1.22), (h[2], .03, 1.32), .005); b.box('bluep', (h[0], -.004, 2.24), (h[2], .03, 2.32), .005)
     for a in (h[0], h[2] - .09, (h[0] + h[2]) / 2 - .02):
-        b.box('pipe', (a, -.004, 1.32), (a + (.09 if a != (h[0] + h[2]) / 2 - .02 else .04), .03, 2.24), .005, grain=2)
+        b.box('bluep', (a, -.004, 1.32), (a + (.09 if a != (h[0] + h[2]) / 2 - .02 else .04), .03, 2.24), .005, grain=2)
     pane(b, 'shojib', h[0] + .05, h[2] - .05, 1.30, 2.26, .02)
     b.lathe('steel', [(.022, 0), (.022, .01), (.010, .016), (.010, .04), (.026, .05), (.028, .065), (.018, .078)], (h[2] - .06, -.004, 1.20), (0, -1, 0), 16)
     b.box('conc', (h[0] - .15, -.42, .0), (h[2] + .15, 0, .22), .012); b.box('conc', (h[0] - .15, -.75, .0), (h[2] + .15, -.42, .12), .012)
     b.frame((h[0] - .25, -.72, 2.50), (1, 0, 0), (0, math.cos(.3), math.sin(.3)))
     n = 28
     P = np.array([[((h[2] - h[0] + .5) * i / n, y, .012 * math.cos(i * math.pi / 1.0)) for i in range(n + 1)] for y in (0, .76)])
-    b.grid('pipe', P, thick=.004)
+    b.grid('bluep', P, thick=.004)
     b.pop()
     for u in (h[0] - .15, h[2] + .15):
         b.beam('dark', (u, 0, 2.38), (u, -.62, 2.50), .035, .045); b.beam('dark', (u, 0, 2.68), (u, -.70, 2.485), .035, .035)
@@ -589,7 +589,7 @@ def extras_far(b):
     b.tube('black', [(5.6, -.03, 2.86), (8.6, -.03, 2.86), (8.6, -.03, 1.2)], .008, 6, bend=.05)
     b.box('ac', (8.52, -.09, .98), (8.68, -.02, 1.22), .008); b.box('black', (8.55, -.094, 1.07), (8.65, -.088, 1.09), .001)
     # a rain barrel, a leaning ladder, firewood, a hose on its hook
-    b.lathe('pipe', [(.24, 0), (.27, .06), (.28, .4), (.28, .42), (.27, .44), (.265, .78), (.285, .80), (.285, .83), (.25, .83)], (8.35, -.36, .15), (0, 0, 1), 28, tint=.9)
+    b.lathe('bluep', [(.24, 0), (.27, .06), (.28, .4), (.28, .42), (.27, .44), (.265, .78), (.285, .80), (.285, .83), (.25, .83)], (8.35, -.36, .15), (0, 0, 1), 28, tint=.9)
     b.lathe('dark', [(.27, 0), (.27, .02)], (8.35, -.36, .98), (0, 0, 1), 28); b.box('dark', (8.20, -.40, 1.0), (8.50, -.32, 1.03), .006)
     for s in (0, .38):
         b.beam('pale', (9.22 + s * .8, -.62, .15), (9.22 + s * .8, -.05, 2.35), .035, .06, tint=.75)
@@ -619,8 +619,8 @@ def extras_back(b):
     insulators(b, -4.35, 6.1, -.02)
     b.tube('steel', [(-6.9, -.05, .2), (-6.9, -.05, 2.75), (-4.2, -.05, 2.75)], .012, bend=.05)
     b.box('ac', (-7.72, -.10, 1.55), (-7.46, -.02, 1.95), .008, .9); b.box('black', (-7.70, -.105, 1.62), (-7.48, -.098, 1.64), .001)
-    b.lathe('pipe', [(.17, 0), (.21, .40), (.225, .41), (.225, .44), (.2, .44)], (-6.0 + .30, -.45, .15), (0, 0, 1), 24)
-    b.lathe('pipe', [(.23, 0), (.23, .03), (.20, .06), (.05, .08), (.04, .11), (.0, .11)], (-6.0 + .30, -.45, .59), (0, 0, 1), 24)
+    b.lathe('bluep', [(.17, 0), (.21, .40), (.225, .41), (.225, .44), (.2, .44)], (-6.0 + .30, -.45, .15), (0, 0, 1), 24)
+    b.lathe('bluep', [(.23, 0), (.23, .03), (.20, .06), (.05, .08), (.04, .11), (.0, .11)], (-6.0 + .30, -.45, .59), (0, 0, 1), 24)
 
 
 def crate(b, o, mat, w=.42, d=.30, h=.28):
@@ -726,12 +726,6 @@ def roof(b):
             b.prism('pipe' if side > 0 else 'copper', [(gx + .055 * math.cos(a), gzz + .055 * math.sin(a)) for a in an], 'xz', y - .003, y + .003)
         for y in np.linspace(y0 + .2, y1 - .2, 9):
             b.tube('black', [(gx + side * .058, y, gzz), (gx, y, gzz - .058), (gx - side * .058, y, gzz), (gx - side * .06, y, gzz + .05)], .005, bend=.03, n=6)
-    # the soffit
-    for side, xw in ((1, XU), (-1, XK)):
-        xe = XE if side > 0 else 2 * XR - XE
-        b.box('dark', (xe - side * .06, y0 + .06, ZT - .24), (xw, y1 - .06, ZT - .222), .003, .8)
-        for y in np.arange(y0 + .35, y1 - .2, .45):
-            b.box('dark', (xe - side * .06, y - .012, ZT - .262), (xw, y + .012, ZT - .238), .003, .9)
     # the ridge: three courses, the round caps, an ogre tile at each end
     for k, (w, h) in enumerate(((.30, .05), (.25, .045), (.21, .045))):
         z = ZR - .035 + k * .05
@@ -768,10 +762,9 @@ def roof(b):
     # the painted downpipe: the box under the eave's end, the copper arm back to the wall, then down the corner to the walk
     px, py = -5.30, 9.02
     b.group = 'pipe'
-    b.box('copper', (XE + .005, 9.10, ZT - .30), (XE + .125, 9.24, ZT - .15), .008)
-    b.box('copper', (XE - .005, 9.09, ZT - .165), (XE + .135, 9.25, ZT - .145), .004, 1.1)
-    b.tube('copper', [(XE + .06, 9.17, ZT - .27), (px + .08, 9.10, ZT - .42), (px, py + .02, ZT - .50), (px, py + .02, ZT - .85)], .030, 12, bend=.05)
-    b.tube('copper', [(px, py + .02, ZT - .80), (px, py + .02, ZT - 1.25)], .034, 12)
+    b.box('copper', (XE + .02, 9.13, ZT - .245), (XE + .09, 9.21, ZT - .155), .006)
+    b.tube('copper', [(XE + .055, 9.17, ZT - .235), (px + .07, 9.11, ZT - .40), (px, py + .02, ZT - .46), (px, py + .02, ZT - .85)], .019, 12, bend=.04)
+    b.tube('copper', [(px, py + .02, ZT - .80), (px, py + .02, ZT - 1.25)], .021, 12)
     b.tube('pipe', [(px, py, ZT - 1.2), (px, py, .15)], .034, 14)
     for z in (5.4, 4.2, 3.2, 1.9, .8):
         b.lathe('pipe', [(.036, 0), (.041, .004), (.041, .024), (.036, .028)], (px, py, z), (0, 0, 1), 14, False, 1.25)
@@ -1109,7 +1102,7 @@ def rack(b, o):
 
 
 # what sheds water on the walls: (the wall: front, back, near end, far end; from, to; its height; how far it runs)
-SILLS = (('f', 6.75, 8.20, 4.68, 1.3), ('f', 4.55, 5.95, 4.68, 1.3), ('n', -10.4, -8.6, 4.55, 1.5), ('n', -7.2, -6.4, 4.85, 1.2),
+SILLS = (('f', 7.66, 8.90, 4.82, 1.3), ('f', 4.70, 5.94, 4.82, 1.3), ('n', -10.4, -8.6, 4.55, 1.5), ('n', -7.2, -6.4, 4.85, 1.2),
          ('e', -8.2, -7.0, 4.65, 1.5), ('e', -10.4, -9.6, 4.85, 1.2), ('e', -8.1, -7.2, 1.40, .8), ('e', -10.75, -9.75, 1.05, .7),
          ('b', 7.55, 8.75, 4.70, 1.3), ('b', 4.7, 6.0, 4.70, 1.5), ('b', 6.0, 7.1, 1.10, .7), ('b', 4.7, 5.3, 1.55, .9), ('b', 8.1, 8.9, 3.30, .4),
          ('b', 6.45, 6.75, 4.0, .8), ('e', -9.15, -8.85, 2.4, .8), ('e', -6.55, -5.95, 5.7, 1.4))
@@ -1131,9 +1124,9 @@ def grime(v):
         edge = ramp(c, lo - .12, lo + .06) * ramp(-c, -hi - .12, -hi + .06)
         end = np.maximum(np.exp(-((c - lo) / .09) ** 2), np.exp(-((c - hi) / .09) ** 2))
         k *= 1 - on * edge * (z < top) * ramp(z, top - L, top) * np.clip(.62 * ramp(fine, .38, .8) + .45 * end, 0, .72)
-    k *= 1 - .30 * ramp(z, ZE - .75, ZE + .1) * (z < 7.2)
+    k *= 1 - .16 * ramp(z, ZE - .45, ZE + .1) * (z < 7.4)
     k *= 1 - .52 * ramp(z, .85, .16) * (.45 + .75 * vn(u * 3.1, z * 3))
-    return np.where(out & (z < 6.95), k, np.where(z >= 6.95, .92 + .2 * vn(x * 2 + 5, y * 2), 1.0))
+    return np.where(out & (z < 7.05), k, np.where(z >= 7.05, .92 + .2 * vn(x * 2 + 5, y * 2), 1.0))
 
 
 def build(coll):
@@ -1146,18 +1139,23 @@ def build(coll):
     w = (255, 190, 118)
     L = lambda *a, **k: C.light(coll, *a, **k)
     L('AREA', (XF + .29, 8.2, 2.81), 2.4, (255, 160, 84), .5, (XF + .02, 8.2, 2.3), .06, name='dojo_door')
-    L('AREA', (XF + .17, 8.2, .52), 2.2, (255, 150, 66), .8, (XF + .40, 8.2, .1), .08, name='dojo_spill')
-    L('AREA', (-2.4, 9.2, 5.2), 120, (255, 158, 150), 2.4, (XU, 7.4, 5.5), 2.4, name='dojo_ember')
+    L('AREA', (XF + .17, 8.2, .52), .9, (255, 150, 66), .8, (XF + .40, 8.2, .1), .08, name='dojo_spill')
+    L('AREA', (-3.0, 9.6, 4.4), 60, (255, 170, 158), 2.0, (XU, 7.8, 6.2), 1.8, name='dojo_ember')
     L('AREA', (-3.3, 7.6, 2.0), 5, (206, 196, 236), 1.4, (XF, 8.7, 1.7), 1.4, name='dojo_fill')
     L('AREA', (-5.05, 6.4, 5.2), 9, (255, 176, 120), 4.6, (-5.16, 6.4, 6.9), .1, name='dojo_eave')
     L('POINT', (XF + .27, 5.83, 2.33), 5, w, .03, name='dojo_bracket')
     for x, y in ((-9.9, 6.55), (-8.1, 6.55), (-6.3, 5.6), (-6.3, 8.2)):
-        L('POINT', (x, y, 2.32), 46 if x < -7 else 22, (255, 208, 150), .13, name='dojo_hall')
-    L('AREA', (-8.9, D0 + .06, 1.5), 16, (140, 160, 255), 3.2, (-8.9, 7, .9), 1.7, name='dojo_dusk')
+        L('POINT', (x, y, 2.32), 46 if x < -7 else 22, (255, 208, 150), .07, name='dojo_hall')
+    L('AREA', (-8.9, D0 + .06, 1.5), 9, (140, 160, 255), 3.2, (-8.9, 7, .9), 1.7, name='dojo_dusk')
     for x, y in ((-8.0, 6.5), (-6.5, 5.2)):
         L('POINT', (x, y, 5.85), 40, w, .08, name='dojo_room')
     L('POINT', (-7.0, D1 + .27, 2.45), 9, w, .03, name='dojo_sidelamp')
     L('POINT', (-8.9, D0 - .55, 2.40), 7, w, .06, name='dojo_veranda')
+    # (what each lit window sends out on its sill, its wall, the ground)
+    for x, y, z, w_, dx, dy, p in ((-7.6, D1 + .14, 5.0, 1.1, 0, 1, 5), (-10.0, D1 + .14, 5.2, .7, 0, 1, 3), (-7.65, D1 + .14, 1.6, .8, 0, 1, 3), (-10.25, D1 + .14, 1.4, .9, 0, 1, 4),
+                                   (-9.5, D0 - .14, 5.1, 1.6, 0, -1, 6), (-6.8, D0 - .14, 5.2, .7, 0, -1, 3), (-8.9, D0 - .2, 1.6, 3.0, 0, -1, 14),
+                                   (XK - .14, 8.15, 5.2, 1.1, -1, 0, 5), (XK - .14, 5.35, 5.2, 1.2, -1, 0, 5), (XK - .14, 6.55, 1.5, 1.0, -1, 0, 4), (XK - .14, 8.15, 1.7, .7, -1, 0, 4)):
+        L('AREA', (x, y, z), p, (255, 176, 96), w_, (x + dx, y + dy, z - .9), .7, name='dojo_window')
     L('POINT', (XK - .30, 8.77, 2.0), 8, w, .03, name='dojo_backlamp')
     return obs
 
@@ -1202,7 +1200,7 @@ def around(coll):
     b.pop()
     # (clumps along the crown's outline, in poster pixels at 6.8 m)
     D = 6.8
-    for x, y, r in ((10, 86, 28), (92, 78, 16), (62, 108, 22), (105, 110, 28), (30, 170, 55), (100, 190, 48), (150, 180, 30), (190, 220, 28), (60, 260, 60), (140, 260, 48),
+    for x, y, r in ((10, 86, 28), (100, 82, 15), (64, 118, 19), (108, 112, 27), (30, 170, 55), (100, 190, 48), (150, 180, 30), (190, 220, 28), (60, 260, 60), (140, 260, 48),
                     (200, 310, 30), (40, 350, 60), (120, 345, 55), (190, 380, 36), (60, 420, 48), (130, 430, 38), (175, 425, 28), (20, 440, 36), (95, 450, 22)):
         C.leaves(b, 'leaf', ((x - 700) * D / C.F, D + b.r.uniform(-.25, .25), C.EYE + (C.CY - y) * D / C.F), (r * D / C.F, .32, r * D / C.F * .8), int(r * r * 1.6), .030)
     return b.flush(coll, m, 'around')
@@ -1234,6 +1232,8 @@ def main():
         around(ar)
         C.shoot(C.painting_camera(), P('front.png'), samples=s, crop=crop, up=3 if fast else 4)
         ar.hide_render = True
+        if '--bare' in a:
+            C.shoot(C.painting_camera(), P('bare.png'), samples=s, crop=(0, 0, 150, 140), up=4)
         C.compare(P('front.png'), crop, P('compare.png'))
         C.openings(P('front.png'), crop, ((0, 530, 80, 755), (0, 460, 108, 545), (40, 55, 100, 100)), P('interior.png'))
         C.measure(P('front.png'), crop, {'upper boards': (100, 12, 128, 60), 'door foot': (6, 700, 72, 735), 'noren': (3, 480, 70, 490), 'sign': (82, 545, 95, 560), 'plaster': (82, 612, 95, 675), 'post': (99, 540, 106, 700), 'step': (10, 752, 60, 760), 'gap': (110, 520, 130, 720), 'pipe': (134, 520, 138, 720), 'upper post': (133, 70, 137, 130), 'window lit': (60, 76, 68, 90)})
