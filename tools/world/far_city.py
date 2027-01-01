@@ -38,8 +38,8 @@ def hill(x, y):
 def lanes():
     """the climbing lanes: polylines (x, y); the first is the painted one, by the two lamps"""
     P = lambda c, r, D: ((c - fc.CX) * D / fc.F, D)
-    a = [P(716, 0, 60), P(716, 0, 120), P(712, 0, 163), P(715, 0, 176), P(721.5, 0, 189), P(726.5, 0, 204), P(728, 0, 221), P(731, 0, 244), P(736, 0, 276),
-         P(738, 0, 330), P(722, 0, 390), P(700, 0, 470), P(684, 0, 560), P(690, 0, 660), P(712, 0, 780), P(706, 0, 900), P(690, 0, 1040), P(694, 0, 1180)]
+    a = [P(716, 0, 60), P(716, 0, 120), P(716, 0, 163), P(719, 0, 176), P(719.5, 0, 189), P(716.5, 0, 204), P(711.5, 0, 221), P(707, 0, 244), P(703, 0, 276),
+         P(703, 0, 330), P(712, 0, 390), P(700, 0, 470), P(684, 0, 560), P(690, 0, 660), P(712, 0, 780), P(706, 0, 900), P(690, 0, 1040), P(694, 0, 1180)]
     b = [(-60, 140), (-58, 200), (-72, 270), (-64, 350), (-86, 450), (-92, 560), (-74, 680), (-104, 800), (-120, 950), (-100, 1120)]
     c = [(62, 140), (66, 210), (54, 280), (74, 370), (92, 470), (84, 590), (104, 720), (110, 860), (92, 1000), (104, 1160)]
     d = [(-150, 190), (-146, 300), (-172, 420), (-168, 560), (-196, 720), (-190, 900), (-210, 1080)]
@@ -198,7 +198,7 @@ def roof(B, rng, x0, x1, y0, y1, z, kind, pitch, col, ribs, eave=0.75, over=0.5,
             p = [(x, cy - ry, zt), (x, cy + ry, zt), (x, cy, zz)]; B.face(p if s > 0 else p[::-1], WALL, np.array(wall) * 0.8)
 
 
-LITS = [(238, 148, 114), (244, 164, 126), (228, 126, 104), (248, 182, 142), (212, 110, 102)]
+LITS = [(246, 176, 140), (250, 190, 154), (236, 150, 122), (252, 202, 166), (222, 134, 118)]
 FRAME = lin((58, 38, 52))
 
 
@@ -219,12 +219,12 @@ def window(B, rng, side, a, z, w, h, at_, lit, kind='two', fine=True):
     m = LIT if lit else WALL
     half = w / 2
     if lit and fine:                                                      # its warmth on the wall around it
-        for g_, k_ in ((.20, .030),):
+        for g_, k_ in ((.46, .016), (.30, .034), (.15, .070)):
             pane(a - half - g_, a + half + g_, z - g_, z + h + g_, .012 + .05 * k_, LIT, c * k_)
     if kind == 'two' and lit and rng.random() < 0.35:                     # a curtain half drawn
         pane(a - half, a, z, z + h, 0.03, m, c); pane(a, a + half, z, z + h, 0.03, m, c * 0.55)
     elif lit and fine:                                                    # the lamp in the room: brighter above
-        pane(a - half, a + half, z, z + h * 0.45, 0.03, m, c * 0.72); pane(a - half, a + half, z + h * 0.45, z + h, 0.03, m, c * 1.12)
+        pane(a - half, a + half, z, z + h * 0.45, 0.03, m, c * 0.62); pane(a - half, a + half, z + h * 0.45, z + h * .78, 0.03, m, c * 0.9); pane(a - half, a + half, z + h * 0.78, z + h, 0.03, m, c * 1.08)
     else:
         pane(a - half, a + half, z, z + h, 0.03, m, c)
     if not fine:
@@ -418,9 +418,9 @@ def lamp(h=5.6):
         a, b = 2 * math.pi * i / 6, 2 * math.pi * (i + 1) / 6
         B.face([(0.10 * math.cos(a), 0.10 * math.sin(a), -2), (0.10 * math.cos(b), 0.10 * math.sin(b), -2), (0.07 * math.cos(b), 0.07 * math.sin(b), h), (0.07 * math.cos(a), 0.07 * math.sin(a), h)], WALL, c)
     B.box(-0.05, 0.05, -0.75, 0.05, h - 0.1, h, WALL, c); pass
-    B.box(-0.26, 0.26, -0.92, -0.42, h - 0.62, h - 0.06, LIT, em((255, 180, 126)) * 0.85)
-    for x_ in (-.29, .29):                                                # an iron lantern: its bars, its base, its hat
-        for y_ in (-.95, -.39):
+    B.box(-0.19, 0.19, -0.86, -0.48, h - 0.56, h - 0.06, LIT, em((255, 190, 146)) * 0.80)
+    for x_ in (-.22, .22):                                                # an iron lantern: its bars, its base, its hat
+        for y_ in (-.89, -.45):
             B.box(x_ - .025, x_ + .025, y_ - .025, y_ + .025, h - .68, h, WALL, c * .8)
     B.box(-.33, .33, -.99, -.35, h - .70, h - .62, WALL, c * .9); B.face([(-.45, -1.1, h), (.45, -1.1, h), (0, -.67, h + .38)], WALL, c * 1.3); B.face([(.45, -.24, h), (-.45, -.24, h), (0, -.67, h + .38)], WALL, c)
     B.face([(.45, -1.1, h), (.45, -.24, h), (0, -.67, h + .38)], WALL, c * 1.1); B.face([(-.45, -.24, h), (-.45, -1.1, h), (0, -.67, h + .38)], WALL, c * 1.1)
@@ -472,13 +472,13 @@ def props(seed):
                 d = rng.normal(size=(2, 3)) * m; o = np.array([u, y, z]); B.face([o - d[0], o + d[1], o + d[0], o - d[1]], WALL, c)
             x += w + .3
         elif k == 2:                                                      # a drinks machine
-            B.box(x, x + 1.0, -.85, -.1, 0, 1.9, WALL, lin([(170, 52, 66), (120, 116, 160)][rng.integers(2)])); B.box(x + .1, x + .9, -.88, -.85, .95, 1.75, LIT, em((236, 176, 150)) * .7)
+            B.box(x, x + 1.0, -.85, -.1, 0, 1.9, WALL, lin([(170, 52, 66), (120, 116, 160)][rng.integers(2)])); B.box(x + .1, x + .9, -.88, -.85, .95, 1.75, LIT, em((236, 176, 150)) * .38)
             for i in range(5):
                 for z in (1.0, 1.27, 1.54):
                     B.box(x + .15 + i * .15, x + .25 + i * .15, -.90, -.88, z, z + .17, WALL, lin([(190, 70, 70), (210, 180, 130), (90, 110, 160)][(i + int(z * 10)) % 3]))
             B.box(x + .1, x + .9, -.89, -.85, .25, .5, WALL, lin((50, 40, 54))); x += 1.35
         elif k == 3:                                                      # a standing sign, lit, blank but for its bars
-            B.box(x, x + .55, -.75, -.5, .1, 1.35, WALL, lin((92, 72, 86))); B.box(x + .05, x + .5, -.78, -.75, .2, 1.3, LIT, em((240, 150, 110)) * .8)
+            B.box(x, x + .55, -.75, -.5, .1, 1.35, WALL, lin((92, 72, 86))); B.box(x + .05, x + .5, -.78, -.75, .2, 1.3, LIT, em((240, 150, 110)) * .5)
             for z in (.45, .7, .95):
                 B.box(x + .15, x + .4, -.80, -.78, z, z + .10, WALL, lin((120, 40, 50)))
             x += .9
@@ -625,7 +625,7 @@ def yard(seed, W, L):
     return B
 
 
-def tree(seed, kind='round', leaves=170):
+def tree(seed, kind='round', leaves=460):
     """a crown of leafy heads on its trunk, or a cypress"""
     rng = np.random.default_rng(seed); import bmesh
     B = Build(); lo, hi = lin((44, 34, 62)), lin((104, 66, 96))
@@ -647,7 +647,7 @@ def tree(seed, kind='round', leaves=170):
             t = i / 7; leafy((rng.normal() * 0.08, rng.normal() * 0.08, 1.5 + 5.6 * t), 1.35 * (1 - t) ** 0.8 + 0.28, 1, 0.16, 1.25)
     V = np.array(B.v); ctr = np.array([0, 0, 4.4])
     for _ in range(leaves):                                               # sprays of leaves breaking its outline
-        o = V[rng.integers(len(V))]; o = o + (o - ctr * (0, 0, 1 if kind == 'round' else 0) * 1.0) * rng.uniform(-.06, .16) * (1, 1, .6 if kind == 'round' else 0); d = rng.normal(size=(2, 3)); d = d / np.linalg.norm(d, axis=1, keepdims=True) * rng.uniform(.16, .36)
+        o = V[rng.integers(len(V))]; o = o + (o - ctr * (0, 0, 1 if kind == 'round' else 0) * 1.0) * rng.uniform(-.06, .16) * (1, 1, .6 if kind == 'round' else 0); d = rng.normal(size=(2, 3)); d = d / np.linalg.norm(d, axis=1, keepdims=True) * rng.uniform(.14, .32)
         t = np.clip((o[2] - 2) / 5.5, 0, 1); B.face([o - d[0], o + d[1] * .6, o + d[0], o - d[1] * .6], WALL, (lo + (hi - lo) * t ** 1.3) * rng.uniform(.7, 1.7))
     B.box(-0.18, 0.18, -0.18, 0.18, -2, 3.2, WALL, lin((62, 42, 52)), 'du')
     for a_ in (0.4, 2.3, 4.4):
@@ -663,9 +663,9 @@ def materials():
         m, n = fc.material(name); c = n.attr('Col'); p = n.new('ShaderNodeTexCoord').outputs['Object']
         r = n.new('ShaderNodeObjectInfo').outputs['Random']
         if name == 'town_lit':
-            s = n.emit(c, n.math('MULTIPLY_ADD', r, 0.55, 0.16))
+            s = n.emit(c, n.math('MULTIPLY_ADD', r, 0.42, 0.20))
         else:
-            tint = n.ramp(r, [(0.0, (206, 200, 226)), (0.4, (255, 240, 246)), (0.75, (255, 222, 222)), (1.0, (232, 226, 255))])
+            tint = n.ramp(r, [(0.0, (176, 180, 226)), (0.25, (255, 240, 246)), (0.5, (226, 176, 176)), (0.75, (255, 226, 206)), (1.0, (196, 186, 236))])
             c = n.mix(1.0, c, tint, 'MULTIPLY')
             x, y, z = n.sep(p)
             if name == 'town_wall':                                       # boards, stains under the eaves
@@ -677,7 +677,7 @@ def materials():
                 c = n.mix(1.0, c, n.comb(k, k, k), 'MULTIPLY'); rough = 0.85
             else:                                                         # the tiles' courses, a lichen here and there
                 course = n.math('FRACT', n.math('MULTIPLY', z, 6.4)); k = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, course), 0.62, 0.45)
-                g = n.noise(p, 2.2, 4, 0.7)
+                g = n.noise(p, 2.2, 4, 0.7); run = n.noise(n.vmath('MULTIPLY', p, (3.0, 3.0, 0.4)), 1.0, 4, 0.7); moss = n.smooth(0.60, 0.74, n.noise(p, 0.55, 5, 0.7)); c = n.mix(n.math('MULTIPLY', moss, 0.5), c, (*lin((92, 92, 92)), 1)); c = n.mix(1.0, c, n.ramp(run, [(0.34, (176, 166, 190)), (0.58, (255, 255, 255))]), 'MULTIPLY')
                 c = n.mix(1.0, c, n.comb(k, k, k), 'MULTIPLY')
                 c = n.mix(1.0, c, n.ramp(g, [(0.3, (190, 186, 206)), (0.7, (255, 250, 255))]), 'MULTIPLY'); rough = 0.60
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = rough
@@ -691,6 +691,7 @@ def materials():
 def town_haze(n, s, k=1.0):
     d = fc.distance(n)
     f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1000.0), 1.35), -k))); z = n.sep(n.pos())[2]; low = n.math('MULTIPLY', n.smooth(166.0, 124.0, z), n.smooth(700.0, 1080.0, d)); f = n.math('MINIMUM', n.math('ADD', f, n.math('MULTIPLY', low, 0.16)), n.math('MULTIPLY_ADD', low, 0.24, 0.49))
+    up = n.math('MULTIPLY', n.sep(n.new('ShaderNodeNewGeometry').outputs['Incoming'])[2], d); f = n.math('MULTIPLY', f, n.math('MULTIPLY_ADD', n.smooth(70.0, 300.0, up), -0.62, 1.0))
     c = n.mix(n.smooth(300.0, 1100.0, d), glow((98, 67, 96)), glow((114, 87, 105)))
     return n.mixs(f, s, n.emit(c))
 
@@ -776,17 +777,18 @@ HERO = [
     (681, 246, 10.0, 579.5, dict(seed=27, W=9.0, L=5.2, floors=2, kind='x', pitch=0.52, litp=0.95)),
     (660, 240, -14.0, 585.0, dict(seed=28, W=5.6, L=5.0, floors=2, kind='x', pitch=0.52, litp=0.95)),
     (690, 222, 9.0, 591.5, dict(seed=8, W=5.0, L=5.0, floors=2, kind='x', pitch=0.52, litp=0.95)),
-    # the lane climbs to the right between tall narrow houses: on its right their lit gables, as painted
-    (746.5, 192, 27.0, 607.0, dict(seed=9, W=5.0, L=8.0, floors=2, kind='y', pitch=0.95, litp=1.0, front='slat')),
-    (766, 197, 9.0, 608.5, dict(seed=11, W=6.6, L=6.0, floors=2, kind='x', pitch=0.72, litp=1.0)),
-    (745.5, 211, 20.0, 598.5, dict(seed=30, W=4.2, L=7.0, floors=2, kind='y', pitch=0.95, litp=1.0, front='slat')),
-    (765, 218, 6.0, 597.0, dict(seed=12, W=6.4, L=5.6, floors=2, kind='x', pitch=0.64, litp=0.8)),
-    (747, 232, -5.0, 590.0, dict(seed=32, W=5.0, L=6.5, floors=2, kind='y', pitch=0.88, litp=1.0)),
-    (757, 251, 12.0, 584.0, dict(seed=13, W=6.4, L=5.6, floors=2, kind='iri', pitch=0.62, litp=0.8)),
-    (705.5, 199, -11.0, 602.0, dict(seed=41, W=3.7, L=6.0, floors=2, kind='y', pitch=0.88, litp=1.0, front='slat')),
-    (709.5, 218, 9.0, 594.0, dict(seed=42, W=4.8, L=5.5, floors=2, kind='x', pitch=0.62, litp=1.0, front='slat')),
-    (713, 235, -7.0, 587.0, dict(seed=43, W=5.2, L=5.5, floors=2, kind='y', pitch=0.80, litp=1.0)),
-    (715.5, 255, 8.0, 581.0, dict(seed=34, W=6.0, L=5.4, floors=2, kind='iri', pitch=0.62, litp=0.8)),
+    # right of the lane, turned to it: tall houses, their gables lit by the lamps
+    (747.5, 188, 33.0, 611.5, dict(seed=9, W=7.6, L=4.6, floors=2, kind='x', pitch=0.95, litp=1.0, front='slat')),
+    (733.5, 207, 38.0, 599.5, dict(seed=30, W=6.0, L=3.9, floors=2, kind='x', pitch=0.98, litp=1.0, front='slat')),
+    (763, 204, 8.0, 604.0, dict(seed=11, W=6.0, L=5.0, floors=2, kind='x', pitch=0.72, litp=1.0)),
+    (740.5, 224, 6.0, 590.5, dict(seed=32, W=5.0, L=6.0, floors=2, kind='y', pitch=0.92, litp=1.0)),
+    (757, 228, -10.0, 589.0, dict(seed=12, W=6.4, L=5.6, floors=2, kind='x', pitch=0.64, litp=0.9)),
+    (724, 229, 24.0, 588.0, dict(seed=44, W=5.4, L=4.4, floors=2, kind='x', pitch=0.80, litp=1.0)),
+    (748, 250, 12.0, 580.5, dict(seed=13, W=6.4, L=5.6, floors=2, kind='iri', pitch=0.62, litp=0.8)),
+    (732, 249, -12.0, 581.0, dict(seed=34, W=5.6, L=5.4, floors=2, kind='x', pitch=0.66, litp=1.0)),
+    # and on its left, by the two lamps
+    (702.5, 197, -14.0, 608.0, dict(seed=41, W=3.6, L=5.0, floors=1, kind='y', pitch=0.84, litp=1.0, front='slat')),
+    (699.5, 212, -10.0, 596.5, dict(seed=42, W=4.6, L=6.0, floors=2, kind='y', pitch=0.80, litp=1.0, front='slat')),
 ]
 
 
@@ -823,7 +825,7 @@ def build(collection):
     put('town_vending', v, x, 187.5, float(hill(x, 186)) + 0.1); taken.append((x, 187, 3))
     # -- the lamps, the poles along the lanes, their light
     lp, po = to_mesh('lamp', lamp(), mats), to_mesh('pole', pole(), mats); lights = []
-    for c, D in ((704, 180), (713.5, 208)):
+    for c, D in ((704, 180), (713.8, 212)):
         x = (c - fc.CX) * D / fc.F; put('town_lamp', lp, x, D); lights.append((x, D - 0.6, 5.0, 1.0)); taken.append((x, D, 0.8))
     wires = []; pr = [to_mesh('props_%d' % i, props(40 + i), mats) for i in range(8)]
     for j, P in enumerate(L):
@@ -909,11 +911,11 @@ def build(collection):
     T = lambda x, y, r: any((x - a) ** 2 + (y - b) ** 2 < (r + c) ** 2 for a, b, c in taken)
     laneP = np.concatenate(L); count = 0
     clear = lambda x, y, r: np.min((laneP[:, 0] - x) ** 2 + (laneP[:, 1] - y) ** 2) > (r + 1.3) ** 2
-    rows = [(terrace(k), k) for k in range(92) if terrace(k) < 1285] + [(186.0, -1), (202.0, -2), (218.0, -3), (234.0, -4)]
+    rows = [(terrace(k), k) for k in range(92) if terrace(k) < 1285] + [(174.5, -5), (186.0, -1), (197.0, -6), (208.0, -2), (219.0, -3), (230.0, -4), (241.0, -7)] + [((terrace(k) + terrace(k + 1)) / 2, k) for k in range(8, 91) if terrace(k) < 1250 and k % 8 not in (5, 6)]
     for D, k in rows:
         if k % 8 == 6:                                                    # a street runs here
             continue
-        half = 118 + 0.125 * D; x = MID(D) - half * (0.85 + 0.45 * noise2(D / 60, 0.5, 33)) + rng.uniform(0, 6); end = MID(D) + half * (0.85 + 0.45 * noise2(D / 60, 0.5, 34))
+        half = 118 + 0.125 * D; lobe = lambda sd: 0.50 + 0.85 * noise2(D / 150, 0.5, sd) + 0.32 * noise2(D / 46, 1.5, sd); x = MID(D) - half * lobe(33) + rng.uniform(0, 6); end = MID(D) + half * lobe(34)
         while x < end:
             cat = near if D < 430 else far; me, w, l, yd = cat[min(len(cat) - 2, 4 * rng.integers(len(cat) // 4) + (2 if noise2(x / 62 + 3, D / 62, 37) + .12 * rng.normal() > .48 else 0)) + ((k + (rng.random() < 0.15)) % 2)]    # (low and high rows by turns: the windows show over the roofs before them)
             blk = rng.random() < (0.006 if D < 700 else 0.014) and D > 330 and (D > 620 or not -0.13 < x / D < 0.09)
@@ -936,7 +938,7 @@ def build(collection):
                 x += 5.0; continue
             if rng.random() < 0.025:
                 trees += [(cx, cy), (cx + 4, cy + 2)]; x += 8; continue
-            yaw = rng.choice([0, math.pi, math.pi / 2 if abs(w - l) < 2.2 else 0], p=[.55, .37, .08]) + rng.normal() * (0.19 if k >= 0 else 0.10) + (rng.choice([-.6, .6]) if k >= 0 and rng.random() < .06 else 0) - math.atan(5.5 / 46 * math.cos(cx / 46 + max(k, 0) * 0.9)) * -1
+            yaw = rng.choice([0, math.pi, math.pi / 2 if abs(w - l) < 2.2 else 0], p=[.55, .37, .08]) + rng.normal() * (0.26 if k >= 0 else 0.13) + (rng.choice([-.6, .6]) if k >= 0 and rng.random() < .10 else 0) - math.atan(5.5 / 46 * math.cos(cx / 46 + max(k, 0) * 0.9)) * -1
             hs = rng.uniform(0.90, 1.10) * sc; houses.append((cx, cy, r * .95)); put('town_house', me, cx, cy, yaw=yaw, s=hs, sz=sc * rng.uniform(0.95, 1.25) * (1.30 if k % 2 and D > 330 else 1.0)); count += 1
             if not yd and rng.random() < .93:
                 put('town_plot', plots[rng.integers(6)], cx, cy, yaw=yaw, s=sc * max(w / sc, l / sc + 2) / 9.2)
@@ -1054,8 +1056,10 @@ def main():
             if k in only:
                 fc.look(free, e, t, l); fc.shoot(free, j(k), (1280, 720))
         if 'views' in only:                                               # round the town, then from above, then down in a street
-            v = [((-10 + 430 * math.cos(p), 560 + 660 * math.sin(p), 120 + 30 * (i % 3)), (-5, 540, 20), 30) for i, p in enumerate(math.radians(-110 + 360 * i / 6) for i in range(6))]
-            fc.views(free, j('views'), v + [((-5, 430, 620), (-5, 560, 0), 30), ((26, 236, 20), (-14, 330, 8), 28)])
+            v = []
+            for i, p in enumerate(math.radians(-110 + 360 * i / 6) for i in range(6)):
+                x, y = -10 + 330 * math.cos(p), 560 + 560 * math.sin(p); v.append(((x, y, max(float(hill(x, y)), 0) + 105 + 20 * (i % 3)), (x * .25, 560 + (y - 560) * .25, float(hill(0, 560 + (y - 560) * .25))), 30))
+            fc.views(free, j('views'), v + [((-5, 330, 480), (-5, 480, 30), 32), ((26, 236, 20), (-14, 330, 8), 28)])
         if 'orbit' in only:
             poses = []
             for i in range(120):

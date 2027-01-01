@@ -137,6 +137,28 @@ SNOW = [(0, 2480, 760), (25, 2500, 560), (60, 2450, 460), (90, 2500, 460), (135,
         (310, 2900, 1050), (335, 2660, 950), (360, 2480, 760)]            # by angle: the snow's line, how far the beds carry it down
 
 
+# the couloirs on the shaded side as the painter drew them, each a tapering line: (column, row, half its width) on the poster
+STREAKS = [[(613, 274, 1.2), (609, 285, 2.6), (612, 295, 1.5), (615, 304, .3)], [(620, 270, .8), (624, 290, 2.2), (628, 300, 1.2), (635, 313, .3)],
+           [(621, 266, .8), (632, 285, 2.3), (640, 298, 2.4), (649, 309, .5)], [(640, 304, .5), (645, 318, 1.9)],
+           [(641, 317, .5), (650, 332, .9), (658, 341, 2.2), (664, 347, 1.4), (672, 355, .6), (682, 363, .3)],
+           [(624, 264, .8), (640, 282, 1.9), (655, 299, 3.1), (663, 310, 2.8), (670, 321, .9), (683, 332, 1.4), (700, 345, .6), (718, 357, .3)],
+           [(626, 262, .8), (645, 280, 1.8), (662, 298, 3.2), (673, 310, 1.5), (685, 321, 1.1), (700, 331, .8), (719, 344, .6), (735, 354, .5), (754, 366, .4)],
+           [(630, 264, .8), (655, 285, 1.5), (675, 301, 2.0), (692, 317, 1.7), (707, 328, 1.0), (722, 340, 1.7), (738, 348, 1.9), (760, 361, 1.0), (778, 370, .8)],
+           [(640, 272, .8), (652, 281, 1.6), (667, 293, 1.8), (676, 300, .5)]]
+CREAM = [[(611, 261, 6.5), (607, 270, 6.0), (603, 279, 4.6), (600, 284, 2.5)], [(602, 287, 2.3), (604, 297, 2.2), (606, 306, 2.0), (609, 313, 1.2)]]      # the summit's lit patch, its tongue
+NOTCH = [[(600, 260, 3.4), (599, 268, 2.4), (597, 278, .6)]]
+
+
+def drawn(c, r, lines, rag=0.0):
+    """0..1: how much the points seen at (c, r) lie on the lines"""
+    out = np.zeros(c.shape)
+    for L in lines:
+        for (x0, y0, w0), (x1, y1, w1) in zip(L[:-1], L[1:]):
+            dx, dy = x1 - x0, y1 - y0; t = np.clip(((c - x0) * dx + (r - y0) * dy) / (dx * dx + dy * dy), 0, 1); d = np.hypot(c - x0 - t * dx, r - y0 - t * dy)
+            out = np.maximum(out, smooth(.45, -.35, d - (w0 + (w1 - w0) * t) + rag))
+    return out
+
+
 def mountain(col, na=2600, nr=900):
     prof = solve(profiles())
     phi = np.linspace(-math.pi, math.pi, na, endpoint=False)
@@ -170,7 +192,7 @@ def mountain(col, na=2600, nr=900):
     snow = smooth(-26, 26, s)
     # the couloirs: long thin tongues down the shaded side, each its own length
     uu = u + 0.0035 * (fbm2(u * 30, q * 1.6, 55, 30, 2) - 0.5)
-    for f, sd, wd in ((40, 56, 0.875), (74, 57, 0.915)):
+    for f, sd, wd in ((46, 56, 0.90), (97, 57, 0.925)):
         cw = 1 - np.abs(2 * noise2(uu * f, 0 * u + 0.5, sd, f) - 1)
         end = line - carry * (0.1 + 1.35 * noise2(uu * f * 2, 0 * u + 9.5, sd + 4, f * 2))
         side = smooth(250, 268, deg) + smooth(28, 10, deg) + 0.5 * smooth(195, 215, deg) * smooth(262, 250, deg)
@@ -178,10 +200,10 @@ def mountain(col, na=2600, nr=900):
         snow = np.maximum(snow, body * np.clip(side, 0, 1))
     snow = np.where(R < RIM * 1.02, np.maximum(snow, smooth(0.35, 0.75, 0.5 + patch + 0.2 * grain)), snow)
     snow = snow * (1 - smooth(0.25, 0.55, islands(u, q, h, deg)))
-    # the tongue of snow just past the arete, catching the light
-    top_ = smooth(560, 240, R); tg = np.exp(-((deg - 278 - 17 * top_ - 2.5 * np.sin(R / 130)) / (3.1 + 11 * top_ + 2.6 * smooth(620, 260, R) - 1.9 * smooth(700, 1050, R))) ** 2) * smooth(230, 300, R) * smooth(1200, 980, R + 300 * patch)
-    tg = smooth(0.42, 0.55, tg + 1.0 * streak)
-    snow = np.maximum(snow, tg)
+    # towards the street, past the arete, the painter's own: lilac couloirs, the lit patch by the notch and its tongue
+    c_, r_ = fc.seen(np.stack([x, y, h], -1)); rag = 2.2 * streak + 1.3 * grain; zone = smooth(-3, 2, deg - arete(R)) * (y < D0 + 60) * smooth(250, 262, deg)
+    snow = snow * (1 - zone) + np.maximum(drawn(c_, r_, STREAKS, rag), 0) * zone
+    tg = drawn(c_, r_, CREAM, 1.5 * rag) * (y < D0) * smooth(240, 250, deg) * (R > RIM * .97); snow = np.maximum(snow, tg); notch_ = drawn(c_, r_, NOTCH, rag) * (y < D0) * (R > RIM * .97)
     # how each slope turns to the glow low in the west
     # the last light on the snow (the painter's flat peach against the violet of the shade): what faces it, up to the arete
     vx = np.gradient(x, axis=0), np.gradient(y, axis=0), np.gradient(h, axis=0)
@@ -194,11 +216,11 @@ def mountain(col, na=2600, nr=900):
     lit = smooth(-0.02, 0.08, face + 0.25 * streak + 0.10 * grain) * smooth(5, -4, deg - arete(R) + 26 * streak) * smooth(75, 120, deg)
     crown = smooth(520, 380, R) * smooth(3, -3, deg - arete(R) + 14 * streak) * smooth(150, 180, deg)      # the summit's broad white shoulder
     lit = np.maximum(lit, crown * smooth(-0.25, -0.05, face)); snow = np.maximum(snow, crown)
-    lit = np.maximum(lit, tg * 0.80)
+    lit = np.maximum(lit, tg * 0.92) * (1 - notch_)
     lit = lit * smooth(1950, 2350, h + 900 * streak)
     # one broad field of snow under the summit, ragged only below
     field = smooth(2380, 2700, h + 700 * streak + 260 * patch) * smooth(6, -1, deg - arete(R) + 10 * streak) * smooth(150, 195, deg) * (1 - smooth(0.25, 0.55, islands(u, q, h, deg)))
-    snow = np.maximum(snow, field); lit = np.maximum(lit, field * smooth(-0.40, -0.16, face + 0.2 * streak))
+    snow = np.maximum(snow, field); lit = np.maximum(lit, field * smooth(-0.40, -0.16, face + 0.2 * streak)) * (1 - .9 * notch_)
     h = h + 11.0 * snow * smooth(200, 400, R)                              # its thickness: an edge that throws a shadow
     # cool shade along the drifts' edges; away from the painter's side the light is plainer
     k_ = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); k_ /= k_.sum(); bl = sum(w_ * np.roll(snow, i_ - 4, 0) for i_, w_ in enumerate(k_)); bl = sum(w_ * np.roll(bl, i_ - 4, 1) for i_, w_ in enumerate(k_))
@@ -313,7 +335,7 @@ def rock_material():
     n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), lit), 1.16)), a.inputs[1])
     nd = n.vmath('DOT_PRODUCT', b.outputs[0], tuple(Vector((-.80, .10, .36)).normalized()), out=1); nd = n.math('MULTIPLY_ADD', nd, 0.55, n.math('MULTIPLY_ADD', n.attr('turn', 'Fac'), 0.75, -0.02))
     tone = n.ramp(nd, [(0.34, glow((40, 30, 58))) , (0.56, glow((74, 52, 82))) , (0.76, glow((124, 80, 98))) , (0.96, glow((176, 110, 112))) ])
-    dusk = n.emit(n.mix(1.0, tone, face, 'MULTIPLY'), n.math('MULTIPLY', n.math('MULTIPLY', near, 0.95), n.math('SUBTRACT', 1.0, broken)))
+    dusk = n.emit(n.mix(1.0, tone, face, 'MULTIPLY'), n.math('MULTIPLY', n.math('MULTIPLY', near, 0.78), n.math('SUBTRACT', 1.0, broken)))
     a2 = n.new('ShaderNodeAddShader'); n.t.links.new(a.outputs[0], a2.inputs[0]); n.t.links.new(dusk, a2.inputs[1]); a = a2      # the whole sky lights the rock
     # the lakes keep the sky's last colour; windows along their shores
     sky = fc.sky_of(n, n.vmath('REFLECT', fc.view_dir(n), (0.0, 0.0, 1.0)))
