@@ -171,7 +171,7 @@ def build():
     # running down through the lower panel, a mid rail at rows 658..665, a ribbed lower panel, pulls), the lit right jamb
     d = kit.Build('door', 7)
     pale = kit.varnished_wood('#5a3a28')
-    ribbed = kit.varnished_wood('#4a2416')
+    ribbed = kit.varnished_wood('#5a2c18')
     amber = kit.emissive('#663727', 0.35)
     g0, g1 = dcol(1224, XD), dcol(1163, XD)
     z0, z1, zm0, zm1 = FLOOR + 0.02, BAY_TOP - 0.10, H(1190, 665, XD), H(1190, 658, XD)
@@ -190,11 +190,11 @@ def build():
     d.box(x, x + .03, a, b, z1 - .06, z1, cedar_lit, .004)
     d.box(x - .003, x + .033, a, b, zm0, zm1, cedar_lit, .004)
     d.box(x + .012, x + .018, a + sw, b - sw, zm1, z1 - .06, faint_glass(), 0)
-    n_ = int((b - a - 2 * sw) / .011)
+    n_ = int((b - a - 2 * sw) / .028)
     for i in range(n_):                                                          # the ribbed lower panel
         y = a + sw + (b - a - 2 * sw) * (i + .5) / n_
-        d.box(x + .004, x + .02, y - .0035, y + .0035, z0 + .12, zm0, ribbed, .0015)
-    d.box(x + .02, x + .025, a + sw, b - sw, z0 + .12, zm0, kit.varnished_wood('#3a1a10'), 0)
+        d.box(x + .004, x + .02, y - .007, y + .007, z0 + .12, zm0, ribbed, .002)
+    d.box(x + .02, x + .025, a + sw, b - sw, z0 + .12, zm0, kit.varnished_wood('#140806'), 0)
     for pd in (a + sw + .04, b - sw - .04):
         d.box(x - .006, x + .004, pd - .015, pd + .015, 1.0, 1.18, iron, .003)    # the pulls
     d.light((XR + .3, BAY[0] + .15, 2.2), 10, (1.0, .58, .30), .02, 'SPOT', to=(-1, 0, -1.2), spread=90)
@@ -253,6 +253,11 @@ def build():
         kit.wall_lamp('bell', reach=reach, rise=0.14, watts=38.0, glow_='#e08030', r=.036,
                       at=(XR - 0.02, dl, H(col, row, XR - reach) + (0.12 if k == 0 else 0.04)),
                       face='-X', coll=c, name='lamp_%d' % (k + 1))
+        ld = bpy.data.lights.new('lamp_pool_%d' % (k + 1), 'POINT')         # (its warm pool on the planks)
+        ld.energy, ld.color, ld.shadow_soft_size = 9.0, (1.0, .6, .3), .004
+        lo = bpy.data.objects.new(ld.name, ld)
+        lo.location = (XR - .04, dl, H(col, row, XR - reach) - .14)
+        (c if isinstance(c, bpy.types.Collection) else bpy.context.scene.collection).objects.link(lo)
 
     # ====================================================================================== the back and the sides
     # the back (X 6.10): the service door under its awning, its step, its lamp, the electric meter, crates and a bin
@@ -302,7 +307,7 @@ def build():
     kit.pipes([[(0, -.04, 0.1), (0, -.04, 1.6), (.4, -.04, 1.6), (.4, -.04, TOP - .1)]], r=.025, mat=galv,
               at=(XR + .45, D_FAR, WALK), face='+Y', coll=c, name='side_pipe')
     kit.electric_meter(at=(XR + .45, D_FAR, WALK + 1.0), conduit=.5, face='+Y', coll=c, name='side_meter')
-    kit.pipes([[(0, -.03, 0.4), (0, -.03, TOP - .3), (.6, -.03, TOP - .3)]], r=.015, mat=galv, at=(X_B - .6, D_FAR, WALK),
+    kit.pipes([[(0, -.03, 0.4), (0, -.03, TOP - .3), (.12, -.03, TOP - .3)]], r=.015, mat=galv, at=(XR + .2, D_FAR, WALK),
               face='+Y', coll=c, name='side_conduit')
     kit.ac_unit(.66, .48, .25, at=((XR + X_B) / 2 - .1, D_FAR, WALK + 1.5), face='+Y', coll=c, name='side_unit')
     kit.pipes([[(0, -.03, 0.3), (0, -.03, 1.7)]], r=.03, mat=galv, at=(X_A - .2, D_NEAR, WALK), face='-Y', coll=c,
@@ -400,7 +405,7 @@ def build():
     gd = 10.2
     gx, gz = (1180 - CX) * gd / F, EYE - (599 - CY) * gd / F
     it.tube([(gx, gd, gz + .07), (gx, gd, CEIL)], .004, iron, 6)
-    it.lathe([(0, -.06), (.043, -.05), (.06, 0), (.043, .05), (0, .06)], kit.emissive('#ffa828', 2.2), 24, m=kit.xform((gx, gd, gz)))
+    it.lathe([(0, -.06), (.043, -.05), (.06, 0), (.043, .05), (0, .06)], kit.emissive('#ffa020', 4.0), 24, m=kit.xform((gx, gd, gz)))
     it.light((gx, gd - .05, gz - .08), 8, (1.0, .6, .26), .006)
     it.box(xin + .02, sx1, dfw - .2, dfw - .18, 1.43, 1.44, kit.emissive('#ffc070', 2.0), 0)
     it.light(((xin + sx1) / 2, dfw - .15, 1.40), 6, (1.0, .7, .4), .2, 'AREA', to=(0, 0, -1))
@@ -462,10 +467,19 @@ def views8(part, out, preview):
 def interior(out):
     """the door's glass x4, the painting's beside the render's: interior.png"""
     x0, y0, x1, y1 = 1150, 585, 1232, 672
-    a = kit.read_png(os.path.join(out, 'front.png'))[y0:y1, x0:x1]
-    b = kit.poster()[y0:y1, x0:x1]
-    both = np.concatenate([b, np.ones((y1 - y0, 3, 3), np.float32), a], 1)
-    kit.write_png(os.path.join(out, 'interior.png'), both.repeat(4, 0).repeat(4, 1))
+    # (the render's side is rendered at x4 through the painting's camera, a border crop: its own detail, not an upscale)
+    sc = bpy.context.scene
+    sc.render.use_border, sc.render.use_crop_to_border = True, True
+    sc.render.border_min_x, sc.render.border_max_x = x0 / kit.W, x1 / kit.W
+    sc.render.border_min_y, sc.render.border_max_y = 1 - y1 / kit.H, 1 - y0 / kit.H
+    tmp = os.path.join(out, '_door.png')
+    kit.shot(tmp, scale=4.0, samples=256)
+    sc.render.use_border = False
+    a = kit.read_png(tmp)[:4 * (y1 - y0), :4 * (x1 - x0)]
+    os.remove(tmp)
+    b = kit.poster()[y0:y1, x0:x1].repeat(4, 0).repeat(4, 1)
+    both = np.concatenate([b, np.ones((a.shape[0], 8, 3), np.float32), a], 1)
+    kit.write_png(os.path.join(out, 'interior.png'), both)
 
 
 if __name__ == '__main__':
