@@ -32,6 +32,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -235,7 +236,7 @@ def mats():
         siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.27, .50, .48), (5.6, 7.6, .42), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
         wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
-        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (.98, 1.04, .92), (5.9, 6.9, .80), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .16, .36, .40, .45, True),
+        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (.98, 1.04, .92), (5.9, 6.9, .80), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .20, .40, .40, .75, True),
         line=kit.plaster('#520c1e', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         cornerb=kit.painted_wood('#7c3844', wear=.3, flakes=.08, streaks=.35, tone=.1),
         linew=kit.plaster('#3a1428', grime=0, wear=0, streaks=0, vary=.3, bump=0),
@@ -472,7 +473,7 @@ def walls(c):
     b = Build('wing_wall_street', 4)
     b.M = place((XWING, wm, 0), '+X')
     l = (LAT[0] - wm, LAT[2], LAT[1] - wm, LAT[3])
-    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5, line=R['linew'], gap=.016, belly=.0095)
+    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5, line=R['linew'], gap=.016, belly=.006)
     core(b, -wh + .01, wh, ZW1, ZTW, [l], R['core'])
     b.box(wh - .15, wh + .004, -.010, .02, ZW1 - .02, ZTW, R['corner'], .005)                    # the dark corner post
     b.done(coll=c)
@@ -548,6 +549,8 @@ def tiles(b, M, w, slope, clip=None, eave=True, roll=.058, mat=None):
                 for q in (b.V, b.Fc, b.N, b.K, b.T, b.S, b.S2, b.E, b.MI):
                     q.pop()
                 b.nv -= len(v)
+            return ok
+        return True
     for j in range(ny):
         for i in range(nx):
             y0 = j * tl - .035
@@ -558,10 +561,21 @@ def tiles(b, M, w, slope, clip=None, eave=True, roll=.058, mat=None):
             tn = b.r.random()
             put(lambda u, v: (u * (tw + .012), v * tl * 1.28, sect(u) + .028), 10, 1, mt, .016, m=m, tone=tn)
             if j == 0 and eave:
-                put(lambda u, v: (u * (tw + .004), .004 - .004 * v, sect(u) + .034 - v * (.058 - .012 * np.sin(np.pi * np.minimum(u / .66, 1)))), 10, 1, mt, .014, m=m, tone=tn)
+                kept = put(lambda u, v: (u * (tw + .004), .004 - .004 * v, sect(u) + .034 - v * (.058 - .012 * np.sin(np.pi * np.minimum(u / .66, 1)))), 10, 1, mt, .014, m=m, tone=tn)
+                if not kept:
+                    continue
                 e = min(1, roll / .05)
                 b.lathe([(r_ * e, h_) for r_, h_ in [(0, 0), (.032, 0), (.035, .004), (.038, .012), (.045, .012), (.048, .009), (.048, -.03)][::-1]], mt, 18,
                         m=m @ Matrix.Translation((tw * .83, .010, .026)) @ Matrix.Rotation(math.pi / 2, 4, 'X'), tone=tn)
+
+
+def saw(ob, co, no):
+    """cuts an object along a plane (its faces on the normal's side go): tiles sawn to a hip"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no, clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
 
 
 def run_of_caps(b, p, q, r=.068, step=.30, mat=None):
@@ -657,17 +671,16 @@ def roofs(c):
             ok = (v[:, 1] > YN + .03).any()
             v[:, 1] = np.clip(v[:, 1], YN + .02, yfar + .02)
             return v, ok
-        edge = xe - (v[:, 1] - ynear - .035)                                  # by the eave: the hip's line, a tile is sawn along its length
-        ok = (v[:, 0] > edge + .15).any()
-        nx = np.maximum(v[:, 0], np.maximum(edge, XRET - .25))
-        v[:, 2] -= (nx - v[:, 0]) * TAN
-        cut = nx < edge + .10                                                 # (by the saw's line nothing stands up: the caps cover it)
-        v[:, 2] = np.where(cut, np.minimum(v[:, 2], ze - .014 + (xe - nx) * TAN + .018), v[:, 2])
-        v[:, 0] = nx
-        v[:, 1] = np.clip(v[:, 1], ynear + .005, yfar + .02)
-        return v, ok
+        return v, v[:, 1].mean() > YN + .75                                   # (the others, by the hip: below, sawn)
+
+    def near(v):
+        return v, v[:, 0].mean() >= XRET - .02 and v[:, 1].mean() <= YN + .75
     w = yfar - ynear
-    tiles(b, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, clip, roll=.040)
+    tiles(b, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, clip, roll=.034)
+    hp = Build('roof_hip_street', 16)
+    tiles(hp, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, near, roll=.034)
+    hip_ = (Vector((xe, ynear, 0)), Vector((1, 1, 0)).normalized())
+    saw(hp.done(coll=c), hip_[0], -hip_[1])
     # the back slope
     w2 = yfar - YN - .02
     tiles(b, slope_frame(xbk, yfar, ze - .014, '-X'), w2, run / cs, roll=.056, mat=R['tile_back'])
@@ -677,26 +690,20 @@ def roofs(c):
     hz = lambda y: 6.566 + (y - ynear + .015) * TAN
     joints_ = (XRET, -5.040, -4.775, xe)
 
-    for k in range(n):
-        ya, yb = ynear - .015 + k * L / n - (.020 if k else 0), ynear - .015 + (k + 1) * L / n
+    hp = Build('roof_hip_return', 17)
+    for k in range(n + 1):
+        ya, yb = ynear - .015 + k * L / n - (.030 if k else 0), ynear - .015 + (k + 1) * L / n
         for x0_, x1_ in zip(joints_, joints_[1:]):
-            lim = lambda y: min(x1_, xe - .035 - (y - ynear + .015))
-            if lim(ya) < x0_ + .02:
+            if k == 0:                                                        # the front course: flat, its edge straight
+                V = [(x0_ + .0015, ya, hz(ya)), (x1_ - .0015, ya, hz(ya)), (x1_ - .0015, yb, hz(yb)), (x0_ + .0015, yb, hz(yb))]
+                V += [(x, y, z - .060) for x, y, z in V]
+                e_ = np.full((24, 4), .05)
+                e_[0:2] = .0
+                hp.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V, edge=e_)
                 continue
-            up, th = (.018 if k else 0), (.034 if k else .060)
-            if k and lim(ya) - x0_ < .13:
-                continue
-            if k:                                                             # (behind the front course the same waves)
-                wv = lambda u: .018 * np.abs(np.sin(np.pi * np.clip((u - .62) / .38, 0, 1))) ** .85 - .007 * np.sin(np.pi * np.clip(u / .62, 0, 1))
-                xr_ = lambda y: np.minimum(x1_, xe - .035 - (y - ynear + .015))
-                b.sheet(lambda u, v: (np.minimum(x0_ + u * (x1_ - x0_), xr_(ya + v * (yb + .03 - ya))), ya + v * (yb + .03 - ya), hz(ya + v * (yb + .03 - ya)) + .020 * (1 - v) + wv(u)), 14, 1, R['tile'], .018)
-                continue
-            xa_, xb2 = lim(ya) - .0015, max(x0_ + .004, lim(yb) - .0015)
-            V = [(x0_ + .0015, ya, hz(ya) + up), (xa_, ya, hz(ya) + up), (xb2, yb, hz(yb)), (x0_ + .0015, yb, hz(yb))]
-            V += [(x, y, z - th) for x, y, z in V]
-            e_ = np.full((24, 4), .05)
-            e_[0:2] = .0                                      # (their front arris worn, as on the slates)
-            b.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V, edge=e_)
+            wv = lambda u: .020 * np.abs(np.sin(np.pi * np.clip((u - .62) / .38, 0, 1))) ** .85 - .007 * np.sin(np.pi * np.clip(u / .62, 0, 1))
+            hp.sheet(lambda u, v: (x0_ + u * (x1_ - x0_ + .008), ya + v * (yb + .03 - ya), hz(ya + v * (yb + .03 - ya)) + .020 * (1 - v) + wv(u)), 14, 1, R['tile'], .018)
+    saw(hp.done(coll=c), *hip_)
     for x_ in joints_[1:3]:                                                   # the two knobs of the painter's eave
         b.box(x_ + .004, x_ + .050, ynear - .019, ynear + .045, 6.560, 6.579, R['tile'], .006)
     b.box(XRET - .016, XRET + .002, ynear - .010, YN + .02, 6.520, 6.578, R['fascia'], .003)
@@ -704,14 +711,12 @@ def roofs(c):
     b.box(XWING - .01, XRET + .012, YN + .006, YH + .02, 6.60, 6.785, R['tile'], .004)                # (the slot against the wing, closed)
     zh = lambda d: ze + d * TAN + .004
     d1 = xe - XRET - .02
-    run_of_caps(b, (xe - .040, ynear + .040, zh(.040) + .002), (xe - d1 - .12, ynear + d1 + .12, zh(d1 + .12) + .012), .066, .17)        # (no higher: the painter would see it)
+    run_of_caps(b, (xe - .022, ynear + .022, zh(.022) - .008), (xe - d1 - .12, ynear + d1 + .12, zh(d1 + .12) + .012), .062, .17)        # (no higher: the painter would see it)
     for s_ in (-1, 1):                                                        # the mortar bed under the caps
         o_ = .030 * s_
         b.tube([(xe - .05 + o_, ynear + .05 + o_, zh(.05) - .030), (xe - d1 - .10 + o_, ynear + d1 + .10 + o_, zh(d1 + .10) - .020)], .040, kit.concrete('#2c3448', streaks=0), 10)
-    b.prism([(-.075, 0), (.075, 0), (.072, .050), (.045, .088), (0, .102), (-.045, .088), (-.072, .050)], .05, R['tile'], .010,
-            m=Matrix.Translation((xe - .046, ynear + .016, 6.462)) @ Matrix.Rotation(math.radians(45), 4, 'Z'))
-    b.add([(xe - .16, ynear - .012, 6.500), (xe + .004, ynear - .012, 6.500), (xe + .004, ynear + .16, 6.500), (xe - .16, ynear + .16, 6.57), (xe - .16, ynear - .012, 6.556), (xe - .035, ynear - .012, 6.548), (xe - .035, ynear + .16, 6.555)],
-          [[0, 1, 5, 4], [1, 2, 6, 5]], R['tile'])
+    b.prism([(u * .80, v * .72) for u, v in [(-.075, 0), (.075, 0), (.076, .030), (.070, .058), (.055, .082), (.030, .098), (0, .104), (-.030, .098), (-.055, .082), (-.070, .058), (-.076, .030)]], .045, R['under'], .006,
+            m=Matrix.Translation((xe - .052, ynear + .026, 6.492)) @ Matrix.Rotation(math.radians(45), 4, 'Z'))
     ridge(b, xr, zr + .050, YN + .03, yfar - .02, (False, True))
     for s, x0 in ((1, xe), (-1, xbk)):                                        # the far verge: cover tiles, a barge board
         run_of_caps(b, (x0 - s * .05, yfar - .03, ze + .05 * TAN + .055), (xr, yfar - .03, zr + .062), .062, TL)
@@ -870,7 +875,7 @@ def eave_light(c):
     """the painter lights the boards right up to the eave: a soft glow from the street, linked to the two walls' boards only"""
     for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 10.5, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.9, 6.45, 5.8, 17, (-1, 0, .28)),
                                            ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 7, (-.45, 1, .12)),
-                                           ('helper_return', ('eaves', 'roof'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 7, (-.35, 0, 1)),
+                                           ('helper_return', ('eaves', 'roof', 'roof_hip_return'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 7, (-.35, 0, 1)),
                                            ('helper_back', ('roof', 'wing_roof'), -10.5, 21.0, 9.2, 4.0, 420, (.12, -1, -.16))):
         ld = bpy.data.lights.new(nm, 'AREA')
         ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 1.6 if nm == 'helper_strip' else .5
@@ -1031,7 +1036,7 @@ def picture_pc(w=160, h=100):
     r = np.random.default_rng(3)
     x = 0
     while x < w:
-        d, u = int(r.integers(3, 8)), x / w
+        d, u = int(r.integers(7, 14)), x / w
         ht = r.uniform(.04, .09) + .62 * np.exp(-((u - .80) / .085) ** 2) * r.uniform(.45, 1) + .40 * np.exp(-((u - .93) / .05) ** 2) * r.uniform(.6, 1)
         a[int(h * (1 - ht)):, x:x + d] = (116, 60, 226) if r.random() < .6 else (104, 54, 206)
         if d > 4 and ht > .18:
@@ -1638,12 +1643,12 @@ def fittings(c):
         za = z0 + k * (z1 - z0) / 5
         b.box(X - .035, X - .012, y0, yp - .02, za + .002, za + (z1 - z0) / 5 - .002, kit.painted_wood('#d86a72', flakes=.05), .004)
     b.box(X - .05, X + .030, yp - .02, yp + .016, z0, z1, dw, .004)
-    for y in np.arange(yp + .05, y1 - .02, .0375):
-        b.box(X - .020, X - .004, y - .0065, y + .0065, z0, z1, kit.varnished_wood('#9a6a54', coat=0), .002)
+    for y in np.arange(yp + .04, y1 - .02, .026):
+        b.box(X - .020, X - .004, y - .0035, y + .0035, z0, z1, kit.varnished_wood('#c08a72', coat=0), .002)
     for z in np.arange(z0 + .145, z1 - .02, .145):
-        b.box(X - .026, X - .016, yp, y1, z - .006, z + .006, kit.varnished_wood('#9a6a54', coat=0), .002)
+        b.box(X - .026, X - .016, yp, y1, z - .006, z + .006, kit.varnished_wood('#c08a72', coat=0), .002)
     b.box(X - .035, X + .012, 8.335, 8.360, z0, z1, dw, .003)
-    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#c08a72', 1.0, (.05, .8)))
+    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#d0907a', 1.30, (.03, .9)))
     b.light((X + .10, 8.15, 5.75), 1.2, (1.0, .52, .22), .10)
     b.done(coll=c)
     # ---- the balcony: its sliding doors, its deck on brackets, its rail, the washing, the air conditioner
