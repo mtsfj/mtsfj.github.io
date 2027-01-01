@@ -43,12 +43,12 @@ def rim_glow():
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (120, 108, 132), (86, 79, 98), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=1.1, damp=1.1, wear=(124, 116, 130), wear_amt=.5, crisp=.8, rings=tuple(BZ.values()) + (3.62, 1.92), mottle=.55,
-      cracks=.22, spec=.05, tone=.04, stucco=.03, rise=(.5, .62, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .93),
-      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .154, .186, 4.95, 6.42, (228, 92, 58), 4.0))
+    P('concrete', (120, 108, 132), (86, 79, 98), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=.72, damp=1.0, wear=(124, 116, 130), wear_amt=.5, crisp=(.8, 1.01), rings=tuple(BZ.values()), mottle=.9, broad=.45,
+      cracks=.22, spec=.05, tone=.04, stucco=.03, rise=(.5, .62, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .84),
+      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .140, .186, 5.45, 6.36, (212, 98, 60), 2.9))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (62, 66, 88), (46, 50, 70), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
-    P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
+    P('band', (206, 202, 222), (170, 168, 192), wear=(222, 220, 230), rough=.45, metal=.45, streak=.25, bump=.03)
     P('galv', (160, 162, 184), (126, 130, 154), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
     P('arm', (130, 140, 172), (104, 114, 146), wear=(156, 156, 176), rough=.42, metal=.35, streak=.8, bump=.06, crisp=.5, rough_var=.35)
     P('hood', (104, 113, 142), (80, 88, 116), wear=(170, 160, 180), rough=.5, metal=.2, streak=.9, grime=.8, bump=.08, crisp=.45, rough_var=.35)
@@ -79,7 +79,7 @@ def mats():
 TURN = math.degrees(math.atan2(D, PX)) - 90                  # the eye sees it 20 degrees off the street's own axis
 
 
-BZ = {b: sz(b + .3) if b in (183, 215) else near(b, .55) for b in BANDS}
+BZ = {b: near(b + .3, .35) if b in (183, 215) else near(b, .55) for b in BANDS}      # (a hoop bows upward to an eye below: its mean stands on the painted row)
 
 
 def around(a, r=R, z=0.0):
@@ -123,7 +123,7 @@ def weather(g, M):
     for a in range(0, 360, 60):
         q = a + r.uniform(-20, 20); run(g, M['stain'], q, q + r.uniform(10, 40), near(63), r.uniform(.15, .6))
     for z in (3.62, 1.92):                                   # where one cast length met the next
-        g.lathe(M['mortar'], [[(R + .0002, z - .006), (R + .0022, z - .002), (R + .0022, z + .003), (R + .0002, z + .007)]], Matrix.Translation((PX, D, 0)), 90, .5)
+        g.lathe(M['concrete'], [[(R + .0002, z - .005), (R + .0010, z - .002), (R + .0010, z + .002), (R + .0002, z + .005)]], Matrix.Translation((PX, D, 0)), 90, .5)
         for a in range(0, 360, 40):
             q = a + r.uniform(-15, 15); run(g, M['stain'], q, q + r.uniform(14, 40), z - .006, r.uniform(.2, .6))
     for a, z, w, h in ((206, 1.55, 20, .16), (222, 1.22, 14, .22), (196, .92, 26, .12), (238, .72, 16, .10), (188, 1.95, 18, .20), (330, 1.4, 16, .15), (20, 1.1, 22, .14), (60, .8, 26, .12), (214, 3.3, 22, .3), (228, 4.9, 16, .35)):
@@ -146,15 +146,12 @@ def shaft(g, M):
     def ring(r0, amp, k=160):
         return [(PX + (r0 + amp * (math.sin(3 * t + 1) + .5 * math.sin(7 * t) + .35 * math.sin(17 * t + 2))) * math.cos(t), D + (r0 + amp * (math.sin(3 * t + 1) + .5 * math.sin(7 * t) + .35 * math.sin(17 * t + 2))) * math.sin(t))
                 for t in (2 * math.pi * i / k for i in range(k))]
-    g.prism(M['joint'], ring(R + .082, .003), FOOT - .05, FOOT + .0025, .001, smooth=True)            # the paving cut round, its joint, the poured collar
-    g.prism(M['mortar'], ring(R + .072, .003), FOOT - .05, FOOT + .008, .006, smooth=True)
-    g.lathe(M['mortar'], [[(R + .052, FOOT + .007), (R + .036, FOOT + .014), (R + .016, FOOT + .026)]], Matrix.Translation((PX, D, 0)), 96)
+    g.prism(M['joint'], ring(R + .030, .002), FOOT - .05, FOOT + .0025, .001, smooth=True)            # the paving cut round, its joint, the poured collar
+    g.prism(M['mortar'], ring(R + .022, .002), FOOT - .05, FOOT + .006, .004, smooth=True)
     T_ = Matrix.Translation((PX, D, 0))                       # a steel shoe in two halves, flanged and bolted
-    g.lathe(M['shoe'], [['e', (R + .011, FOOT + .026), (R + .013, FOOT + .030)], [(R + .013, FOOT + .030), (R + .013, FOOT + .165)], ['e', (R + .013, FOOT + .165), (R + .010, FOOT + .170)], [(R + .010, FOOT + .170), (R - .001, FOOT + .172)]], T_, 96, .5)
-    g.lathe(M['shoe'], [[(R + .013, FOOT + .034), (R + .030, FOOT + .032)], ['e', (R + .030, FOOT + .032), (R + .032, FOOT + .029)], [(R + .032, FOOT + .029), (R + .032, FOOT + .014)]], T_, 96, .5)
+    g.lathe(M['shoe'], [['e', (R + .008, FOOT + .004), (R + .009, FOOT + .008)], [(R + .009, FOOT + .008), (R + .009, FOOT + .165)], ['e', (R + .009, FOOT + .165), (R + .007, FOOT + .170)], [(R + .007, FOOT + .170), (R - .001, FOOT + .172)]], T_, 96, .5)
     for a in range(8):
-        q = around(22 + 45 * a, R + .0225, FOOT + .032); g.cyl(M['rust'], q, (q[0], q[1], q[2] + .0015), .0125, seg=14, bev=.0004); nut(g, M['galv'], q, (q[0], q[1], q[2] + .026), .0065)
-        on(g, 45 * a, FOOT, R + .012); g.box(M['shoe'], (-.003, .034, 0), (.003, .070, .014), .002); g.pop()
+        on(g, 22 + 45 * a, FOOT + .145, R + .012); g.cyl(M['rust'], (0, 0, .0005), (0, 0, .0016), .0125, seg=14, bev=.0003); nut(g, M['galv'], (0, 0, .001), (0, 0, .014), .0068, False); g.pop()
     for a in (0, 180):
         on(g, a + 12, FOOT + .10, R + .012)
         for s in (-1, 1):
@@ -167,7 +164,7 @@ def shaft(g, M):
         g.rbox(M['mortar'], p, (s * 2, s * 1.6, s * 1.4), (rnd.random(), rnd.random(), rnd.random() * 3), s * .5)
     for a in (22, 48, 74, 108, 131, 196):
         for k in range(9):
-            r = R + .078 + rnd.uniform(-.006, .006); b = a + rnd.uniform(-6, 6); p = Vector(around(b, r, FOOT)); h = rnd.uniform(.05, .13); d = Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), 0)); w = .003
+            r = R + .026 + rnd.uniform(-.005, .005); b = a + rnd.uniform(-6, 6); p = Vector(around(b, r, FOOT)); h = rnd.uniform(.05, .13); d = Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), 0)); w = .003
             q = Vector((-math.sin(math.radians(b)), math.cos(math.radians(b)), 0)) * w
             g.add(M['grass'], [p - q, p + q, p + d * .4 + Vector((0, 0, h * .6)) + q * .8, p + d * .4 + Vector((0, 0, h * .6)) - q * .8, p + d + Vector((0, 0, h))], [(0, 1, 2, 3), (3, 2, 4)], [0, 0, .3, .3, 1])
 
@@ -224,9 +221,9 @@ def arm(g, M):
     for c_, r2_ in ((990, 169.4),):              # two clips, the cable they once held painted over
         w_ = Vector(P(c_, r2_)); u_ = (Vector(P(c_ + 3, r2_ + (1.0 if c_ > 980 else .65))) - w_).normalized(); g.cyl(M['band'], w_ - u_ * .007, w_ + u_ * .007, ra + .0028, seg=22, bev=.001); g.cyl(M['rust'], w_ + u_ * .007, w_ + u_ * .020, ra + .0006, ra + .0002, 22, 0)      # the joint's sleeve
     for row in (183, 215):
-        z = sz(row + .3); x = sx(1010.5); h = .019
+        z = BZ[row]; x = sx(1010.5); h = .023
         # two half clamps round the tube, bolted; a flat bar on each side to the band's lug
-        g.cyl(M['band'], (x, D, z - h * .8), (x, D, z + h * .8), ra + .006, seg=24, bev=.002)
+        g.cyl(M['band'], (x, D, z - h * 1.15), (x, D, z + h * 1.15), ra + .010, seg=24, bev=.003); g.box(M['band'], (x - ra - .020, D - ra - .012, z - h * .95), (x + ra + .020, D - ra - .005, z + h * .95), .002)
         for s in (-1, 1):
             g.box(M['band'], (x - ra - .010, D + s * (ra + .004) - .003, z - h / 2), (PX - R + .010, D + s * (ra + .004) + .003, z + h / 2), .002)
         for xx in (x - ra - .003, x + ra + .016, PX - R - .012):
@@ -452,11 +449,12 @@ def build(collection):
     for r, b in zip(BANDS, (100, 60, 60, 172, 75, 164)):
         k = 0 if r in (183, 215) else g.rnd.uniform(-.012, .012); g.push(Matrix.Translation((PX, D, BZ[r])) @ Matrix.Rotation(k, 4, Vector((math.cos(r), math.sin(r), 0))) @ Matrix.Translation((-PX, -D, -BZ[r]))); strap(g, M, BZ[r], buckle=b); g.pop()
     arm(g, M); head(g, M); back(g, M)
-    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 2800, (255, 178, 138), .05, to=(XL - 1.45, ZC - .2, 0), spot=50)      # (thrown on the road, clear of the shaft)
+    o = light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 4600, (255, 178, 138), .05, to=(XL - 1.45, ZC - .2, 0), spot=46); o.data.spot_blend = .45      # (thrown on the road, clear of the shaft)
     light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 5, (255, 170, 140), .10)
     q = around(52, 1.0, 5.70)
     light(collection, 'p_edge', 'AREA', q, .9, (255, 104, 62), .10, to=(PX, D, 5.75), size_y=1.3, spread=80)     # the painted warm edge
-    light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 2.6, (255, 150, 96), .05)
+    light(collection, 'p_face', 'POINT', (2.62, D - .42, 5.28), 1.1, (255, 148, 112), .10)
+    light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 3.6, (255, 150, 104), .05)
     return g.lay(collection)
 
 
