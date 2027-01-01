@@ -144,7 +144,7 @@ def glint(k=.5):
 
 def sign_face():
     """the lit acrylic: warm, hot behind the letters, duller to its ends, a fine uneven grain, as painted"""
-    hot, mid, low = (kit.display_to_scene([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in ('ffb984', 'ea9060', 'a85c48'))
+    hot, mid, low = (kit.display_to_scene([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in ('ffc088', 'e88a5a', '8e4638'))
 
     def make(mt, g):
         q = g.sep(g.n('ShaderNodeNewGeometry').outputs['Position'])
@@ -170,13 +170,13 @@ def mats():
         navyb=kit.painted_wood((.004, .016, .11), under='#1a2448', flakes=.05, wear=.25, grime=.5),
         band=kit.painted_wood((.003, .008, .035), under='#3a3c50', flakes=.08, wear=.3),
         corner=kit.painted_wood('#4c485c', under='#423e50', flakes=.08, wear=.25),
-        red=kit.painted_wood((165, 150, 210, 230), under='#5c4440', flakes=.30, wear=.22, tone=.75, streaks=.45, grime=1.0, splash=1.0, bump=.7),
+        red=kit.painted_wood((165, 150, 210, 230), under='#5c4440', flakes=.07, wear=.22, tone=.75, streaks=.45, grime=1.0, splash=1.0, bump=.7),
         red2=kit.aged_boards('#6a4f4c', streaks=.8, splash=.8),
         shelf=wood('#7c4c30', vary=.35), shelf2=wood('#5e331b', vary=.4), dark=wood('#24110a', vary=.4, coat=.1, rough=.75),
         slat=wood('#613826', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#ad7450', vary=.3),
-        floor=wood('#a2623f', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.3, flakes=.22, wear=.35, wear_width=.003, wear_col=(.155, .068, .034), grime=.7), sill=wood('#4a2c14', vary=.4), backs=wood('#472412', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
+        floor=wood('#a2623f', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.3, flakes=.22, wear=.35, wear_width=.003, wear_col=(.155, .068, .034), grime=.7), sill=wood('#4a2c14', vary=.4), dusk1=wood('#33190d', vary=.4, coat=.1, rough=.75), dusk2=wood('#45230f', vary=.4, coat=.1, rough=.7), backs=wood('#472412', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
         beam=wood('#38251a', rough=.6, coat=.2), ceil=wood('#20160f', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#8f5c3a', vary=.35, wear=.8), wall=wood('#70533c', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
-        crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.45, vary=.30, grime=.9, flakes=.10, wear_col=(.22, .15, .09)), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
+        oldwood=kit.aged_boards('#6a5142', streaks=.4, splash=.9, grime=.9), crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.45, vary=.30, grime=.9, flakes=.10, wear_col=(.22, .15, .09)), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
         brass=kit.bare_metal('#b88a48'), steel=kit.bare_metal('#c6c2ba', rough=.26), iron=kit.painted_metal('#2b2725', grime=.4),
         cream=kit.painted_metal('#cfc4ac', grime=.4), glass=jar_glass('#fbfbfc', .03, .006), jar=jar_glass('#ffffff', 1.35), jarrim=jar_glass('#f4f8f6', 1.3, .16), lid=sweet('#b4aca2', .14, 1.0, 0, .40), paper=kit.cardboard('#a5815c', vary=.06),
         cord=sweet('#c9a674', .9, 0), black=sweet('#17100e', .5), white=sweet('#efe4d2', .45), conc=kit.concrete('#57505c'),
@@ -433,7 +433,7 @@ def jar(b, M, x, y, z, r, h, kind, cols, lid='steel', rnd=R, fill=.80, seg=22):
     """a lidded sweet jar, full. kind: 'ball' 'mint' (striped) 'star' (sugar) 'wrap' 'stick' 'twist' 'cookie' 'ring' 'nut'"""
     o = T((x, y, z))
     b.lathe([(0, .001), (r * .90, .001), (r * .985, .007), (r, .016), (r, h * .68), (r * .965, h * .735), (r * .84, h * .785), (r * .69, h * .805), (r * .67, h * .86)], M['jar'], seg, m=o, sharp=60)
-    a0, gk = rnd.uniform(-9, 7), rnd.choice((.35, .6, 1.0, 1.15))
+    a0, gk = rnd.uniform(-22, 14), rnd.choice((.15, .4, .8, 1.1))
     for w0, w1, h0, h1, kk in ((-58, -44, .09, .70, .38), (-39, -34, .14, .60, .16), (50, 58, .12, .66, .16)):
         b.sheet(lambda u, v: (r * 1.004 * np.sin(np.radians(w0 + a0 + (w1 - w0) * u)), -r * 1.004 * np.cos(np.radians(w0 + a0 + (w1 - w0) * u)), h * (h0 + (h1 - h0) * v)), 4, 3, glint(round(kk * gk, 2)), m=o @ Rz(14))
     b.tube([(r * .69 * math.cos(t), r * .69 * math.sin(t), h * .812) for t in np.linspace(0, TAU, 25)[:-1]], r * .035, M['jarrim'], 6, closed=True, m=o)
@@ -465,7 +465,9 @@ def jar(b, M, x, y, z, r, h, kind, cols, lid='steel', rnd=R, fill=.80, seg=22):
         tpl = {'ball': BALL, 'mint': STRIPED, 'star': STAR, 'wrap': WRAP, 'nut': LUMP}[kind]
         ps = packing(q, H, s, rnd)
         k = S(s * .98) if kind != 'wrap' else S(s * .95, s * .95, s * .80)
-        strew(b, tpl, [o @ T(p) @ spin(rnd) @ k @ S(rnd.uniform(.92, 1.13)) for p in ps], [_pair(rnd, cols) for p in ps])
+        clear = kind == 'ball' and rnd.random() < .6
+        pick = (lambda: boiled(dusty(rnd.choice(cols), 0))) if clear and not isinstance(cols[0], tuple) else (lambda: _pair(rnd, cols))
+        strew(b, tpl, [o @ T(p) @ spin(rnd) @ k @ S(rnd.uniform(.92, 1.13)) for p in ps], [pick() for p in ps])
     b.cyl((0, 0, .003), q * .62, H * .80, sweet(shade_hex(cols[0], .35), .8, 0), seg=10, m=o)
 
 
@@ -476,6 +478,20 @@ def shade_hex(c, k):
 
 def dusty(c, k=.05):
     return tuple((1 - k) * v * .96 + k * q for v, q in zip(kit.hexcol(c), (.46, .27, .20)))
+
+
+def boiled(c):
+    """clear boiled sugar: the light goes into it"""
+    col = kit.colour(c)
+
+    def make(mt, g):
+        tn = g.n('ShaderNodeAttribute', attribute_name='ktone').outputs['Fac']
+        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.v('SCALE', col, g.m('ADD', .9, g.m('MULTIPLY', tn, .4))), 'Roughness': .06, 'Coat Weight': 1.0, 'Coat Roughness': .03,
+                                             'Subsurface Weight': .8, 'Subsurface Radius': (.9, .35, .15), 'Subsurface Scale': .012})
+        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*col, 1)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = col, .08, 0.0
+    return kit._cached('boiled', (col,), make)
 
 
 def _pair(rnd, cols):
@@ -621,7 +637,7 @@ def far_wall(c, M):
     x = xa
     while x < xz:                                                        # the boards of the wall over the shelves
         w = b.r.uniform(.10, .14)
-        b.box(x + .0015, min(x + w, xz) - .0015, YW - .024, YW - .010, zs[0], CEIL, M['dark'] if X(141, YW) < x < X(222, YW) else M['shelf2'], .002, along=2)
+        b.box(x + .0015, min(x + w, xz) - .0015, YW - .024, YW - .010, zs[0], CEIL, M[('dark', 'dusk1', 'dusk2', 'shelf2')[int(np.clip(max(X(143, YW) - x, x - X(219, YW)) / .22 + 1, 0, 3))]], .002, along=2)
         x += w
     for z in zs:
         b.box(xa, xz, YS, YW - .01, z - .020, z, M['shelf'], .003, .001, 0)
@@ -902,7 +918,7 @@ def lamp(c, M):
     b = kit.Build(PART + '_lamp', 4)
     d = 12.20
     x, zr, r = X(186.0, d), Z(558.6, d), .146
-    gold = kit.emissive('#e0a038', 1.15)
+    gold = kit.emissive('#f0aa3a', 1.7)
     gold.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
     gold.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
     outer = kit.surface('lamp_shade', kit.hexcol('#4a2c16'), grain='brushed', rough=.32, metal=.35, coat=.4, wear=.5, wear_col=(.5, .3, .12), grime=.3, streaks=0, splash=0, extra=lambda g, bs, p, d, cc: (g.set(bs.inputs['Emission Color'], (.55, .24, .035)), g.set(bs.inputs['Emission Strength'], .15)))
@@ -1164,7 +1180,7 @@ def shop_room(c, M):
     rnd = random.Random(13)
     b.M = T((XF - .115, 12.2, 0)) @ Rz(-90)
     x = -1.30
-    while x < 1.10:
+    while x < 1.0:
         b.box(x + .001, x + .129, 0, .014, FL, CEIL, M['wall'], .002, along=2)
         x += .13
     for k, (px, n) in enumerate(((-1.06, 9), (-.98, 7), (.98, 8))):
@@ -1254,7 +1270,7 @@ def shop_room(c, M):
         b.box(-.05, .05, -.1365, -.1345, .655, .656, M['black'], 0)
         zc, rg = .855, .168
         b.lathe([(rg * math.sin(t), zc - rg * math.cos(t)) for t in np.linspace(.62, math.pi - .55, 18)], M['jar'], 32)
-        for a0, a1, t0, t1, kk in ((-50, -34, .95, 2.05, .55), (-30, -25, 1.05, 1.8, .25), (40, 50, .9, 1.9, .28)):
+        for a0, a1, t0, t1, kk in ((-50, -34, 1.0, 1.7, .22), (-31, -28, 1.1, 1.6, .12), (44, 50, 1.0, 1.9, .16)):
             b.sheet(lambda u, v: (1.006 * rg * np.sin(t0 + (t1 - t0) * v) * np.sin(np.radians(a0 + (a1 - a0) * u)), -1.006 * rg * np.sin(t0 + (t1 - t0) * v) * np.cos(np.radians(a0 + (a1 - a0) * u)), zc - rg * 1.006 * np.cos(t0 + (t1 - t0) * v)), 5, 12, glint(kk))
         for zz, rr_ in ((.716, .104), (.986, .100)):
             b.tube([(rr_ * math.cos(t), rr_ * math.sin(t), zz) for t in np.linspace(0, TAU, 33)[:-1]], .007, M['steel'], 8, closed=True)
@@ -1417,7 +1433,6 @@ def front(c, M):
     zg = .812
     # the corner: the bright navy post, the dark one behind the door's frame
     b.box(X(132.8, 9.31), X(139.9, 9.31), 9.31, 9.386, Z0 - .02, 2.76, M['post'], .007, .001, 2)
-    b.box(X(132.4, 9.30), X(140.3, 9.30), 9.30, 9.386, Z0 - .03, Z0 + .10, M['conc'], .008)
     b.box(X(139.8, 9.33), xo + .012, 9.33, y0, Z0, 2.76, N, .005, .001, 2)
     # the head, the navy board behind the sign, the cap over it
     b.box(xo - .07, xo + .014, y0 - .02, yz, zh, zh + .085, N, .006, .001, 1)
@@ -1475,16 +1490,16 @@ def front(c, M):
     # the sign
     sx, z0, z1 = xo + .068, 2.300, 2.656
     s0, s1 = Yc(148.6, sx), Yc(226.8, sx)
-    fr = kit.painted_wood('#a08478', under='#c0a890', flakes=.05, wear=.4)
+    fr = kit.painted_wood('#a87c60', under='#c8a484', flakes=.05, wear=.4)
     b.box(xo - .004, sx - .006, s0, s1, z0, z1, M['corner'], .004)
-    w = .019
+    w = .023
     for a in ((s0, s0 + w, z0, z1), (s1 - w, s1, z0, z1), (s0, s1, z0, z0 + w), (s0, s1, z1 - w, z1)):
         b.box(sx - .012, sx + .008, *a, fr, .003)
     for a in ((s0 + w - .002, s0 + w + .007, z0 + w, z1 - w), (s1 - w - .007, s1 - w + .002, z0 + w, z1 - w), (s0 + w, s1 - w, z0 + w - .002, z0 + w + .007), (s0 + w, s1 - w, z1 - w - .007, z1 - w + .002)):
         b.box(sx - .004, sx + .004, *a, M['black'], .001)
     b.box(sx - .008, sx - .002, s0 + w, s1 - w, z0 + w, z1 - w, sign_face(), 0)
     b.light((sx + .02, (s0 + s1) / 2, (z0 + z1) / 2), 12.0, (1.0, .52, .28), (1.4, .30), 'AREA', to=(1, 0, -.9))
-    b.light((xo + .02, 10.42, 1.45), 22, (1.0, .62, .32), (.75, 1.2), 'AREA', to=(.8, .0, -1.0), spread=130)
+    b.light((xo + .02, 10.42, 1.45), 32, (1.0, .60, .30), (.75, 1.2), 'AREA', to=(.8, .0, -1.0), spread=130)
     b.light((xo + .34, 10.05, 2.66), 5.5, (1.0, .50, .34), (1.3, .10), 'AREA', to=(-.55, 0, 1.0))      # its glow on the boards above
     ob = b.done(coll=c)
     obs.append(ob)
@@ -1631,12 +1646,12 @@ def outside(c, M):
     wx0, wx1 = 1.42, 2.40
     b.sheet(lambda u, v: (wx0 - .05 + (wx1 - wx0 + .10) * u, -.02 - .52 * v, .98 - .13 * v - .008 * np.cos(u * TAU * 13)), 104, 2, cs, thick=.0015)
     for x in (wx0, wx1 - .045):
-        b.box(x, x + .045, -.50, -.455, .02, .85, M['crate'], .004, .001, 2)
-        b.box(x, x + .045, -.045, 0, .02, .95, M['crate'], .004, .001, 2)
-        b.box(x + .004, x + .040, -.50, 0, .10, .14, M['crate'], .003, along=1)
-    b.box(wx0, wx1, -.50, -.46, .80, .84, M['crate'], .004, along=0)
+        b.box(x, x + .045, -.50, -.455, .02, .85, M['oldwood'], .004, .001, 2)
+        b.box(x, x + .045, -.045, 0, .02, .95, M['oldwood'], .004, .001, 2)
+        b.box(x + .004, x + .040, -.50, 0, .10, .14, M['oldwood'], .003, along=1)
+    b.box(wx0, wx1, -.50, -.46, .80, .84, M['oldwood'], .004, along=0)
     for k in range(4):
-        b.box(wx0, wx1, -.47 + k * .115, -.39 + k * .115, .14, .16, M['crate'], .003, along=0)
+        b.box(wx0, wx1, -.47 + k * .115, -.39 + k * .115, .14, .16, M['oldwood'], .003, along=0)
     rr = random.Random(9)
     barks, cut = [kit.aged_boards(q, streaks=0, splash=0) for q in ('#5a4030', '#4a3428', '#6a5038')], [sweet(q, .8, 0) for q in ('#c8a070', '#9a6c40', '#d0ac80', '#7a5236', '#b88a58')]
     for row in range(7):
