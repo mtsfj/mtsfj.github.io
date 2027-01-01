@@ -132,15 +132,15 @@ def mats():
         return mats.m
     k, al = kit, kit.albedo
     g = dict(wear=.45, streaks=.12, grime=.85, vary=.11, tone=.42, flakes=.07, scale=1.5, bump=.55, rough=.72, splash=.95, wear_width=.005)
-    FR, SD = tint(al((876, 490, 896, 510)), 1.45, 2.05, 1.45), tint(al((910, 490, 926, 578)), 1.55, 1.50, 1.2)
+    FR, SD = tint(al((876, 490, 896, 510)), 1.75, 2.7, 1.95), tint(al((910, 490, 926, 578)), 1.62, 1.28, 1.08)
     OT = tint(al((910, 490, 926, 578)), 1.85, 1.75, 1.25)
     mats.m = dict(
         front=k.concrete(FR, extra=cast(FR), **g), side=k.concrete(tint(al((910, 490, 926, 578)), 1.75, 1.25, 1.25), **g),
         other=k.concrete(OT, extra=cast(OT), **g), joint=k.concrete('#15141c', streaks=0, grime=0),
         plinth=k.stone('#302f39', rough=.5, wear=.55, wear_col=k.hexcol('#3a3a48'), tone=.3, splash=.3),
-        band=k.painted_metal('#e8383e', grain='blotch', vary=.45, rough=.5, wear=.3, streaks=.75, grime=.7, flakes=.05, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.12, coat=.12, bump=.25),
+        band_o=k.painted_metal('#9a1c28', grain='brushed', scale=.25, vary=.22, rough=.62, wear=.4, streaks=1.2, grime=.8, flakes=.06, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.4, coat=0, spec=.25, bump=.2), band=k.painted_metal('#e8383e', grain='blotch', vary=.24, rough=.5, wear=.3, streaks=.75, grime=.7, flakes=.05, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.12, coat=.12, bump=.25),
         band_f=k.painted_metal('#dc4450', grain='blotch', vary=.35, rough=.5, wear=.3, streaks=.6, grime=.6, flakes=.04, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.12, coat=.12),
-        band_hi=k.painted_metal('#b03048', grain='blotch', vary=.3, spec=.15, rough=.75, wear=.4, streaks=.5, grime=.5, flakes=.04, wear_col=k.hexcol('#5a3038'), wear_metal=0, tone=.1, coat=0),
+        band_hi=k.painted_metal('#dc4c62', grain='blotch', vary=.3, spec=.15, rough=.75, wear=.4, streaks=.5, grime=.5, flakes=.04, wear_col=k.hexcol('#5a3038'), wear_metal=0, tone=.1, coat=0),
         cope=k.painted_metal(tint(al((928, 445, 940, 453)), 1.9, 1.5, 1.2), wear=.55, wear_col=k.hexcol('#8a88a8'), wear_width=.006, streaks=.5, tone=.18, rough=.6, coat=0, vary=.18),
         cope_f=k.painted_metal(tint(al((893, 450, 900, 456)), .7, 1.5, 1.7), wear=.55, wear_col=k.hexcol('#a8a0c0'), wear_width=.006, streaks=.5, tone=.18, rough=.6, coat=0, vary=.18),
         cloth=k.fabric('#cc2640', extra=weathered, thin=.10, vary=.10, grime=.5, streaks=.35, rough=.9, sheen=0, spec=.08), cloth_end=k.fabric('#d84454', extra=weathered, thin=.14, vary=.10, grime=.5, streaks=.3, rough=.9, sheen=0, spec=.1),
@@ -153,17 +153,17 @@ def mats():
         peach=k.plaster('#dc9478', grime=.35, streaks=.10, splash=0, vary=.035), peach2=k.plaster('#cf8068', grime=.35, streaks=.1, splash=0), ceil=k.plaster('#d6cabc', grime=.2, streaks=0, splash=0),
         floor=k.ceramic('#a8a098', rough=.13, rough_var=.3, tone=.5, grime=.7, coat=.7, vary=.15), floor_r=k.ceramic('#8c2a28', rough=.25, tone=.3, grime=.5, coat=.5),
         skirt=k.varnished_wood('#4a1a16', streaks=0, splash=0), red=k.enamel('#c42c34', streaks=0, splash=.25, wear=.6, wear_width=.005, grime=.9, rough_var=.3, wear_col=k.hexcol('#6a3a34')), red_d=k.varnished_wood('#5a1418', streaks=0, splash=0, vary=.25), white=k.enamel('#d8d2ca', streaks=0, splash=0, wear_col=k.hexcol('#8a8078')),
-        ledge=k.enamel('#98222a', streaks=0, splash=0, rough=.45, coat=.2), mauve=k.painted_metal('#a898a6', streaks=0, splash=0, rough=.4, wear=.5), grey=k.painted_metal('#b4b2c2', streaks=0, splash=0, rough=.35, wear=.35), dark=k.plastic('#15151b', streaks=0, splash=0), cream=k.painted_wood('#cfc4b0', streaks=0, splash=.1, flakes=.05, tone=.15), wood=k.varnished_wood('#a06a3c', scale=2.4, vary=.3, streaks=0, splash=0), wood_d=k.varnished_wood('#5e351e', scale=2.4, vary=.3, streaks=0, splash=0),
+        ledge=k.enamel('#98222a', streaks=0, splash=0, rough=.45, coat=.2), mauve=k.painted_metal('#b8a8b2', streaks=0, splash=0, rough=.4, wear=.5), grey=k.painted_metal('#b4b2c2', streaks=0, splash=0, rough=.35, wear=.35), dark=k.plastic('#15151b', streaks=0, splash=0), cream=k.painted_wood('#cfc4b0', streaks=0, splash=.1, flakes=.05, tone=.15), wood=k.varnished_wood('#a06a3c', scale=2.4, vary=.3, streaks=0, splash=0), wood_d=k.varnished_wood('#5e351e', scale=2.4, vary=.3, streaks=0, splash=0),
         cush=k.fabric('#a82a30', thin=0, grime=.5), cush2=k.fabric('#3a5470', thin=0), membrane=k.concrete('#737187', grain='speckle', streaks=0, splash=0, grime=.7, vary=.14, wear=.35, wet=.28, tone=.35), lap=k.concrete('#8e8ca2', streaks=0, splash=0, grime=.3, vary=.1, wear=.3), backw=k.plaster('#5d5a74', streaks=.8, grime=.7, vary=.16),
         paint_w=k.plaster('#cfc4b0', streaks=0, splash=0, vary=.03, grime=.3), ac=k.painted_metal('#8d8c9a', wear_col=(.10, .05, .03), wear_metal=0, streaks=.6), rub=k.rubber(), paper=k.cardboard('#c8bfae'),
-        pave=k.stone('#5c4e56', rough=.55, wet=.25, tone=.85, wear=.4, vary=.4), pave_bed=k.concrete('#15131a', streaks=0), warm=k.emissive('#ffdcb0', 1.0),
+        pave=k.stone('#4c4048', rough=.5, wet=.32, tone=.9, wear=.4, vary=.4), pave_bed=k.concrete('#15131a', streaks=0), warm=k.emissive('#ffdcb0', 1.0),
     )
     for n in mats.m['glass'].node_tree.nodes:
         if n.type == 'MATH' and n.operation == 'MULTIPLY' and abs(n.inputs[1].default_value - .55) < 1e-4:
             n.inputs[1].default_value = .13
     for n in mats.m['glass2'].node_tree.nodes:                                # (its mirror held back: one sees the street through it)
         if n.type == 'MATH' and n.operation == 'MULTIPLY' and abs(n.inputs[1].default_value - .55) < 1e-4:
-            n.inputs[1].default_value = .10
+            n.inputs[1].default_value = .05
     return mats.m
 
 
@@ -192,7 +192,7 @@ def ball_mat(name, mid, rim, base, k=.62, low=None):
         face = g.n('ShaderNodeLayerWeight', {'Blend': .5}).outputs['Facing']
         p = g.sep(g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'])
         c = g.mix(g.step(face, .22, .74), mid, rim)
-        dust = g.step(g.noise(g.v('MULTIPLY', g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'], (3, 3, 1.2)), 1.0, 5, .65), .42, .78, 0, .16)
+        dust = g.step(g.noise(g.v('MULTIPLY', g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'], (3, 3, 1.2)), 1.0, 5, .65), .42, .78, 0, .26)
         c = g.mix(dust, c, tuple(v * .45 for v in mid))
         if low:
             c = g.mix(g.step(p[2], -.30, -.92), c, srgb(*low))
@@ -207,7 +207,7 @@ def ball_mat(name, mid, rim, base, k=.62, low=None):
 
 def halo_mat(name, a, b, k=1.0, r0=.0, r1=1.0):
     """a lit lens, from a (its middle) to b (its edge), by the distance written in 'sph'.x"""
-    a, b = srgb(*a), srgb(*b)
+    a, b = (q if max(q) < 4 else srgb(*q) for q in (a, b))                   # (a painted colour, or a radiance when all under 4)
 
     def make(g):
         d = g.sep(g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'])[0]
@@ -328,7 +328,7 @@ def blocks(b, ax, pl, out, vs, zs, holes, mat, thick=.035, gap=.005, gapv=None, 
         for z0, z1 in zip(zs, zs[1:]):
             for fa in (a0 + .07, a1 - .07):
                 for fz in (z0 + .07, z1 - .07):
-                    if z1 - z0 > .3 and a1 - a0 > .5 and not any(h0 - .03 < fa < h1 + .03 and hz0 - .03 < fz < hz1 + .03 for h0, hz0, h1, hz1 in holes):
+                    if z1 - z0 > .3 and a1 - a0 > .5 and not (ax == 'y' and out < 0) and not (ax == 'x' and out < 0 and a0 < 5.9) and not any(h0 - .03 < fa < h1 + .03 and hz0 - .03 < fz < hz1 + .03 for h0, hz0, h1, hz1 in holes):
                         p = (fa, pl + out * .0005, fz) if ax == 'x' else (pl + out * .0005, fa, fz)
                         TT_ = Matrix.Translation(p) @ V((0, out, 0) if ax == 'x' else (out, 0, 0)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
                         b.lathe([(.014, 0), (.0135, .0012), (.0105, .0012), (.010, .0004), (0, .0004)], mats()['joint'], 14, m=TT_)
@@ -383,8 +383,8 @@ def shell(c):
     sheets('y', X0, -1, [YN - .02, 22.14, 23.5, 24.8, YF + .02], [m['band_hi'], m['band_f'], m['band_f'], m['band_f']])
     xs = [X0 - .018, 6.7, 8.75, 10.8, XB + .018]
     sheets('x', YN, -1, xs, [m['band']] * 4)
-    sheets('x', YF, 1, xs, [m['band']] * 4)
-    sheets('y', XB, 1, [YN - .018, 23.7, YF + .018], [m['band']] * 2)
+    sheets('x', YF, 1, xs, [m['band_o']] * 4)
+    sheets('y', XB, 1, [YN - .018, 23.7, YF + .018], [m['band_o']] * 2)
     for ax, pl, out, a0, a1, n in (('x', YN, -1, X0, XB, 9), ('x', YF, 1, X0, XB, 9), ('y', X0, -1, YN, YF, 5), ('y', XB, 1, YN, YF, 5)):       # its rivets
         for i in range(n * 3):
             a = a0 + .12 + (a1 - a0 - .24) * i / (n * 3 - 1)
@@ -487,7 +487,7 @@ def awning(c):
                 A.append((abs(u), 0, 0))
         F = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(24)]
         o = raw_mesh('center_slot', P, [f[::-1] for f in F], hot, c, A)
-        b.light((X0 - AX * .5, s, zs - .03), {21.75: 5, 22.9: 18, 24.1: 50, 25.28: 90}[s], (1.0, .48, .26), (.5, .07), 'AREA', to=(-.5, .1, -1), spread=80)
+        b.light((X0 - AX * .5, s, zs - .03), {21.75: 5, 22.9: 42, 24.1: 78, 25.28: 130}[s], (1.0, .48, .26), (.5, .07), 'AREA', to=(-.5, .1, -1), spread=80)
     # the cut valance along the wall side: its scallops throw the painted shadow
     sc = []
     n2 = 22
@@ -554,7 +554,7 @@ def door(c):
     # the slanting glints on the panes: thin films on the glass, a little paler
     def glint(g):
         p = g.sep(g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'])
-        a = g.m('MULTIPLY', g.m('MULTIPLY', g.step(p[0], 0, .5), g.step(p[0], 1, .5)), .07)
+        a = g.m('MULTIPLY', g.m('MULTIPLY', g.step(p[0], 0, .5), g.step(p[0], 1, .5)), .11)
         a = g.m('MULTIPLY', a, g.step(g.n('ShaderNodeLayerWeight', {'Blend': .5}).outputs['Facing'], .62, .80, 0, 1.6))
         e = g.n('ShaderNodeEmission', {'Color': srgb(250, 196, 172), 'Strength': 1.0}).outputs[0]
         return g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: e}).outputs[0]
@@ -589,12 +589,12 @@ def wall_lights(c):
         x, z = X0 - .088, 2.69
         b.box(X0 - .012, X0 + .002, y - .035, y + .035, z + .03, z + .16, m['black'], .004)
         b.box(x - .01, X0, y - .012, y + .012, z + .088, z + .112, m['black'], .003)
-        prof = [(.071, -.006), (.078, 0), (.076, .010), (.050, .105), (.036, .124), (0, .130)]
+        prof = [(.078, -.004), (.086, 0), (.084, .008), (.046, .118), (.040, .128), (0, .131)]
         b.lathe(prof, m['black'], 28, m=Matrix.Translation((x, y, z)), sharp=30)
         g = kit.emissive('#f4dfca', 1.1, .15)
-        b.lathe([(0, -.108), (.050, -.104), (.062, -.094), (.068, -.02), (.066, .004), (0, .006)], g, 28, m=Matrix.Translation((x, y, z)), sharp=40)
+        b.lathe([(0, -.088), (.056, -.087), (.064, -.078), (.068, -.02), (.067, .004), (0, .006)], g, 28, m=Matrix.Translation((x, y, z)), sharp=40)
         b.light((x - .16, y, z - .13), (18, 3)[i], (1.0, .66, .27), .16, 'SPOT', to=(.21, 0, -1), spread=74)
-        b.light((x - .30, y, z - .10), (13, 2)[i], (1.0, .62, .30), .12, 'SPOT', to=(.19, 0, -1), spread=34)
+        b.light((x - .30, y, z - .10), (24, 3)[i], (1.0, .62, .30), .12, 'SPOT', to=(.19, 0, -1), spread=34)
         b.light((x - .09, y, z - .20), (2.0, .6)[i], (1.0, .64, .28), .10)
         b.light((x - .05, y, z - .07), .35, (1.0, .62, .36), .06)
     # the letter box on the front's far end
@@ -713,9 +713,9 @@ def alley(c):
     # the emergency light
     ex0, ex1, ez0, ez1 = 5.195, 5.665, 2.268, 2.392
     b.box(ex0 - .012, ex1 + .012, y - .050, y + .002, ez0 - .012, ez1 + .012, m['dsteel'], .005)
-    gr = halo_mat('exit', (24, 196, 106), (24, 196, 106), 1.2)
+    gr = halo_mat('exit', (0, .50, .135), (0, .50, .135), 1.0)        # (the greenest that the view transform can show near the painted one)
     b.box(ex0, ex1, y - .058, y - .046, ez0, ez1, gr, .003)
-    w = halo_mat('exit_man', (176, 236, 214), (176, 236, 214), 1.0)
+    w = halo_mat('exit_man', (150, 226, 196), (150, 226, 196), 1.0)
     M = Matrix.Translation((5.375, y - .058, ez0 + .012))
     running_man(b, M, .100, w)
     b.prism([(5.52, ez0 + .05), (5.58, ez0 + .05), (5.58, ez0 + .028), (5.632, ez0 + .062), (5.58, ez0 + .096), (5.58, ez0 + .074), (5.52, ez0 + .074)], .002, w, .0003, m=Matrix.Translation((0, y - .058, 0)))
@@ -753,10 +753,10 @@ def ground(c):
             a0, a1, q0, q1 = r
             if min(a1 - a0, q1 - q0) < .03:
                 continue
-            b.box(a0 + .007, a1 - .007, q0 + .007, q1 - .007, -.055, b.r.uniform(-.002, .002), m['pave'], .006, .001, 1)
+            b.box(a0 + .005, a1 - .005, q0 + .005, q1 - .005, -.055, b.r.uniform(-.002, .002), m['pave'], .006, .001, 1)
             v = b.V[-1]
             v[:, 2] += [ramp(px, py) for px, py in v[:, :2]]
-    w, l = .30, .60
+    w, l = .20, .46
     for i in range(int((XB + 1.4 - 3.42) / w) + 1):
         x0 = 3.42 + i * w
         for j in range(-1, int((27.2 - 18.3) / l) + 1):
@@ -941,6 +941,10 @@ class Prints:
         for i, (bg, c1, c2) in enumerate((('#a8402e', '#e8a070', '#5a1e1c'), ('#c86a48', '#7a2a24', '#f0c090'), ('#8a3830', '#d87a54', '#f2d0a8'))):
             a = s.new('red%d' % i, 84, 116, rgb(bg)); y2, x2 = np.mgrid[0:116, 0:84]
             a[((x2 - 42) ** 2 + (y2 - 44) ** 2 < 620) & ((x2 + y2 * (i - 1)) // 7 % 2 == 0)] = rgb(c1); a[(y2 > 78 + 6 * np.sin(x2 / (6 + 3 * i)))] = rgb(c2); W(a, ('SPRING', 'WALK', 'TRAIL')[i], 42, 8, 3, rgb('#f6e0c0'))
+        for i, (bg, c1, c2) in enumerate((('#dc8060', '#9a3026', '#f2b48c'), ('#e0906c', '#b8402e', '#6a241e'), ('#d47456', '#f4c8a0', '#8c2a24'))):
+            a = s.new('sal%d' % i, 84, 116, rgb(bg)); y2, x2 = np.mgrid[0:116, 0:84]
+            a[np.sin(x2 / 9.0 + y2 / 14.0 + i) + np.sin(y2 / 8.0 - x2 / 17.0 + 2 * i) > .75] = rgb(c1)
+            a[((x2 - 30 - 12 * i) ** 2 + (y2 - 36) ** 2 < 210)] = rgb(c2); a[y2 > 92] = rgb(c1) * .8; s.lines(a, 10, 74, 96, 112, rgb(c2), 6, 2, i)
         a = s.new('calendar', 100, 124, (240, 236, 226))
         a[:34] = (184, 62, 52); W(a, 'JUNE', 50, 8, 5, (246, 238, 222))
         for d in range(30):
@@ -1142,9 +1146,9 @@ def hall(c):
             p1, q1 = min(p + .60, x1), min(q + .60, y1)
             if p1 - p < .05 or q1 - q < .05:
                 continue
-            b.box(p + .004, p1 - .004, q + .004, q1 - .004, CEIL - .012 + (.006 if lit else 0), CEIL + .006, kit.emissive('#a8866a', .55) if lit else m['ceil'], .004)
+            b.box(p + .004, p1 - .004, q + .004, q1 - .004, CEIL - .012 + (.006 if lit else 0), CEIL + .006, kit.emissive('#8a705c', .4) if lit else m['ceil'], .004)
             if lit:
-                b.light(((p + p1) / 2, (q + q1) / 2, CEIL - .05), 1.6, (1.0, .78, .58), (.5, .5), 'AREA', to=(0, 0, -1), spread=170)
+                b.light(((p + p1) / 2, (q + q1) / 2, CEIL - .05), .5, (1.0, .78, .58), (.5, .5), 'AREA', to=(0, 0, -1), spread=170)
     # the stand seen through the panes: screen, red ledge, grey case with its card, dark red base
     Y = 25.35
     b.box(4.668, 5.040, Y - .006, Y + .05, 1.505, 1.812, m['dark'], .016)
@@ -1158,7 +1162,7 @@ def hall(c):
         b.box(q0, q1, Y - .014, Y + .01, q2, q3, m['dsteel'], .003)
     for z0, z1 in ((1.215, 1.235), (1.24, 1.26), (1.265, 1.285)):
         b.box(4.76, 4.90, Y - .0055, Y - .002, z0, z1, m['dark'], .001)
-    b.box(4.762, 4.895, Y - .010, Y - .002, .985, 1.10, m['dsteel'], .004)
+    b.box(4.762, 4.895, Y - .010, Y - .002, .985, 1.10, m['grey'], .004)
     b.box(4.775, 4.882, Y - .012, Y - .008, 1.02, 1.032, m['dark'], .001)
     b.box(4.69, 5.11, Y - .040, Y - .022, 1.306, 1.318, kit.emissive('#e8a888', .8), .002)
     b.light((4.93, Y - .05, 1.300), .8, (1.0, .74, .62), (.44, .02), 'AREA', to=(0, .35, -1), spread=170)
@@ -1199,7 +1203,9 @@ def furnish(c, b):
         b.lathe([(0, .034), (.039, .034)], kit.emissive('#fff0d8', 2.0), 20, m=Matrix.Translation(q0) @ R_)
         b.light(tuple(q0 + V(t_).normalized() * .09), 235, (1.0, .53, .40), .05, 'SPOT', to=t_, spread=66)
     for i_, (x_, z_, w_, h_) in enumerate(((5.170, 1.66, .11, .16), (5.170, 1.90, .11, .15), (4.72, 2.84, .17, .26), (4.93, 2.88, .17, .24), (5.14, 2.84, .16, .25), (5.34, 2.88, .18, .24))):
-        pr.quad('red%d' % (i_ % 3), (x_, y1 - .004, z_), (w_, 0, 0), (0, 0, h_))
+        pr.quad('sal%d' % (i_ % 3), (x_, y1 - .004, z_), (w_, 0, 0), (0, 0, h_))
+    for i_, x_ in enumerate((4.70, 4.86, 5.02, 5.18)):
+        pr.quad('sal%d' % ((i_ * 2 + 1) % 3), (x_, y1 - .004, 2.17 + .02 * (i_ % 2)), (.13, 0, 0), (0, 0, .19))
     # the near wall: a bench, two pictures, a plant at each end
     for x0, x2 in ((5.75, 7.15), (7.35, 8.75)):
         b.box(x0, x2, y0 + .03, y0 + .47, FL + .36, FL + .45, m['cush'], .035)
@@ -1270,7 +1276,7 @@ def furnish(c, b):
     b.tube(kit.smooth_path([(8.05, 23.28, zt + .015), (8.06, 23.28, zt + .30), (7.98, 23.28, zt + .42), (7.88, 23.28, zt + .40)], 6), .008, m['dsteel'], 10)
     b.lathe([(.075, 0), (.070, .03), (.03, .075), (0, .08)], m['red'], 24, m=Matrix.Translation((7.86, 23.28, zt + .33)))
     b.lathe([(0, -.005), (.03, .0), (.03, .03), (0, .035)], kit.emissive('#ffe6b8', 2.5), 12, m=Matrix.Translation((7.86, 23.28, zt + .33)))
-    b.light((7.86, 23.28, zt + .30), 5, (1, .72, .44), .04)
+    b.light((7.86, 23.28, zt + .30), 9, (1, .70, .40), .03)
     b.box(7.69, 7.93, 23.45, 23.63, zt, zt + .012, m['wood_d'], .002)
     # behind it: a cabinet and shelves on the partition, a clock over them
     b.box(x1 - .36, x1, 22.1, 24.7, FL + .0, FL + .88, m['white'], .006)
@@ -1284,18 +1290,18 @@ def furnish(c, b):
     for z in (1.62, 1.98, 2.34):
         b.box(x1 - .24, x1, 22.1, 24.7, z, z + .024, m['wood'], .003)
         b.box(x1 - .235, x1 - .225, 22.12, 24.68, z - .012, z - .002, kit.emissive('#ffd09a', 1.2), .001)
-        b.light((x1 - .22, 23.4, z - .02), 6, (1.0, .70, .40), (.03, 2.4), 'AREA', to=(.25, 0, -1), spread=170)
+        b.light((x1 - .22, 23.4, z - .02), 9, (1.0, .70, .40), (.03, 2.4), 'AREA', to=(.25, 0, -1), spread=170)
         for p_, q_ in ((22.115, 23.385), (23.415, 24.685)):
             stock(b, pr, q, 'y', p_, q_, x1 - .005, z + .024, -1, .27 if z < 2.3 else .24)
     for y in (22.1, 23.4, 24.7):
         b.box(x1 - .245, x1, y - .012, y + .012, FL + .915, 2.60, m['wood'], .003)
-    M = Matrix.Translation((x1 - .002, 23.4, 3.02)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y')
+    M = Matrix.Translation((x1 - .002, 22.30, 3.02)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y')
     b.lathe([(.19, 0), (.20, .008), (.20, .035), (.185, .042), (.18, .03)], m['red'], 40, m=M)
     b.lathe([(.182, .012), (0, .014)], m['white'], 40, m=M)
     for a, l, w in ((.6, .10, .012), (2.4, .145, .008)):
-        b.box(x1 - .028, x1 - .024, -w / 2, w / 2, -.02, l, m['dark'], .001, m=Matrix.Translation((0, 23.4, 3.02)) @ Matrix.Rotation(a, 4, 'X'))
+        b.box(x1 - .028, x1 - .024, -w / 2, w / 2, -.02, l, m['dark'], .001, m=Matrix.Translation((0, 22.30, 3.02)) @ Matrix.Rotation(a, 4, 'X'))
     for k in range(12):
-        b.box(x1 - .022, x1 - .018, -.004, .004, .145, .168, m['dark'], .0005, m=Matrix.Translation((0, 23.4, 3.02)) @ Matrix.Rotation(k * math.pi / 6, 4, 'X'))
+        b.box(x1 - .022, x1 - .018, -.004, .004, .145, .168, m['dark'], .0005, m=Matrix.Translation((0, 22.30, 3.02)) @ Matrix.Rotation(k * math.pi / 6, 4, 'X'))
     # the back rooms: an office towards the alley, a store towards the cross street
     yp = 23.72
     b.box(x1 + .12, XB - .16, yp, yp + .10, .15, CEIL, m['paint_w'], 0)
@@ -1344,7 +1350,7 @@ def furnish(c, b):
     b.tube(kit.bend_path([(11.42, y0 + .20, FL + .75), (11.52, y0 + .18, FL + 1.06), (11.28, y0 + .30, FL + 1.24)], .02), .008, m['steel'], 10)
     b.lathe([(.062, 0), (.058, .03), (.022, .085), (.0, .09)], m['red'], 24, m=Matrix.Translation((11.25, y0 + .32, FL + 1.16)))
     b.lathe([(0, .012), (.024, .02), (.024, .04), (0, .05)], kit.emissive('#ffe0b0', 2.2), 14, m=Matrix.Translation((11.25, y0 + .32, FL + 1.16)))
-    b.light((11.25, y0 + .32, FL + 1.15), 5, (1.0, .74, .46), .04)
+    b.light((11.25, y0 + .32, FL + 1.15), 30, (1.0, .68, .38), .03, 'SPOT', to=(-.1, .1, -1), spread=120)
     b.lathe([(0, 0), (.034, 0), (.034, .10), (.030, .10), (.030, .01), (0, .01)], m['dsteel'], 18, m=Matrix.Translation((11.58, y0 + .36, FL + .735)))
     for i in range(5):
         b.tube([(11.58 + .008 * (i - 2), y0 + .36, FL + .75), (11.58 + .016 * (i - 2), y0 + .36 + .010 * (i % 3 - 1), FL + .87 + .01 * (i % 2))], .0035, kit.plastic(('#b8382e', '#3a5470', '#d8a04a', '#2a2a30', '#5a8a5a')[i]), 6)
@@ -1393,7 +1399,8 @@ def furnish(c, b):
     for i in range(2):
         b.box(12.01 + i * .295, 12.285 + i * .30, yp - .432, yp - .415, FL + .03, FL + 1.72, m['grey'], .004)
         b.box(12.05 + i * .295, 12.20 + i * .295, yp - .436, yp - .43, FL + 1.50, FL + 1.60, m['dark'], .001)
-    b.light((11.0, 22.6, CEIL - .56), 95, (1.0, .80, .56), .14)
+    b.light((11.0, 22.6, CEIL - .46), 70, (1.0, .74, .46), .05, 'SPOT', to=(0, 0, -1), spread=118)
+    b.light((11.0, 22.6, CEIL - .5), 5, (1.0, .78, .55), .1)
     b.lathe([(.22, 0), (.20, .05), (.05, .12), (0, .125)], m['white'], 30, m=Matrix.Translation((11.0, 22.6, CEIL - .42)))
     b.lathe([(0, 0), (.06, .01), (.06, .06), (0, .07)], kit.emissive('#ffe0b0', 2), 16, m=Matrix.Translation((11.0, 22.6, CEIL - .42)))
     b.tube([(11.0, 22.6, CEIL), (11.0, 22.6, CEIL - .3)], .005, m['dark'], 6)
@@ -1424,24 +1431,32 @@ def furnish(c, b):
     b.box(11.0, 11.02, yp + .10, yp + .102, 1.5, 1.7, m['white'], 0) if False else None
     for i, n_ in enumerate(('note0', 'calendar', 'note1')):
         pr.quad(n_, (10.75 + i * .30 , yp + .1035, 1.45), (-.2, 0, 0), (0, 0, .27))
-    for x_, mt_ in ((11.25, m['cush']), (11.62, m['cush2'])):                # two aprons, gathered on their pegs
+    for x_, mt_, sd in ((10.98, m['cush'], 0), (11.50, m['cush2'], 2)):      # two aprons on their pegs: a neck strap, a bib, a skirt with its ties
         b.cyl((x_, yp + .10, 1.875), .008, .055, m['steel'], axis='Y', seg=10)
         b.cyl((x_, yp + .152, 1.875), .013, .008, m['steel'], axis='Y', seg=12)
-        b.sheet(lambda u, v, x_=x_: (x_ + (u - .5) * (.035 + .30 * (1 - v) ** .55), yp + .125 + (.010 + .018 * (1 - v)) * (np.sin(u * 15 + 3 * v) + .4 * np.sin(u * 34 + 5 * v)) * (1 - .3 * v), 1.06 + .80 * v - .03 * np.cos(u * 6) * (1 - v)), 56, 24, mt_, .0025)
+        def apron(u, v, x_=x_, sd=sd):
+            w_ = .10 + .13 * np.clip((.70 - v) / .10, 0, 1) + .03 * (1 - v)
+            fold = .012 * np.sin(u * 9 + 2.5 * v + sd) * (1.15 - v) + .006 * np.sin(u * 23 + sd) * np.clip(.7 - v, 0, 1)
+            return x_ + (u - .5) * 2 * w_ * (1 - .06 * np.sin(v * 9 + sd)) + .012 * (1 - v) * np.sin(3 * v + sd), yp + .122 + fold, .92 + .78 * v - .020 * np.sin(u * np.pi) * (v > .99) + .01 * np.sin(u * 7 + sd) * (1 - v)
+        b.sheet(apron, 44, 48, mt_, .003)
+        for s_ in (-1, 1):
+            b.tube(kit.smooth_path([(x_ + s_ * .088, yp + .125, 1.69), (x_ + s_ * .055, yp + .13, 1.80), (x_, yp + .135, 1.884)], 6), .0055, mt_, 6)
+            b.tube(kit.smooth_path([(x_ + s_ * .23, yp + .125, 1.44), (x_ + s_ * .26, yp + .13, 1.30), (x_ + s_ * .235, yp + .125, 1.10), (x_ + s_ * .25, yp + .125, 1.02)], 6), .0045, mt_, 6)
+        b.box(x_ - .09, x_ + .09, yp + .134, yp + .140, 1.16, 1.33, mt_, .002)
     b.lathe([(0, 0), (.13, 0), (.155, .26), (.165, .265), (.165, .28), (.15, .28), (.125, .02), (0, .02)], kit.plastic('#3a6a7a'), 26, m=Matrix.Translation((12.3, 25.35, FL)))      # a bucket, its mop, a ladder
     b.tube([(12.3, 25.38, FL + .05), (12.48, 25.72, FL + 1.45)], .011, m['wood'], 8)
     for s_ in (-.17, .17):
         b.tube([(12.15 + s_, 23.98, FL), (12.15 + s_ * .8, 23.86, FL + 1.75)], .015, m['galv'], 8)
     for i in range(6):
         b.box(11.99 + i * .004, 12.31 - i * .004, 23.955 - i * .019, 23.985 - i * .019, FL + .24 + i * .27, FL + .262 + i * .27, m['galv'], .003)
-    b.light((11.2, 24.8, CEIL - .25), 80, (1.0, .84, .62), .2)
+    b.light((11.2, 24.8, CEIL - .12), 75, (1.0, .80, .54), (.6, .1), 'AREA', to=(0, 0, -1), spread=120)
     b.box(10.9, 11.5, 24.76, 24.84, CEIL - .07, CEIL - .01, kit.emissive('#fff0d0', 1.6), .01)
     # the machine on the counter: a console with six lit balls in their wells, its dome light and its dial
     b.box(7.70, 8.18, 22.58, 23.08, zt, zt + .10, m['white'], .022)
     b.box(8.06, 8.18, 22.58, 23.08, zt + .08, zt + .46, m['white'], .022)
     b.box(8.050, 8.064, 22.62, 23.04, zt + .145, zt + .425, m['dark'], .004)
     pr.quad('machine', (8.0485, 23.02, zt + .160), (0, -.38, 0), (0, 0, .25))
-    b.light((7.98, 22.83, zt + .29), .9, (.45, .85, 1.0), (.3, .2), 'AREA', to=(-1, 0, -.2), spread=170)
+    b.light((7.98, 22.83, zt + .29), 2.6, (.45, .85, 1.0), (.3, .2), 'AREA', to=(-1, 0, -.2), spread=170)
     b.box(7.70, 8.182, 22.577, 23.083, zt + .048, zt + .051, m['dark'], .0005)      # its seams, buttons, lamps, its cable
     b.box(8.058, 8.182, 22.577, 23.083, zt + .118, zt + .121, m['dark'], .0005)
     for j in range(5):
@@ -1466,11 +1481,12 @@ def furnish(c, b):
         b.lathe([(0, 0), (.05, 0), (.045, .03), (.012, .04), (0, .04)][::-1] and [(.05, 0), (.045, -.03), (.012, -.04), (0, -.04)][::-1], m['dark'], 20, m=Matrix.Translation((7.95, y, CEIL)))
         b.tube([(7.95, y, CEIL - .03), (7.95, y, 2.92)], .004, m['dark'], 6)
         b.lathe([(0, -.13)] + [(.13 * math.cos(a), .13 * math.sin(a)) for a in np.linspace(-1.45, 1.25, 16)] + [(.036, .128), (0, .128)], kit.emissive('#ffd09a', 1.0, .15), 28, m=Matrix.Translation((7.95, y, 2.76)), sharp=80)
-        b.light((7.95, y, 2.58), 31, (1.0, .66, .38), .12)
+        b.light((7.95, y, 2.60), 62, (1.0, .64, .36), .10, 'SPOT', to=(0, 0, -1), spread=150)
+        b.light((7.95, y, 2.58), 7, (1.0, .66, .38), .12)
         b.lathe([(.040, .115), (.042, .15), (.012, .17), (0, .17)], m['steel'], 20, m=Matrix.Translation((7.95, y, 2.76)))
     for x_, w_ in ((6.52, 1.5), (8.45, 1.3)):                                # the last of the dusk through the two windows
-        b.light((x_, y1 - .02, 1.9), 9, (.50, .46, 1.0), (w_, 1.6), 'AREA', to=(0, -1, -.25), spread=150)
-    b.light((X0 + .2, 23.9, 1.8), 7, (.62, .44, .95), (2.4, 1.8), 'AREA', to=(1, 0, -.35), spread=140)
+        b.light((x_, y1 - .02, 1.9), 13, (.42, .44, 1.0), (w_, 1.6), 'AREA', to=(0, -1, -.25), spread=150)
+    b.light((X0 + .2, 23.9, 1.8), 9, (.62, .44, .95), (2.4, 1.8), 'AREA', to=(1, 0, -.35), spread=140)
     # a round duct under the ceiling, its straps and mouths; a cornice; a board over the near bench
     b.tube([(5.5, y1 - .30, 3.42), (x1, y1 - .30, 3.42)], .15, m['galv'], 28)
     for x in np.arange(5.9, x1, .85):
@@ -1510,6 +1526,9 @@ def furnish(c, b):
         b.cyl((x - .067, y0 + .002, z + .178), .005, .006, m['red'], axis='Y', seg=8)
     pr.done(c)
     ob = b.done(coll=c)
+    for o in ob.children:                                                    # the stand's spots light their wall and nothing else: no fill in the room
+        if o.type == 'LIGHT' and (o.data.energy in (235.0, 15.0)):
+            o.data.cycles.max_bounces = 0
     f = dict(coll=c)
     kit.potted_plant(1.05, .17, kind='bush', pot='#c8bcae', at=(5.34, y0 + .52, FL), seed=3, **f)
     kit.potted_plant(1.15, .18, kind='bush', pot='#8a3a30', at=(8.98, y0 + .50, FL), seed=8, **f)
@@ -1691,7 +1710,7 @@ def context(front):
     bpy.context.scene.collection.children.link(c)
     b = kit.Build('ctx', 20)
     pv = mats()['pave']
-    w, l = .30, .60
+    w, l = .20, .46
     for i in range(2):
         for j in range(-20 if front else -6, int((9.0) / l) + 1):
             y0 = 18.3 + (j + (i % 3) / 3) * l
@@ -1766,7 +1785,7 @@ def context(front):
     else:                                                                    # dark roofs far round it, a few lit panes
         import random
         q = random.Random(12)
-        ms, wn = [kit.plaster(h_, splash=0) for h_ in ('#1c1828', '#241a2c', '#16141f')], kit.emissive('#d08a5a', .7)
+        ms, wn = [kit.plaster(h_, splash=0) for h_ in ('#4a4060', '#5a4668', '#3c3654')], kit.emissive('#d08a5a', .7)
         for i in range(70):
             a_, R_ = i / 70 * 2 * math.pi + q.uniform(-.03, .03), q.choice((30, 36, 44)) + q.uniform(-2, 2)
             w_, h_ = q.uniform(4, 7.5), q.uniform(3, 6)
@@ -1796,8 +1815,8 @@ SHOTS = {  # name: (eye, target, lens, size)
     'door': ((2.35, 22.1, 1.62), (5.6, 24.2, 1.62), 24, (1280, 960)),
     'hall': ((4.95, 22.0, 1.95), (8.4, 24.4, 1.35), 19, (1280, 900)),
     'hall2': ((9.15, 25.5, 2.1), (5.6, 22.6, 1.30), 19, (1280, 900)),
-    'office': ((11.75, 23.45, 2.05), (10.45, 21.75, 1.10), 17, (1120, 800)),
-    'store': ((12.40, 24.75, 2.0), (10.0, 24.72, 1.05), 18, (1120, 800)),
+    'office': ((11.95, 23.5, 1.95), (10.45, 21.9, 1.42), 15, (1120, 800)),
+    'store': ((12.5, 24.85, 1.85), (10.0, 24.72, 1.42), 15, (1120, 800)),
     'sign': ((2.05, 20.1, 3.5), (4.35, 22.9, 4.35), 34, (1280, 960)),
     'alley': ((4.45, 18.5, 1.65), (5.75, 21.3, 1.75), 24, (960, 960)),
     'back': ((19.0, 17.0, 4.6), (10.4, 23.4, 2.35), 32, (1280, 900)),
