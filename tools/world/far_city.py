@@ -1045,7 +1045,7 @@ def main():
         else:                                                             # the land behind it, as it stands in the world
             import fuji; fuji.build(col); veil = None
         if 'front' in only:
-            fc.shoot(cam, j('front'), (fc.W, fc.H), CROP, scale=int(g('--scale', 600))); fc.compare(j('front'), CROP, j('compare'))
+            fc.shoot(cam, j('front'), (fc.W, fc.H), CROP, scale=int(g('--scale', 400))); fc.compare(j('front'), CROP, j('compare'))
         if veil:
             veil.hide_render = True
         V = dict(close=((12, 151, 7.5), (-3, 205, 2), 30), a1=((-190, 120, 90), (0, 420, 20), 30), a2=((330, 260, 130), (0, 600, 40), 30),

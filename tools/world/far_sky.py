@@ -38,7 +38,7 @@ def moon(col):
     side = Vector((1, 0, 0)); side = (side - n * side.dot(n)).normalized(); up = side.cross(n) * -1
     if up.z < 0:
         up = -up
-    a = math.radians(53); t = math.radians(8)                            # the light: from behind on the left
+    a = math.radians(53); t = math.radians(2)                            # the light: from behind on the left
     s = (-(side * math.cos(t) + up * math.sin(t)) * math.sin(a) + n * math.cos(a)).normalized()
     m, q = fc.material('far_moon')
     g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
@@ -409,9 +409,9 @@ def monolith(col):
     def stone(x, y, row, w, d, h, loose, c):
         """one block, its corners knocked off (a box cut at four of its corners)"""
         q = Build(); hw, hd, hh = w / 2, d / 2, h / 2; j = min(w, d, h) * 0.26
-        k = [rng.choice([rng.uniform(.14, .38), rng.uniform(.5, 1.0)], p=[.66, .34]) * min(hw, hd) for _ in range(4)]
+        k = [rng.choice([rng.uniform(.14, .38), rng.uniform(.5, 1.0)], p=[.84, .16]) * min(hw, hd) for _ in range(4)]
         out = [(-hw + k[0], -hd), (hw - k[1], -hd), (hw, -hd + k[1]), (hw, hd - k[2]), (hw - k[2], hd), (-hw + k[3], hd), (-hw, hd - k[3]), (-hw, -hd + k[0])]
-        lo_, hi_ = [np.array([a + rng.normal() * j * .4, b + rng.normal() * j * .4, -hh + rng.normal() * j * .5]) for a, b in out], [np.array([a * rng.uniform(.84, .99), b * rng.uniform(.84, .99), hh + rng.normal() * j]) for a, b in out]
+        lo_, hi_ = [np.array([a + rng.normal() * j * .4, b + rng.normal() * j * .4, -hh + rng.normal() * j * .2]) for a, b in out], [np.array([a * rng.uniform(.84, .99), b * rng.uniform(.84, .99), hh + rng.normal() * j * .4]) for a, b in out]
         mid = [np.array([a * 1.03, b * 1.03, hh * rng.uniform(.45, .75)]) for a, b in out]
         for i in range(8):
             i2 = (i + 1) % 8; t = c * rng.uniform(.82, 1.15)
@@ -429,13 +429,13 @@ def monolith(col):
             for side in range(4):
                 L0, L1 = (x0, x1) if side % 2 == 0 else (-dp / 2, dp / 2); u = L0
                 while u < L1 - .4:
-                    w = min(rng.choice([1.4, 2.4, 3.8, 5.8, 8.6], p=[.10, .24, .28, .23, .15]) * (.7 if h < 1.5 else 1), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
+                    w = min(rng.choice([1.4, 2.4, 3.8, 5.8, 8.6], p=[.04, .18, .36, .30, .12]) * (.7 if h < 1.5 else 1), L1 - u); w = L1 - u if L1 - u - w < .8 else w; t = u + w / 2; u += w
                     if side % 2 == 0 and any(abs(t - ox) < ow + w * .35 and o0 - .4 < row + h / 2 < o1 + .3 for ox, o0, o1, ow in OPENINGS):
                         continue
                     flute = 1.1 * (noise2(t * 0.55, row * 0.05, 3 + side) > 0.60)                                # vertical flutes, worn in
                     if rng.random() < -.01 + .16 * worn + .55 * (noise2(t * .33 + side * 7, row * .13, 13) > .74):
                         continue
-                    d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(-.5, .55) * (1.0 if noise2(t * .25, row * .1, 41) > .62 else .30); k = 1 - .45 * loose
+                    d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(-.5, .55) * (1.0 if noise2(t * .25, row * .1, 41) > .70 else .15); k = 1 - .45 * loose
                     x, y = [(t, -dp / 2 + e), (x1 - e, t), (t, dp / 2 - e), (x0 + e, t)][side]; W_, D_ = (w * .97, d) if side % 2 == 0 else (d, w * .97)
                     c = col0[rng.integers(8)] * rng.uniform(.86, 1.14) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((112, 108, 88)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
             if row < 283 or 306 < row < 311:                              # broken tops
@@ -500,7 +500,7 @@ def main():
             import fuji; fuji.build(col)
         fc.ambient(); fc.setup(int(g('--samples', 24))); cam = fc.camera(); free = fc.camera('free'); j = lambda n: os.path.join(d, n + '.png')
         if 'front' in only:
-            fc.shoot(cam, j('front'), (fc.W, fc.H), CROP, scale=int(g('--scale', 300))); fc.compare(j('front'), CROP, j('compare'))
+            fc.shoot(cam, j('front'), (fc.W, fc.H), CROP, scale=int(g('--scale', 200))); fc.compare(j('front'), CROP, j('compare'))
         P = np.array([PAG_X, D_PAG, 0]); M = np.array([MONO_X, D_MONO, 0]); T = ZP(250)
         V = dict(close=(P + (-210, -330, ZP(214)), P + (0, 0, ZP(212)), 40), a1=(P + (-560, -800, 1450), P + (0, 0, 1210), 30), a2=(P + (1500, -900, 1250), P + (0, 0, 800), 27),
                  a3=(M + (-420, -640, 1330), M + (0, 0, 1200), 36), a4=(M + (1250, -900, 1150), M + (0, 0, 720), 28))
@@ -509,8 +509,8 @@ def main():
                 fc.look(free, e, t, l); fc.shoot(free, j(k), (1280, 720))
         if 'views' in only:                                               # three round each tower, then each from above
             r = lambda c, rad, deg, z, t, l: (c + (rad * math.cos(math.radians(deg)), rad * math.sin(math.radians(deg)), z), c + (0, 0, t), l)
-            fc.views(free, j('views'), [r(P, 980, -130, 1420, 1190, 30), r(P, 980, 0, 1300, 1150, 30), r(P, 980, 110, 1200, 1100, 30), r(P, 620, -60, 1750, 1130, 30),
-                                        r(M, 820, -125, 1340, 1170, 34), r(M, 820, -10, 1300, 1150, 34), r(M, 820, 110, 1250, 1130, 34), r(M, 560, -60, 1760, 1160, 32)])
+            fc.views(free, j('views'), [r(P, 1480, -130, 1420, 1170, 30), r(P, 1480, 0, 1340, 1170, 30), r(P, 1480, 110, 1250, 1170, 30), r(P, 900, -60, 2050, 1080, 30),
+                                        r(M, 1250, -125, 1340, 1080, 32), r(M, 1250, -10, 1300, 1080, 32), r(M, 1250, 110, 1220, 1080, 32), r(M, 800, -60, 1900, 1020, 30)])
         if 'orbit' in only:
             poses = []
             for i in range(120):
