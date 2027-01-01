@@ -36,7 +36,7 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | scene | `new_scene` `painting_camera` `evening_light(strength, afterglow, fill, haze, bloom)` |
 | materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `washi` `fabric` `neon` `lightbox` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
 | building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `marking` |
-| signs, lamps | `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
+| signs, lamps | `letters_from_poster` `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` `utility_pole` `cable`; `on_wall(wall, u, z)` hangs any of them, or a lamp or a sign, flush on a wall |
 | small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
 | proofs | `render_proofs` `interior` `check_exposure` `shot` `view_camera` `export_glb` |
@@ -48,6 +48,15 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 material, and `b.done(at, face)`. Each solid gets its rounded edges, its grain along its length, its own tone and the
 distance to its edges: the materials wear and dirty them. `smooth_path` and `bend_path` make curves for tubes. A mesh of
 yours made without `Build` still takes the materials (without edge wear).
+
+## The painting's own letters
+Where the poster shows lettering, use it, not a font: `kit.letters_from_poster('ichiraku', mode='neon')` traces the painted
+signs and sets them, as geometry, exactly where they are painted (or at `at`, `face`, `height`). Modes `'neon'`, `'painted'`,
+`'raised'`. Names: `ichiraku` `ichiraku_noren` `dagashi` `karate` `shingenryu` `oden` `game` `game_center` `tomare`; or any
+poster box with its `plane`, `ink` and `paper` colours. Anywhere a text is asked, `'@dagashi'` writes them:
+`sign_box(1.5, .45, text_='@dagashi', text_h=.2)`, `noren(..., text_='@ichiraku_noren')`. `karate`, `shingenryu` and
+`ichiraku_noren` are only 8 to 15 pixels a sign in the poster, too few to trace: theirs are the font's signs, set in each
+painted sign's exact place and size. See `proofs/kit/letters.png` (left: the kit, right: the poster).
 
 ## Matching the painting
 The light is calibrated: the sky comes out within 4 % of the poster's, row by row, and a wall whose colour is a poster box
