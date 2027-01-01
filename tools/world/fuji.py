@@ -272,6 +272,8 @@ def rock_material():
     near = n.smooth(7000.0, 3200.0, fc.distance(n)); rb = n.new('ShaderNodeTexNoise', noise_type='RIDGED_MULTIFRACTAL'); n.put(rb.inputs['Vector'], n.vmath('MULTIPLY', p, (1.0, 1.0, 0.55))); rb.inputs['Scale'].default_value = 0.016; rb.inputs['Detail'].default_value = 7; rb.inputs['Roughness'].default_value = 0.62; crumb = n.math('MULTIPLY', rb.outputs[0], 0.55, clamp=True)          # its sharp ribs, which only show from near by
     fine = n.noise(p, 0.022, 6, 0.65); veins = n.noise(p, 0.006, 5, 0.6, 1.2)
     broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62), n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.5), 0.75))))
+    soft = n.math('MULTIPLY_ADD', snow, 0.84, n.math('MULTIPLY_ADD', fine, 0.95, n.math('MULTIPLY_ADD', rb.outputs[0], -0.06, -0.66)))
+    crisp = n.smooth(0.50, 0.545, soft); broken = n.math('ADD', n.math('MULTIPLY', broken, n.math('SUBTRACT', 1.0, near)), n.math('MULTIPLY', crisp, near))      # near by, a sharp edge of snow lying between the ribs
     c = n.mix(1.0, col, n.ramp(fine, [(0.25, (150, 150, 150)), (0.75, (255, 255, 255))]), 'MULTIPLY')
     c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.7, veins), n.math('SUBTRACT', 0.5, n.math('MULTIPLY', snow, 0.45))), c, rgba((150, 104, 104)))
     # the woods, crown by crown; the clearings' lanes
@@ -294,6 +296,8 @@ def rock_material():
     g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
     n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), lit), 1.16)), a.inputs[1])
+    dusk = n.emit(n.mix(1.0, n.mix(n.smooth(0.35, 0.68, veins), glow((104, 74, 104)), glow((146, 96, 110))), face, 'MULTIPLY'), n.math('MULTIPLY', n.math('MULTIPLY', near, 1.15), n.math('SUBTRACT', 1.0, broken)))
+    a2 = n.new('ShaderNodeAddShader'); n.t.links.new(a.outputs[0], a2.inputs[0]); n.t.links.new(dusk, a2.inputs[1]); a = a2      # the whole sky lights the rock
     # the lakes keep the sky's last colour; windows along their shores
     sky = fc.sky_of(n, n.vmath('REFLECT', fc.view_dir(n), (0.0, 0.0, 1.0)))
     w = n.mixs(n.attr('lake', 'Fac'), a.outputs[0], n.emit(n.mix(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (0.004, 0.02, 0.0)), 1.0, 3), 0.28, 0.06), glow((104, 76, 102)), sky), n.math('MULTIPLY_ADD', n.smooth(0.3, 1.0, n.attr('lake', 'Fac')), 0.55, 0.40)))

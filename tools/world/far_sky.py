@@ -38,7 +38,7 @@ def moon(col):
     side = Vector((1, 0, 0)); side = (side - n * side.dot(n)).normalized(); up = side.cross(n) * -1
     if up.z < 0:
         up = -up
-    a = math.radians(53); t = math.radians(-17)                            # the light: from behind on the left
+    a = math.radians(53); t = math.radians(8)                            # the light: from behind on the left
     s = (-(side * math.cos(t) + up * math.sin(t)) * math.sin(a) + n * math.cos(a)).normalized()
     m, q = fc.material('far_moon')
     g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
