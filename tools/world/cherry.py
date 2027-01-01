@@ -1059,7 +1059,7 @@ def grass(name, mat, seed=0, n=13, h=.20):
     return mesh(name, np.array(V), [np.array(T)], [mat], smooth=False)
 
 
-def snow_mat(name, k=1.0):
+def snow_mat(name, k=1.0, cool=False):
     """snow at dusk: lavender, rose where the sky reaches it"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -1069,8 +1069,8 @@ def snow_mat(name, k=1.0):
     f = g.noise(p, 9, 5, .7)
     nz = g.sep(g.n('ShaderNodeNewGeometry').outputs['Normal'])[2]
     up = g.step(g.m('ADD', nz, g.m('MULTIPLY', g.m('SUBTRACT', f, .5), .5)), -.05, .60)         # (rose where it looks at the sky, lavender in its own shade)
-    hi, lo = (tuple(kit.display_to_scene(kit.lin_to_srgb(kit.hexcol(h)))) for h in ('#ffcabc', '#947099'))   # (the painted snow's two colours)
-    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.30 * k, .20 * k, .30 * k), (.62 * k, .36 * k, .32 * k)), 'Roughness': .62,
+    hi, lo = (tuple(kit.display_to_scene(kit.lin_to_srgb(kit.hexcol(h)))) for h in (('#ffcabc', '#947099') if not cool else ('#e6b4bc', '#806a9c')))   # (the painted snow's two colours)
+    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.30 * k, .20 * k, .30 * k), (.62 * k, .36 * k, .32 * k) if not cool else (.50 * k, .40 * k, .50 * k)), 'Roughness': .62,
                                          'Emission Color': g.mix(up, lo, hi), 'Emission Strength': .62 * k})
     g.set(b.inputs['Normal'], g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .02, 'Height': f}).outputs[0])
     m.cycles.emission_sampling = 'NONE'

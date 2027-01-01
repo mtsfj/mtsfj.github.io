@@ -85,7 +85,7 @@ def turn_to(V, along, up):
     return V @ np.array([x, y, np.cross(x, y)])
 
 
-def sprig(name, mat, twig, seed, n=8, L=.034, w=.0205, stem=.046):
+def sprig(name, mat, twig, seed, n=8, L=.035, w=.0275, stem=.044):
     """a twig's end, +Z along it: small pointed leaves all round it, a tuft at its tip"""
     r = np.random.default_rng(seed)
     Vs, Ts, Ks, Ms, base = [], [], [], [], 0
@@ -102,7 +102,7 @@ def sprig(name, mat, twig, seed, n=8, L=.034, w=.0205, stem=.046):
         a = i * 2.399 + r.normal(0, .3)
         e = (1.15 if h < stem * .7 else .55) * r.uniform(.75, 1.25)
         d = np.array([math.cos(a) * math.sin(e), math.sin(a) * math.sin(e), math.cos(e)])
-        V, T = blade(L * r.uniform(.55, 1.2), w * r.uniform(.75, 1.15), r.uniform(.1, .45), r.uniform(.15, .55), 3)
+        V, T = blade(L * r.uniform(.55, 1.2), w * r.uniform(.75, 1.15), r.uniform(.1, .45), r.uniform(.15, .45), 3, .72)
         V = turn_to(V, d, np.array([-d[0] * .6, -d[1] * .6, 1.0]) + r.normal(0, .25, 3)) + np.array([0, 0, h]) + d * .006
         add(V, T, np.clip(r.uniform(.1, .9) + shades(len(V), 3, 0, 0, .22) - .05, 0, 1))
     q = np.array([(math.cos(a) * .0022, math.sin(a) * .0022, 0) for a in (0, 2.1, 4.2)])
@@ -141,7 +141,7 @@ DOJO_BOX = (0, 0, 250, 490)
 CUSHIONS = [(28, 66, 40, 30, 6.0), (101, 94, 31, 25, 6.6), (62, 112, 28, 17, 6.5), (24, 132, 38, 17, 5.9), (36, 170, 47, 28, 6.0), (114, 172, 32, 27, 6.5), (150, 180, 31, 27, 6.7), (92, 204, 28, 20, 6.4),
             (186, 218, 26, 28, 7.0), (26, 246, 40, 28, 5.8), (74, 244, 36, 30, 6.05), (142, 262, 36, 30, 6.5), (207, 262, 24, 30, 7.0), (168, 304, 36, 30, 6.7), (212, 306, 20, 26, 7.0), (36, 326, 40, 29, 5.6), (76, 344, 38, 31, 5.85),
             (128, 358, 38, 28, 6.2), (203, 366, 29, 32, 6.8), (170, 396, 34, 24, 6.5), (86, 420, 36, 29, 5.8), (126, 428, 38, 29, 6.05), (28, 412, 38, 28, 5.5), (200, 424, 26, 26, 6.6), (158, 446, 34, 16, 6.3), (40, 452, 44, 17, 5.6)]
-LEAF_TONES = [(0.0, '#020406'), (.26, '#05080e'), (.42, '#0c0f1e'), (.58, '#1b1b38'), (.74, '#2d2850'), (.86, '#40325e'), (.94, '#5f4066'), (1.0, '#8a5a78')]
+LEAF_TONES = [(0.0, '#03050a'), (.26, '#070a14'), (.42, '#0e1122'), (.58, '#1b1b38'), (.74, '#2d2850'), (.86, '#40325e'), (.94, '#5f4066'), (1.0, '#8a5a78')]
 LEADERS = [[(-4.35, 5.5, 2.8), (-4.62, 6.5, 3.5), (-4.72, 7.1, 4.6)], [(-4.6, 5.0, 3.0), (-4.95, 5.2, 4.2), (-4.7, 5.5, 5.8)],
            [(-4.0, 4.2, 2.8), (-3.5, 4.0, 3.6), (-3.3, 4.2, 4.6)], [(-4.7, 3.9, 2.9), (-5.0, 3.2, 3.9), (-5.2, 3.0, 5.0)]]
 
@@ -172,7 +172,7 @@ def dojo_tree(seed=3, log=True):
     def may(P, m=near):
         u, v = C.project(P)
         inside = (u >= -1) & (u < kit.W) & (v >= 0) & (v < kit.H)
-        above = (v < 12) & (u > 34 - .42 * np.maximum(0, -v))                    # (over the frame the painted outline goes on, leaning left: one dome)
+        above = (v < 12) & ((u > 34 - .42 * np.maximum(0, -v) - np.clip(-v / 60, 0, 1) * (45 + 95 * C.gnoise(P * 1.5, 88))))                    # (over the frame the painted outline goes on, leaning left: one dome)
         return (~inside | C.look(m, P, True)) & ~above & ~dojo_hits(P)
     u_ = 4.5
     sk = C.Skeleton()
@@ -219,7 +219,18 @@ def dojo_tree(seed=3, log=True):
             c = np.array(q) + rng.normal(0, .16, 3) + [0, 0, .12]
             if may(c[None])[0]:
                 pads.append((c, np.array([.42, .42, .27])))
-    drawn = [tuple(q[0]) for q in pads[:len(CUSHIONS)]]
+    lumps = []                                                                   # (a painted cushion is a handful of clumps that overlap)
+    for c, r in pads[:len(CUSHIONS)]:
+        k = 4 if r[0] < .20 else 6
+        for i in range(k):
+            a = 2 * np.pi * (i + rng.uniform(-.25, .25)) / k
+            e = np.array([math.cos(a) * .58, -abs(math.sin(a)) * .50, math.sin(a) * .48 + .06])
+            w = rng.uniform(.44, .62)
+            lumps.append((c + e * r, r * np.array([w, w, w * 1.12])))
+        lumps.append((c - [0, 0, r[2] * .1], r * .74))
+    n_drawn = len(lumps)
+    pads[:len(CUSHIONS)] = lumps
+    drawn = [tuple(q[0]) for q in pads[:n_drawn]]
     pads.sort(key=lambda q: np.linalg.norm(q[0] - tp[-1]))
     for c, r in pads:
         P = np.array(sk.p)
@@ -271,7 +282,7 @@ def dojo_tree(seed=3, log=True):
     ax = C.unit(d * .55 + C.unit(rng.normal(size=d.shape)) * .75 + [0, 0, .55])
     Pc, Pr = np.array([q[0] for q in pads]), np.array([q[1] for q in pads])
     for c_, r_, k_ in zip(Pc, Pr, [tuple(q[0]) in drawn for q in pads]):         # every cushion a dome of shoots, close like tiles
-        n_ = C.unit(rng.normal(size=(int((6200 if k_ else 3000) * r_[0] * r_[0]), 3)))
+        n_ = C.unit(rng.normal(size=(int((6600 if k_ else 2800) * r_[0] * r_[0]), 3)))
         n_ = n_[n_[:, 2] > -.55 + .30 * C.gnoise(n_ * 2 + c_, 3)]
         lean = (c_ - c0) * [1, 1, 0] * .22                                      # (its rim hangs outwards)
         rag = 1 + .24 * C.gnoise(n_ * 2.0 + c_ * 3, 7) + .10 * C.gnoise(n_ * 5 + c_, 8)
@@ -289,30 +300,30 @@ def dojo_tree(seed=3, log=True):
     q = np.argsort(np.argsort(lit)) / len(lit)
     up_ = own @ C.unit(np.array([.34, -.30, .89]))                               # (every cushion: its crest in the last light, then down to black)
     lump = C.gnoise(c * 4.2, 43) - C.gnoise((c + [.02, -.03, .09]) * 4.2, 43)    # (the clumps in a cushion, each with its own small shadow)
-    up_ = up_ / np.maximum(np.linalg.norm(own, axis=1), .55) + .10 * C.gnoise(c * 6, 41) + .62 * lump
+    up_ = up_ / np.maximum(np.linalg.norm(own, axis=1), .55) + .10 * C.gnoise(c * 6, 41) + .30 * lump
     cap = np.clip((up_ + .18) / .95, 0, 1)
-    crest = np.clip((up_ - .98) / .14, 0, 1) * np.clip(1.6 * q - .2, 0, 1)
-    tone = .24 + cap ** 1.1 * (.35 + .14 * q) + .20 * crest + rng.normal(0, .045, len(c))
+    crest = np.clip((up_ - .90) / .12, 0, 1) * np.clip(1.6 * q - .2, 0, 1)
+    tone = .21 + cap ** 1.1 * (.35 + .14 * q) + .20 * crest + rng.normal(0, .045, len(c))
     # from the painting's eye, only the painted cushions catch the light: what shows between them is nearly black
     mine = np.array([tuple(q[0]) in drawn for q in pads])[ci]
     pu, pv = C.project(c)
     seen = (pu > -6) & (pv > 0)
     back = seen & (c[:, 1] < 7.3) & (~mine | (np.linalg.norm(own, axis=1) > 1.28))
-    tone = np.where(back, tone * np.interp(c[:, 1], [6.75, 7.0], [.55, .85]), tone)
+    tone = np.where(back, tone * np.interp(c[:, 1], [6.75, 7.0], [.66, .88]), tone)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 8) + .5) / 8, 0, 1)
     lm = leaf_mat('dojo_leaf', LEAF_TONES, emit=.50, scale=1.2, tint=(.82, 1.06, 1.16), part=.40, rough=.30, thin=.35)
     kinds = [sprig('k%d' % i, lm, twig, i, n) for i, n in enumerate((9, 10, 8, 11, 7))]
     C.scatter('dojo_leaves', P, ax, rng.uniform(.8, 1.3, len(P)), tone, rng.integers(0, 5, len(P)), kinds, coll)
     foot(coll, G, rng, lm, bark, u_, seed, wood=[stem, great])
     # ---- the snow day
-    sn = C.snow_mat('dojo_snow', .46)
+    sn = C.snow_mat('dojo_snow', .46, cool=True)
     snow = [C.snow_on_wood(sk, 'dojo_snow_wood', sn, coll, .30, seed, u=u_)]
     sky = C.sunlight(c, [((0, 0, 1), 1)], cell=.085, reach=7, dens=1.0)
     T_, N_ = [], []
     for m_, (c_, r_) in enumerate(pads):                                         # a thick quilt draped on each cushion's crest, scalloped at its edge
-        n_ = C.unit(rng.normal(size=(int(5200 * r_[0] * r_[0]), 3)))
+        n_ = C.unit(rng.normal(size=(int(7500 * r_[0] * r_[0]), 3)))
         e_ = n_ @ C.unit(np.array([.12, -.10, 1.0]))
-        n_ = n_[e_ > .60 + .34 * C.gnoise(n_ * 2.0 + c_, 3) + .14 * C.gnoise(n_ * 6.5 + c_, 4)]
+        n_ = n_[e_ > .40 + .34 * C.gnoise(n_ * 2.0 + c_, 3) + .14 * C.gnoise(n_ * 6.5 + c_, 4)]
         w_ = n_ * r_ * (1 + .24 * C.gnoise(n_ * 2.0 + c_ * 3, 7) + .05 + .09 * np.maximum(0, n_[:, 2]) ** 3)[:, None]
         if tuple(c_) not in drawn:
             w_[:, 2] -= w_ @ ((c_ - c0) * [1, 1, 0] * .22) * .9
@@ -322,7 +333,7 @@ def dojo_tree(seed=3, log=True):
     cover = C.sunlight(np.vstack([T_, c]), [((0, 0, 1), 1)], cell=.12, reach=6, dens=.8)[:len(T_)]
     k = np.where((cover > .30) & C.look(C.dilate(vis, 3), T_, True) & may(T_, C.dilate(near, 3)))[0]
     snow.append(C.scatter('dojo_snow_leaves', T_[k], C.unit(N_[k] + [0, 0, .6]), rng.uniform(.75, 1.3, len(k)), np.ones(len(k)), rng.integers(0, 5, len(k)),
-                          [C.clump('dc%d' % i, sn, i, .058, .62) for i in range(5)], coll))
+                          [C.clump('dc%d' % i, sn, i, .046, .66) for i in range(5)], coll))
     for q in snow:
         q.hide_render = q.hide_viewport = True
     if log:
@@ -591,7 +602,7 @@ def machines_tree(seed=5, log=True):
               rng.integers(0, 3, m.sum()), [truss('si%d' % i, pm, twig, 20 + i, n_i, .045) for i, n_i in enumerate((1, 1, 2))], coll)
     foot(coll, G, rng, lm, bark, u_, seed, 1.25, name='rhodo', petals=pm, wood=[stem, great])
     # ---- the snow day: a cap on each star that looks up
-    sn = C.snow_mat('rhodo_snow', .56)
+    sn = C.snow_mat('rhodo_snow', .56, cool=True)
     snow = [C.snow_on_wood(sk, 'rhodo_snow_wood', sn, coll, .12, seed, u=u_)]
     top, nor = [], []                                                            # (a smooth bow of snow over the brow of every fan)
     for c_, d_, r_ in zip(Fc, Fd, Fr):
