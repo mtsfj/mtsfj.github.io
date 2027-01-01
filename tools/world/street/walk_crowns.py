@@ -327,8 +327,11 @@ class Wood:
         fine = noise(h, w, max(2, h // 7), max(3, int(w / 2.2)), rng, True)          # (the brush's hairs, along the limb)
         if self.rings:                                                         # (a cherry's short lines across)
             g = np.exp(-((noise(h, w, max(3, int(L / (.045 * big))), max(3, int(girth / (.16 * big))), rng, True) - 1.0) / .42) ** 2)
-            b = b + .7 * g
-            H = -.016 * f + .004 * g + .006 * b + .0016 * fine
+            b = b + .35 * g
+            H = -.016 * f + .002 * g + .006 * b + .0016 * fine
+            up = (noise(2, w, 1, 9, rng, True)[0] * .28 + noise(2, w, 1, 23, rng, True)[0] * .12) * h / L      # (nothing level goes round it)
+            y = np.clip(np.arange(h)[:, None] * .84 + h * .08 + np.clip(up, -h * .08, h * .08), 0, h - 1).astype(int)
+            H, f, b, fine = [q[y, np.arange(w)] for q in (H, f, b, fine)]
             return H * big, f * .8, b, fine
         H = -.020 * f - .008 * f2 + .005 * b + .0016 * fine
         return H * big, f, b, fine
@@ -814,8 +817,8 @@ def cherry():
         a = i * .628 + rng.normal() * .12
         e, L = np.array([math.cos(a), math.sin(a), 0]), rng.uniform(2.3, 4.2)
         s = np.array([-e[1], e[0], 0]) * rng.normal() * .5
-        q = curve([p[0] + e * .35 + UP * .75, p[0] + e * 1.45 + UP * .16, p[0] + e * (1.55 + L * .4) + s - UP * .02, p[0] + e * (1.5 + L) + s * .2 - UP * .12], .25)
-        w.add(q, np.linspace(.42, .05, len(q)) ** 1.1, 14, 60, big=1.0)
+        q = curve([p[0] + e * .35 + UP * .75, p[0] + e * 1.45 + UP * .16, p[0] + e * (1.55 + L * .4) + s - UP * .08, p[0] + e * (1.5 + L) + s * .2 - UP * .42], .25)
+        w.add(q, np.linspace(.42, .17, len(q)), 14, 60, big=1.0)
     n = grown(w, 'cherry', .11, lambda r: 18 if r > .4 else 12 if r > .2 else 7, lambda r: 48 if r > .3 else 24, lambda r: .5 if r > .4 else .9 if r > .2 else 1.3, short=1.6, skip=(0,))
     print('cherry', n, 'limbs')
     w.done('tree_cherry_wood', 84)
