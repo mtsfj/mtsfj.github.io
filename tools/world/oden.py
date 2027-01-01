@@ -2640,7 +2640,7 @@ def interior():
         stool(p, 18.12 + i * .85 + R.uniform(-.09, .09), zf, -6.55 + R.choice((-.06, 0, .03, .08)))
     # frames, a poster, hooks with a coat and a towel: along the near and front walls
     k = Fr((XF - .080, 0, 0), (0, -1, 0), (0, 0, 1))
-    for i, (a, z, w_, h_, m) in enumerate(((-17.15, 1.95, .16, .12, 'pcream'), (-16.80, 2.10, .12, .16, 'paper'), (-16.78, 1.72, .13, .10, 'pic'))):
+    for i, (a, z, w_, h_, m) in enumerate(((-17.15, 1.95, .16, .12, 'pcream'), (-16.80, 2.10, .12, .16, 'paper'), (-16.78, 1.72, .13, .10, 'paper_o'))):
         box(k, a - w_, a + w_, z - h_, z + h_, 0, .018, 'dark_in', .004, 1.4)
         box(k, a - w_ + .02, a + w_ - .02, z - h_ + .02, z + h_ - .02, .017, .020, m, .001, .8)
         for j in range(3):
@@ -2708,7 +2708,7 @@ def interior():
             bowl(p, 21.2 + i * .19, t + j * .02, xs + .22, .078, .055, ['ceramic', 'cer_blue', 'cer_red', 'ceramic', 'cer_dark'][i])
     box(p, 22.35, 22.85, t, t + .30, xs + .06, xs + .36, 'pdark', .012, 1.3)                                  # (a radio)
     lathe(p, (22.48, t + .15, xs + .36), [(.085, 0), (.085, .008), (.07, .012), (.06, .002), (0, .002)], 'steel', 'n', 20)
-    box(p, 22.62, 22.82, t + .17, t + .25, xs + .36, xs + .365, 'pic', .002)
+    box(p, 22.62, 22.82, t + .17, t + .25, xs + .36, xs + .365, 'paper_o', .002)
     for q in range(3):
         cyl(p, (22.65 + q * .07, t + .09, xs + .36), .018, 0, .018, 'steel_br', 'n', 12)
     # by the fridge: two posters, a shelf of trophies and a radio's twin, hooks with an apron; smoke on the plaster above the pots
