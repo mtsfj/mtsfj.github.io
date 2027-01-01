@@ -98,6 +98,19 @@ for v in bpy.data.objects['ichiraku_paving'].data.vertices:
     if v.co.x < 2.815 and -.005 < v.co.z < .1385 and (abs(v.co.y - 7.2) < .02 or abs(v.co.y - 11.4) < .02):
         v.co.x += .02
 
+# ---- dark in the painting: the two windows right of the tall building's balcony (their own lamps off; the first looks into the
+# balcony's room, which is lit, through its dark pane)
+for n in ('bath', 'living3', 'wall'):
+    L['tower_l_' + n].energy = 0
+for o in inside('tower'):
+    if o.type == 'MESH' and o.name.startswith('tower_room_bath'):
+        for i, m in enumerate(o.data.materials):
+            if m and m.name.startswith('tower_bulb'):
+                o.data.materials[i] = bpy.data.materials['tower_ceramic']
+for m in bpy.data.materials:
+    if m.name.startswith('tower_glass_e'):
+        m['kit_pane'] = (.0006, .0018, .004, .68)                          # (two faces to it: 0.9 in all)
+
 # ---- what the baking must know of materials made without the kit: clear panes; stains, which go into the wall's picture;
 # what keeps every vertex; and Ichiraku's noren, which the baking lets too much light through
 FILM = ('ichi_damp', 'ichi_dark_run', 'ichi_rust_run', 'ichi_soot_run', 'ichi_ring', 'ichi_smoke', 'center_rust', 'center_drip', 'glint', 'halo', 'steam')
