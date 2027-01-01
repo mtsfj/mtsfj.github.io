@@ -51,12 +51,12 @@ def T(x=0, y=0, z=0, rz=0, s=1.0):
 
 
 def solo(ob, name):
-    """Cuts what stands left of the room's partition (x < WX, past the front block) out of ob, into an object of its own."""
+    """Cuts what stands left of the room's partition (x < WX, past the front block), and the wing's roof fittings, out of ob, into an object of its own."""
     import bmesh
     bm = bmesh.new(); bm.from_mesh(ob.data); far = lambda f: min(v.co.y for v in f.verts) > Y1 - .03 and f.calc_center_median().y > Y1 + .004
     fs = [f for f in bm.faces if far(f) and min(v.co.x for v in f.verts) < WX - 1e-4 < WX + 1e-4 < max(v.co.x for v in f.verts)]
     bmesh.ops.bisect_plane(bm, geom=list({*fs, *(e for f in fs for e in f.edges), *(v for f in fs for v in f.verts)}), dist=1e-5, plane_co=(WX, 0, 0), plane_no=(1, 0, 0))
-    b2 = bm.copy(); hid = lambda f: far(f) and f.calc_center_median().x < WX
+    b2 = bm.copy(); hid = lambda f: far(f) and (f.calc_center_median().x < WX or (f.calc_center_median().y > 8.22 and min(v.co.z for v in f.verts) > 3.455))
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if hid(f)], context='FACES'); bmesh.ops.delete(b2, geom=[f for f in b2.faces if not hid(f)], context='FACES')
     me = ob.data.copy(); b2.to_mesh(me); bm.to_mesh(ob.data); o2 = bpy.data.objects.new(name, me); me.name = name; [c.objects.link(o2) for c in ob.users_collection]; return o2
 
@@ -643,9 +643,9 @@ def palette():
     def s(n, *a, **k): P[n] = pm(n, *a, **k)
     s('plaster', '#8f95a4', .88, col2='#858b9b', var=.06, grime=.1, streak=.1, scale=34, bump=.9, rel=.007, ao=.28, wear='#b9bdc6', dirt=.7)
     s('plaster2', '#8c8b92', .9, col2='#807f88', var=.06, grime=.12, streak=.12, scale=34, bump=1.0, rel=.008, ao=.34, dirt=.8)
-    s('plasterE', '#5a6c88', .85, col2='#52627c', var=.1, grime=.3, streak=.2, scale=30, bump=.6, dirt=.5)
+    s('plasterE', '#435269', .85, col2='#3c4a60', var=.1, grime=.3, streak=.2, scale=30, bump=.6, dirt=.5)
     s('plasterD', '#33474c', .85, col2='#2c3e43', var=.1, grime=.5, streak=.3, scale=5, bump=.45, dirt=.8, wear='#7d8c96')
-    s('tilewall', '#24404a', .5, col2='#1e3640', var=.3, grime=.3, wear='#3f5560', coat=.2, scale=14, dirt=.5)
+    s('tilewall', '#1c3a44', .55, col2='#17303a', var=.3, grime=.3, wear='#3f5560', coat=.2, scale=14, dirt=.5)
     s('siding', '#64868f', .62, col2='#557781', var=.5, grime=.15, ao=.1, streak=.2, wear='#8a94a6', stretch=(1, 1, 6))
     s('steel', '#3a4358', .5, .55, col2='#2e3548', var=.2, grime=.4, wear='#a9b0bd', weark=.9)
     s('stand', '#6a748c', .5, .4, col2='#5a647c', var=.1, grime=.3, wear='#a9b0bd')
@@ -659,7 +659,7 @@ def palette():
     s('wood', '#5a4034', .65, ao=.1, col2='#452f28', var=.5, grime=.4, stretch=(9, 1.2, 9), wear='#92705a')
     s('metalroof', '#66779a', .55, .15, col2='#586888', var=.2, grime=.5, streak=.3, wear='#8f9bb0')
     s('acwhite', '#6f7388', .5, col2='#646880', var=.1, grime=.35, streak=.3, wear='#e8ecf2')
-    s('achero', '#565a86', .55, col2='#4c5078', var=.05, grime=.3, streak=.25, wear='#8a8fb4'); s('acguard', '#8c90b0', .5, .2, col2='#7c80a2', var=.05, grime=.2); s('hubpk', '#b8889c', .5, var=.03, grime=.15)
+    s('achero', '#767ba6', .55, col2='#6a6f98', var=.05, grime=.3, streak=.25, wear='#8a8fb4'); s('acguard', '#8c90b0', .5, .2, col2='#7c80a2', var=.05, grime=.2); s('hubpk', '#b8889c', .5, var=.03, grime=.15)
     s('acdark', '#2c3244', .55, .3, var=.2)
     s('jambn', '#10182a', .6, col2='#0c1322', var=.02, grime=.2, wear='#3a4460')
     s('pipe', '#6a7692', .6, col2='#5c6882', var=.1, grime=.3, streak=.3, wear='#a0aac0')
@@ -681,14 +681,14 @@ def palette():
     s('wainscot', '#33285c', .5, col2='#2a204e', var=.25, grime=.3, wear='#7a68a8', dirt=.3)
     s('ceil', '#5a4680', .85, col2='#4e3c70', var=.15, grime=.4, scale=5)
     s('duct', '#744c8c', .42, .4, col2='#643f7a', var=.15, grime=.35, wear='#c8b4e0')
-    s('floor', '#3c1a28', .36, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, dust=0, bump=0, scale=16)
-    s('floor2', '#321622', .36, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, dust=0, bump=0, scale=16)
+    s('floor', '#2c121e', .27, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, dust=0, bump=0, scale=16)
+    s('floor2', '#260f19', .27, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, dust=0, bump=0, scale=16)
     s('cab', '#28357a', .42, col2='#222d68', var=.15, grime=.25, wear='#6f7ec0', scale=12, dirt=.15, coat=.2)
     s('cab2', '#5a2a80', .42, col2='#4c226e', var=.15, grime=.25, wear='#a070c8', scale=12, dirt=.15, coat=.2)
     s('cabin', '#12142a', .55, var=.2, grime=.2, wear='#4a4d78')
     s('panelpk', '#8a3aa0', .35, col2='#78308e', var=.12, grime=.2, wear='#d890e0', coat=.3)
     s('clawb', '#983072', .45, var=.1, col2='#842660', grime=.25, wear='#f0a0d0', coat=.2, emit=.2)
-    s('cabn', '#1b3560', .6, col2='#172e54', var=.1, grime=.15, scale=12, coat=.1, emit=.05, wear='#6f7ec0', dirt=.12); s('bandp', '#7a2c8c', .5, col2='#6c267e', var=.08, grime=.15, coat=.1, emit=.1, wear='#c080d8'); s('deckn', '#161c3a', .5, var=.1, grime=.15, wear='#4a4d78', emit=.12)
+    s('cabn', '#143058', .65, col2='#11294c', var=.1, grime=.15, scale=12, coat=.1, emit=.05, wear='#6f7ec0', dirt=.12); s('bandp', '#7a2c8c', .5, col2='#6c267e', var=.08, grime=.15, coat=.1, emit=.1, wear='#c080d8'); s('deckn', '#161c3a', .5, var=.1, grime=.15, wear='#4a4d78', emit=.12)
     s('framel', '#a06aae', .5, var=.05, grime=.1, emit=.25); s('trimdk', '#a8487e', .4, var=.1, grime=.1, coat=.2, emit=.08)
     s('trimpk', '#e0559a', .35, var=.1, grime=.1, coat=.4, emit=.35)
     s('candy', '#cfcfd8', .34, col2='#c2c2ce', var=.08, grime=.2, ao=.07, dirt=.5, wear='#f4f6ff', coat=.5)
@@ -1405,7 +1405,7 @@ def sides(col):
     for y in [7.55 + i * .75 for i in range(6)]: g.box(P['steel'], XB, XB + .2, y - .01, y + .01, 3.3, 3.325, .002)
     g.box(P['alu'], 7.0, 8.1, 8.6, 9.6, 3.35, 3.58, .01); g.box(P['frost'], 7.06, 8.04, 8.66, 9.54, 3.575, 3.595, .004); g.box(P['alu'], 7.54, 7.56, 8.62, 9.58, 3.58, 3.605, .002)
     for x, y, r in ((8.9, 9.2, .09), (9.6, 10.4, .11)): g.cyl(P['alu'], (x, y, 3.3), (x, y, 3.95), r, 18); g.lathe(P['alu'], (x, y, 3.93), (0, 0, 1), [(r * 1.9, 0), (r * 1.9, .02), (r * .5, .1), (.01, .11)], 18)
-    outdoor(g, T(8.6, 7.9, 3.52)); [g.box(P['conc'], 8.65 + q * .55, 8.8 + q * .55, 7.86, 8.24, 3.38, 3.505, .008) for q in (0, 1)]
+    outdoor(g, T(8.6, 7.72, 3.52)); [g.box(P['conc'], 8.65 + q * .55, 8.8 + q * .55, 7.70, 8.06, 3.38, 3.505, .008) for q in (0, 1)]
 
     # ---- the storey above: lapped boards over its walls, windows, a lit office inside
     z0, z1 = 3.42, 6.1; hs = [(.45, 1.65, 4.78, 5.72), (2.05, 2.95, 4.78, 5.72)]; hn2 = [(.7, 2.1, 4.55, 5.65), (2.75, 3.4, 4.85, 5.6)]; hb2 = [(.6, 1.7, 4.55, 5.6), (2.2, 2.9, 4.85, 5.6)]; hf2 = [(1.2, 2.6, 4.5, 5.6)]
@@ -1536,7 +1536,7 @@ def lights(col):
     for i, (x, y, c, w) in enumerate(((5.7, 5.7, '#e088ff', 18), (7.9, 5.6, '#c080ff', 30), (6.3, 8.6, '#b080ff', 18), (8.2, 8.9, '#a478ff', 18))): A('room%d' % i, 'AREA', (x, y, 3.05), c, w, .9, sy=1.6)
     A('up1', 'AREA', (6.6, 6.0, 2.55), '#c070ff', 16, 2.6, rot=(180, 0, 0), sy=2.4); A('up2', 'AREA', (7.6, 8.7, 2.55), '#ff58c8', 32, 3.6, rot=(180, 0, 0), sy=1.8)
     A('cabfill', 'AREA', (8.1, 9.0, .9), '#8a78ff', 4, 1.8, rot=(90, 0, 0), sy=.8)
-    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 78, 3.6, sy=.5).data.spread = math.radians(50); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 9, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ff9ac4', 6, .1); A('clawin2', 'POINT', (9.3, 6.3, 1.68), '#ff9ac4', 6, .1)
+    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 78, 3.6, sy=.5).data.spread = math.radians(50); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 5, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ff9ac4', 6, .1); A('clawin2', 'POINT', (9.3, 6.3, 1.68), '#ff9ac4', 6, .1)
     A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#ece8b4', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('solo_lampw', 'POINT', (4.7, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
@@ -1593,7 +1593,6 @@ def context(col, block=True):
     for i in range(16): g.box(road, 5.9 + i * .06, 5.93 + i * .06, 2.62, 2.9, SW - .002, SW + .002, .001)
     g.lathe(P['steel'], (3.7, 5.2, SW - .01), (0, 0, 1), [(.3, 0), (.3, .012), (.27, .014)], 32); [g.box(P['black'], 3.7 - .2, 3.7 + .2, 5.0 + i * .08, 5.03 + i * .08, SW, SW + .005, .001) for i in range(6)]
     for y0 in (1.0, 4.2, 7.4, 10.6): g.box(P['white'], 2.28, 2.4, y0, y0 + 2.9, -.002, .003, .001)
-    if block: g.lathe(P['cream'], (4.47, 8.22, 2.44), (0, 0, 1), [(.055, 0), (.045, .06), (.02, .1)], 14); g.tube(P['black'], [(4.47, 8.22, 2.54), (4.47, 8.22, 2.62), (4.62, 8.22, 2.6)], .01, 8); lamp('nbl', 'POINT', (4.42, 8.2, 2.4), '#ff9458', .5, .05, collection=col)
     g.done(col)
 
 
@@ -1604,7 +1603,7 @@ def dusk(front):
         for n, k in (('sign', 3), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 2.4), ('room1', 2.4), ('room2', 2.2), ('room3', 2.2), ('flank', 2), ('farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
         o = lamp('low_sun', 'SUN', (0, 0, 9), '#ff7a4a', 3.2, .05, collection=c); o.rotation_euler = Vector((-.42, 1, .33)).to_track_quat('Z', 'Y').to_euler(); o.data.angle = .3      # the last sun down the street, where the painting has it
     if front:
-        bpy.data.lights['arc_door'].energy *= .05; bpy.data.lights['arc_room0'].energy *= .3; bpy.data.lights['arc_room1'].energy *= .45; bpy.data.lights['arc_sign'].energy *= .2; bpy.data.lights['arc_signup'].energy *= .22; lamp('low', 'AREA', (4.35, 6.3, 2.64), '#cfe8dc', .6, .06, rot=(0, -30, 0), sy=1.3, collection=c)
+        bpy.data.lights['arc_door'].energy *= .05; bpy.data.lights['arc_room0'].energy *= .3; bpy.data.lights['arc_room1'].energy *= .3; bpy.data.lights['arc_up1'].energy *= .25; bpy.data.lights['arc_sign'].energy *= .2; bpy.data.lights['arc_signup'].energy *= .22; lamp('low', 'AREA', (4.35, 6.3, 2.64), '#cfe8dc', .6, .06, rot=(0, -30, 0), sy=1.3, collection=c)
         o = lamp('rim', 'SPOT', (4.72, 8.1, 6.75), '#ff6a34', 700, .05, collection=c); o.rotation_euler = Vector((-.40, 1.08, 2.28)).to_track_quat('Z', 'Y').to_euler(); o.data.spot_size = .15; o.data.spot_blend = .2
 
 
