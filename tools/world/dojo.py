@@ -12,6 +12,9 @@ Measured on assets/poster_settled.webp through the painting's camera (tools/zomb
 44..73, their bars at 1.90, 1.53, 1.18 and 0.83 m; the sign from column 80 to 97.5, from 1.52 to 2.62 m; the corner post
 to 107.7; upstairs the red boards end at column 131 (X = -5.38), the dark corner post at 140, the eave's round tiles run to
 column 183. All the rest (what the tree hides, the sides, the back, the inside) is made up for a house of its kind.
+
+The lit paper of the two front doors is an object of its own, light_dojo_door, its UVs 0 to 1 over each leaf (the second leaf
+mirrored, the glow between them), for the site's animation to change its material by name (tools/world/screens.py).
 """
 import math
 import os
@@ -175,7 +178,9 @@ def door(b, u0, u1, z0, z1, rails, y, flip, wood='post', mid=.83):
     vboards(b, wood, u0 + s, u1 - s, z0 + .085, mid - .045, .075, y + .024, .012, .62, gap=.005)
     for z in rails:
         b.box(wood, (u0 + s, y + .008, z - .009), (u1 - s, y + .026, z + .009), .002, .75)
+    old, b.group = b.group, '=light_dojo_door'
     pane(b, 'shoji', u0 + s, u1 - s, mid, z1 - .07, y + .03, flip, 7)
+    b.group = old
 
 
 def bracket_lamp(b, u, z, y=0.0):

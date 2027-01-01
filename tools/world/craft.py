@@ -493,13 +493,24 @@ class Bench:
             P = warp(P)
         self.add(mat, P, FF, N @ RN, V[:, :2] * size + .3, self.tone(tint, 0))
 
+    def panel(self, name, mat, P, n=5):
+        """a lit or a moving face, an object of its own called `name`, its UVs 0 to 1 over it: P its corners, seen from the front,
+        from the bottom left round by the bottom right"""
+        old, self.group = self.group, '=' + name
+        a, b_, c, d = (np.array(q, float) for q in P)
+        t = np.linspace(0, 1, n)
+        G = np.array([[(a * (1 - u) + b_ * u) * (1 - v) + (d * (1 - u) + c * u) * v for u in t] for v in t])
+        self.grid(mat, G, uv=np.array([[(u, v) for u in t] for v in t]), spread=0)
+        self.group = old
+
     # -- the meshes
     def flush(self, coll, mats, prefix):
         obs = []
         for (group, mat), B in self.b.items():
             v, n = np.concatenate(B['v']), np.concatenate(B['n'])
             uv, c = np.concatenate(B['uv']), np.concatenate(B['c'])
-            me = bpy.data.meshes.new(f'{prefix}_{group}_{mat}')
+            name = group[1:] if group[0] == '=' else f'{prefix}_{group}_{mat}'
+            me = bpy.data.meshes.new(name)
             me.from_pydata(v.tolist(), [], B['f'])
             li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li)
             ul = me.uv_layers.new(name='UVMap')
@@ -508,7 +519,8 @@ class Bench:
             ca.data.foreach_set('color', np.concatenate([c, np.ones((len(c), 1))], 1).astype(np.float32).ravel())
             me.normals_split_custom_set_from_vertices(n.tolist())
             me.materials.append(mats[mat])
-            ob = bpy.data.objects.new(me.name, me)
+            ob = bpy.data.objects.new(name, me)
+            ob['uv01'] = int(group[0] == '=')
             coll.objects.link(ob)
             obs.append(ob)
         return obs
@@ -814,18 +826,21 @@ def export_glb(objs, path, size=512):
     new = []
     for o in objs:
         g, k = out[o.data.materials[0].name]
+        k = 1.0 if o.get('uv01') else k
         d = o.data.copy(); d.name = o.data.name + '_glb'
         a = np.empty(len(d.loops) * 2, np.float32); d.uv_layers[0].data.foreach_get('uv', a)
         d.uv_layers[0].data.foreach_set('uv', a / k)
         d.materials.clear(); d.materials.append(g)
-        x = bpy.data.objects.new(o.name + '_', d)
+        keep_, o.name = o.name, o.name + '.src'
+        x = bpy.data.objects.new(keep_, d); d.name = keep_
         sc.collection.objects.link(x); x.select_set(True); new.append(x)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_image_format='JPEG',
                               export_image_quality=80, export_vertex_color='MATERIAL', export_cameras=False, export_lights=False,
                               export_animations=False)
-    for x in new:
-        bpy.data.objects.remove(x)
+    for x, o in zip(new, objs):
+        n_ = x.name
+        bpy.data.objects.remove(x); o.name = n_
     sc.cycles.samples = old
     print('glb', path, os.path.getsize(path) // 1024, 'KB')
 

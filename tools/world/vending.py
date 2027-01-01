@@ -10,6 +10,12 @@ column 227 to 286, its feet on row 730 (D = 10.60 m); the machines face the stre
 288, 308, 326 and 343 (D = 10.95 to 12.6 m), their tops on rows 578 to 582 (1.83 m over the road); the lean-to's front beam at
 X = -4.50 m from column 300 to 381, from 1.94 to 2.06 m, its round tiles to 2.17 m; the navy post at columns 343 to 352. The
 drinks, their names and the badges are made up.
+
+What moves or blinks on the site is an object of its own, its UVs 0 to 1 over its face, its name fixed (tools/world/screens.py
+puts an animated material on it by this name; the one it has here is the still):
+    screen_vending_red      the glass of the case, the whole red face
+    light_vending_logo      the round badge's lit disc
+    light_vending_1, _2, _3 the lit backs of the three windows, from the nearest machine on (green and blue, amber, red)
 """
 import math
 import os
@@ -174,7 +180,8 @@ def machine(b, y, body, frame, header, pal, k):
         b.ball('cw', (.06 + .425 * b.r.random(), .005, 1.745 + .045 * b.r.random()), b.r.uniform(.002, .005), 8)
     # the window: its lit back, three glass shelves of dummies, tubes up both sides, the panes
     x0, x1, q0, q1 = .030, w - .030, .998, 1.500
-    b.box('back', (x0, .046, q0), (x1, .052, q1), 0)
+    b.panel(f'light_vending_{k + 1}', 'back', ((x0, .046, q0), (x1, .046, q0), (x1, .046, q1), (x0, .046, q1)))
+    b.box('white', (x0, .0475, q0), (x1, .052, q1), 0)
     for a in (x0 - .001, x1 - .003):
         b.box('white', (a, .014, q0), (a + .004, .05, q1), 0)
     b.box('white', (x0, .014, q1 - .004), (x1, .05, q1), 0)
@@ -309,7 +316,7 @@ def case(b):
     b.box('frame', (x0, k - .02, .350), (r(k) - .002, k, 1.741), .003, .9)
     b.box('blackm', (-5.192, k - .028, .350), (r(k) - .03, k - .02, 1.741), 0)
     b.box('frame', (-5.192, f + .012, 1.520), (-4.629, f + .034, 1.548), .003, 1.1)          # (the rail across the glass)
-    b.box('glass', (-5.192, f + .001, .350), (-4.629, f + .003, 1.741), 0)
+    b.panel('screen_vending_red', 'glass', ((-5.192, f + .002, .350), (-4.629, f + .002, .350), (-4.629, f + .002, 1.741), (-5.192, f + .002, 1.741)))
     for x in (-5.196, -4.634):
         b.box('rubber', (x, f + .008, .350), (x + .008, f + .02, 1.741), .002, grain=2)
     for x, z in ((-5.21, .32), (-4.592, .32), (-5.21, 1.785), (-4.592, 1.785)):
@@ -330,7 +337,10 @@ def case(b):
     b.lathe('red', [(.140, -.03), (.140, 0), (.134, .006), (.108, .006), (.104, 0)], c, (0, -1, 0), 40, False)
     for q in (.140, .112):
         b.lathe('neon', [(q + .006, 0), (q + .0042, .0042), (q, .006), (q - .0042, .0042), (q - .006, 0)], (c[0], c[1] - .008, c[2]), (0, -1, 0), 40, False, smooth=True)
-    b.lathe('disc', [(.106, 0), (0, .004)], c, (0, -1, 0), 40, False)
+    b.group = '=light_vending_logo'
+    b.grid('disc', np.array([[(c[0] + q * .106 * math.cos(t), c[1] - .004 * (1 - q), c[2] + q * .106 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 41)] for q in np.linspace(.002, 1, 6)]),
+           uv=np.array([[(.5 + .5 * q * math.cos(t), .5 + .5 * q * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 41)] for q in np.linspace(.002, 1, 6)]), spread=0, flip=True)
+    b.group = 'cooler'
     sh = [(-.050, .046), (-.026, .054), (0, .048), (.026, .054), (.050, .046), (.050, -.006), (.040, -.032), (0, -.062), (-.040, -.032), (-.050, -.006)]
     b.prism('dred', [(c[0] + u, c[2] + v) for u, v in sh], 'xz', c[1] - .012, c[1] - .003, bev=.003)
     b.text('disc', '泡', (c[0], c[1] - .0125, c[2] - .002), (1, 0, 0), (0, 0, 1), .074, .002, bold=.02)
