@@ -732,7 +732,7 @@ def ground(col, L, lamps):
     v = n.new('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); n.put(v.inputs['Vector'], p); v.inputs['Scale'].default_value = 3.4      # setts and cracks
     k = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.09, v.outputs[0]), 0.26, 0.74)
     n.put(b.inputs['Base Color'], n.mix(1.0, n.mix(1.0, n.mix(1.0, n.attr('Col'), n.comb(k, k, k), 'MULTIPLY'), n.mix(n.attr('road', 'Fac'), (1.0, 1.0, 1.0, 1.0), paving(n, p)), 'MULTIPLY'), n.ramp(q, [(0.3, (170, 164, 180)), (0.7, (255, 255, 255))]), 'MULTIPLY'))
-    wet = n.noise(p, 0.16, 4, 0.6); n.put(b.inputs['Roughness'], n.mix(n.math('MULTIPLY', n.smooth(0.50, 0.60, wet), n.attr('road', 'Fac')), (0.70, 0.70, 0.70, 1), (0.20, 0.20, 0.20, 1)))        # still wet in the hollows
+    wet = n.noise(p, 0.16, 4, 0.6); n.put(b.inputs['Roughness'], n.mix(n.math('MULTIPLY', n.smooth(0.50, 0.60, wet), n.attr('road', 'Fac')), (0.72, 0.72, 0.72, 1), (0.34, 0.34, 0.34, 1)))        # still wet in the hollows
     b.inputs['Specular IOR Level'].default_value = 0.6
     u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = 0.35; u.inputs['Distance'].default_value = 0.05; n.put(u.inputs['Height'], n.math('MULTIPLY', n.math('ADD', k, n.noise(p, 9.0, 4, 0.7)), n.smooth(0.60, 0.48, wet))); n.put(b.inputs['Normal'], u.outputs[0])
     lampl = n.new('ShaderNodeAddShader'); n.t.links.new(b.outputs[0], lampl.inputs[0])
@@ -759,7 +759,7 @@ HERO = [
     (681, 246, 10.0, 579.5, dict(seed=27, W=9.0, L=5.2, floors=2, kind='x', pitch=0.52, litp=0.95)),
     (660, 240, -14.0, 585.0, dict(seed=28, W=5.6, L=5.0, floors=2, kind='x', pitch=0.52, litp=0.95)),
     (690, 222, 9.0, 591.5, dict(seed=8, W=5.0, L=5.0, floors=2, kind='x', pitch=0.52, litp=0.95)),
-    (749, 193, 36.0, 611.0, dict(seed=9, W=9.4, L=6.4, floors=2, kind='x', pitch=0.80, litp=0.75, front='slat')),
+    (749, 193, 36.0, 611.0, dict(seed=9, W=9.4, L=6.4, floors=2, kind='x', pitch=0.80, litp=1.0, front='slat')),
     (727, 219, 26.0, 602.0, dict(seed=30, W=4.8, L=7.0, floors=2, kind='y', pitch=0.92, litp=0.9, front='slat')),
     (741, 212, 14.0, 600.0, dict(seed=11, W=6.4, L=6.0, floors=2, kind='x', pitch=0.60, litp=0.6)),
     (740, 240, -8.0, 591.0, dict(seed=32, W=5.4, L=7.0, floors=2, kind='y', pitch=0.88, litp=0.95)),

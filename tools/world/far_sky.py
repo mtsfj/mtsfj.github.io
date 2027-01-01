@@ -43,11 +43,11 @@ def moon(col):
     m, q = fc.material('far_moon')
     g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
     lit = q.vmath('DOT_PRODUCT', nn, tuple(s), out=1)
-    seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.55, lit))      # (craters along its edge of shade)
+    seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.26, lit))      # (craters along its edge of shade)
     k = q.math('MULTIPLY', q.smooth(0.0, 0.16, lit), q.math('MULTIPLY_ADD', q.smooth(0.38, 0.62, seas), 0.45, 0.62))
     k = q.math('MULTIPLY', k, q.math('SUBTRACT', 1.0, g.outputs['Backfacing']))
     k = q.math('MULTIPLY', k, q.smooth(0.92, 0.45, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))
-    k = q.math('MULTIPLY', k, q.smooth(-0.99, -0.84, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))       # the upper horn melts into the sky
+    k = q.math('MULTIPLY', k, q.smooth(-1.0, -0.94, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))       # the upper horn melts into the sky
     tr = q.new('ShaderNodeBsdfTransparent'); a = q.new('ShaderNodeAddShader')
     q.t.links.new(tr.outputs[0], a.inputs[0]); q.t.links.new(q.emit((*GLOW, 1), k), a.inputs[1]); q.out(a.outputs[0])
     ob.data.materials.append(m)
@@ -111,6 +111,7 @@ def dissolve(n, s, z0, z1, tint, dusk, c):
     air = far; far = n.math('MULTIPLY', far, here)                         # (that thick veil is what the painting's eye sees; elsewhere, plain air)
     lost = n.math('MULTIPLY', n.math('SUBTRACT', 1.0, n.math('DIVIDE', n.math('SUBTRACT', z, z0), z1 - z0), clamp=True), far)
     grey = n.new('ShaderNodeRGBToBW'); n.put(grey.inputs[0], c); w = n.math('MULTIPLY_ADD', n.math('POWER', n.math('MINIMUM', grey.outputs[0], 0.6), 0.6), 2.1, 0.30)
+    con = 0.45 if dusk[0] > 160 else 1.0; w = n.math('MULTIPLY_ADD', w, con, 0.98 * (1 - con))          # (the farther one softer)
     dark = n.mix(1.0, glow(dusk), n.comb(w, w, w), 'MULTIPLY')                    # (its stones and boards still show through the air)
     lost = n.math('MULTIPLY', n.math('ADD', lost, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g.outputs['Position'], 0.011, 3, 0.55), 0.5), n.math('MULTIPLY', n.math('MULTIPLY', n.smooth(0.02, 0.35, lost), n.smooth(1.0, 0.70, lost)), 0.20))), far, clamp=True)      # in slow uneven wisps
     # the painter's own steps from the dark wood to the sky
@@ -136,7 +137,7 @@ def materials(z0, z1, tint, name, dusk):
             if k == 'tile':                                               # tile over tile, down the slope
                 f = n.math('FRACT', n.math('MULTIPLY', n.sep(p)[2], 1 / (PX * 0.62))); f = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, f), 0.65, 0.42); c = n.mix(1.0, c, n.comb(f, f, f), 'MULTIPLY')
                 w = n.new('ShaderNodeTexWhiteNoise'); n.put(w.inputs[0], n.vmath('FLOOR', n.vmath('MULTIPLY', p, (1 / (PX * 1.15), 1 / (PX * 1.15), 1 / (PX * .62))))); c = n.mix(1.0, c, n.ramp(w.outputs[0], [(0.0, (150, 138, 150)), (0.5, (226, 218, 224)), (0.93, (255, 250, 246)), (1.0, (255, 214, 190))]), 'MULTIPLY')      # no two tiles fired alike
-                mo = n.noise(p, 0.05, 4, 0.7); c = n.mix(n.math('MULTIPLY', n.smooth(0.58, 0.68, mo), 0.55), c, rgba((108, 96, 92)))
+                mo = n.noise(p, 0.05, 4, 0.7); c = n.mix(n.math('MULTIPLY', n.smooth(0.53, 0.62, mo), 0.70), c, rgba((108, 96, 92)))
             else:                                                         # the grain, streaks of weather
                 f = n.noise(n.vmath('MULTIPLY', p, (1.1, 1.1, 0.12)), 0.9, 5, 0.72); c = n.mix(1.0, c, n.ramp(f, [(0.30, (138, 126, 140)), (0.66, (255, 252, 250))]), 'MULTIPLY')
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.5
@@ -174,7 +175,7 @@ def pagoda(col):
                     B.face(q, TILE, tile * (0.72 + 0.25 * b / nv))
                     if b < 6:                                             # the soffit, a little lower
                         q = [pt(sd, us[a], vs[b], -0.55 - b * 0.55), pt(sd, us[a], vs[b + 1], -0.55 - (b + 1) * 0.55), pt(sd, us[a + 1], vs[b + 1], -0.55 - (b + 1) * 0.55), pt(sd, us[a + 1], vs[b], -0.55 - b * 0.55)]
-                        B.face(q, WALL, dark * 0.55)
+                        B.face(q, WALL, lin((150, 78, 74)) * .9)
                 B.face([pt(sd, us[a], 0, -0.55), pt(sd, us[a + 1], 0, -0.55), pt(sd, us[a + 1], 0, 0.12), pt(sd, us[a], 0, 0.12)], WALL, lin((222, 128, 116)))   # the eave's board
             nr = 20 if fc.PLAIN else 34                                                       # rows of round tiles, running down
             for a in range(nr + 1):
@@ -264,7 +265,7 @@ def pagoda(col):
         prevr = (r, zz)
     axis = ZP(158.8) / S; tipz = ZP(106.5) / S
     ring(B, 1.15 * S, 0.45 * S, axis * S, tipz * S, bronze * 0.9, 8)
-    for k, (row, r) in enumerate(((157, 4.4), (152.6, 4.5), (148.4, 4.4), (144.2, 4.3), (140, 4.1), (135.6, 3.9), (131, 3.0), (126.8, 2.8))):
+    for k, (row, r) in enumerate((row_, r_ * .84) for row_, r_ in ((157, 4.4), (152.6, 4.5), (148.4, 4.4), (144.2, 4.3), (140, 4.1), (135.6, 3.9), (131, 3.0), (126.8, 2.8))):
         zz = ZP(row) / S; ring(B, r * 0.55 * S, r * S, (zz - 0.75) * S, (zz - 0.1) * S, bronze * 1.05, 16); ring(B, r * S, r * 0.6 * S, (zz - 0.1) * S, (zz + 0.75) * S, bronze * 1.3, 16)
         for a in range(8):
             t = 2 * math.pi * a / 8; bell(B, np.array([r * math.cos(t) * S, r * math.sin(t) * S, (zz - 1.6) * S]), 0.28 * S, 0.8 * S, bronze)
@@ -351,7 +352,7 @@ def crag(col, name, x, y, z1, r1, r0, seed, mat):
     i = np.arange(na)[:, None] * nz + np.arange(nz - 1)[None]; j = ((np.arange(na) + 1) % na)[:, None] * nz + np.arange(nz - 1)[None]
     f = np.stack([i, i + 1, j + 1, j], -1).reshape(-1, 4)
     g = fbm2(u * 40, T * 40, seed + 3, 40, 4); ledge = np.clip(np.gradient(r, axis=1) / np.maximum(np.abs(np.gradient(z, axis=1)), 0.5) * 0.55, 0, 1)
-    c = lin((158, 112, 118)) * (0.70 + 0.75 * set_[..., None] + 0.35) * (1 - 0.55 * smooth(0.09, 0.0, edge))[..., None] * (0.55 + 0.9 * g[..., None]) * (0.72 + 0.62 * smooth(.25, .75, led - np.floor(led)))[..., None] * (0.75 + 0.4 * noise2(T * 60, 0 * T, seed + 4)[..., None]); moss = np.maximum(0.8 * smooth(0.55, 0.9, ledge) * smooth(0.45, 0.65, g), smooth(0.88, 0.95, T))[..., None]
+    c = lin((196, 146, 146)) * (0.70 + 0.75 * set_[..., None] + 0.35) * (1 - 0.55 * smooth(0.09, 0.0, edge))[..., None] * (0.55 + 0.9 * g[..., None]) * (0.72 + 0.62 * smooth(.25, .75, led - np.floor(led)))[..., None] * (0.75 + 0.4 * noise2(T * 60, 0 * T, seed + 4)[..., None]); moss = np.maximum(0.8 * smooth(0.55, 0.9, ledge) * smooth(0.45, 0.65, g), smooth(0.88, 0.95, T))[..., None]
     c = c * (1 - moss) + lin((70, 52, 72)) * (0.4 + 1.2 * fbm2(v[:, 0].reshape(T.shape) / 60, v[:, 1].reshape(T.shape) / 60, seed + 9, 0, 3))[..., None] * moss
     ob = fc.mesh(name, v, f, col); fc.set_colour(ob, c.reshape(-1, 3)); fc.set_value(ob, smooth(r0 * 3, r0 * 4, r).reshape(-1), 'rim'); ob.data.materials.append(mat); ob['kind'] = 'solid'
     # pines on its ledges
@@ -381,10 +382,10 @@ def mist(col, name, x, y, r0, seed):
         if not me:
             me = fuji.billow(col, 'crag_mist_%d' % k, 300 + k, 420 + 60 * k, 210, 120 + 20 * k, 14.0 if fc.PLAIN else 6.0); me.materials.clear(); me.materials.append(mats)
         shapes.append(me)
-    for i in range(15):
-        a = 2 * math.pi * i / 15 + rng.normal() * .2; r = r0 * rng.uniform(.95, 2.1); z = rng.uniform(40, 150) if i % 3 else rng.uniform(230, 420); r = r if i % 3 else r0 * rng.uniform(.85, 1.3)
+    for i in range(10):
+        a = 2 * math.pi * i / 10 + rng.normal() * .2; r = r0 * rng.uniform(.95, 2.1); z = rng.uniform(40, 150) if i % 3 else rng.uniform(230, 420); r = r if i % 3 else r0 * rng.uniform(.85, 1.3)
         o = bpy.data.objects.new(name + '_mist', shapes[i % 3]); col.objects.link(o); o.location = (x + r * math.cos(a), y + r * math.sin(a), z); o.rotation_euler = (0, 0, a + math.pi / 2 + rng.normal() * .3)
-        k = rng.uniform(.30, .78); o.scale = (k, k, k * .9); o['kind'] = 'solid'; out.append(o)
+        k = rng.uniform(.55, 1.05); o.scale = (k, k, k * .8); o['kind'] = 'solid'; out.append(o)
     return out
 
 
@@ -403,11 +404,11 @@ def monolith(col):
     """a ruined tower of great blocks, its shoulder broken, shedding stones; they part more and more towards its foot"""
     rng = np.random.default_rng(11); B = Build(); S = MX; m = np.array(MONO); cx = 775.5
     lo = lambda row: (np.interp(row, m[:, 0], m[:, 1]), np.interp(row, m[:, 0], m[:, 2]))
-    col0 = [lin((186, 116, 122)), lin((160, 92, 104)), lin((212, 148, 142)), lin((132, 76, 92))]; n = 0
+    col0 = [lin((186, 116, 122)), lin((160, 92, 104)), lin((212, 148, 142)), lin((132, 76, 92)), lin((168, 134, 140)), lin((206, 148, 122)), lin((138, 112, 138)), lin((176, 120, 112))]; n = 0
     def stone(x, y, row, w, d, h, loose, c):
         """one block, its corners knocked off (a box cut at four of its corners)"""
         q = Build(); hw, hd, hh = w / 2, d / 2, h / 2; j = min(w, d, h) * 0.26
-        k = [rng.choice([rng.uniform(.06, .25), rng.uniform(.4, .9)], p=[.75, .25]) * min(hw, hd) for _ in range(4)]
+        k = [rng.choice([rng.uniform(.14, .38), rng.uniform(.5, 1.0)], p=[.66, .34]) * min(hw, hd) for _ in range(4)]
         out = [(-hw + k[0], -hd), (hw - k[1], -hd), (hw, -hd + k[1]), (hw, hd - k[2]), (hw - k[2], hd), (-hw + k[3], hd), (-hw, hd - k[3]), (-hw, -hd + k[0])]
         lo_, hi_ = [np.array([a + rng.normal() * j * .4, b + rng.normal() * j * .4, -hh + rng.normal() * j * .5]) for a, b in out], [np.array([a * rng.uniform(.84, .99), b * rng.uniform(.84, .99), hh + rng.normal() * j]) for a, b in out]
         mid = [np.array([a * 1.03, b * 1.03, hh * rng.uniform(.45, .75)]) for a, b in out]
@@ -435,14 +436,14 @@ def monolith(col):
                         continue
                     d = rng.uniform(1.8, 2.6); e = d / 2 + flute - out - rng.uniform(-.5, .55); k = 1 - .45 * loose
                     x, y = [(t, -dp / 2 + e), (x1 - e, t), (t, dp / 2 - e), (x0 + e, t)][side]; W_, D_ = (w * .97, d) if side % 2 == 0 else (d, w * .97)
-                    c = col0[rng.integers(4)] * rng.uniform(.75, 1.25) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((104, 90, 96)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
+                    c = col0[rng.integers(8)] * rng.uniform(.75, 1.25) * (.55 + .9 * noise2(t * .22, row * .12, 9)); mo = float(smooth(.58, .75, noise2(t * .3 + 7, row * .14, 19))); c = c * (1 - .6 * mo) + lin((112, 108, 88)) * .6 * mo; stone(x, y, row + h / 2, W_ * k, D_ * k, h * .97 * k, loose, c); n += 1
             if row < 283 or 306 < row < 311:                              # broken tops
                 for _ in range(16):
-                    c = col0[rng.integers(4)]; stone(rng.uniform(x0 + 1, x1 - 1), rng.uniform(-dp / 2 + 1, dp / 2 - 1), row + rng.uniform(-.6, 1.5), rng.uniform(1, 2.6), rng.uniform(1, 2.6), rng.uniform(1, 2.4), 0, c); n += 1
+                    c = col0[rng.integers(8)]; stone(rng.uniform(x0 + 1, x1 - 1), rng.uniform(-dp / 2 + 1, dp / 2 - 1), row + rng.uniform(-.6, 1.5), rng.uniform(1, 2.6), rng.uniform(1, 2.6), rng.uniform(1, 2.4), 0, c); n += 1
         row += h
     for _ in range(330):                                                  # the fallen blocks, heaped on the rock
         a, r = rng.uniform(0, 2 * math.pi), 24 * math.sqrt(rng.random()); w = rng.uniform(1.2, 3.8)
-        stone(cx + r * math.cos(a), r * math.sin(a), 389 - max(0, 6.5 - r * .36) * rng.random() - w * .3, w, w * rng.uniform(.6, 1), w * rng.uniform(.5, .9), 0.12, col0[rng.integers(4)] * rng.uniform(.6, 1.4))
+        stone(cx + r * math.cos(a), r * math.sin(a), 389 - max(0, 6.5 - r * .36) * rng.random() - w * .3, w, w * rng.uniform(.6, 1), w * rng.uniform(.5, .9), 0.12, col0[rng.integers(8)] * rng.uniform(.6, 1.4))
     # its core, seen between the blocks: dark, with the painted gold in its cracks
     core = Build()
     for r0 in np.arange(283, 392, 3.0):
@@ -464,7 +465,7 @@ def monolith(col):
             q(ox - ow * .8, ox + ow * .8, o1 - (o1 - o0) * .45, o1, f - s_ * 1.7, f - s_ * 1.9, em((232, 134, 92)) * .55 * k_, LIT); q(ox - ow * .5, ox + ow * .5, o1 - (o1 - o0) * .25, o1, f - s_ * 1.5, f - s_ * 1.7, em((246, 168, 112)) * .8 * k_, LIT)
     B.add(core)
     yaw = -math.atan2(MONO_X, D_MONO)
-    ob = finish(col, 'far_monolith', B, materials(ZM(358), ZM(306), 0.86, 'monolith', (202, 88, 94)), (MONO_X, D_MONO, 0), yaw)
+    ob = finish(col, 'far_monolith', B, materials(ZM(358), ZM(300), 0.91, 'monolith', (184, 92, 98)), (MONO_X, D_MONO, 0), yaw)
     print('monolith blocks', n)
     return [ob, crag(col, 'far_monolith_crag', MONO_X, D_MONO, ZM(389), 27 * S, 420, 15, ob.data.materials[0])]
 
@@ -478,7 +479,7 @@ def build(collection, sky=True):
     only = bpy.data.collections.new('far_sky_lit')
     for o in lit:
         only.objects.link(o)
-    for nm, e, c, d, ang in (('far_last_light', 8.5, (255, 158, 122), (-0.93, 0.12, 0.28), 1), ('far_dusk', 2.1, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
+    for nm, e, c, d, ang in (('far_last_light', 8.5, (255, 158, 122), (-0.78, -0.34, 0.34), 1), ('far_rim', 4.5, (255, 126, 112), (0.72, 0.62, 0.24), 3), ('far_dusk', 2.1, (150, 122, 205), (0.5, -0.6, 0.6), 40)):
         l = bpy.data.lights.new(nm, 'SUN'); l.energy = e; l.color = tuple(lin(c)); l.angle = math.radians(ang); o = bpy.data.objects.new(nm, l); collection.objects.link(o)
         o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); o.light_linking.receiver_collection = only; o.light_linking.blocker_collection = only
     return out + lit
