@@ -5276,6 +5276,12 @@ def _alone(o):
         up = np.cross(n, right)
         u, v = Q @ right, Q @ up
         T = np.stack([(u - u.min()) / max(np.ptp(u), 1e-6), 1 - (v - v.min()) / max(np.ptp(v), 1e-6)], -1)
+        if ar[keep].sum() / 2 > .98 * np.ptp(u) * np.ptp(v):             # (cut in small ones, flat and full: two triangles do)
+            at = float(np.mean(Q @ n))
+            c_ = [right * x + up * y + n * at for x, y in ((u.min(), v.min()), (u.max(), v.min()), (u.max(), v.max()), (u.min(), v.max()))]
+            Q = np.array([[c_[i] for i in t] for t in ((0, 1, 2), (0, 2, 3))])
+            t_ = ((0, 1), (1, 1), (1, 0), (0, 0))
+            T = np.array([[t_[i] for i in t] for t in ((0, 1, 2), (0, 2, 3))], float)
     o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
     still = None
     if o.name.startswith('screen_') and mt is not None and mt.node_tree and mt.get('kit_glass') != 'clear' and any(n.type in ('TEX_IMAGE', 'EMISSION') for n in mt.node_tree.nodes):
