@@ -5057,7 +5057,7 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     lots = {}
     for o in objs:
         lots.setdefault(frozenset(k for k in bound if o.name in k.all_objects), []).append(o)
-    full, films, hidden = [], [], []
+    full, films, hidden, turned_ = [], [], [], []
     for ks, os_ in lots.items():
         q = _merged(os_, name + '_lot')
         g_ = [bool(m and (m.get('kit_glass') == 'clear' or m.get('kit_film'))) for m in q.data.materials] or [False]
@@ -5082,16 +5082,30 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
             c_ = np.empty(len(q.data.polygons) * 3, np.float32)
             q.data.polygons.foreach_get('center', c_)
             back_ = [i for i, r in enumerate(np.round(c_.reshape(-1, 3) * 2000).astype(int).tolist()) if tuple(r) in behind]
-            if back_:
-                bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in back_])
+            if back_:                                                    # (on their own: a normal shared with the others would be neither's)
+                t = q.copy()
+                t.data = q.data.copy()
+                sc.collection.objects.link(t)
+                on_ = set(back_)
+                b2 = bmesh.new()
+                b2.from_mesh(t.data)
+                bmesh.ops.delete(b2, geom=[f for i, f in enumerate(b2.faces) if i not in on_], context='FACES')
+                bmesh.ops.reverse_faces(b2, faces=b2.faces[:])
+                for ed in b2.edges:
+                    ed.smooth = len(ed.link_faces) == 2 and ed.calc_face_angle(0) < .6
+                b2.to_mesh(t.data)
+                b2.free()
+                if 'custom_normal' in t.data.attributes:
+                    t.data.attributes.remove(t.data.attributes['custom_normal'])
+                bmesh.ops.delete(bm, geom=[bm.faces[i] for i in back_], context='FACES')
                 bm.to_mesh(q.data)
-                if 'custom_normal' in q.data.attributes:
-                    q.data.attributes.remove(q.data.attributes['custom_normal'])
+                turned_.append((t, ks))
         bm.free()
-        for k in ks:
-            k.objects.link(q)
-            k.collection_objects[-1].light_linking.link_state = k.collection_objects[0].light_linking.link_state
-        full.append(q)
+        for o_ in [q] + [t for t, k_ in turned_ if k_ is ks]:
+            for k in ks:
+                k.objects.link(o_)
+                k.collection_objects[-1].light_linking.link_state = k.collection_objects[0].light_linking.link_state
+            full.append(o_)
         hidden += [(o, o.hide_render) for o in os_]
     for o, _ in hidden:
         o.hide_render = True
