@@ -142,7 +142,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         fr_ = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), -soot[3]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[2]))      # (its near half only)
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .10))
-        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.078, -.004), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((14, 14, 22)))
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.math('ADD', N.math('MULTIPLY', N.step(d, -.052, -.010), .50), N.math('MULTIPLY', N.step(d, -.135, .075), .50)), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((14, 14, 22)))
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
         fine_ = dirt_scale >= 9
         if fine_:                                            # a small thing chips at its joints and rims
@@ -150,7 +150,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
             at_ = N.math('ADD', N.math('MULTIPLY', N.step(N.noise(7.5, 3, .6), .62, .70), .22), N.math('ADD', N.math('MULTIPLY', edge, 1.5), N.math('MULTIPLY', N.step(N.math('SUBTRACT', 1.0, jo.outputs['AO']), .22, .50), N.step(N.noise(11, 3, .6), .40, .56))), clamp=True)
         else:                                                # a wall or a post: here and there in groups, and low down where things knock it
             q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
-            at_ = N.math('ADD', N.step(N.noise(1.3, 3, .6), .56, .68), N.math('MULTIPLY', N.step(q.outputs[2], 1.5, .4), N.step(N.noise(3.1, 3, .6), .46, .60)), clamp=True)
+            at_ = N.math('ADD', N.step(N.noise(1.3, 3, .6), .56, .68), N.math('MULTIPLY', N.math('MULTIPLY', N.step(q.outputs[2], 1.7, .2), .42), N.step(N.noise(3.1, 3, .6), .46, .66)), clamp=True)
             for zr in rings:                                 # and under each band, each joint
                 at_ = N.math('MAXIMUM', at_, N.math('MULTIPLY', N.step(N.math('ABSOLUTE', N.math('SUBTRACT', q.outputs[2], zr - .05)), .20, .03), N.step(N.noise(5.0, 3, .6), .44, .58)))
         for sc, lo, k in ((15, .618, 1.0), (48, .640, .8)):
@@ -199,6 +199,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         d = N.math('ADD', N.math('MULTIPLY', a, kiss[2]), N.math('MULTIPLY', b, kiss[3])); f = N.math('ADD', N.math('MULTIPLY', a, -kiss[3]), N.math('MULTIPLY', b, kiss[2]))
         w = N.math('MULTIPLY', N.step(d, kiss[4], kiss[5]), N.step(f, .05, -.06))
         w = N.math('MULTIPLY', w, N.math('MULTIPLY', N.step(N.math('ADD', q.outputs[2], N.math('MULTIPLY', N.noise(2.2, 3, .6), .8)), kiss[6] - 1.1, kiss[6] + 1.5), N.step(q.outputs[2], kiss[7], kiss[7] - .55)))
+        lw = N.n('LayerWeight'); lw.inputs['Blend'].default_value = .5; w = N.math('MULTIPLY', w, N.step(lw.outputs['Facing'], .30, .78))      # (a rim: gone when looked at square on)
         N.put(p.inputs['Emission Color'], seen(kiss[8])); N.put(p.inputs['Emission Strength'], N.math('MULTIPLY', w, N.math('MULTIPLY', N.math('ADD', .6, N.math('MULTIPLY', fine, .8)), kiss[9])))
     N.put(N.out.inputs[0], p.outputs[0])
     m.diffuse_color = (*base, 1); m['base'] = list(base); m['rough'] = rough

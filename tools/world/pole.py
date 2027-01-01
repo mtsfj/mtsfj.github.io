@@ -43,9 +43,9 @@ def rim_glow():
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (100, 102, 130), (72, 75, 98), scale=2.2, grain=85, grain_amt=.34, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(124, 116, 130), wear_amt=.5, crisp=.8, rings=tuple(BZ.values()) + (3.62, 1.92), mottle=.55,
-      cracks=.22, spec=.2, tone=.04, stucco=.03, rise=(.5, .62, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .86),
-      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .154, .186, 4.95, 6.42, (226, 88, 56), 2.8))
+    P('concrete', (120, 108, 132), (86, 79, 98), scale=2.2, grain=85, grain_amt=.44, rough=.95, bump=.60, streak=1.0, grime=1.1, damp=1.1, wear=(124, 116, 130), wear_amt=.5, crisp=.8, rings=tuple(BZ.values()) + (3.62, 1.92), mottle=.55,
+      cracks=.22, spec=.05, tone=.04, stucco=.03, rise=(.5, .62, 6.5, 1.95), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .93),
+      kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .154, .186, 4.95, 6.42, (228, 92, 58), 4.0))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (62, 66, 88), (46, 50, 70), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
     P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
@@ -56,7 +56,7 @@ def mats():
     P('box', (188, 178, 156), (160, 150, 132), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
     P('cover', (128, 130, 154), (96, 98, 122), wear=(150, 110, 92), rough=.5, metal=.4, streak=.6); P('dim', (58, 58, 72), (44, 44, 58), rough=.6, streak=.3)
-    P('joint', (56, 50, 56), rough=.95, bump=.4, streak=0); P('shoe', (128, 126, 150), (98, 97, 122), wear=(150, 98, 74), wear_amt=.9, rough=.55, metal=.3, streak=.5, grime=1.0, damp=1, bump=.12)
+    P('joint', (56, 50, 56), rough=.95, bump=.4, streak=0); P('shoe', (140, 134, 154), (106, 102, 124), wear=(150, 98, 74), wear_amt=.9, rough=.55, metal=.3, streak=.5, grime=1.0, damp=1, bump=.12)
     P('rust', (138, 82, 60), (92, 54, 46), rough=.85, metal=.2, bump=.35)
     P('porcelain', (222, 218, 214), (190, 188, 192), rough=.18, streak=.4, bump=.02)
     P('yellow', (222, 172, 58), (190, 140, 44), rough=.55, streak=.35, wear=(170, 160, 150))
@@ -104,10 +104,11 @@ def nut(g, m, p, q, r=.011, washer=True):
 def run(g, m, a0, a1, z, length, w=.0012):
     """Run-off down the shaft from height z, between two angles."""
     n = max(4, int(abs(a1 - a0) / 6)); vs, ed = [], []
-    for t, k in ((0, 1), (.35, .75), (1, 0)):
+    mid, hw = (a0 + a1) / 2, (a1 - a0) / 2; drift = g.rnd.uniform(-.25, .25); rows = ((0, 1, 1), (.14, .9, .92), (.34, .72, .66), (.60, .45, .42), (1, 0, .14))
+    for t, k, wd in rows:
         for i in range(n + 1):
-            vs.append(around(a0 + (a1 - a0) * i / n, R + w, z - length * t)); ed.append(k * (0 if i in (0, n) else 1))
-    g.add(m, vs, [(r * (n + 1) + i, r * (n + 1) + i + 1, (r + 1) * (n + 1) + i + 1, (r + 1) * (n + 1) + i) for r in range(2) for i in range(n)], ed, True)
+            vs.append(around(mid + hw * (drift * t + wd * (2 * i / n - 1)), R + w, z - length * t * (1 - .30 * abs(2 * i / n - 1)))); ed.append(k * (0 if i in (0, n) else 1))
+    g.add(m, vs, [(r * (n + 1) + i, r * (n + 1) + i + 1, (r + 1) * (n + 1) + i + 1, (r + 1) * (n + 1) + i) for r in range(len(rows) - 1) for i in range(n)], ed, True)
 
 
 def weather(g, M):
@@ -145,30 +146,36 @@ def shaft(g, M):
     def ring(r0, amp, k=160):
         return [(PX + (r0 + amp * (math.sin(3 * t + 1) + .5 * math.sin(7 * t) + .35 * math.sin(17 * t + 2))) * math.cos(t), D + (r0 + amp * (math.sin(3 * t + 1) + .5 * math.sin(7 * t) + .35 * math.sin(17 * t + 2))) * math.sin(t))
                 for t in (2 * math.pi * i / k for i in range(k))]
-    g.prism(M['joint'], ring(R + .150, .004), FOOT - .05, FOOT + .0025, .001, smooth=True)            # the paving cut round, its joint, the poured collar
-    g.prism(M['mortar'], ring(R + .138, .004), FOOT - .05, FOOT + .012, .009, smooth=True)
-    g.lathe(M['mortar'], [[(R + .085, FOOT + .011), (R + .050, FOOT + .018), (R + .022, FOOT + .032)]], Matrix.Translation((PX, D, 0)), 96)
+    g.prism(M['joint'], ring(R + .082, .003), FOOT - .05, FOOT + .0025, .001, smooth=True)            # the paving cut round, its joint, the poured collar
+    g.prism(M['mortar'], ring(R + .072, .003), FOOT - .05, FOOT + .008, .006, smooth=True)
+    g.lathe(M['mortar'], [[(R + .052, FOOT + .007), (R + .036, FOOT + .014), (R + .016, FOOT + .026)]], Matrix.Translation((PX, D, 0)), 96)
     T_ = Matrix.Translation((PX, D, 0))                       # a steel shoe in two halves, flanged and bolted
     g.lathe(M['shoe'], [['e', (R + .011, FOOT + .026), (R + .013, FOOT + .030)], [(R + .013, FOOT + .030), (R + .013, FOOT + .165)], ['e', (R + .013, FOOT + .165), (R + .010, FOOT + .170)], [(R + .010, FOOT + .170), (R - .001, FOOT + .172)]], T_, 96, .5)
-    g.lathe(M['shoe'], [[(R + .013, FOOT + .036), (R + .048, FOOT + .034)], ['e', (R + .048, FOOT + .034), (R + .050, FOOT + .031)], [(R + .050, FOOT + .031), (R + .050, FOOT + .018)]], T_, 96, .5)
+    g.lathe(M['shoe'], [[(R + .013, FOOT + .034), (R + .030, FOOT + .032)], ['e', (R + .030, FOOT + .032), (R + .032, FOOT + .029)], [(R + .032, FOOT + .029), (R + .032, FOOT + .014)]], T_, 96, .5)
     for a in range(8):
-        q = around(22 + 45 * a, R + .032, FOOT + .034); nut(g, M['galv'], q, (q[0], q[1], q[2] + .034), .0095)
-        on(g, 45 * a, FOOT, R + .012); g.box(M['shoe'], (-.003, .034, 0), (.003, .080, .022), .002); g.pop()
+        q = around(22 + 45 * a, R + .0225, FOOT + .032); g.cyl(M['rust'], q, (q[0], q[1], q[2] + .0015), .0125, seg=14, bev=.0004); nut(g, M['galv'], q, (q[0], q[1], q[2] + .026), .0065)
+        on(g, 45 * a, FOOT, R + .012); g.box(M['shoe'], (-.003, .034, 0), (.003, .070, .014), .002); g.pop()
     for a in (0, 180):
         on(g, a + 12, FOOT + .10, R + .012)
         for s in (-1, 1):
-            g.box(M['shoe'], (s * .003 - .002, -.062, 0), (s * .003 + .002, .062, .030), .001)
+            g.box(M['shoe'], (s * .003 - .002, -.062, 0), (s * .003 + .002, .062, .022), .001)
         for v in (-.036, .036):
-            g.cyl(M['galv'], (-.016, v, .017), (.016, v, .017), .0065, seg=6); g.cyl(M['galv'], (-.024, v, .017), (.024, v, .017), .0038, seg=10)
+            g.cyl(M['galv'], (-.014, v, .012), (.014, v, .012), .0055, seg=6); g.cyl(M['galv'], (-.020, v, .012), (.020, v, .012), .0032, seg=10)
         g.pop()
     for i in range(26):                                      # grit and tufts caught at the foot
         a = rnd.uniform(0, 360); r = R + rnd.uniform(.09, .30); s = rnd.uniform(.002, .006); p = around(a, r, FOOT + s * .4)
         g.rbox(M['mortar'], p, (s * 2, s * 1.6, s * 1.4), (rnd.random(), rnd.random(), rnd.random() * 3), s * .5)
     for a in (22, 48, 74, 108, 131, 196):
         for k in range(9):
-            r = R + .145 + rnd.uniform(-.006, .006); b = a + rnd.uniform(-6, 6); p = Vector(around(b, r, FOOT)); h = rnd.uniform(.05, .13); d = Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), 0)); w = .003
+            r = R + .078 + rnd.uniform(-.006, .006); b = a + rnd.uniform(-6, 6); p = Vector(around(b, r, FOOT)); h = rnd.uniform(.05, .13); d = Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), 0)); w = .003
             q = Vector((-math.sin(math.radians(b)), math.cos(math.radians(b)), 0)) * w
             g.add(M['grass'], [p - q, p + q, p + d * .4 + Vector((0, 0, h * .6)) + q * .8, p + d * .4 + Vector((0, 0, h * .6)) - q * .8, p + d + Vector((0, 0, h))], [(0, 1, 2, 3), (3, 2, 4)], [0, 0, .3, .3, 1])
+
+
+def splat(g, M, p, s):
+    """A dropping, dried: a flat blot, two drops by it."""
+    for dx, dy, k in ((0, 0, 1), (1.5, .4, .32), (-.7, 1.4, .24)):
+        q = [(p[0] + s * dx + s * k * g.rnd.uniform(.65, 1.15) * math.cos(t), p[1] + s * dy + s * k * g.rnd.uniform(.65, 1.15) * math.sin(t)) for t in (2 * math.pi * i / 14 for i in range(14))]; g.prism(M['white'], q, p[2] - .004, p[2] + .0012, .0006)
 
 
 def cap(g, M):
@@ -178,6 +185,11 @@ def cap(g, M):
     g.lathe(M['cap'], [['e', (r + .006, z0), (r + .016, z0 + .001), (r + .018, z0 + .006), (r + .017, z0 + .014), (r + .004, z0 + .022)], [(r + .004, z0 + .022), (r, zs - .006)],
                        ['e', (r, zs - .006), (r - .004, zs + .002)], [(max(a - .004, 0), b + .002) for a, b in dome]], Matrix.Translation((PX, D, 0)), 64)
     g.lathe(M['rubber'], [[(R + .0006, z0 - .020), (R + .0030, z0 - .016), (R + .0035, z0 + .002)]], Matrix.Translation((PX, D, 0)), 64)
+    for a in range(0, 360, 60):                              # pressed ribs up the dome, a lifting eye, what the crows leave
+        g.tube(M['cap'], [around(a + 20, r * math.cos(q) + .001, zs + (zt - zs) * math.sin(q) + .0015) for q in (math.pi / 2 * i / 10 * .93 for i in range(11))], .0035, 7)
+    g.cyl(M['band'], (PX, D, zt - .002), (PX, D, zt + .006), .022, seg=6, bev=.002); g.tube(M['galv'], [(PX + .020 * math.cos(q), D, zt + .010 + .026 * math.sin(q)) for q in (math.pi * i / 12 for i in range(13))], .0042, 9)
+    for a, q_, s_ in ((70, .75, .016), (82, .62, .010), (230, .9, .012)):
+        splat(g, M, Vector(around(a, r * math.cos(q_), zs + (zt - zs) * math.sin(q_) + .0022)), s_)
     for a in (15, 135, 195, 255):
         nut(g, M['band'], around(a, r + .001, z0 + .035), around(a, r + .018, z0 + .035), .008)
 
@@ -252,7 +264,7 @@ def head(g, M):
     n = 96
     g.grid(M['hood'], hood, n, 22, True, .5)
     for s_ in (-1, 1):                                       # its pressed shoulder, where the sky catches it
-        g.tube(M['band'], [(x, ZC + s_ * BH * .80, YB + .010 + (crown(x) - .010) * (1 - .80 ** 6) ** (1 / 6) + .0012) for x in (XH - AH * .74 + AH * 1.34 * i / 30 for i in range(31))], .0020, 6, False, .5)
+        g.tube(M['band'], [(x, ZC + s_ * BH * .80, YB + .010 + (crown(x) - .010) * (1 - .80 ** 6) ** (1 / 6) + .0012) for x in (XH - AH * .58 + AH * 1.18 * i / 30 for i in range(31))], .0020, 6, False, .5)
     # the rolled rim, the gasket, the underside's flange with its screws
     rim = lambda o, z: [(plan(i / n, 1 + o / BH, XH, AH, BH) + (z,)) for i in range(n)]
     g.tube(M['hood'], rim(-.002, YB + .006), .0065, 10, True, .6)
@@ -275,6 +287,11 @@ def head(g, M):
         for i in range(13):
             y = -1 + 2 * i / 12; p = abs(y) * .97; pts.append((x, ZC + y * BH * .97, YB + .010 + (c - .010) * max(0, 1 - p ** 6) ** (1 / 6) + .0006))
         g.tube(M['hood'], pts, .0028, 6, False, .75)
+    top_ = lambda x, y: YB + .010 + (crown(x) - .010) * max(0, 1 - (abs(y) / BH) ** 6) ** (1 / 6)
+    for x, y in ((XH - .155, -.050), (XH - .155, .050), (XH + .125, -.055), (XH + .125, .055)):      # the lid's four screws, rust round them
+        z_ = top_(x, y); g.cyl(M['rust'], (x, y + ZC, z_ - .001), (x, y + ZC, z_ + .0012), .0105, seg=14, bev=.0004); nut(g, M['band'], (x, y + ZC, z_), (x, y + ZC, z_ + .011), .0058, False)
+    for x, y, s_ in ((XH - .02, .022, .013), (XH + .085, -.030, .010), (XH - .105, -.012, .008)):
+        splat(g, M, Vector((x, ZC + y, top_(x, y) + .0008)), s_)
     g.tube(M['rubber'], rim(.0005, YB + .024), .0016, 6, True)                                            # where the lid closes on the pan
     for s_ in (-1, 1):
         g.cyl(M['band'], (XH + AH - .030, ZC + s_ * .050 - .018, YB + .028), (XH + AH - .030, ZC + s_ * .050 + .018, YB + .028), .0060, seg=14); g.box(M['band'], (XH + AH - .040, ZC + s_ * .050 - .016, YB + .030), (XH + AH - .012, ZC + s_ * .050 + .016, YB + .034), .001)
@@ -374,6 +391,16 @@ def back(g, M):
     for i, t in enumerate(('東', '町', '12')):
         g.at(0, .094 - i * .092, .0078); g.text(M['white'], t, .066, .0006); g.pop()
     g.warp = None; g.pop(); run(g, M['ruststain'], 146, 158, 2.12, .3)
+    plate(168, 3.02, .085, .20, 'white', 'galv')             # on the street's side: the lamp's number, scraps of old bills, a stencil
+    for i, t in enumerate(('街灯', '24', '7')):
+        g.at(0, .058 - i * .058, .0078); g.text(M['ink'], t, (.030, .040, .040)[i], .0005); g.pop()
+    g.warp = None; g.pop(); run(g, M['ruststain'], 160, 176, 2.92, .4)
+    for a_, z_, w_, h_ in ((172, 1.62, .11, .15), (160, 1.36, .08, .10), (176, 1.20, .07, .12), (166, 2.02, .06, .05)):
+        on(g, a_, z_, R); g.warp = pc.bent(R); f1, f2 = g.rnd.uniform(0, 6), g.rnd.uniform(0, 6); q = []
+        for i in range(26):
+            t = 2 * math.pi * i / 26; c_, s__ = math.cos(t), math.sin(t); k_ = 1 - .30 * max(0, math.sin(2 * t + f1)) - .16 * max(0, math.sin(5 * t + f2)) + g.rnd.uniform(-.06, .06)
+            q.append((w_ / 2 * k_ * math.copysign(abs(c_) ** .45, c_), h_ / 2 * k_ * math.copysign(abs(s__) ** .45, s__)))
+        g.add(M['paper'], [(0, 0, .0016)] + [(x, y, .0014) for x, y in q], [(0, 1 + i, 1 + (i + 1) % 26) for i in range(26)], None, True, .5); g.warp = None; g.pop()
     plate(66, 2.46, .21, .36, 'yellow', 'ink')
     for v in (-.158, .158):
         g.box(M['ink'], (-.094, v - .002, .0062), (.094, v + .002, .0068), 0)
@@ -422,14 +449,14 @@ def build(collection):
     """The pole, its arm, its lamp (and the light it gives) in collection."""
     M = mats(); g = Geo('pole', 11)
     shaft(g, M); weather(g, M); cap(g, M); lines(g, M)
-    for r, b in zip(BANDS, (100, 60, 60, 140, 75, 110)):
+    for r, b in zip(BANDS, (100, 60, 60, 172, 75, 164)):
         k = 0 if r in (183, 215) else g.rnd.uniform(-.012, .012); g.push(Matrix.Translation((PX, D, BZ[r])) @ Matrix.Rotation(k, 4, Vector((math.cos(r), math.sin(r), 0))) @ Matrix.Translation((-PX, -D, -BZ[r]))); strap(g, M, BZ[r], buckle=b); g.pop()
     arm(g, M); head(g, M); back(g, M)
-    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 178, 138), .10, to=(XL, ZC, 0), spot=58)
-    light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 2, (255, 170, 140), .10)
+    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 3200, (255, 178, 138), .10, to=(XL, ZC, 0), spot=58)
+    light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 5, (255, 170, 140), .10)
     q = around(52, 1.0, 5.70)
-    light(collection, 'p_edge', 'AREA', q, 2.0, (255, 104, 62), .10, to=(PX, D, 5.75), size_y=1.3, spread=80)     # the painted warm edge
-    light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), .9, (255, 150, 96), .05)
+    light(collection, 'p_edge', 'AREA', q, .9, (255, 104, 62), .10, to=(PX, D, 5.75), size_y=1.3, spread=80)     # the painted warm edge
+    light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 2.6, (255, 150, 96), .05)
     return g.lay(collection)
 
 
