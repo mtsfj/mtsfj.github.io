@@ -61,10 +61,10 @@ R = {}                                          # the materials
 # =====================================================================================================================
 # materials
 # =====================================================================================================================
-def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6, 1.0), drips=(), along='y', patch=.30):
+def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6, 1.0), drips=(), along='y', patch=.30, shade=1.0, band=.02):
     """the lapped boards' paint: on each board the tone climbs from the shade under the next one to its lit foot, as painted;
     a mottled grain, each board its own tone, rain runs, dust. Object coordinates (the walls' objects stand at the origin)"""
-    top, foot = np.array(kit.colour(top)) * warm, np.array(kit.colour(foot)) * warm
+    top, foot = np.array(kit.colour(top)) * warm * shade, np.array(kit.colour(foot)) * warm
 
     def make(mt, g):
         p, d, tn, has = kit._coords(g)
@@ -72,7 +72,7 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         x, y, z = g.sep(o)[:3]
         ph = g.m('FRACT', g.m('DIVIDE', g.m('SUBTRACT', z, z0 - 20 * course), course))      # 0 at the foot, 1 under the next
         wob = g.m('MULTIPLY', g.m('SUBTRACT', g.noise(g.v('MULTIPLY', p, (5, 30, 30)), 1.0, 3), 0.5), 0.34)
-        t = g.step(g.m('ADD', ph, wob), 1.02, 0.02)
+        t = g.step(g.m('ADD', ph, wob), 1.02, band)
         c = g.mix(t, tuple(top), tuple(foot))
         # the grain: fibres along the board, a dry speckle over them, slow clouds
         warp = g.n('ShaderNodeTexNoise', {'Vector': g.v('MULTIPLY', p, (1.3, 6, 6)), 'Scale': 1.0, 'Detail': 2.0}).outputs[1]
@@ -105,7 +105,7 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         m = tuple(float(v) for v in (top + foot) / 2)
         mt.diffuse_color = (*m, 1)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = m, 0.65, 0.0
-    return kit._cached(name, (tuple(top), tuple(foot), z0, course, lift, drips, along, patch), make)
+    return kit._cached(name, (tuple(top), tuple(foot), z0, course, lift, drips, along, patch, shade, band), make)
 
 
 def clear_glass():
@@ -192,15 +192,17 @@ def image_mat(name, a, emit=1.0, diffuse=0.0, soft=False, pure=False):
 def mats():
     R.update(
         hopper=kit.painted_metal('#dcc6ec', wear=.15, rough=.5, coat=0),
-        siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.12, 1.24, 1.16), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3))),
+        siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.12, 1.24, 1.16), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3)), 'y', .30, .84),
         siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.98, 1.12, .96), (5.6, 6.6, 1.35)),
         siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3), ((9.85, 10.45, 2.95, .45), (11.75, 13.15, 2.80, .3), (9.5, 10.0, 4.6, .9))),
         siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.34, .52, .42), (6.3, 7.9, .62), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
         wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
-        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.08, 1.48, 1.12), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .52),
+        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.16, 1.18, 1.02), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .40, .46, .50),
         line=kit.plaster('#8a1228', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         cornerb=kit.painted_wood('#9c4452', wear=.2, flakes=.04, streaks=.35, tone=.1),
+        linew=kit.plaster('#3a1428', grime=0, wear=0, streaks=0, vary=.3, bump=0),
+        trimf=kit.painted_wood('#7a3a42', wear=.35, flakes=.12, streaks=.6, vary=.35, tone=.5, bump=.6),
         lineb=kit.plaster('#2c0a12', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         nail=kit.painted_metal('#3a1a1e', wear=.2, rough=.5),
         trim=kit.painted_wood('#b8606c', wear=.25, flakes=.05, streaks=.15, tone=.1),
@@ -214,6 +216,7 @@ def mats():
         soffit=kit.painted_wood('#0e1a18', wear=.25, wear_col=(.012, .022, .022), flakes=0, grime=.25, streaks=0, tone=.9, vary=.3, rough=.9, spec=0),
         black=kit.plaster('#0a1210', grime=0, wear=0, streaks=0, spec=0),
         tile=kit.kawara('#454f62', spec=.4, rough=.42, metal=.25, coat=.15, tone=.30, vary=.2, flakes=.03, wear=.75, wear_width=.005, wear_col=(.17, .21, .29), grime=.5),
+        tile_back=kit.kawara('#77859c', spec=.4, rough=.42, metal=.25, coat=.15, tone=.30, vary=.2, flakes=.03, wear=.75, wear_width=.005, wear_col=(.22, .27, .36), grime=.5),
         copper=kit.painted_metal('#a8543f', wear=.25, rough=.5, coat=0, metal=.1, wear_col=(.5, .2, .14)),
         corner=kit.painted_wood('#1e2c30', wear=.2, flakes=0),
         slate=kit.painted_wood('#343c58', wear=.3, flakes=.05),
@@ -235,7 +238,7 @@ def mats():
         cream=kit.plaster('#d8c6a4', grime=.3, streaks=0, splash=0),
         curtain=kit.fabric('#ecd0b4', streaks=0, thin=.7, grime=.1, vary=.1),
         steel=kit.bare_metal('#8c8f98', rough=.45),
-        rail=kit.painted_metal('#39435a', wear=.3, rough=.5),
+        rail=kit.painted_metal('#5a688a', wear=.3, rough=.5),
         glass=clear_glass(),
         frost=kit.glass('#e6dcc8', 'frosted'),
     )
@@ -428,7 +431,7 @@ def walls(c):
     b = Build('wing_wall_street', 4)
     b.M = place((XWING, wm, 0), '+X')
     l = (LAT[0] - wm, LAT[2], LAT[1] - wm, LAT[3])
-    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5)
+    clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=1.5, line=R['linew'])
     core(b, -wh + .01, wh, ZW1, ZTW, [l], R['core'])
     b.box(wh - .15, wh + .004, -.010, .02, ZW1 - .02, ZTW, R['corner'], .005)                    # the dark corner post
     b.done(coll=c)
@@ -463,8 +466,8 @@ def walls(c):
     b.box(XW - .06, XW + .012, YN, YF, Z1 - .035, Z1 + .012, R['fascia'], .004)
     b.box(XB - .03, XB + .03, YF - .02, YF + .03, Z1, ZT, R['siding_back'], .006)
     b.box(XB - .034, XB + .004, YN - .05, YN + .05, Z1, ZT + .35, R['fascia'], .006)
-    b.box(XW - .05, XW + .024, YF - .002, YF + .030, Z1 - .01, ZT - .20, R['cornerb'], .004)
-    b.box(XB - .024, XB + .05, YF - .002, YF + .030, Z1 - .01, ZT - .20, R['cornerb'], .004)
+    b.box(XW - .05, XW + .024, YF - .002, YF + .030, Z1 - .01, ZT - .20, R['trimf'], .004)
+    b.box(XB - .024, XB + .05, YF - .002, YF + .030, Z1 - .01, ZT - .20, R['trimf'], .004)
     for s, y in ((-1, YF + .03),):
         b.box(XB, XW, y - .004, y + .022, Z2 - .06, Z2 + .08, R['fascia'], .006)
     b.box(XB - .052, XB - .02, YN, YF, Z2 - .06, Z2 + .08, R['fascia'], .006)
@@ -487,10 +490,10 @@ def walls(c):
 TW, TL = 0.28, 0.235
 
 
-def tiles(b, M, w, slope, clip=None, eave=True, roll=.058):
+def tiles(b, M, w, slope, clip=None, eave=True, roll=.058, mat=None):
     """S tiles on a slope of frame M (x along the eave, y up the slope, z out of it), from x 0 to w. clip(v) bends the
     vertices of a tile cut by a hip or a wall, and says whether any of it is left"""
-    mt = R['tile']
+    mt = mat or R['tile']
     nx, ny = max(1, round(w / TW)), max(1, round(slope / TL))
     tw, tl = w / nx, slope / ny
     sect = lambda u: np.where(u < .66, -.022 * min(1, roll / .05) * np.sin(np.pi * u / .66), roll * np.abs(np.sin(np.pi * (u - .66) / .34)) ** .85)
@@ -613,7 +616,7 @@ def roofs(c):
             ok = (v[:, 1] > YN + .03).any()
             v[:, 1] = np.clip(v[:, 1], YN + .02, yfar + .02)
             return v, ok
-        edge = xe - (v[:, 1] - ynear - .01)                                   # by the eave: the hip's line, a tile is sawn along its length
+        edge = xe - (v[:, 1] - ynear + .030)                                  # by the eave: the hip's line, a tile is sawn along its length
         ok = (v[:, 0] > edge + .015).any()
         nx = np.maximum(v[:, 0], np.maximum(edge, XRET - .25))
         v[:, 2] -= (nx - v[:, 0]) * TAN
@@ -624,7 +627,7 @@ def roofs(c):
     tiles(b, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, clip, roll=.040)
     # the back slope
     w2 = yfar - YN - .02
-    tiles(b, slope_frame(xbk, yfar, ze - .014, '-X'), w2, run / cs, roll=.040)
+    tiles(b, slope_frame(xbk, yfar, ze - .014, '-X'), w2, run / cs, roll=.040, mat=R['tile_back'])
 
     # the little hip that looks at the painter: flat pans sawn to the hip, a small roll on each joint, as painted
     L, n = xe - XRET, 3
@@ -647,11 +650,11 @@ def roofs(c):
     b.box(XWING - .01, XRET + .012, YN + .006, YH + .02, 6.60, 6.785, R['tile'], .004)                # (the slot against the wing, closed)
     zh = lambda d: ze + d * TAN + .004
     d1 = xe - XRET - .02
-    run_of_caps(b, (xe - .03, ynear + .03, zh(.03) - .010), (xe - .13, ynear + .13, zh(.13) + .008), .036, .14)
-    run_of_caps(b, (xe - .12, ynear + .12, zh(.12) + .008), (xe - d1 - .06, ynear + d1 + .06, zh(d1 + .06) + .014), .060, .24)
+    for d0, d2, lift_, r_ in ((.03, .13, -.008, .036), (.12, .34, .022, .052), (.33, d1 + .10, .046, .064)):     # (as high as the painter's view of it allows)
+        run_of_caps(b, (xe - d0, ynear + d0, zh(d0) + lift_), (xe - d2, ynear + d2, zh(d2) + lift_), r_, .22)
     ridge(b, xr, zr + .050, YN + .03, yfar - .02, (False, True))
     for s, x0 in ((1, xe), (-1, xbk)):                                        # the far verge: cover tiles, a barge board
-        run_of_caps(b, (x0, yfar - .03, ze + .055), (xr, yfar - .03, zr + .055), .058, TL)
+        run_of_caps(b, (x0 - s * .05, yfar - .03, ze + .05 * TAN + .055), (xr, yfar - .03, zr + .062), .062, TL)
         ax = Vector((xr - x0, 0, zr - ze)).normalized()
         L = math.hypot(xr - x0, zr - ze)
         rot = Matrix(((ax.x, 0, -ax.z * s, x0), (0, 1, 0, yfar), (ax.z, 0, abs(ax.x), ze), (0, 0, 0, 1)))
@@ -712,7 +715,13 @@ def roofs(c):
     for x_, sg in ((XW - .02, 1), (XB + .02, -1)):                            # (and from the far side, a boarded end)
         xo = xf + .02 if sg > 0 else xbk + .095
         V = [(x_, far + .008, zb_ + .012), (xo, far + .008, zb_ + .012), (xo, far + .008, ze - .01), (x_, far + .008, ze - .01 + abs(xo - x_) * TAN)]
-        b.add(V, [[0, 1, 2, 3]], R['cornerb'])
+        b.add(V, [[0, 1, 2, 3]], R['lineb'])
+        zt_ = lambda x: ze - .035 + abs(xo - x) * TAN
+        for k in range(5):                                                    # boards, lapped as on the wall
+            za = zb_ + .014 + k * .098
+            xl = xo if k == 0 else max(min(xo, x_ + sg * (abs(xo - x_) - max(0, (za + .088 - ze + .035) / TAN))), x_) if sg > 0 else min(max(xo, x_ + sg * (abs(xo - x_) - max(0, (za + .088 - ze + .035) / TAN))), x_)
+            if abs(xl - x_) > .04:
+                b.box(min(x_, xl), max(x_, xl), far + .010, far + .024, za, za + .090, R['trimf'], .003)
     b.box(XW - .02, XG - .012, far - .004, far + .014, zb_ + .004, zb_ + .030, R['navy'], .003)
     b.add([(xf, far + .010, zb_ + .02), (XG - .004, far + .010, zb_ + .02), (XG - .004, far + .010, ze + .02), (xf, far + .010, ze + .06)], [[0, 1, 2, 3]], R['navy'])
     # the back eave
@@ -739,11 +748,11 @@ def roofs(c):
     b = Build('wing_roof', 13)
     fit = lambda v: (v, True)
     tiles(b, slope_frame(xe, yn, ze - .008, '+X'), yf_ - .04 - yn, run / cs, roll=.045)
-    tiles(b, slope_frame(xbk, yf_ - .04, ze - .008, '-X'), yf_ - .04 - yn, run / cs, roll=.045)
+    tiles(b, slope_frame(xbk, yf_ - .04, ze - .008, '-X'), yf_ - .04 - yn, run / cs, roll=.045, mat=R['tile_back'])
     ridge(b, xr, zr + .050, yn + .03, yf_ - .04)
     for yv, sg in ((yf_ - .06, 1), (yn + .02, -1)):
         for s, x0 in ((1, xe), (-1, xbk)):
-            run_of_caps(b, (x0, yv, ze + .055), (xr, yv, zr + .055), .056, TL)
+            run_of_caps(b, (x0 - s * .10, yv, ze + .10 * TAN + .072), (xr, yv, zr + .072), .064, TL)
             ax = Vector((xr - x0, 0, zr - ze)).normalized()
             L = math.hypot(xr - x0, zr - ze)
             rot = Matrix(((ax.x, 0, -ax.z * s, x0), (0, 1, 0, yv + sg * .030), (ax.z, 0, abs(ax.x), ze), (0, 0, 0, 1)))
@@ -799,7 +808,7 @@ def roofs(c):
 # =====================================================================================================================
 def eave_light(c):
     """the painter lights the boards right up to the eave: a soft glow from the street, linked to the two walls' boards only"""
-    for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 8.0, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.7, 6.45, 5.2, 7.0, (-1, 0, .28)),
+    for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 10.5, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.9, 6.45, 5.8, 17, (-1, 0, .28)),
                                            ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 7, (-.45, 1, .12)),
                                            ('helper_return', ('eaves', 'roof'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 7.5, (-.35, 0, 1))):
         ld = bpy.data.lights.new(nm, 'AREA')
@@ -922,12 +931,13 @@ def picture_mountain(w=132, h=112):
                                                (.5, .17, .55, .10, (66, 48, 56)))):
         blob(cx, cy, rx, ry, col, 30, k)
     top = .36
-    ridge_ = top + np.abs(X - .56) ** .95 * .58 + .016 * np.sin(X * 46) + .012 * np.sin(X * 91 + 1)
-    ridge_ = np.maximum(ridge_, top + .012)
+    d_ = np.abs(X - .56)
+    ridge_ = top + np.maximum(0, d_ - .045) * .60 + .22 * np.maximum(0, .22 - d_) ** 2 * -1 + .006 * np.sin(X * 23)
+    ridge_ = np.maximum(ridge_, top)
     m = Y > ridge_
     a[m] = (56, 42, 54)
     a[m & (X > .58) & (Y > ridge_ + .05)] = (48, 37, 48)
-    snow = m & (Y < top + .075 + .012 * np.sin(X * 75))
+    snow = m & (Y < top + .095 + .014 * np.sin(X * 60))
     a[snow] = (206, 156, 124)
     a[snow & (X > .575)] = (150, 104, 92)
     for y0, col in ((.74, (78, 48, 52)), (.80, (92, 54, 48))):                       # mist, then the fields
@@ -936,7 +946,7 @@ def picture_mountain(w=132, h=112):
     a[hill] = (50, 38, 32)
     for k in range(60):                                                              # dark masses of trees, a tall one at the right
         x = r.uniform(.02, .44) if k < 30 else r.uniform(.70, .96) if k < 48 else r.uniform(.4, .75)
-        top_ = .80 - .22 * np.exp(-((x - .18) / .16) ** 2) if x < .45 else .70 if x > .70 else .86
+        top_ = .80 - .30 * np.exp(-((x - .15) / .17) ** 2) if x < .45 else .70 if x > .70 else .86
         y = r.uniform(top_ + .03, .97)
         a[((X - x) / r.uniform(.03, .06)) ** 2 + ((Y - y) / r.uniform(.025, .05)) ** 2 < 1] = [(44, 33, 31), (50, 38, 33), (40, 30, 32)][k % 3]
     for k in range(26):                                                              # (the tall one: a dark plume)
@@ -960,7 +970,7 @@ def picture_pc(w=160, h=100):
     x = 0
     while x < w:
         d, u = int(r.integers(3, 8)), x / w
-        ht = r.uniform(.04, .09) + .40 * np.exp(-((u - .72) / .09) ** 2) * r.uniform(.5, 1) + .20 * np.exp(-((u - .88) / .07) ** 2)
+        ht = r.uniform(.04, .09) + .62 * np.exp(-((u - .80) / .085) ** 2) * r.uniform(.45, 1) + .40 * np.exp(-((u - .93) / .05) ** 2) * r.uniform(.6, 1)
         a[int(h * (1 - ht)):, x:x + d] = (116, 60, 226) if r.random() < .6 else (104, 54, 206)
         if d > 4 and ht > .18:
             for yy in range(int(h * (1 - ht)) + 4, h - 2, 5):
@@ -1476,7 +1486,7 @@ def big_screen(c):
 # windows, doors, and what hangs on the sides and the back
 # =====================================================================================================================
 def cased(c, name, w, h, at, face, curtain=None, cols=2, rows=1, glass=None, shutters=False, grille=False, box=False, hood=True):
-    fr = kit.painted_wood('#3c2630', wear=.3, flakes=.1)
+    fr = kit.painted_wood('#6e4a58', wear=.3, flakes=.1)
     o = kit.window(w, h, cols, rows, frame=fr, curtain=curtain, glass_mat=glass or kit.glass(dirt=.15), hood=hood, at=at, face=face, coll=c, name=name, room=.04)
     b = Build(name + '_casing', len(name))
     b.M = place(at, face)
@@ -1485,7 +1495,7 @@ def cased(c, name, w, h, at, face, curtain=None, cols=2, rows=1, glass=None, shu
         b.box(q[0], q[1], -.052, .05, q[2], q[3], m, .005)
     b.box(-w / 2 - .10, w / 2 + .10, -.095, .05, -.062, -.004, m, .006)
     if shutters:
-        sm = kit.painted_wood('#2c3a50', wear=.5, flakes=.35, streaks=.5)
+        sm = kit.painted_wood('#4c6488', wear=.5, flakes=.35, streaks=.5)
         for s in (-1, 1):
             m_ = Matrix.Translation((s * (w / 2 + .075), -.055, 0)) @ Matrix.Rotation(math.radians(-7 * s), 4, 'Z')
             sw = w / 2 - .01
@@ -1666,7 +1676,9 @@ def fittings(c):
     kit.awning(1.35, .75, .22, '#7a3a3c', stripes='#c8b090', at=(XB - .03, y, z + h + .36), valance=.10, face='-X', coll=c, name='wing_back_awning')
     kit.wall_lamp('cone', watts=26, at=(XB - .026, 7.62, 4.62), face='-X', coll=c, name='wing_back_lamp')
     kit.wall_lamp('bell', watts=24, at=(XB - .026, 12.62, 5.95), face='-X', coll=c, name='balcony_lamp')
-    kit.wall_lamp('cone', watts=34, at=(XB - .02, 12.20, 2.52), face='-X', coll=c, name='yard_lamp')
+    kit.wall_lamp('bell', watts=30, at=(XB - .026, 5.75, 4.86), face='-X', coll=c, name='wing_back_lamp2')
+    kit.wall_lamp('bell', watts=22, at=(XB - .026, 6.90, 6.72), face='-X', coll=c, name='wing_back_lamp3')
+    kit.wall_lamp('cone', watts=40, at=(XB - .02, 12.20, 2.52), face='-X', coll=c, name='yard_lamp')
     kit.electric_meter(at=(XB - .026, 9.16, 3.70), conduit=.75, face='-X', coll=c, name='wing_meter')
     # ---- the air conditioner between the floors, the water heater, the gas bottles on the ground, the hood, the conduits
     kit.ac_unit(at=(XB - .026, 9.60, 4.62), face='-X', coll=c, name='ac')
@@ -1762,6 +1774,7 @@ SHOTS = {                                                                     # 
     'back': ((-19.2, 2.6, 6.0), (-10.4, 9.2, 4.1), 38, (1360, 900)),
     'yard': ((-16.4, 14.6, 5.2), (-10.8, 9.9, 4.5), 40, (1280, 860)),
     'corner': ((-1.9, 6.4, 7.5), (-5.0, 9.35, 6.6), 50, (1100, 800)),
+    'joint': ((-3.2, 6.9, 7.7), (-5.05, 9.25, 6.62), 60, (900, 700)),
     'far': ((-1.0, 22.5, 5.0), (-7.9, 12.4, 4.8), 42, (1280, 860)),
 }
 
