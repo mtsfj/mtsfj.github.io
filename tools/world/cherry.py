@@ -33,7 +33,7 @@ import _scene as S
 import kit
 
 DEPTH = 55.0          # the crown's middle, m ahead of the eye
-HALF_DEPTH = 10.5     # the crown's half thickness along the view, at its thickest
+HALF_DEPTH = 13.0     # the crown's half thickness along the view, at its thickest
 TRUNK_PX = 968.0      # the trunk's column (fuji_tree.webp: x 590-600 at (376, 66))
 SEED = 7
 
@@ -60,9 +60,9 @@ def crown_masks():
     vis &= ~city
     # where the street hides it: a dome continuing the crown to the right of the buildings' edge and below the roofs
     yy, xx = np.mgrid[0:S.H, 0:S.W]
-    top = 66 + np.where(xx > 1010, 330.0 * ((xx - 1010) / 160.0) ** 2, 0.0)
-    bottom = np.where(xx < 900, 492.0, 500.0 - np.clip(xx - 1060, 0, None) * 0.9)
-    hid = city & (xx >= 800) & (xx <= 1185) & (yy >= top) & (yy <= bottom)
+    top = 66 + np.where(xx > 1010, 300.0 * ((xx - 1010) / 300.0) ** 2, 0.0)
+    bottom = np.where(xx < 900, 492.0, 505.0 - np.clip(xx - 1150, 0, None) * 0.5)
+    hid = city & (xx >= 800) & (xx <= 1330) & (yy >= top) & (yy <= bottom)
     # (keep the hidden part touching the visible crown's rows: no crown in the building's lit windows' height alone)
     return vis, hid
 
@@ -177,8 +177,8 @@ def bark_colour(p, k):
     n = noise.noise(p * 1.7)
     band = 0.5 + 0.5 * math.sin(p.z * 9.0 + 2.0 * noise.noise(p * 0.6))
     lich = max(0.0, noise.noise(p * 0.45 + Vector((7, 3, 1))) - 0.25) * 1.6
-    base = Vector((0.050, 0.030, 0.040)) * (1.0 + 0.45 * n)
-    base = base.lerp(Vector((0.17, 0.13, 0.13)), 0.55 * band ** 8)
+    base = Vector((0.13, 0.085, 0.095)) * (1.0 + 0.45 * n)
+    base = base.lerp(Vector((0.30, 0.24, 0.23)), 0.55 * band ** 8)
     base = base.lerp(Vector((0.070, 0.075, 0.060)), min(0.4, lich))
     return (base.x, base.y, base.z, 1.0)
 
@@ -407,9 +407,9 @@ def material(name, rgb, rough=0.8, sheen=0.0, sss=0.0, vcol=False, bump=0.0, bum
 
 # the blossom's pinks (linear, as albedo): sampled from the painting's crown (fuji_tree.webp, light (226, 108, 118) to
 # deep (101, 59, 86)) and brought to the albedo that gives them back under the dusk light; four families, each a range
-TINTS = {'white': ((0.86, 0.56, 0.64), (0.93, 0.66, 0.74)),
-         'light': ((0.80, 0.42, 0.54), (0.88, 0.52, 0.62)),
-         'mid': ((0.62, 0.32, 0.52), (0.72, 0.40, 0.60)),
+TINTS = {'white': ((0.92, 0.55, 0.56), (0.97, 0.65, 0.64)),
+         'light': ((0.86, 0.40, 0.45), (0.92, 0.50, 0.53)),
+         'mid': ((0.68, 0.30, 0.45), (0.78, 0.38, 0.52)),
          'deep': ((0.42, 0.22, 0.44), (0.52, 0.28, 0.52))}
 CORE = {'white': (225, 150, 170), 'light': (210, 125, 150), 'mid': (185, 100, 140), 'deep': (150, 80, 130)}
 SNOW = (236, 236, 246)
@@ -856,11 +856,11 @@ def build(col, rng=None):
 
 
 def CLOSE_LOC(b):
-    return (b.x + 6.5, b.y + 6.0, 3.2)
+    return (b.x + 9.0, b.y + 8.0, 2.6)
 
 
 def CLOSE_TGT(b):
-    return (b.x, b.y, 4.2)
+    return (b.x, b.y, 5.5)
 
 
 def set_snow(col, on):
