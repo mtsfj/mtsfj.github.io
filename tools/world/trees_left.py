@@ -130,7 +130,7 @@ CUSHIONS = [(14, 70, 30, 24, 6.9), (46, 62, 24, 20, 7.0), (98, 96, 30, 24, 7.0),
             (154, 284, 36, 26, 6.6), (176, 318, 32, 20, 6.8), (44, 322, 46, 26, 6.1), (108, 344, 48, 28, 6.2), (198, 350, 30, 24, 6.8), (184, 392, 42, 24, 6.6), (100, 410, 50, 28, 6.0),
             (22, 388, 44, 28, 5.9), (192, 438, 20, 22, 6.6), (142, 446, 40, 16, 6.3), (52, 446, 50, 18, 6.0), (150, 396, 34, 24, 6.4)]
 LEAF_TONES = [(0.0, '#020407'), (.28, '#060a12'), (.46, '#101628'), (.62, '#232646'), (.80, '#3b3864'), (.92, '#5c4876'), (1.0, '#936488')]
-LEADERS = [[(-4.15, 5.2, 2.9), (-3.95, 5.9, 3.7), (-4.0, 6.3, 4.7)], [(-4.6, 5.0, 3.0), (-4.75, 5.4, 4.3), (-4.8, 5.6, 5.8)],
+LEADERS = [[(-4.35, 5.5, 2.8), (-4.62, 6.5, 3.5), (-4.72, 7.1, 4.6)], [(-4.6, 5.0, 3.0), (-4.75, 5.4, 4.3), (-4.8, 5.6, 5.8)],
            [(-4.0, 4.2, 2.8), (-3.5, 4.0, 3.6), (-3.3, 4.2, 4.6)], [(-4.7, 3.9, 2.9), (-5.0, 3.2, 3.9), (-5.2, 3.0, 5.0)]]
 
 
@@ -165,8 +165,8 @@ def dojo_tree(seed=3, log=True):
     u_ = 4.5
     sk = C.Skeleton()
     G = DOJO_ROOT
-    tp = C.spline([G, G + [.03, .02, .55], G + [-.04, .10, 1.2], G + [.06, .16, 1.85]], .10)
-    ids = sk.chain(tp, -1, (.205, .15))
+    tp = C.spline([G, G + [.07, .02, .50], G + [-.06, .11, 1.15], G + [.08, .18, 1.85]], .10)
+    ids = sk.chain(tp, -1, (.225, .165))
     lead = []
     for k, L in enumerate(LEADERS):
         m = C.spline([tp[-1]] + L, .11)
@@ -185,7 +185,8 @@ def dojo_tree(seed=3, log=True):
         if d[2] < -.80:
             continue
         c = c0 + d * rr * rng.uniform(.62, 1.0) * (1 + .15 * C.gnoise(d * 1.7, 8))
-        if c[2] < 2.6 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .40:
+        pu, pv = C.project(c[None])
+        if (pu[0] > -45 and pv[0] > -30 and c[1] < 7.2) or c[2] < 2.6 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .40:
             continue
         w = rng.uniform(.38, .62)
         pads.append((c, np.array([w, w, w * rng.uniform(.52, .7)])))
@@ -197,8 +198,8 @@ def dojo_tree(seed=3, log=True):
         L = P[lead]
         s = lead[int((np.linalg.norm(L - c, axis=1) + 2.2 * np.maximum(0, L[:, 2] - c[2] + .30 * np.linalg.norm(L[:, :2] - c[:2], axis=1))).argmin())]
         a = sk.p[s]
-        e = c + [0, .10 if c[1] > 5.7 else 0, -r[2] * .5]                          # (the limb behind the leaves that the eye sees)
-        m = C.spline([a, a * .5 + e * .5 + [0, 0, .02 - .04 * np.linalg.norm(e - a)], e], .11)
+        e = c + [0, .22 if c[1] > 5.7 else 0, -r[2] * .5]                          # (the limb behind the leaves that the eye sees)
+        m = C.spline([a, a * .5 + e * .5 + [0, 0, .02 + .10 * np.linalg.norm(e - a)], e], .11)
         m[1:] += .035 * C.noise3(m[1:] * 2.4, 61)
         if not may(m[1:]).all() and not any(np.allclose(c, kit.on_depth(x[0], x[1], x[4])) for x in CUSHIONS):
             continue
@@ -210,7 +211,7 @@ def dojo_tree(seed=3, log=True):
         A.append(c + d * r)
     for x in range(4, 226, 17):                                                 # (behind the painted cushions, so that no sky comes through)
         for y in range(60, 462, 17):
-            A.append(np.array([kit.on_depth(x + rng.uniform(-9, 9), y + rng.uniform(-9, 9), rng.uniform(6.7, 7.5)) for _ in range(3)]))
+            A.append(np.array([kit.on_depth(x + rng.uniform(-9, 9), y + rng.uniform(-9, 9), rng.uniform(6.75, 7.7)) for _ in range(8)]))
     A = np.vstack(A)
     A = A[may(A)]
     fixed = len(sk.p)
@@ -233,9 +234,9 @@ def dojo_tree(seed=3, log=True):
     twig = C.bark_mat('dojo_twig', dark='#100c16', light='#221b2b', twig=True)
     nt = len(ids)
     sk.chains = [c[max(0, nt - 3):] if c[0] == 0 else c for c in sk.chains]
-    C.skin(sk, 'dojo_wood', [bark, twig], coll, seed=seed, u=u_)
+    _, great = C.skin(sk, 'dojo_wood', [bark, twig], coll, seed=seed, u=u_, great=.20)
     up = C.unit(sk.P[nt - 1] - sk.P[nt - 3])
-    C.trunk(sk, np.vstack([sk.P[:nt], sk.P[nt - 1] + np.outer([.08, .15, .21, .24], up)]), np.r_[sk.R[:nt] * .92, .13, .10, .055, .01], 'dojo_trunk', bark, coll,
+    stem = C.trunk(sk, np.vstack([sk.P[:nt], sk.P[nt - 1] + np.outer([.08, .15, .21, .24], up)]), np.r_[sk.R[:nt] * .92, .14, .10, .055, .01], 'dojo_stem', bark, coll,
             seed=seed, ground=WALK, u=u_, lobes=6, flare=.8, burls=3)
     # ---- the leaves
     P, d, _ = sprout(sk, rng, .0095, 6.8)
@@ -248,19 +249,22 @@ def dojo_tree(seed=3, log=True):
     own = ((c - np.array([q[0] for q in pads])[ci]) / np.array([q[1] for q in pads])[ci])      # (where it is in its cushion)
     lit = C.sunlight(c, [((-.1, -.35, 1.0), 1.0), ((.55, -.75, .45), .55), ((.75, .5, .4), .35)], cell=.085, reach=7, dens=.55)
     q = np.argsort(np.argsort(lit)) / len(lit)
-    tone = .22 + .30 * q + .34 * np.clip(own @ np.array([.10, -.38, .92]), -1, 1) + .12 * np.maximum(0, ax[:, 2]) + .12 * C.gnoise(c * 4.0, 5) + rng.normal(0, .05, len(c))
-    tone = np.clip((np.floor(np.clip(tone, 0, .999) * 7) + .5) / 7, 0, 1)
-    lm = leaf_mat('dojo_leaf', LEAF_TONES, emit=.55, scale=1.3)
+    cap = own @ C.unit(np.array([.15, -.50, .85]))                              # (every cushion: its crest in the last light, its underside black)
+    cap = np.clip((cap + .42 + .22 * C.gnoise(c * 7, 41)) / .75, 0, 1)
+    crest = np.clip((own[:, 2] - .55) / .35, 0, 1) * np.clip(1.2 * q, 0, 1)
+    tone = (.10 + .22 * q) * (1 - cap) + (.40 + .30 * q) * cap + .24 * crest * cap + rng.normal(0, .055, len(c))
+    tone = np.clip((np.floor(np.clip(tone, 0, .999) * 8) + .5) / 8, 0, 1)
+    lm = leaf_mat('dojo_leaf', LEAF_TONES, emit=.58, scale=1.35, tint=(.82, 1.04, 1.10), part=.42)
     kinds = [sprig('k%d' % i, lm, twig, i, n) for i, n in enumerate((10, 11, 9, 12, 8))]
     C.scatter('dojo_leaves', P, ax, rng.uniform(.8, 1.3, len(P)), tone, rng.integers(0, 5, len(P)), kinds, coll)
-    foot(coll, G, rng, lm, bark, u_, seed)
+    foot(coll, G, rng, lm, bark, u_, seed, wood=[stem, great])
     # ---- the snow day
     sn = C.snow_mat('dojo_snow')
     snow = [C.snow_on_wood(sk, 'dojo_snow_wood', sn, coll, .05, seed, u=u_)]
     sky = C.sunlight(c, [((0, 0, 1), 1)], cell=.085, reach=7, dens=1.0)
-    k = np.where((sky > .55) & (rng.uniform(size=len(c)) < .8))[0]
+    k = np.where((own[:, 2] + .25 * C.gnoise(c * 2.6, 77) > .44) & (sky > .42) & (rng.uniform(size=len(c)) < .85))[0]
     snow.append(C.scatter('dojo_snow_leaves', c[k] + np.c_[np.zeros((len(k), 2)), .018 + 0 * k], np.c_[rng.normal(0, .2, (len(k), 2)), np.ones(len(k))],
-                          rng.uniform(.7, 1.3, len(k)) * np.clip(sky[k] * 1.2, .6, 1.1), sky[k], rng.integers(0, 5, len(k)), [C.clump('dc%d' % i, sn, i, .06, .42) for i in range(5)], coll))
+                          rng.uniform(.7, 1.3, len(k)) * np.clip(sky[k] * 1.2, .6, 1.1), sky[k], rng.integers(0, 5, len(k)), [C.clump('dc%d' % i, sn, i, .052, .50) for i in range(5)], coll))
     for q in snow:
         q.hide_render = q.hide_viewport = True
     if log:
@@ -459,9 +463,9 @@ def machines_tree(seed=5, log=True):
     twig = C.bark_mat('rhodo_twig', dark='#1a1418', light='#352a30', twig=True)
     nt = len(ids)
     sk.chains = [c_[max(0, nt - 3):] if c_[0] == 0 else c_ for c_ in sk.chains]
-    C.skin(sk, 'rhodo_wood', [bark, twig], coll, seed=seed, u=u_)
+    _, great = C.skin(sk, 'rhodo_wood', [bark, twig], coll, seed=seed, u=u_, great=.20)
     up = np.array([0, 0, 1.0])
-    C.trunk(sk, np.vstack([tp, tp[-1] + np.outer([.05, .09, .13], up)]), np.r_[np.linspace(.13, .125, len(tp)), .11, .07, .01], 'rhodo_trunk', bark, coll, seed=seed, ground=WALK,
+    stem = C.trunk(sk, np.vstack([tp, tp[-1] + np.outer([.05, .09, .13], up)]), np.r_[np.linspace(.13, .125, len(tp)), .11, .07, .01], 'rhodo_stem', bark, coll, seed=seed, ground=WALK,
             u=u_, lobes=5, flare=.7, burls=2)
     # ---- the leaves, in stars
     ax = C.unit(D_ + [0, 0, .25] + rng.normal(0, .12, D_.shape))
@@ -497,7 +501,7 @@ def machines_tree(seed=5, log=True):
     off = C.unit(rng.normal(size=(len(k), 3))) * .07
     C.scatter('rhodo_singles', S[k] + ax[k] * .07 + off, C.unit(ax[k] + off * 6), rng.uniform(.75, 1.25, len(k)), np.clip(.45 + .3 * v_[k] + .25 * h_[k] + rng.normal(0, .1, len(k)), .1, 1),
               rng.integers(0, 3, len(k)), [truss('si%d' % i, pm, twig, 20 + i, n_, .05) for i, n_ in enumerate((1, 2, 3))], coll)
-    foot(coll, G, rng, lm, bark, u_, seed, 1.25, name='rhodo', petals=pm)
+    foot(coll, G, rng, lm, bark, u_, seed, 1.25, name='rhodo', petals=pm, wood=[stem, great])
     # ---- the snow day: a cap on each star that looks up
     sn = C.snow_mat('rhodo_snow')
     snow = [C.snow_on_wood(sk, 'rhodo_snow_wood', sn, coll, .05, seed, u=u_)]
@@ -517,7 +521,7 @@ def machines_tree(seed=5, log=True):
         'leaves': ((-3.6, 13.7, 3.7), (-5.0, 15.9, 3.75), 50), 'trunk': ((-3.4, 14.0, 1.1), (-5.35, 16.4, 1.0), 42)})
 
 
-def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None):
+def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None, wood=()):
     """its pit in the sidewalk: a stone kerb, earth, roots that lift it, grass, fallen leaves"""
     b = kit.Build('pit', seed)
     st = kit.stone('#6a6474')
@@ -540,7 +544,8 @@ def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None):
     Q = np.stack([i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j], -1).reshape(-1, 4)
     earth = kit.surface('pit_earth', kit.hexcol('#3a2e30'), grain='blotch', vary=.5, rough=.9, bump=.8, wear=0, grime=0, streaks=0, splash=0, scale=3)
     C.mesh(name + '_earth', np.c_[p, zf(p)], [Q], [earth], coll=coll)
-    C.roots(name + '_roots', G + [0, 0, .03], .19, bark, coll, n=8, reach=.42, seed=seed, lift=.02, u=u_)
+    rt = C.roots(name + '_roots', G + [0, 0, .03], .19, bark, coll, n=8, reach=.42, seed=seed, lift=.02, u=u_)
+    C.fuse([o for o in wood if o] + [rt], name + '_trunk', bark, coll, .055 / u_, 6, .018 / u_, seed, u_)
     p = G[:2] + rng.uniform(-h + .03, h - .03, (150, 2))
     p = p[np.linalg.norm(p - G[:2], axis=1) > .26]
     C.scatter(name + '_grass', np.c_[p, zf(p) - .005], np.c_[rng.normal(0, .2, (len(p), 2)), np.ones(len(p))], rng.uniform(.25, .7, len(p)), rng.uniform(size=len(p)),
@@ -634,11 +639,11 @@ def proofs(t, out, only, preview):
 
 def dojo_stage():
     """the sidewalk and the road under it, for the proofs"""
-    return [kit.paving(9, 2.65, at=(-kit.KERB, 4.9, 0), face='+X', name='paving'), kit.road(40, 40, at=(-4, 5, 0))]
+    return [kit.paving(9, 2.65, at=(-kit.KERB, 4.9, 0), face='+X', name='paving'), kit.road(70, 70, wet=.15, puddles=0, at=(-4, 5, 0))]
 
 
 def machines_stage():
-    return [kit.paving(6, 5.2, at=(-kit.KERB, 16.4, 0), face='+X', name='paving'), kit.road(60, 60, at=(-5, 16, 0))]
+    return [kit.paving(6, 5.2, at=(-kit.KERB, 16.4, 0), face='+X', name='paving'), kit.road(70, 70, wet=.15, puddles=0, at=(-5, 16, 0))]
 
 
 if __name__ == '__main__':
@@ -650,4 +655,10 @@ if __name__ == '__main__':
     which = val('--tree', 'dojo')
     T = dojo_tree() if which == 'dojo' else machines_tree()
     T['stage'] = dojo_stage if which == 'dojo' else machines_stage
+    if '--glb' in a:
+        wood = ((.030, .024, .034), .85, 0, None)
+        col = {k + '_' + n: v for k in ('dojo', 'rhodo') for n, v in (('twig', wood), ('bark', ((.09, .07, .09), .85, 0, None)), ('snow', C.SNOW_WEB))}
+        col.update({'dojo_leaf': C.web(LEAF_TONES, .55, .4), 'rhodo_leaf': C.web(RHODO_TONES, .55, .4), 'rhodo_flower': C.web(PINKS, .6, .35), 'kit_leaf': ((.05, .07, .035), .7, 0, None),
+                    'kit_pit_earth': ((.035, .024, .026), .95, 0, None), 'kit_stone': ((.12, .11, .14), .8, 0, None)})
+        C.write_glb(os.path.join(kit.ASSETS, 'world_parts', 'tree_%s.glb' % which), [o for o in T['coll'].all_objects if o.type == 'MESH'], col)
     proofs(T, val('--out', os.path.join(HERE, 'proofs', 'tree_' + which)), val('--only', 'front,close,back,views,street,side,leaves,trunk,snow,snow_near').split(','), '--preview' in a)
