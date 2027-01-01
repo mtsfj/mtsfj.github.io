@@ -54,9 +54,9 @@ def mats():
     P('leekw', (230, 228, 206), rough=.45, bump=.03, ao=False); P('yellow', (226, 178, 70), rough=.5, bump=.02, ao=False)
     P('rust', (128, 74, 54), (92, 52, 42), rough=.9, bump=.2); P('decal', (146, 150, 160), (120, 124, 136), rough=.8, bump=0, ao=False); P('scuff', (88, 97, 116), (74, 82, 100), rough=.8, bump=0, ao=False)
     m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (56, 62, 88), (42, 47, 70), .05)
-    P('mirror', (232, 228, 224), (208, 206, 210), rough=.16, metal=.55, bump=0, grain_amt=.03, grime=0, ao=False); P('cable', (70, 92, 138), (56, 76, 118), rough=.4, bump=.02, grain_amt=.05, spec=.5, grime=.1, ao=False)
+    P('mirror', (150, 154, 168), (128, 132, 148), rough=.16, metal=.55, bump=0, grain_amt=.03, grime=0, ao=False); P('cable', (70, 92, 138), (56, 76, 118), rough=.4, bump=.02, grain_amt=.05, spec=.5, grime=.1, ao=False)
     P('sheet', (172, 166, 162), (146, 141, 142), rough=.9, bump=.1, grain_amt=.1, grime=.1, ao=False)
-    m['bulb'] = glow('k_bulb', (255, 232, 200), .9)
+    m['bulb'] = glow('k_bulb', (150, 142, 138), .35)
     return m
 
 

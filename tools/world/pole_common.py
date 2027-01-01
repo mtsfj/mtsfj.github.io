@@ -197,7 +197,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); a, b = N.math('SUBTRACT', q.outputs[0], kiss[0]), N.math('SUBTRACT', q.outputs[1], kiss[1])
         d = N.math('ADD', N.math('MULTIPLY', a, kiss[2]), N.math('MULTIPLY', b, kiss[3])); f = N.math('ADD', N.math('MULTIPLY', a, -kiss[3]), N.math('MULTIPLY', b, kiss[2]))
         w = N.math('MULTIPLY', N.step(d, kiss[4], kiss[5]), N.step(f, .05, -.06))
-        w = N.math('MULTIPLY', w, N.math('MULTIPLY', N.step(q.outputs[2], kiss[6] - .9, kiss[6] + .9), N.step(q.outputs[2], kiss[7], kiss[7] - .25)))
+        w = N.math('MULTIPLY', w, N.math('MULTIPLY', N.step(N.math('ADD', q.outputs[2], N.math('MULTIPLY', N.noise(2.2, 3, .6), .8)), kiss[6] - 1.1, kiss[6] + 1.5), N.step(q.outputs[2], kiss[7], kiss[7] - .55)))
         N.put(p.inputs['Emission Color'], seen(kiss[8])); N.put(p.inputs['Emission Strength'], N.math('MULTIPLY', w, N.math('MULTIPLY', N.math('ADD', .6, N.math('MULTIPLY', fine, .8)), kiss[9])))
     N.put(N.out.inputs[0], p.outputs[0])
     m.diffuse_color = (*base, 1); m['base'] = list(base); m['rough'] = rough
