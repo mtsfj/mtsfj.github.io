@@ -548,9 +548,11 @@ def collars(coll, navy, pale):
         n = 6 + int(np.argmax(s * C[5:, 0] < -.004))
         tp = np.interp(np.arange(n), (n - 6, n - 1), (1, 0))                        # (it slips under, to a point)
         out.append(band('collar_pale', C[:n] + (S * .0125 * k)[:n] * (.25 + .75 * tp[:, None]), N[:n], .006 + .012 * tp, .0020, coll, pale, lift=((.0034 + up) * low)[:n], round_=.0014, side=S[:n]))
-        n = int(np.argmax(C[:, 2] < .943)) if s > 0 else n + 2                        # (down behind the bib's edge)
+        n = int(np.argmax(C[:, 2] < .938)) if s > 0 else n + 2                        # (down behind the bib's edge)
         out.append(band('collar_navy', (C - S * .0130)[:n], N[:n], .036, .0028, coll, navy, lift=((.0036 + up) * low - .006 * (1 - low))[:n], round_=.0020, side=S[:n]))
         map_uv(out[-1], lambda P, fi, ls: chest_uv(P))
+        # what would show below the bib's edge is tucked behind it
+        P = verts(out[-1]); set_verts(out[-1], P - gradient(f, P, .006) * (.016 * np.clip((.953 - P[:, 2]) / .008, 0, 1))[:, None])
     return out
 
 
