@@ -1,0 +1,94 @@
+"""What the living far view needs to know of its two pictures (proofs/viewer_walk/far): nothing is drawn here, only read.
+   python3 tools/world/live/far_masks.py   (numpy and Pillow) writes live/far/:
+   sky_mask.webp   R: the land (Fuji, towers, clouds) over the sky, G: the clouds, B: each painted star's number x 12 in a small
+                   square round it, 255 round the moon
+   town_off.webp   the town with its windows and lamps out
+   town_ids.webp   R, G: each window's or lamp's number (1..), B: 255 a window, 128 a street lamp or a sign; its glow has its number too"""
+import os
+import numpy as np
+from PIL import Image, ImageFilter
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '../proofs/viewer_walk/far'); OUT = os.path.join(HERE, 'far')
+os.makedirs(OUT, exist_ok=True)
+LUM = np.array([.299, .587, .114])
+# the painting's stars (street.js STARS), its moon; the sky card covers px -60..1516 x -60..660, the town's -60..1516 x 420..720
+STARS = [(648, 88), (686, 101), (711, 78), (729, 95), (744, 82), (806, 79), (840, 109), (871, 86), (894, 123), (667, 139), (713, 167), (781, 134), (826, 160), (566, 160), (601, 183), (631, 150)]
+K = 2048 / 1576
+
+
+def label(m):                                            # 4-connected pieces of a mask: numbers from 1 (a plain flood)
+    lab = np.zeros(m.shape, int); n = 0; H, W = m.shape
+    for y, x in zip(*np.nonzero(m)):
+        if lab[y, x]: continue
+        n += 1; st = [(y, x)]; lab[y, x] = n
+        while st:
+            a, b = st.pop()
+            for c, d in ((a - 1, b), (a + 1, b), (a, b - 1), (a, b + 1)):
+                if 0 <= c < H and 0 <= d < W and m[c, d] and not lab[c, d]: lab[c, d] = n; st.append((c, d))
+    return lab, n
+
+
+def mean(q, r):                                          # the mean over a (2 r + 1) square
+    for ax in (0, 1):
+        p = np.cumsum(np.pad(q, [(r + 1, r) if i == ax else (0, 0) for i in (0, 1)], 'edge'), ax); n = q.shape[ax]
+        q = (np.take(p, range(2 * r + 1, 2 * r + 1 + n), ax) - np.take(p, range(n), ax)) / (2 * r + 1)
+    return q
+
+
+def grow(lab, r):                                        # each number spreads r px over the empty ground round it
+    for _ in range(r):
+        for ax, s in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            q = np.roll(lab, s, ax); lab = np.where(lab == 0, q, lab)
+    return lab
+
+
+def sky():
+    im = Image.open(os.path.join(SRC, 'ciel.webp')).convert('RGB'); a = np.asarray(im).astype(float); H, W, _ = a.shape
+    row = np.median(np.concatenate([a[:, 20:330], a[:, 1560:1780]], 1), 1); hor = 636      # (the sky's own colour, row by row, where nothing stands)
+    row[hor:] = row[hor - 1]
+    k = np.ones(25) / 25; row = np.stack([np.convolve(np.pad(row[:, i], 12, 'edge'), k, 'valid') for i in range(3)], 1)
+    d = np.abs(a - row[:, None]).sum(2)
+    land = np.clip((d - 34) / 30, 0, 1); land[:200] = 0; land[722:] = 1
+    num = np.zeros((H, W), np.uint8)
+    def at(x, y): return int(round((x + 60.5) * K)), int(round((y + 60.5) * K))
+    x0, y0 = at(524, 34); x1, y1 = at(584, 138); num[y0:y1, x0:x1] = 255; land[y0:y1, x0:x1] = 0
+    for i, (x, y) in enumerate(STARS):
+        u, v = at(x, y); num[v - 7:v + 8, u - 7:u + 8] = (i + 1) * 12; land[v - 8:v + 9, u - 8:u + 9] = 0
+    u, v = 1303, 17; num[v - 7:v + 8, u - 7:u + 8] = 17 * 12                               # (a star the panorama's maker added, top right)
+    L = np.asarray(Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))).astype(float) / 255
+    tower = np.zeros((H, W), bool); X0, Y0 = at(415, 95); X1, Y1 = at(500, 320); tower[Y0:Y1, X0:X1] = True; land = np.where(tower, land, L)
+    # clouds: bluer than green, on the mountain's flanks and by the sides; the mountain's foot is grey-mauve, flatter
+    c = (a[..., 2] - a[..., 1] > 24) & (land > .5) & ~tower; c[:540] = False; c[860:] = False
+    c = np.asarray(Image.fromarray((c * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(.8)))
+    o = np.stack([(land * 255).astype(np.uint8), c, num], 2)
+    Image.fromarray(o).save(os.path.join(OUT, 'sky_mask.webp'), lossless=True, method=6)
+
+
+def town():
+    im = Image.open(os.path.join(SRC, 'ville.webp')).convert('RGBA'); a = np.asarray(im).astype(float); rgb = a[..., :3]; H, W, _ = rgb.shape
+    warm = rgb[..., 0] - .5 * rgb[..., 1] - .5 * rgb[..., 2]; lum = rgb @ LUM
+    bg = np.asarray(Image.fromarray(np.clip(lum, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(13))).astype(float)
+    solid = a[..., 3] > 128; hot = solid & (lum - bg > 20) & (warm > 22)
+    lab, n = label(hot); size = np.bincount(lab.ravel(), minlength=n + 1)
+    ys, xs = np.indices(lab.shape); cy = np.bincount(lab.ravel(), ys.ravel(), n + 1) / np.maximum(size, 1); cx = np.bincount(lab.ravel(), xs.ravel(), n + 1) / np.maximum(size, 1)
+    peak = np.zeros(n + 1); np.maximum.at(peak, lab.ravel(), lum.ravel())
+    keep = (size >= 2) & (peak > 105); keep[0] = False
+    new = np.zeros(n + 1, int); order = np.nonzero(keep)[0]; new[order] = np.arange(1, len(order) + 1); lab = new[lab]
+    road = np.abs(cx[order] - (1003 - (cy[order] - 285) * .0)) < 28                         # (the lane's own lamps, down the middle)
+    print(len(order), 'windows and lamps,', int((road & (cy[order] > 125)).sum()), 'by the lane')
+    glow = grow(lab, 4)
+    off = rgb.copy(); hole = np.asarray(Image.fromarray(((lab > 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+    for c in range(3):                                                                       # the wall round a window, in its place
+        v = np.where(hole | ~solid, 0, rgb[..., c]); w = (~hole & solid).astype(float)
+        for r in (2, 3, 5, 9):
+            f = mean(v, r) / np.maximum(mean(w, r), 1e-4); todo = hole & (w == 0) & (mean(w, r) > .15); v[todo] = f[todo] * .82; w[todo] = 1
+        off[..., c] = np.where(hole, v, rgb[..., c])
+    m = glow > 0                                                                             # (its glow on the wall goes too: never warmer than the dark round it)
+    lo = np.asarray(Image.fromarray(np.clip(off, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(11))).astype(float)
+    off = np.where(m[..., None], np.minimum(off, lo * 1.08), off)
+    kind = np.zeros(len(order) + 1, int); kind[1:] = np.where(road & (cy[order] > 125), 128, 255)
+    ids = np.stack([glow % 256, glow // 256, kind[glow]], 2).astype(np.uint8)
+    Image.fromarray(ids).save(os.path.join(OUT, 'town_ids.webp'), lossless=True, method=6)
+    Image.fromarray(np.clip(off, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'town_off.webp'), quality=84, method=6)
+
+
+sky(); town()
