@@ -61,7 +61,7 @@ R = {}                                          # the materials
 # =====================================================================================================================
 # materials
 # =====================================================================================================================
-def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6, 1.0), drips=()):
+def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6, 1.0), drips=(), along='y'):
     """the lapped boards' paint: on each board the tone climbs from the shade under the next one to its lit foot, as painted;
     a mottled grain, each board its own tone, rain runs, dust. Object coordinates (the walls' objects stand at the origin)"""
     top, foot = np.array(kit.colour(top)) * warm, np.array(kit.colour(foot)) * warm
@@ -81,15 +81,15 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         cloud = g.noise(g.v('MULTIPLY', p, (1.0, 2.2, 2.2)), 2.2, 4, 0.6)
         k = g.m('ADD', g.m('MULTIPLY', g.step(fib, 0.3, 0.7), 0.20), g.m('MULTIPLY', g.step(spk, 0.34, 0.66), 0.44))
         k = g.m('ADD', k, g.m('MULTIPLY', g.step(cloud, 0.3, 0.7), 0.20))
-        k = g.m('ADD', k, g.m('MULTIPLY', tn, 0.22))
-        c = g.v('SCALE', c, g.m('ADD', 0.47, k))
+        k = g.m('ADD', k, g.m('MULTIPLY', tn, 0.30))
+        c = g.v('SCALE', c, g.m('ADD', 0.43, k))
         # worn, paler paint in patches on the lower half; rain runs, darker; the dust of the lap
-        worn = g.m('MULTIPLY', g.step(g.noise(g.v('MULTIPLY', p, (3, 22, 22)), 2.0, 6, 0.75), 0.60, 0.68), 0.30)
+        worn = g.m('MULTIPLY', g.step(g.noise(g.v('MULTIPLY', p, (3, 22, 22)), 2.0, 6, 0.75), 0.57, 0.66), 0.36)
         c = g.mix(worn, c, tuple(np.clip(foot * 1.15 + 0.035, 0, .85)))
         run = g.step(g.noise(g.v('MULTIPLY', o, (9, 9, 0.5)), 1.0, 4, 0.66), 0.54, 0.76)
         c = g.mix(g.m('MULTIPLY', run, 0.34), c, tuple(top * 0.45))
         for (q0, q1, zt, zl) in drips:                                        # the rain's runs under a sill, under the screen
-            on = g.m('MULTIPLY', g.step(y, q0 - .05, q0 + .05), g.step(y, q1 + .05, q1 - .05))
+            on = g.m('MULTIPLY', g.step(x if along == 'x' else y, q0 - .05, q0 + .05), g.step(x if along == 'x' else y, q1 + .05, q1 - .05))
             fall = g.m('MULTIPLY', g.step(z, zt - zl, zt - zl * .15), g.m('LESS_THAN', z, zt))
             line = g.step(g.noise(g.v('MULTIPLY', o, (20, 20, .35)), 1.0, 3, 0.6), 0.52, 0.66)
             c = g.mix(g.m('MULTIPLY', g.m('MULTIPLY', on, fall), g.m('MULTIPLY', line, .62)), c, tuple(top * 0.35))
@@ -104,7 +104,7 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         m = tuple(float(v) for v in (top + foot) / 2)
         mt.diffuse_color = (*m, 1)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = m, 0.65, 0.0
-    return kit._cached(name, (tuple(top), tuple(foot), z0, course, lift, drips), make)
+    return kit._cached(name, (tuple(top), tuple(foot), z0, course, lift, drips, along), make)
 
 
 def clear_glass():
@@ -192,13 +192,15 @@ def mats():
     R.update(
         hopper=kit.painted_metal('#dcc6ec', wear=.15, rough=.5, coat=0),
         siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.12, 1.24, 1.16), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3))),
-        siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.92, 1.55, 1.45), (5.6, 6.6, 1.0)),
-        siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3)),
-        siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.30, .48, .38), (5.6, 6.6, 1.0)),
-        wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3)),
-        wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.0, 1.3)),
+        siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.95, 1.25, 1.15), (5.6, 6.6, 1.25)),
+        siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3), ((9.85, 10.45, 2.95, .45), (11.75, 13.15, 2.80, .3), (9.5, 10.0, 4.6, .9))),
+        siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.34, .52, .42), (6.3, 7.9, .62), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
+        wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
+        wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
         siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.30, 1.25, 1.05), (6.2, 7.0, 1.15)),
         line=kit.plaster('#8a1228', grime=0, wear=0, streaks=0, vary=.3, bump=0),
+        cornerb=kit.painted_wood('#9c4452', wear=.2, flakes=.04, streaks=.35, tone=.1),
+        lineb=kit.plaster('#2c0a12', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         nail=kit.painted_metal('#3a1a1e', wear=.2, rough=.5),
         trim=kit.painted_wood('#b8606c', wear=.25, flakes=.05, streaks=.15, tone=.1),
         bead=kit.emissive('#a4546a', .8),
@@ -213,14 +215,14 @@ def mats():
         tile=kit.kawara('#454f62', spec=.25, rough=.50, metal=.15, coat=.1, tone=.85, vary=.3, flakes=.10, wear_col=(.085, .115, .15), grime=.6),
         copper=kit.painted_metal('#a8543f', wear=.25, rough=.5, coat=0, metal=.1, wear_col=(.5, .2, .14)),
         corner=kit.painted_wood('#1e2c30', wear=.2, flakes=0),
-        slate=kit.painted_wood('#7480b4', wear=.3, flakes=.05),
+        slate=kit.painted_wood('#343c58', wear=.3, flakes=.05),
         core=kit.plaster('#150a0e', grime=0, wear=0, streaks=0),
         casing=kit.painted_metal('#8e9cc0', wear=.18, rough=.5, coat=0, streaks=.25),
         casing_hi=kit.painted_metal('#8a8ca8', wear=.1, rough=.45, coat=0),
         pipe=kit.painted_metal('#7284bc', wear=.15, rough=.45, coat=0),
         pipe_dark=kit.painted_metal('#121a22', wear=.15, rough=.5, coat=0),
         wallr=kit.plaster('#a87658', grime=.25, wear=.1, streaks=0, splash=0, vary=.07, bump=.25),
-        ceil=kit.plaster('#9a6a4e', grime=.2, wear=0, streaks=0, splash=0, vary=.06, bump=.2),
+        ceil=kit.plaster('#905c46', grime=.2, wear=0, streaks=0, splash=0, vary=.06, bump=.2),
         cove=kit.varnished_wood('#2e130d', coat=0, rough=.7, grime=.2, streaks=0, splash=0),
         floorr=kit.varnished_wood('#7a4a2c', coat=.2, rough=.5, streaks=0, splash=0, tone=.6),
         walnut=kit.varnished_wood('#4a2a1c', coat=.15, rough=.5, streaks=0, splash=0, grime=.3),
@@ -247,7 +249,7 @@ def place(at, face):
     return Matrix.Translation(at) @ Matrix.Rotation(kit.turn(face), 4, 'Z')
 
 
-def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), rake=None, joints=0.0, nails=True, out=0.022):
+def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), rake=None, joints=0.0, nails=True, out=0.022, line=None):
     """lapped boards in the wall's frame b.M: u from u0 to u1, heights z0 .. z1, one board per course, its foot `out` off the
     wall, a recessed maroon line under it. ops: openings (u0, z0, u1, z1). mitre: an end that turns an outer corner.
     rake(z) -> (u0, u1): the gable's slopes. joints: butt joints, per metre."""
@@ -303,7 +305,7 @@ def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), ra
                 b.add(V, F, mat, kc=kc, tone=min(1, max(0, tone + r.uniform(-.15, .15))))
                 if foot:                                                      # the line under the foot
                     l0, l1 = lo(za) - .004 * mitre[0], hi(za) + .004 * mitre[1]
-                    b.add([(l0, -.006, za - .002), (l1, -.006, za - .002), (l1, -.006, za + gap + .004), (l0, -.006, za + gap + .004)], [[0, 1, 2, 3]], R['line'])
+                    b.add([(l0, -.006, za - .002), (l1, -.006, za - .002), (l1, -.006, za + gap + .004), (l0, -.006, za + gap + .004)], [[0, 1, 2, 3]], line or R['line'])
                 if nails and foot:
                     u = lo(za) + .07 + r.uniform(0, .05)
                     while u < hi(za + .05) - .05:
@@ -389,7 +391,8 @@ def walls(c):
     hn = MID - YH
     w = (WIN[0] - MID, WIN[2], WIN[1] - MID, WIN[3])
     ob = [(w[0] - .07, w[1] - .03, w[2] + .07, w[3] + .03)]
-    clap(b, -hn, half, Z1, ZT + .05, sd, Z1, C1, ob, (True, True))
+    clap(b, -hn, half - .045, Z1, ZT + .05, sd, Z1, C1, ob, (True, False))
+    b.box(half - .046, half + .026, -.030, .02, Z1 - .01, ZT + .03, R['cornerb'], .004)            # the far corner's board: a straight end
     core(b, -hn + .01, half - .01, Z1, ZT, [w], R['core'])
     b.M = place((0, YH, 0), '-Y')                                            # the 18 cm that face the street's near end
     clap(b, XWING - .09, XW, Z1, ZT + .05, R['siding_strip'], Z1, C1, (), (False, True), nails=False)
@@ -401,7 +404,7 @@ def walls(c):
     h2 = (XW - XB) / 2
     U = lambda q: (xm - q[1], q[2], xm - q[0], q[3])
     ops = [U(q) for q in FAR.values()]
-    clap(b, -h2, h2, Z1, 8.2, R['siding_far'], Z1, C1, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (True, True), joints=.25,
+    clap(b, -h2, h2, Z1, 8.2, R['siding_far'], Z1, C1, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (True, True), joints=.55, line=R['lineb'],
          rake=lambda z: (-h2, h2) if z < ZT else (xm - (XG - (z - ZG + .06) / TAN), xm - (XB - .55 + (z - ZG + .06) / TAN)))
     core(b, -h2 + .01, h2 - .01, Z1, ZT, ops, R['core'])
     zr = main_ridge((XG + XB - .55) / 2) - .10
@@ -412,7 +415,7 @@ def walls(c):
     b.M = place((XB, MID, 0), '-X')                                           # (u = MID - y)
     V = lambda q: (MID - q[1], q[2], MID - q[0], q[3])
     ops = [V(BACK[k]) for k in ('balcony', 'kitchen', 'pantry')]
-    clap(b, -half, half, Z1, ZT + .05, R['siding_back'], Z1, C1, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (True, False), joints=.25)
+    clap(b, -half, half, Z1, ZT + .05, R['siding_back'], Z1, C1, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (True, False), joints=.55, line=R['lineb'])
     core(b, -half + .01, half - .01, Z1, ZT, ops, R['core'])
     b.done(coll=c)
 
@@ -431,7 +434,7 @@ def walls(c):
     N = lambda q: (q[0] - wx, q[2], q[1] - wx, q[3])
     ops = [N(q) for q in NEAR.values()]
     rk = lambda z: (-wx2, wx2) if z < ZTW else (XB - .50 + (z - ZGW + .06) / TAN - wx, XGW - (z - ZGW + .06) / TAN - wx)
-    clap(b, -wx2, wx2, ZW1, 8.6, R['wing_near'], ZW1, C2, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (True, True), rake=rk, joints=.25)
+    clap(b, -wx2, wx2, ZW1, 8.6, R['wing_near'], ZW1, C2, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (True, True), rake=rk, joints=.55, line=R['lineb'])
     core(b, -wx2 + .01, wx2 - .01, ZW1, ZTW, ops, R['core'])
     b.prism([(-wx2, ZTW), (wx2, ZTW), ((XGW + XB - .50) / 2 - wx, wing_ridge((XGW + XB - .5) / 2) - .10)], .10, R['core'], m=Matrix.Translation((0, .11, 0)))
     b.done(coll=c)
@@ -446,7 +449,7 @@ def walls(c):
     b.M = place((XB, wm, 0), '-X')
     V2 = lambda q: (wm - q[1], q[2], wm - q[0], q[3])
     ops = [V2(BACK[k]) for k in ('door', 'bath', 'stair', 'bed', 'closet')]
-    clap(b, -wh, wh, ZW1, ZTW + .05, R['wing_back'], ZW1, C2, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (False, True), joints=.25)
+    clap(b, -wh, wh, ZW1, ZTW + .05, R['wing_back'], ZW1, C2, [(q[0] - .06, q[1] - .05, q[2] + .06, q[3] + .06) for q in ops], (False, True), joints=.55, line=R['lineb'])
     core(b, -wh + .01, wh - .01, ZW1, ZTW, ops, R['core'])
     b.done(coll=c)
 
@@ -456,6 +459,8 @@ def walls(c):
     b.box(XW - .06, XW + .012, YN, YF, Z1 - .035, Z1 + .012, R['fascia'], .004)
     b.box(XB - .03, XB + .03, YF - .02, YF + .03, Z1, ZT, R['siding_back'], .006)
     b.box(XB - .034, XB + .004, YN - .05, YN + .05, Z1, ZT + .35, R['fascia'], .006)
+    b.box(XW - .05, XW + .024, YF - .002, YF + .030, Z1 - .01, ZT - .20, R['cornerb'], .004)
+    b.box(XB - .024, XB + .05, YF - .002, YF + .030, Z1 - .01, ZT - .20, R['cornerb'], .004)
     for s, y in ((-1, YF + .03),):
         b.box(XB, XW, y - .004, y + .022, Z2 - .06, Z2 + .08, R['fascia'], .006)
     b.box(XB - .052, XB - .02, YN, YF, Z2 - .06, Z2 + .08, R['fascia'], .006)
@@ -679,6 +684,10 @@ def roofs(c):
     # the boxed far end, its foot level
     b.add([(XW - .02, far, zb_ + .012), (xf + .02, far, zb_ + .012), (xf + .02, far, ze + .01), (XW - .02, far, ze + .01 + (xf + .02 - XW) * TAN)],
           [[0, 1, 2, 3], [3, 2, 1, 0]], R['black'])
+    for x_, sg in ((XW - .02, 1), (XB + .02, -1)):                            # (and from the far side, a boarded end)
+        xo = xf + .02 if sg > 0 else xbk + .095
+        V = [(x_, far + .008, zb_ + .012), (xo, far + .008, zb_ + .012), (xo, far + .008, ze), (x_, far + .008, ze + abs(xo - x_) * TAN)]
+        b.add(V, [[0, 1, 2, 3], [3, 2, 1, 0]], R['cornerb'])
     b.box(XW - .02, XG - .012, far - .004, far + .014, zb_ + .004, zb_ + .030, R['navy'], .003)
     b.add([(xf, far + .010, zb_ + .02), (XG - .004, far + .010, zb_ + .02), (XG - .004, far + .010, ze + .02), (xf, far + .010, ze + .06)], [[0, 1, 2, 3], [3, 2, 1, 0]], R['navy'])
     # the back eave
@@ -765,8 +774,8 @@ def roofs(c):
 # =====================================================================================================================
 def eave_light(c):
     """the painter lights the boards right up to the eave: a soft glow from the street, linked to the two walls' boards only"""
-    for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 6.0, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.7, 6.45, 5.2, 7.0, (-1, 0, .28)),
-                                           ('helper_strip', ('wall_street',), -4.9, 8.2, 4.8, .8, 17, (-.45, 1, .05))):
+    for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 8.0, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.7, 6.45, 5.2, 7.0, (-1, 0, .28)),
+                                           ('helper_strip', ('wall_street',), -4.9, 8.2, 4.8, .8, 14, (-.45, 1, .12))):
         ld = bpy.data.lights.new(nm, 'AREA')
         ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 3.6 if nm == 'helper_strip' else .5
         ld.energy, ld.color, ld.spread = w, (1.0, .66, .64), math.radians(150)
@@ -801,7 +810,7 @@ def downpipes(c):
     b.tube([(px - .035, py - .01, 6.697), (px + .045, py - .01, 6.697)], .005, R['trim'], 6)
     b.done(coll=c)
     b = Build('pipe_far', 22)                                                 # the far corner's, its small box under the eave
-    qx, qy = XW + .100, YF - .09
+    qx, qy = XW + .082, YF - .075
     b.box(-5.165, -5.040, qy - .01, qy + .085, 6.265, 6.385, R['hopper'], .006)
     b.box(-5.178, -5.027, qy - .022, qy + .097, 6.365, 6.395, R['hopper'], .004)
     pipe(b, [(-5.10, qy + .035, 6.28), (-5.14, qy + .02, 6.235), (qx, qy, 6.16), (qx, qy, 5.9), (qx, qy, Z1 + .1), (qx, qy, .30), (qx + .08, qy, .18)], .030, R['pipe'], .05)
@@ -886,27 +895,28 @@ def picture_mountain(w=132, h=112):
                                                (.5, .17, .55, .10, (66, 48, 56)))):
         blob(cx, cy, rx, ry, col, 30, k)
     top = .36
-    ridge_ = top + np.abs(X - .56) ** .92 * .66 + .016 * np.sin(X * 46) + .012 * np.sin(X * 91 + 1)
+    ridge_ = top + np.abs(X - .56) ** .95 * .58 + .016 * np.sin(X * 46) + .012 * np.sin(X * 91 + 1)
     ridge_ = np.maximum(ridge_, top + .012)
     m = Y > ridge_
     a[m] = (56, 42, 54)
     a[m & (X > .58) & (Y > ridge_ + .05)] = (48, 37, 48)
-    snow = m & (Y < top + .085 + .03 * np.sin(X * 120) + .02 * np.sin(X * 63))
+    snow = m & (Y < top + .075 + .012 * np.sin(X * 75))
     a[snow] = (206, 156, 124)
     a[snow & (X > .575)] = (150, 104, 92)
     for y0, col in ((.74, (78, 48, 52)), (.80, (92, 54, 48))):                       # mist, then the fields
         a[(np.abs(Y - y0 - .01 * np.sin(X * 30)) < .018) & m] = col
     hill = Y > .80 - .16 * np.exp(-((X - .16) / .20) ** 2) + .05 * np.sin(X * 9 + .6) + .012 * np.sin(X * 70)
     a[hill] = (50, 38, 32)
-    for k in range(34):                                                              # firs, taller at the right
-        x = r.uniform(.02, .98)
-        ht = r.uniform(.10, .20) + (.26 if .80 < x < .92 else 0) + (.10 if x < .3 else 0)
-        y1 = r.uniform(.86, .98)
-        wd = ht * .24
-        q = (Y < y1) & (Y > y1 - ht) & (np.abs(X - x) < wd * (.25 + .75 * np.mod((Y - y1 + ht) / ht * 4, 1)) * np.clip((Y - y1 + ht) / ht, .1, 1))
-        a[q] = [(38, 30, 30), (46, 35, 31), (34, 28, 32)][k % 3]
-    path = (Y > .80) & (np.abs(X - .74 + .25 * (Y - .8) * np.sin(Y * 22)) < .012 + .10 * (Y - .80))
-    a[path] = (158, 84, 50)
+    for k in range(60):                                                              # dark masses of trees, a tall one at the right
+        x = r.uniform(.02, .44) if k < 30 else r.uniform(.70, .96) if k < 48 else r.uniform(.4, .75)
+        top_ = .80 - .22 * np.exp(-((x - .18) / .16) ** 2) if x < .45 else .70 if x > .70 else .86
+        y = r.uniform(top_ + .03, .97)
+        a[((X - x) / r.uniform(.03, .06)) ** 2 + ((Y - y) / r.uniform(.025, .05)) ** 2 < 1] = [(44, 33, 31), (50, 38, 33), (40, 30, 32)][k % 3]
+    for k in range(26):                                                              # (the tall one: a dark plume)
+        y = .50 + k * .018
+        a[((X - .86 - .012 * np.sin(k * 1.9)) / (.022 + .0021 * k)) ** 2 + ((Y - y) / .030) ** 2 < 1] = (44, 34, 34) if k % 4 else (52, 40, 36)
+    path = (Y > .84) & (np.abs(X - .68 + .5 * (Y - .84)) < .02 + .30 * (Y - .84))
+    a[path] = (142, 76, 48)
     return a + r.normal(0, 2.5, (h, w, 1))
 
 
@@ -917,13 +927,13 @@ def picture_pc(w=160, h=100):
     a[:] = (122, 62, 230)
     a[Y < .16] = (106, 58, 214)
     edge = .40 - .10 * np.exp(-((X - .28) / .10) ** 2) - .14 * np.exp(-((X - .12) / .16) ** 2)
-    a[Y > np.round(edge * h) / h] = (192, 94, 255)
-    a[Y > .74] = (206, 120, 255)
+    a[Y > np.round(edge * h) / h] = (188, 78, 255)
+    a[Y > .74] = (196, 92, 255)
     r = np.random.default_rng(3)
     x = 0
     while x < w:
         d, u = int(r.integers(3, 8)), x / w
-        ht = r.uniform(.06, .20) + .34 * np.exp(-((u - .72) / .09) ** 2) * r.uniform(.5, 1) + .22 * np.exp(-((u - .88) / .07) ** 2) + .12 * np.exp(-((u - .2) / .1) ** 2)
+        ht = r.uniform(.04, .09) + .40 * np.exp(-((u - .72) / .09) ** 2) * r.uniform(.5, 1) + .20 * np.exp(-((u - .88) / .07) ** 2)
         a[int(h * (1 - ht)):, x:x + d] = (116, 60, 226) if r.random() < .6 else (104, 54, 206)
         if d > 4 and ht > .18:
             for yy in range(int(h * (1 - ht)) + 4, h - 2, 5):
@@ -1004,12 +1014,12 @@ def furniture(c):
     b.lathe([(0, 0), (.022, 0), (.026, .02), (.018, .04), (0, .045)], R['steel'], 16, 'X', m=Matrix.Translation((xr, 12.71, 5.14)))
     # the round lamp by the far wall, recessed: its ring, its glowing disc, its cone of light
     lx, ly = on_depth(280, 254, 13.27)[:2]
-    b.lathe([(.046, 0), (.056, 0), (.056, -.006), (.048, -.008)], R['cove'], 32, m=Matrix.Translation((lx, ly, ZC)))
-    b.lathe([(0, 0), (.047, 0)][::-1], kit.emissive('#f4ae3c', 1.0), 32, m=Matrix.Translation((lx, ly, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
+    b.lathe([(.040, 0), (.044, 0), (.044, -.004), (.040, -.005)], R['ceil'], 32, m=Matrix.Translation((lx, ly, ZC)))
+    b.lathe([(0, 0), (.041, 0)][::-1], kit.emissive('#f6b030', 1.0), 32, m=Matrix.Translation((lx, ly, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
     LC = (1.0, .60, .27)
     b.light((lx, ly, ZC - .07), 8, LC, .05, 'SPOT', (0, .22, -1), 125)
     b.light((lx - .02, ly - .03, ZC - .09), 3.4, (1.0, .48, .13), .04)
-    b.light((-6.9, 12.0, 4.75), 17, (1.0, .60, .34), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
+    b.light((-6.9, 12.0, 4.75), 16, (1.0, .60, .36), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
     b.light((-6.5, 11.9, 5.25), 9, (1.0, .62, .33), (1.0, .9), 'AREA', (-.05, 1, -.05))              # (and the near walls', on the far one)
     b.light((-5.95, 10.95, 5.5), 17, (1.0, .72, .47), .15)                                           # (behind the curtain)
     for (x, y, w) in ((-7.6, 12.9, 30), (-7.4, 10.6, 48), (-6.2, 10.9, 24)):
@@ -1086,7 +1096,7 @@ def furniture(c):
     s0, s1 = bz + .0005, bz * 1.2
     yq = ym - .0005
     quad('screen_kirua_pc', [(a0.x + s0, yq - .001, a0.z + s1), (a1.x - s0, yq - .001, a0.z + s1), (a1.x - s0, yq - .001, a1.z - s0), (a0.x + s0, yq - .001, a1.z - s0)],
-         image_mat('screen_kirua_pc', picture_pc(), 1.0, pure=True), c)
+         image_mat('screen_kirua_pc', picture_pc(), 1.06, pure=True), c)
 
     # ---- the rest of the room
     b = Build('room_chair', 44)
@@ -1404,7 +1414,7 @@ def big_screen(c):
         b.box(x - .004, x + .004, *q, hi, .0015)
     for q in ((f[0] - .006, f[1] + .006, f[3], f[3] + .006), (f[0] - .006, f[0], f[2], f[3]), (f[0] - .006, f[1] + .006, f[2] - .006, f[2]), (f[1], f[1] + .006, f[2], f[3])):
         b.box(x - .004, x + .003, *q, dk, .001)
-    # the near side: two rows of louvres, screws; top: a drip cap, lifting eyes; brackets on the wall; the supply
+    # the near side: two rows of louvres, screws; top: a drip cap, lifting eyes; brackets on the wall (its supply goes in behind)
     for k in range(9):
         for za in (z0 + .16, z1 - .44):
             b.box(XW + .032, x - .022, y0 - .0045, y0 + .002, za + k * .032, za + .011 + k * .032, dk, .001)
@@ -1416,8 +1426,6 @@ def big_screen(c):
     for y in np.linspace(y0 + .05, y1 - .05, 9):
         for z in (z0 + .024, z1 - .030):
             b.lathe([(.006, 0), (.005, .002), (0, .003)], hi, 8, m=Matrix.Translation((x + .002, y, z)) @ Matrix.Rotation(math.pi / 2, 4, 'Y'))
-    # its cable: along the eaves' shade of the casing to the far pipe, in a clipped conduit on the far side
-    b.tube(kit.bend_path([Vector(p) for p in ((XW + .05, y1 - .02, z0 + .30), (XW + .05, y1 + .045, z0 + .30), (XW + .05, y1 + .045, 4.55), (XW + .05, YF - .03, 4.62), (XW + .05, YF + .05, 4.62))], .03), .007, dk, 8)
     b.light((x + .35, (y0 + y1) / 2, (z0 + z1) / 2), 1.6, (.55, .78, 1.0), (1.1, 2.3), 'AREA', (1, 0, -.15))
     b.done(coll=c)
     xs = x - .010
@@ -1512,7 +1520,7 @@ def fittings(c):
     for z in np.arange(z0 + .145, z1 - .02, .145):
         b.box(X - .026, X - .016, yp, y1, z - .006, z + .006, kit.varnished_wood('#6a3a1e', coat=0), .002)
     b.box(X - .035, X + .012, 8.335, 8.360, z0, z1, dw, .003)
-    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#e8a070', 1.9, (.05, .7)))
+    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#d08a5c', 1.35, (.05, .7)))
     b.light((X + .10, 8.15, 5.75), 1.2, (1.0, .52, .22), .10)
     b.done(coll=c)
     # ---- the balcony: its sliding doors, its deck on brackets, its rail, the washing, the air conditioner
