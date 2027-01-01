@@ -636,7 +636,7 @@ def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), str
         elif v == 'details':
             sheet(v, [lambda k=k: kit.view_camera(*table[k]) for k in table if k not in ('orbit', 'close', 'back') and not isinstance(table[k], list)], (800, 600), 2)
         elif isinstance(table.get(v), list):                 # several looks through the panes, or from inside
-            sheet(v, [lambda q=q: kit.view_camera(*q) for q in table[v]], (880, 620), 2)
+            sheet(v, [lambda q=q: kit.view_camera(*q) for q in table[v]], (640, 450), 3)
         elif v != 'front':
             shoot(at(v), kit.view_camera(*table[v]), None, 1, (1200, 800), n, True)
         else:
