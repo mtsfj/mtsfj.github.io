@@ -10,11 +10,13 @@ World axes: X right, D (= y) ahead, H (= z) up, metres; the painting's eye at (0
 FREE PLACES FOR THE TWO PEOPLE (made elsewhere)
   customer   on the stool at X 4.87, D 9.42: seat H 0.72, radius 0.16; facing the counter (+D); seen at column 1196
   cook       standing on the floor at X 5.50, D 10.25 (free: X 5.34..5.68, D 10.06..10.44); seen at column 1212
-  counter    top H 1.157, D 9.71..10.05, X 4.70..5.74; bare in front of the customer from X 4.74 to 5.06
+  counter    top H 1.157, D 9.71..10.05, X 4.70..5.74; on it, plates at X 4.72..4.82, a dish of gyoza at 4.90..5.00,
+             a saucer at 5.08..5.17; bare before them, D 9.71..9.75
   floor      H 0.20
 
 PLAN  front on X 4.62, D 7.83..10.68; 0.70 deep as far as D 9.25, then 1.66 deep (to X 6.28): nothing stands beyond
   X = 0.68 D, the line along which the painting looks into the arcade. A little yard fills the step.
+  The arcade's rear hall must leave this ground free: X 4.62..6.70, D 7.83..10.80 up to H 4.3.
 TOP   coping at H 3.93; on the roof nothing above 3.95 before D 8.27, nor above 4.28 behind.
 """
 import math
@@ -121,7 +123,7 @@ def crimson(mt, g):
     b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': col, 'Roughness': .92, 'Specular IOR Level': .15, 'Sheen Weight': .15, 'Normal': bp})
     # some folds stand before the lamps and take their light, the others keep it out
     y = g.sep(wp)[1]
-    k = .46
+    k = .58
     for c_, w_, h_ in ((9.53, .034, 2.7), (9.41, .026, 1.8), (9.29, .018, 1.3), (8.97, .040, .65), (8.85, .042, 1.7), (8.71, .028, .6)):
         d_ = g.m('ABSOLUTE', g.m('SUBTRACT', y, c_))
         k = g.m('ADD', k, g.step(d_, w_ * 2.4, 0, 0, h_))
@@ -307,9 +309,9 @@ def palette():
         back=[k.painted_wood(c, under='#6b5f58', flakes=.28, wear=.5, grime=.8, streaks=.9, splash=.9, tone=.5, vary=.34, bump=.9)
               for c in ('#3d3a3e', '#35343a', '#433d3e', '#47403d', '#393a40')],
         dark=k.painted_metal((.012, .011, .014), wear=0), post=k.varnished_wood('#7c4430', grime=.5, streaks=.3, vary=.35),
-        beam=k.varnished_wood('#2f211a', grime=.7, streaks=.4, coat=.3), beam2=k.varnished_wood('#3b271c', grime=.5, coat=.35),
+        beam=k.aged_boards('#42352b', grime=.9, streaks=.7, wear=.4, tone=.5, vary=.55), beam2=k.aged_boards('#493729', grime=.8, streaks=.5, wear=.5, tone=.4, vary=.5),
         slat=k.varnished_wood('#5d1f14', grime=.2, streaks=0), door=k.varnished_wood('#85402a', grime=.35, streaks=0, splash=.25, coat=.35),
-        rib=k.varnished_wood('#8a4a30', grime=.45, streaks=.1, splash=.7, tone=.55, coat=.35), pale=k.varnished_wood('#7a4438', grime=.2, streaks=0),
+        rib=k.varnished_wood('#84492c', grime=.45, streaks=.1, splash=.7, tone=.55, coat=.35), pale=k.varnished_wood('#7a4438', grime=.2, streaks=0),
         iron=k.painted_metal('#1b1c20', wear=.35), steel=k.bare_metal('#8b8c92'), zinc=k.galvanised('#767c84'), nail=k.rusty_metal('#3a3330', wear=0),
         lacq=k.painted_wood('#0b0c19', under='#4a1c16', flakes=0, wear=.25, coat=0, rough=.62, bump=.16, vary=.3, grime=.3, streaks=.25, tone=.15),
         edge=k.painted_wood('#2a1411', under='#5a2c22', flakes=.03, wear=.5, coat=.3, rough=.4, grime=.3, streaks=.1),
@@ -759,7 +761,7 @@ def sign(c):
         b.tube([(u, f + .05, z0 - .016), (u, -.030, z0 - .088)], .008, M['steel'], 10)
         for z in (z0 - .07, z0 - .035):
             b.lathe([(.008, 0), (.008, .005), (0, .006)], M['zinc'], 6, m=T((u, -.030, z)) @ Rx(90))
-    G = kit.painted_metal('#1d1c20', wear=.5, streaks=.6, grime=.8, wear_col=(.07, .035, .022), wear_metal=0)
+    G = kit.painted_metal('#2b2a2f', wear=.5, streaks=.6, grime=.8, wear_col=(.07, .035, .022), wear_metal=0)
     ue = -D0 - .42                                                               # its frame: two channels from the wall, rails which run past the corner, a cross
     for z in (z0 + .075, z1 - .085):
         for u in (ue, -D0 - .06):
@@ -769,15 +771,15 @@ def sign(c):
                 b.lathe([(.008, 0), (.008, .006), (0, .007)], M['zinc'], 6, m=T((u, -.018, z + dz)) @ Rx(90))
         b.box(ue - .10, u1 - .06, f + .100, f + .135, z - .028, z + .028, G, .004)
     for a_, c_ in ((z0 + .10, z1 - .11), (z1 - .11, z0 + .10)):
-        b.tube([(-D0 + .0, f + .128, a_), (u1 - .09, f + .128, c_)], .008, G, 8)
+        b.tube([(-D0 + .0, f + .128, a_), (u1 - .09, f + .128, c_)], .013, G, 10)
     b.box(-D0 - .50, u1 - .05, f + .020, f + .060, z0 - .030, z0 - .002, G, .004)                                     # a shoe under it, and the stay to the wall
-    b.tube([(u1 - .10, f + .05, z0 - .028), (-D0 - .04, -.03, z0 - .34)], .012, G, 12)
+    b.tube([(u1 - .10, f + .05, z0 - .028), (-D0 - .04, -.03, z0 - .34)], .019, G, 12)
     b.box(u1 - .30, u1 - .20, f + .02, f + .09, z0 - .040, z0 - .028, M['steel'], .002)
-    b.tube([(u1 - .25, f + .06, z0 - .010), (-D0 - .04, -.03, z0 - .32)], .010, M['steel'], 10)
+    b.tube([(u1 - .25, f + .06, z0 - .010), (-D0 - .04, -.03, z0 - .32)], .015, M['steel'], 10)
     b.box(-D0 - .070, -D0 - .012, -.030, -.014, z0 - .40, z0 - .27, G, .002)
     for z in (z0 + .05, z1 - .06):                                                    # the arms which carry its near end past the corner
         b.box(-D0 - .05, u1 - .10, -.045, -.020, z - .016, z + .016, M['steel'], .002)
-        b.tube([(u1 - .12, f + .09, z), (-D0 - .03, -.012, z)], .013, M['steel'], 10)
+        b.tube([(u1 - .12, f + .09, z), (-D0 - .03, -.012, z)], .019, M['steel'], 10)
     b.tube(kit.smooth_path([(u0 + .30, f + .075, z1 - .12), (u0 + .28, f + .15, z1 - .17), (u0 + .30, -.05, z1 - .07), (u0 + .33, -.02, z1 + .03), (u0 + .33, .01, z1 + .06)], 8), .0055, M['cord'], 8)
     b.cyl((u0 + .30, f + .072, z1 - .12), .010, .02, M['steel'], axis='Y', seg=12)
     # ---- the neon: the painted letters, thin glass tubes
@@ -1294,7 +1296,8 @@ def room(c):
     b.tube(kit.smooth_path([(-9.02, -.004, 1.985), (-9.02, -.06, 2.02), (-9.02, -.115, 2.015), (-9.02, -.13, 1.985)], 5), .0045, M['brass'], 8, m=w)
     b.lathe([(.050, -.050), (.052, -.048), (.030, -.018), (.012, -.004), (0, 0)], kit.enamel('#2c4a40'), 26, m=w @ T((-9.02, -.13, 1.985)))
     b.lathe([(0, -.056), (.014, -.050), (.016, -.036), (.008, -.02)], kit.emissive('#ffdca6', 1.4), 14, m=w @ T((-9.02, -.13, 1.985)))
-    b.light(tuple(w @ Vector((-9.02, -.13, 1.90))), 1.6, (1, .70, .42), .012)
+    b.light(tuple(w @ Vector((-9.02, -.13, 1.90))), 5.5, (1, .66, .38), .012)
+    b.light(tuple(w @ Vector((-8.95, -.42, .62))), 2.4, (1, .62, .36), .12)
     bm_ = b.M.copy()
     b.M = b.M @ w
     shelf(b, -8.86, -8.22, -.002, 1.262, .085, ('jar', 'plant', 'daruma', 'shoyu', 'cups', 'cat', 'canister', 'plant', 'sticks', 'jar'), .82)
@@ -1398,7 +1401,7 @@ def shell(c):
         b.sheet(lambda u, v, x=x, l=l: (x + (u - .5) * .022 * (1 - v * .75) + .003 * np.sin(v * 9), -.0115 + 0 * u, -.17 - v * l), 2, 8, grease, 0, m=q)
     # the gas: two bottles in the yard, chained, their regulator, the yellow pipe into the kitchen
     for i, x in enumerate((5.56, 5.83)):
-        g = kit.painted_metal(('#747a7e', '#80857f')[i], streaks=1.0, grime=1.0, wear=1.0, wear_width=.012, flakes=.16, vary=.25, wear_col=(.17, .07, .03), wear_metal=0)
+        g = kit.painted_metal(('#747a7e', '#80857f')[i], streaks=1.0, grime=1.0, splash=1.0, wear=1.0, wear_width=.012, flakes=.22, vary=.35, wear_col=(.17, .07, .03), wear_metal=0)
         q = T((x, DS - .185, W0))
         b.lathe([(.100, 0), (.104, .004), (.104, .07), (.100, .074), (.118, .080), (.122, .10), (.122, .78), (.112, .84), (.080, .885), (.040, .90), (.036, .93), (0, .93)], g, 34, m=q)
         b.lathe([(.064, .89), (.066, .892), (.066, 1.01), (.060, 1.012), (.060, .892)], g, 26, m=q, arc=(0, 300))
@@ -1581,7 +1584,7 @@ def shell(c):
     b = B('yard', 33)
     b.box(XB, XB + .34, 9.34, 10.18, W0 - .03, FL, M['conc'], .010, .003)                              # the door's step
     b.box(XB + .06, XB + .30, 9.48, 10.02, FL, FL + .012, kit.rubber('#2a2c2c'), .003)
-    for i, (x, y, z, rz, mt) in enumerate(((5.545, 8.02, W0, 4, '#a98a2c'), (5.550, 8.03, W0 + .225, -5, '#8c3026'))):
+    for i, (x, y, z, rz, mt) in enumerate(((5.475, 8.62, W0, 4, '#a98a2c'), (5.480, 8.63, W0 + .225, -5, '#8c3026'))):
         o = kit.crate(.38, .29, .22, kind='plastic', mat=mt, at=(x, y, z), face=90 + rz, coll=c, name='ichiraku_crate', seed=i)
         if i:
             for k in range(6):
@@ -1596,27 +1599,22 @@ def shell(c):
             b.sheet(lambda u, v, a=a, l=l, p2=p2: (p2.x + np.cos(a) * l * .55 * u ** 1.5 - (v - .5) * .022 * np.sin(np.pi * np.clip(u * .9 + .1, 0, 1)) * np.sin(a),
                                                    p2.y + np.sin(a) * l * .55 * u ** 1.5 + (v - .5) * .022 * np.sin(np.pi * np.clip(u * .9 + .1, 0, 1)) * np.cos(a),
                                                    p2.z - .02 + l * (u - .45 * u ** 3)), 8, 2, kit.leaf(('#4d7a38', '#6a9044', '#3f6a3a')[k % 3]), .0008)
-    for x, y, z, a in ((6.46, 9.16, W0, 8), (6.47, 9.17, W0 + .245, -12)):                          # oil tins
+    for x, y, z, a in ((5.47, 8.28, W0, 8), (5.475, 8.285, W0 + .245, -12)):                          # oil tins
         m = T((x, y, z)) @ Rz(a)
         b.box(-.085, .085, -.085, .085, 0, .24, kit.painted_metal('#8a8578', wear=1.0, wear_width=.008, grime=1.0, streaks=1.0, wear_col=(.17, .065, .03), wear_metal=0), .006, m=m)
         b.box(-.060, .060, -.0870, -.084, .05, .19, kit.painted_metal('#8a3a28', wear=.8, grime=1, flakes=0), .001, m=m)
         b.box(.084, .0870, -.060, .060, .05, .19, kit.painted_metal('#a07c34', wear=.8, grime=1, flakes=0), .001, m=m)
         b.tube(kit.bend_path([(-.03, 0, .24), (-.03, 0, .262), (.03, 0, .262), (.03, 0, .24)], .01, 4), .004, M['steel'], 6, m=m)
-    q = T((5.60, 8.50, W0))                                                                     # the bin, its lid askew
+    q = T((6.84, 10.46, W0))                                                                     # the bin, its lid askew
     bl = kit.painted_metal('#36495a', wear=.9, grime=1.0, streaks=1.0, flakes=.12, vary=.25, wear_col=(.16, .09, .06), wear_metal=0, coat=0, rough=.55)
     b.lathe([(0, 0), (.120, 0), (.126, .01), (.150, .42), (.158, .425), (.158, .445), (.148, .446), (.120, .02), (0, .02)], bl, 32, m=q)
     b.lathe([(.164, 0), (.166, .004), (.166, .020), (.10, .050), (.03, .056), (.03, .075), (0, .078)], bl, 32, m=q @ T((.01, .01, .437)) @ Rx(3))
     for s in (-1, 1):
         b.tube(kit.bend_path([(s * .150, -.05, .33), (s * .185, -.05, .33), (s * .185, .05, .33), (s * .150, .05, .33)], .015, 4), .008, bl, 8, m=q)
-    b.lathe([(0, 0), (.095, 0), (.120, .22), (.125, .22), (.125, .23), (.113, .23), (.09, .015), (0, .015)], M['zinc'], 30, m=T((5.50, 8.86, W0)))        # a pail, a mop
-    b.tube([(5.52, 8.86, W0 + .05), (XA + .03, 8.94, W0 + 1.28)], .010, M['wood'], 8)
-    for i in range(26):
-        a = b.r.uniform(0, 6.28)
-        b.tube(kit.smooth_path([(5.52, 8.86, W0 + .16), (5.52 + .05 * math.cos(a), 8.86 + .05 * math.sin(a), W0 + .10), (5.52 + .06 * math.cos(a), 8.86 + .06 * math.sin(a), W0 + .03)], 3), .005, M['rope'], 5)
     pad = kit.concrete('#5a555a', wet=.45, splash=0, streaks=0, vary=.45, scale=1.4, rough=.7)
     for x0_, x1_, y0_, y1_ in ((5.36, 6.12, 7.78, 9.24), (6.124, 6.9, 7.78, 9.24), (6.24, 6.9, 9.244, 10.8)):
         b.box(x0_, x1_, y0_, y1_, W0 - .05, W0 - .002 + b.r.uniform(-.002, .001), pad, .006, .002)
-    for i in range(5):                                                                          # cracks
+    for i in range(2):                                                                          # cracks
         p, a = Vector((b.r.uniform(5.7, 6.7), b.r.uniform(7.9, 9.1), W0 - .0008)), b.r.uniform(0, 6.28)
         P_ = [p]
         for j in range(9):
@@ -1633,7 +1631,7 @@ def shell(c):
         t = g.step(g.sep(e.outputs['Vector'])[2], 0, .13)
         n = g.step(g.noise(g.n('ShaderNodeNewGeometry').outputs['Position'], 16, 4, .6), .3, .7, .45, 1.0)
         out(g, mt, g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', g.m('MULTIPLY', t, n), .8), 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: g.n('ShaderNodeBsdfDiffuse', {'Color': (.012, .011, .013)}).outputs[0]}).outputs[0], (.01, .01, .01))
-    for x, y, rx, ry in ((5.56, DS - .185, .24, .24), (5.83, DS - .185, .24, .24), (5.60, 8.50, .27, .27), (5.50, 8.86, .24, .24), (5.55, 8.02, .30, .33), (6.46, 9.16, .22, .22)):
+    for x, y, rx, ry in ((5.56, DS - .185, .24, .24), (5.83, DS - .185, .24, .24), (6.84, 10.46, .27, .27), (5.475, 8.62, .28, .32), (5.47, 8.28, .22, .22)):
         gb.sheet(lambda u, v, x=x, y=y, rx=rx, ry=ry: (x + rx * (1 - v) * np.cos(u * 6.2832), y + ry * (1 - v) * np.sin(u * 6.2832), W0 + .0016 + 0 * u), 32, 1, raw('ring', ring), 0)
     go = gb.done(coll=c)
     go.visible_shadow = False
@@ -1719,6 +1717,7 @@ def town(coll):
             out(g, mt, g.n('ShaderNodeEmission', {'Color': kit.emit_colour(h)}).outputs[0], (.1, .1, .1))
         return raw('far' + h, mk)
     tones = [flat_(h) for h in ('#231c3a', '#2f2546', '#3e2c50')]
+    tiles = [flat_(h) for h in ('#1a1530', '#261e3c', '#352646')]
     lit = flat_('#c98a50')
     for i in range(84):
         a = i / 84 * 6.283 + q.uniform(-.03, .03)
@@ -1728,7 +1727,7 @@ def town(coll):
         m = T((5.3 + math.cos(a) * R, 9.2 + math.sin(a) * R, 0)) @ Rz(math.degrees(a) + 90)
         b.box(-w / 2, w / 2, -2, 2, -.1, h, tones[k], 0, m=m)
         if q.random() < .7:
-            b.prism([(-w / 2 - .3, h), (w / 2 + .3, h), (w * .1, h + 1.2), (-w * .1, h + 1.2)], 4.2, tones[k], .01, m=m @ T((0, 2.1, 0)))
+            b.prism([(-w / 2 - .3, h), (w / 2 + .3, h), (w * .1, h + 1.2), (-w * .1, h + 1.2)], 4.2, tiles[k], .01, m=m @ T((0, 2.1, 0)))
         for u in range(int(w)):
             for v in range(int(h / 1.5)):
                 if q.random() < .22:
@@ -1803,7 +1802,19 @@ VIEWS = {  # eye, target, lens, size
 
 def ground(coll):
     b = kit.Build('ground')
-    b.sheet(lambda u, v: (-35 + 80 * u, -31 + 80 * v, 0 * u), 1, 1, kit.asphalt('#5a5468', wet=0, puddles=0, fade=(5.2, 9.2, 17, 34)), edge=False)
+    def street(mt, g):
+        wp = g.n('ShaderNodeNewGeometry').outputs['Position']
+        a = g.noise(wp, 90, 3, .7)
+        c = g.v('SCALE', g.mix(g.step(a, .3, .7), (.050, .046, .062), (.092, .084, .108)), g.step(g.noise(wp, .45, 4, .55), .25, .75, .78, 1.12))
+        r_ = g.v('LENGTH', g.v('MULTIPLY', g.v('SUBTRACT', wp, (5.2, 9.2, 0)), (1, 1, 0)))
+        bs = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Roughness': .8, 'Normal': g.n('ShaderNodeBump', {'Strength': .5, 'Distance': .004, 'Height': a}).outputs[0]})
+        sh = g.n('ShaderNodeMixShader', {0: g.step(r_, 12, 24), 1: bs.outputs[0], 2: g.n('ShaderNodeEmission', {'Color': kit.emit_colour('#2f2546')}).outputs[0]}).outputs[0]
+        out(g, mt, sh, (.07, .065, .085), .8)
+    b.sheet(lambda u, v: (-45 + 100 * u, -41 + 100 * v, 0 * u), 1, 1, raw('street', street), edge=False)
+    line = kit.surface('paint', (.34, .32, .36), grain='speckle', rough=.7, wear=0, flakes=.5, wear_col=(.06, .055, .07), grime=0, streaks=0, splash=0)
+    b.box(2.18, 2.30, -6, 26, 0, .003, line, 0)                                                     # the road's edge line, a dashed middle
+    for i in range(9):
+        b.box(-.72, -.60, -6 + i * 3.6, -4.2 + i * 3.6, 0, .003, line, 0)
     mats = [raw('walk', wet_walk)]
 
     def lay(x0, x1, y0, y1, w, d):
