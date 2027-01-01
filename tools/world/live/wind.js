@@ -13,7 +13,7 @@
   var LANTERN = { re: /^oden/, box: [-5.0, -4.65, 2.16, 2.715, -16.22, -15.78], top: 2.706 };   // (the red paper lantern, from its hook)
   var TREES = { tree_dojo: [1.6, 4.5, .035], tree_machines: [1.3, 3.5, .035], tree_cherry: [7, 26, .16] };   // the leaves: [from this height, over this many metres, metres at a full gust]
   LIVE.wind = function (live, v) {
-    var rnd = live.random, bag = live.bag, wind = live.wind, still = live.reduced, lite = live.lite, U = { uB: { value: new T.Vector4() }, uB2: { value: new T.Vector4() }, uLan: { value: 0 }, uW: { value: new T.Vector4() } }, seen = new WeakSet(), on = true;
+    var rnd = live.random, bag = live.bag, wind = live.wind, still = live.reduced, lite = live.lite, U = { uB: { value: new T.Vector4() }, uB2: { value: new T.Vector4() }, uLan: { value: 0 }, uW: { value: new T.Vector4() }, uIn: { value: 0 } }, seen = new WeakSet(), on = true;
     // ---- the bent vertices
     function bend(o) {
       var m = o.material, n = o.name || (o.parent && o.parent.name) || ''; for (var q = o.parent; q && !n; q = q.parent) n = q.name;
@@ -28,7 +28,7 @@
           code += 'if (wp.x > ' + b[0].toFixed(3) + ' && wp.x < ' + b[1].toFixed(3) + ' && wp.y > ' + b[2].toFixed(3) + ' && wp.y < ' + b[3].toFixed(3) + ' && wp.z > ' + b[4].toFixed(3) + ' && wp.z < ' + b[5].toFixed(3) + ') {\n'
             + 'float s = clamp((' + c.top.toFixed(3) + ' - wp.y) / ' + c.len.toFixed(3) + ', 0., 1.), u = (' + b[5].toFixed(3) + ' - wp.z) / ' + ((b[5] - b[4]) / c.n).toFixed(4) + '; vec4 B = ' + (i ? 'uB2' : 'uB') + ';\n'
             + 'float a = u < 1. ? B.x : u < 2. ? B.y : u < 3. ? B.z : B.w, all = ' + (c.n === 4 ? 'dot(B, vec4(.25))' : 'dot(B.xyz, vec3(.3333))') + ', g = mix(all, a, smoothstep(.25, .6, s)) * s * sqrt(s);\n'       // (joined at the rail, each panel its own below)
-            + 'dd = vec3(' + c.to[0].toFixed(3) + ' * g, .012 * max(g, 0.) * s, ' + c.to[1].toFixed(3) + ' * g); }\n'; }
+            + 'dd = vec3(' + c.to[0].toFixed(3) + ' * g, .012 * max(g, 0.) * s, ' + c.to[1].toFixed(3) + ' * g);' + (i && m.userData.light ? ' dd.y += uIn * (' + c.top.toFixed(3) + ' - wp.y); }\n' : ' }\n'); }
         if (LANTERN.re.test(n)) { b = LANTERN.box;
           code += 'if (wp.x > ' + b[0].toFixed(3) + ' && wp.x < ' + b[1].toFixed(3) + ' && wp.y > ' + b[2].toFixed(3) + ' && wp.y < ' + b[3].toFixed(3) + ' && wp.z > ' + b[4].toFixed(3) + ' && wp.z < ' + b[5].toFixed(3) + ') { float h = ' + LANTERN.top.toFixed(3) + ' - wp.y; dd = vec3(sin(uLan) * h, (1. - cos(uLan)) * h, 0.); }\n'; }
       }
@@ -36,7 +36,7 @@
       seen.add(m); var was = m.onBeforeCompile, wk = m.customProgramCacheKey();
       m.onBeforeCompile = function (s, r) {
         was.call(m, s, r); for (var k in U) s.uniforms[k] = U[k];
-        s.vertexShader = 'uniform vec4 uB, uB2, uW; uniform float uLan;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz, dd = vec3(0.);\n' + code + 'if (dot(dd, dd) > 0.) { mvPosition = viewMatrix * vec4(wp + dd, 1.); gl_Position = projectionMatrix * mvPosition; } }');
+        s.vertexShader = 'uniform vec4 uB, uB2, uW; uniform float uLan, uIn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz, dd = vec3(0.);\n' + code + 'if (dot(dd, dd) > 0.) { mvPosition = viewMatrix * vec4(wp + dd, 1.); gl_Position = projectionMatrix * mvPosition; } }');
       };
       m.customProgramCacheKey = function () { return wk + 'bend' + (leaf ? leaf[1] : n.slice(0, 6)); }; m.needsUpdate = true;
     }
@@ -45,7 +45,7 @@
 
     // ---- the springs: the panels' (x: how far, 1 about a full gust's lean), the lantern's (degrees, its foot toward the picture's left < 0)
     function panel(i, n) { return { x: 0, v: 0, kf: 0, w: 6.283 * ((n === 4 ? .8 : .64) + [.3, 0, .42, .14][i] * (n === 4 ? 1 : .8) + .12 * rnd()), g: .85 + .25 * rnd(), tau: .05 + .12 * (n - 1 - i), e: [.45 + .4 * rnd(), .9 + .5 * rnd(), 1.9 + .9 * rnd()].map(function (f) { return [6.283 * f, 6.283 * rnd()]; }) }; }
-    var sets = CLOTHS.map(function (c) { var l = []; for (var i = 0; i < c.n; i++) l.push(panel(i, c.n)); return l; }), lan = { a: 0, v: 0, eddy: 0, et: 0 }, t = 0, doors = ['dojo', 'ramen'];
+    var sets = CLOTHS.map(function (c) { var l = []; for (var i = 0; i < c.n; i++) l.push(panel(i, c.n)); return l; }), lan = { a: 0, v: 0, eddy: 0, et: 0 }, t = 0, first = true, doors = ['dojo', 'ramen'];
     function springs(dt) {
       t += dt;
       for (var j = 0; j < 2; j++) {
@@ -56,6 +56,7 @@
       }
       if ((lan.et -= dt) < 0) { lan.et = .2 + rnd() * .6; lan.eddy = (rnd() - .5) * (.5 + 2.4 * wind.k); }
       for (var n = Math.ceil(dt / .008), h = dt / n, q = 0, lean = -3.6 * wind.k * wind.k + lan.eddy; q < n; q++) { lan.v += (-27.04 * (lan.a - lean) - 1.456 * lan.v) * h; lan.a += lan.v * h; }
+      var inn = live.clock.open('ramen') > .5 ? 0 : 1; U.uIn.value = first ? inn : C.clamp(U.uIn.value + (inn > U.uIn.value ? dt : -dt) / 1.6, Math.min(inn, U.uIn.value), Math.max(inn, U.uIn.value)); first = false;   // (Ichiraku's is taken in as it shuts, once the shop is baked to be walked round: until then nothing stands behind it)
       U.uLan.value = C.clamp(lan.a, -7.5, 3.5) * Math.PI / 180;
       U.uW.value.set(wind.late(.15), wind.late(.55), t % 628, 0);
     }
@@ -86,7 +87,7 @@
       if (since > 1.5) { since = 0; var a = rnd(), cx = 5.5 + 5 * a, cy = 7.6 + 6 * rnd(), cz = -45.5 - 2 * rnd();
         for (i = 0, n = 5 + rnd.int(3); i < n; i++) fly(0, cx + rnd.in(-.7, .7), cy + rnd.in(-.5, .5), cz + rnd.in(-.5, .5), -(.4 + .45 * rnd()), 1.05 + .5 * rnd(), .12 + rnd() * d * .7, 9);
         for (i = 0, n = 1 + rnd.int(2); i < n; i++) fly(1, cx + rnd.in(-.7, .7), cy + rnd.in(-.5, .5), cz + rnd.in(-.5, .5), -(.3 + .4 * rnd()), 1.4 + .5 * rnd(), .12 + rnd() * d * .7, 8); }
-      if (wind.peak > .8) for (i = 0, n = wind.kind === 'squall' ? 4 + rnd.int(3) : 1 + rnd.int(3); i < n; i++) fly(2, 5.2 + rnd() * .8, 8.15 + rnd() * .5, -11.1 - rnd() * .3, -.25, -.25 + .3 * rnd(), .2 + rnd() * 1.5, 8);
+      if (wind.peak > .8 && rnd() < (wind.peak > 1.2 ? 1 : (wind.peak - .75) / .3)) for (i = 0, n = wind.kind === 'squall' ? 4 + rnd.int(3) : 1 + rnd.int(3); i < n; i++) fly(2, 5.2 + rnd() * .8, 8.15 + rnd() * .5, -11.1 - rnd() * .3, -.25, -.25 + .3 * rnd(), .2 + rnd() * 1.5, 8);
     }
     function gutter(dt) {                                                          // petals down the right gutter to its two grates; a raft of five at most there
       var flow = live.clock.night.rain * (.85 + .3 * wind.k), i, p;
@@ -108,9 +109,10 @@
           q = p.on ? 1 : 0; a[o] = p.x; a[o + 1] = p.y; a[o + 2] = p.z; b[o] = p.ph * .4;
         } else if (p.age > 0) {
           if (!p.down) {                                                           // it drifts down with the wind, flutters, tumbles; and lies where it lands
-            p.x += (p.vx + wind.x * (p.kind === 2 ? .55 : .5) * Math.max(0, wind.k)) * dt; p.y -= p.vy * dt; if (p.kind === 2) p.vy += (.9 - p.vy) * dt * .7;
+            var px0 = p.x; p.x += (p.vx + wind.x * (p.kind === 2 ? .55 : .5) * Math.max(0, wind.k)) * dt; p.y -= p.vy * dt; if (p.kind === 2) p.vy += (.9 - p.vy) * dt * .7;
             a[o] = p.x + Math.sin(p.age * p.w + p.ph) * (p.kind ? .12 : .09); a[o + 1] = p.y + Math.sin(p.age * p.w * 2 + p.ph) * .03; a[o + 2] = p.z + Math.cos(p.age * p.w * .8 + p.ph) * .07;
-            p.land = roof(p.x, p.z); if (p.land < 50 && p.y < p.land + .015) { p.down = true; p.y = a[o + 1] = p.land + .012; p.life = Math.max(p.life, p.age + 3); }
+            var h = roof(p.x, p.z); if (h < 50 && h > p.y + .25) { p.x = px0; h = p.land; p.vx *= .5; } p.land = h;   // (a wall beside it: it slides down along it)
+            if (p.land < 50 && p.y < p.land + .015) { p.down = true; p.y = a[o + 1] = p.land + .012; p.life = Math.max(p.life, p.age + 3); }
             b[o] = p.ph + p.age * p.w * 1.9;
           }
           q = Math.min(1, p.age / .1, (p.life - p.age) / .7); if (q <= 0) { p.on = false; q = 0; }
@@ -118,12 +120,15 @@
         a[o + 3] = q > 0 ? p.s : 0; b[o + 1] = p.kind; b[o + 2] = q; b[o + 3] = p.down || p.kind === 3 ? 1 : 0;
       }
       mesh.visible = on && any; if (any) { A.needsUpdate = B.needsUpdate = true; }
+      light();
+    }
+    function light() {
       var s = live.clock.sky, l = (.62 - .3 * s.nt) * (1 - .1 * s.dw); PU.uL.value.set(l, l * .94, l * (1 + .12 * s.nt));
     }
     petals(0);
     return {
-      step: function (dt) { if (still) return; springs(dt); torn(dt); gutter(dt); petals(dt); },
-      show: function (yes) { on = yes; if (!yes) { mesh.visible = false; U.uB.value.set(0, 0, 0, 0); U.uB2.value.set(0, 0, 0, 0); U.uW.value.set(0, 0, 0, 0); U.uLan.value = 0; } }
+      step: function (dt) { if (still) { light(); return; } springs(dt); torn(dt); gutter(dt); petals(dt); },
+      show: function (yes) { on = yes; if (yes && still) petals(0); if (!yes) { mesh.visible = false; U.uB.value.set(0, 0, 0, 0); U.uB2.value.set(0, 0, 0, 0); U.uW.value.set(0, 0, 0, 0); U.uLan.value = U.uIn.value = 0; } }
     };
   };
 })();
