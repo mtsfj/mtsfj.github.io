@@ -181,7 +181,7 @@ def build(coll):
         r0 = 532 - (532 - 428) * (i + 1) / nb
         r1 = 532 - (532 - 428) * i / nb
         b.box(-w_ / 2 + .05, w_ / 2 - .05, -.075, -.07, .05 + (h_ - .1) * i / nb, .05 + (h_ - .1) * (i + 1) / nb,
-              kit.emissive(kit.glow((262, int(r0), 312, max(int(r0) + 1, int(r1)))), .45), 0)
+              kit.emissive(kit.glow((262, int(r0), 312, max(int(r0) + 1, int(r1)))), .32), 0)
     for s in (-1, 1):
         for zz in (.25, h_ - .25):
             b.box(s * (w_ / 2 - .45) - .03, s * (w_ / 2 - .45) + .03, 0, SCREEN_X - XU + .02, zz - .06, zz + .06, kit.painted_metal('#2a2a2e'), .004)
@@ -356,7 +356,7 @@ def shop(coll, navy, rnd):
     XF = XS
     glass_ = kit.glass()
     alu = kit.bare_metal('#a8a8ac')
-    panel = kit.painted_wood('#141a2c', under='#4a4a58', wear=.4)
+    panel = kit.painted_wood('#0a0e1c', under='#3a3a48', wear=.3)
     b.box(XF + .02, XF - .12, D0, D_DOOR0, WALK, Z_HEAD, navy, .008)
     b.box(XF + .02, XF - .12, D_POST1, D_SHOP1, WALK, Z_HEAD, navy, .008)
     b.box(XF + .02, XF - .16, D0, D_SHOP1, Z_HEAD, Z_HEAD + .06, navy, .006)
@@ -402,7 +402,7 @@ def shop(coll, navy, rnd):
     for x in (-5.49, -7.25, -8.25):
         b.box(x, x - .03, d_front, d_back, WALK, shelf_z[-1] + .04, sh, .004)
     kids = []
-    goods = [kit.albedo((x, y, x + 5, y + 4), 1.3) for x in range(152, 222, 9) for y in range(594, 648, 11)]   # (the painted shelves')
+    goods = [kit.albedo((x, y, x + 5, y + 4), 1.0) for x in range(152, 222, 9) for y in range(594, 648, 11)]   # (the painted shelves')
     for j, z in enumerate(shelf_z):
         b.box(-5.51, -8.28, d_front, d_back, z - .025, z, sh, .004)
         top = shelf_z[j + 1] - .03 if j + 1 < len(shelf_z) else z + .24
