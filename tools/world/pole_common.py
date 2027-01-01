@@ -147,7 +147,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         fine_ = dirt_scale >= 9
         if fine_:                                            # a small thing chips at its joints and rims
             jo = N.n('AmbientOcclusion', samples=4); jo.inputs['Distance'].default_value = .030
-            at_ = N.math('ADD', N.math('MULTIPLY', N.step(N.noise(7.5, 3, .6), .62, .70), .22), N.math('ADD', N.math('MULTIPLY', edge, 1.5), N.math('MULTIPLY', N.step(N.math('SUBTRACT', 1.0, jo.outputs['AO']), .22, .50), N.step(N.noise(11, 3, .6), .40, .56))), clamp=True)
+            at_ = N.math('ADD', N.math('MULTIPLY', N.step(N.noise(7.5, 3, .6), .62, .70), .22), N.math('ADD', N.math('MULTIPLY', edge, 1.5), N.math('MULTIPLY', N.step(N.math('SUBTRACT', 1.0, jo.outputs['AO']), .16, .42), N.step(N.noise(11, 3, .6), .32, .48))), clamp=True)
         else:                                                # a wall or a post: here and there in groups, and low down where things knock it
             q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos())
             at_ = N.math('ADD', N.step(N.noise(1.3, 3, .6), .56, .68), N.math('MULTIPLY', N.math('MULTIPLY', N.step(q.outputs[2], 1.7, .2), .16), N.step(N.noise(3.1, 3, .6), .46, .66)), clamp=True)
@@ -641,7 +641,7 @@ def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), str
             shoot(at(v), kit.view_camera(*table[v]), None, 1, (1200, 800), n, True)
         else:
             if street:
-                ground(street)
+                ground(street, puddles=.35)
             kit.evening_light(); co = bpy.data.collections.new('others'); bpy.context.scene.collection.children.link(co)
             for o in others:
                 __import__(o).build(co)
@@ -672,7 +672,7 @@ def opt(name, default=None):
     return a[a.index(name) + 1] if name in a else default
 
 
-def ground(box, near=-2.8):
+def ground(box, near=-2.8, puddles=0.0):
     """The street round the piece in its pictures: a length of wet road with its line, the kit's pavement, dry ground beyond."""
     x0, x1, y0, y1 = box
     c = bpy.data.collections.get('stage')
@@ -681,7 +681,7 @@ def ground(box, near=-2.8):
             bpy.data.objects.remove(o)
     else:
         c = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(c)
-    kit.paving(y1 - y0, x1 - x0, at=(x0, (y0 + y1) / 2, 0), face='-X', coll=c, name='paving')
+    kit.paving(y1 - y0, x1 - x0, at=(x0, (y0 + y1) / 2, 0), face='-X', coll=c, name='paving', puddles=puddles)
     g = Geo('road', 5)
     g.box(pbr('s_earth', (84, 76, 90), (64, 58, 72), rough=.95, streak=.4, grime=.3, bump=.5, wear=(120, 112, 120)), (near, y0 + .01, -.34), (x1 - .01, y1 - .01, -.03), .02)
     g.box(kit.asphalt(wet=.45, puddles=.25), (near, y0, -.05), (x0 + .02, y1, 0), .006)
