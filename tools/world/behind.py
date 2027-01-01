@@ -1,7 +1,7 @@
-"""The street behind the painting's place (Y -1 to -46): what one sees on turning round. The road and the pavements are the
+"""The street behind the painting's place (Y -1 to -50): what one sees on turning round. The road and the pavements are the
 street's own (tools/world/street.py lays them down to Y -40); here stand the houses and the closed shops of both sides, the
-garden wall and its pine, the second street lamp and the wires, and the small shrine that ends the way: its red torii, its
-stone steps, its two lanterns, a cherry and a maple before a grove of cedars. Calmer and darker than the painted side.
+garden wall and its pine, the second street lamp and the wires, and at the end, as at the painted end, a paved place and a
+white railing over the far town (far_ring.py) and its hills. Calmer and darker than the painted side.
 
     blender -b --factory-startup -P tools/world/behind.py -- [--glb] [--render DIR [--views a,b] [--samples N]]
 
@@ -246,7 +246,7 @@ def low_house(col):
 
 
 def red_house(col):
-    """the last house before the shrine, its gable to the street, one warm window under it"""
+    """a red house, its gable to the street, one warm window under it"""
     def more(b, S, H):
         T = S['front']
         al.lamp(b, T, 1.0, 2.36, 9)
@@ -263,7 +263,7 @@ def red_house(col):
                     back=[('pdoor', 1.2, 0, 2.0, 2.0), ('win', -1.9, .9, -.4, 1.9, dict(inside='frost'))], back2=[('amado', -1.0, .5, 1.0, 1.8)], seed=25, more=more)
 
 
-# ---------------------------------------------------------------- the shrine
+# ---------------------------------------------------------------- the end of the street
 def stone_lantern(b, p, k=1.0, watts=9.0, glow=True):
     """a stone lantern on its steps, its fire box lit behind paper"""
     M = T_(p) @ Matrix.Diagonal((k, k, k, 1))
@@ -286,242 +286,118 @@ def stone_lantern(b, p, k=1.0, watts=9.0, glow=True):
             b.light(M @ Vector((.42 * math.cos(math.radians(a)), .42 * math.sin(math.radians(a)), 1.84)), watts / 3, (1.0, .52, .22), .08)
 
 
-def torii(b, p, w=3.7, h=4.25):
-    """a myojin torii: leaning pillars on stone feet, the curved lintel under its black cap, the tie beam, the tablet, the rope"""
-    M = T_(p) @ Rz(180)                                                          # (its front towards the street, +Y)
-    lean = .10
-    for s in (-1, 1):
-        b.lathe([(.30, -.1), (.30, .20), (.26, .28), (.0, .28)], mat('granite'), 20, m=M @ T_((s * w / 2, 0, 0)))
-        b.lathe([(.205, .28), (.215, .30), (.215, .66), (.205, .68)], mat('ink'), 20, m=M @ T_((s * (w / 2 - .0), 0, 0)))
-        b.tube([(s * w / 2, 0, .28), (s * (w / 2 - lean * .5), 0, h * .5), (s * (w / 2 - lean), 0, h - .22)], [.19, .178, .165], mat('vermilion'), 20, m=M)
-        b.lathe([(.20, 0), (.24, .02), (.24, .07), (.19, .09)], mat('vermilion'), 20, m=M @ T_((s * (w / 2 - lean), 0, h - .30)))
-        for q in (-1, 1):                                                         # the wedges of the tie beam
-            b.slab(s * (w / 2 - .08) + q * .20 - .03, s * (w / 2 - .08) + q * .20 + .03, -.12, .12, h - .93, h - .88, 'vermilion', M)
-    L = w / 2 + .85
-    up = lambda x: .16 * (abs(x) / L) ** 2.4
-    for z0, z1, d, m_, e in ((h - .22, h + .02, .17, 'vermilion', .0), (h + .02, h + .24, .21, 'vermilion', .10), (h + .24, h + .32, .27, 'ink', .17)):
-        n = 14
-        xs = np.linspace(-L - e, L + e, n + 1)
-        V, F = [], []
-        for x in xs:
-            sl = (x / L) * .05
-            for y, z in ((-d, z0), (d, z0), (d, z1), (-d, z1)):
-                V.append((x + sl * (z - z0) / .2, y, z + up(x)))
+YR = -49.55                                          # the railing's line; the quarter's ground ends at Y -50
+
+
+def white_railing(b, x0, x1, y):
+    """the painted railing's twin (end_houses.py's: three white tubes on white posts, a low concrete kerb), towards the town behind"""
+    L = x1 - x0
+    k = round(L / 1.0)
+    for i in range(k):
+        b.slab(x0 + L * i / k + .003, x0 + L * (i + 1) / k - .003, y - .13, y + .13, -.15, .215, 'concrete')
+        b.bar(x0 + L * i / k + .003, x0 + L * (i + 1) / k - .003, y - .16, y + .16, .215, .26, 'concrete', .012)
+    n = round(L / 2.05)
+    for i in range(n + 1):
+        x = x0 + .06 + (L - .12) * i / n
+        b.slab(x - .075, x + .075, y - .075, y + .075, .26, .274, 'rail_white')
+        b.bar(x - .034, x + .034, y - .03, y + .03, .27, 1.005, 'rail_white', .008)
+        b.bar(x - .042, x + .042, y - .038, y + .038, 1.005, 1.02, 'rail_white', .005)
+        for z in (.97, .72, .45):
+            b.slab(x - .05, x + .05, y + .024, y + .05, z - .038, z + .038, 'rail_white')
+    for z, r in ((.97, .038), (.72, .031), (.45, .031)):
+        b.tube([(x0, y + .055, z), (x1, y + .055, z)], r, mat('rail_white'), 10)
         for i in range(n):
-            for j in range(4):
-                F.append([i * 4 + j, (i + 1) * 4 + j, (i + 1) * 4 + (j + 1) % 4, i * 4 + (j + 1) % 4][::-1])
-        F += [[0, 1, 2, 3], [n * 4 + 3, n * 4 + 2, n * 4 + 1, n * 4]]
-        b.add(V, F, mat(m_), m=M, tone=.5)
-    b.bar(-w / 2 - .48, w / 2 + .48, -.085, .085, h - 1.10, h - .86, 'vermilion', .010, m=M)
-    b.bar(-.24, .24, -.11, .11, h - .86, h - .20, 'vermilion', .01, m=M)          # the tablet, 稲荷神社 (Inari shrine)
-    for s in (-1, 1):
-        b.bar(-.20, .20, *sorted((s * .11, s * .135)), h - .83, h - .23, 'ink', .008, m=M)
-        b.text('稲荷', .20, mat('brass'), (0, -.135, h - .53), .006, 0, .002, vertical=True, m=M @ (Rz(180) if s > 0 else I4))
-    # the straw rope across, thick in its middle, its paper streamers and tassels
-    n = 24
-    P = [(-w / 2 + .16 + (w - .32) * i / n, -.20, h - 1.22 - .26 * math.sin(math.pi * i / n)) for i in range(n + 1)]
-    for k in range(3):
-        b.tube([(x, y + .030 * math.cos(i * 1.1 + k * 2.09), z + .030 * math.sin(i * 1.1 + k * 2.09)) for i, (x, y, z) in enumerate(P)], [.020 + .022 * math.sin(math.pi * i / n) for i in range(n + 1)], mat('straw'), 6, m=M)
-    for i in (4, 9, 15, 20):
-        x, y, z = P[i]
-        for j in range(4):                                                        # shide: folded white paper
-            o = (.045 if j % 2 else -.02)
-            b.poly([(x + o - .045, y - .01 - .015 * (j % 2), z - .06 - j * .095), (x + o + .045, y - .01 + .012 * (j % 2), z - .03 - j * .095), (x + o + .045, y + .012 * (j % 2), z - .145 - j * .095), (x + o - .045, y - .015 * (j % 2), z - .175 - j * .095)], 'linen', M, 1.0)
-    for i in (7, 12, 17):
-        x, y, z = P[i]
-        b.lathe([(.0, -.34), (.055, -.34), (.045, -.12), (.018, -.05), (.03, 0), (0, .02)], mat('straw'), 9, m=M @ T_((x, y, z - .03)))
+            x = x0 + .06 + (L - .12) * (i + .5) / n
+            b.tube([(x - .05, y + .055, z), (x + .05, y + .055, z)], r + .004, mat('rail_white'), 7)
 
 
-def hall(b, p):
-    """the small shrine hall: its stone base and steps, its latticed doors with a light behind, its swept copper roof"""
-    M = T_(p) @ Rz(180)
-    b.bar(-1.75, 1.75, -1.5, 1.6, -.1, .40, 'granite', .02, m=M)
-    for i in range(3):
-        b.bar(-.75, .75, -1.5 - .28 * (3 - i), -1.5 - .28 * (2 - i) + .02, -.1, .10 * (i + 1), 'granite', .012, m=M)
-    w, d = 2.4, 1.9
-    for s in (-1, 1):
-        for y in (-d / 2, d / 2):
-            b.bar(s * w / 2 - .09, s * w / 2 + .09, y - .09, y + .09, .40, 2.75, 'vermilion', .012, m=M)
-    b.bar(-w / 2 - .45, w / 2 + .45, -d / 2 - .55, d / 2 + .3, .78, .86, 'pale', .01, m=M)          # the gallery floor
-    for x in np.linspace(-w / 2 - .35, w / 2 + .35, 5):
-        b.slab(x - .05, x + .05, -d / 2 - .48, -d / 2 - .38, .40, .78, 'vermilion', M)
-    for s in (-1, 1):
-        for z in (1.02, 1.30):
-            b.bar(*sorted((s * .62, s * (w / 2 + .42))), -d / 2 - .52, -d / 2 - .46, z, z + .06, 'vermilion', .006, m=M)
-            b.bar(s * (w / 2 + .39) - .03, s * (w / 2 + .39) + .03, -d / 2 - .5, d / 2 + .25, z, z + .06, 'vermilion', .006, m=M)
-        for x in (.62, w / 2 + .39):
-            b.bar(s * x - .05, s * x + .05, -d / 2 - .54, -d / 2 - .44, .86, 1.50, 'vermilion', .008, m=M)
-            b.lathe([(.045, 0), (.06, .03), (.05, .09), (0, .14)], mat('ink'), 10, m=M @ T_((s * x, -d / 2 - .49, 1.50)))
-    for k, T in (('b', T_((0, d / 2, 0)) @ Rz(180)), ('l', T_((-w / 2, 0, 0)) @ Rz(-90)), ('r', T_((w / 2, 0, 0)) @ Rz(90))):
-        L = w if k == 'b' else d
-        al.wall(b, M @ T, -L / 2, L / 2, .86, 2.62, (), 'vert', 'pale')
-    for z in (2.56, 1.02):
-        b.bar(-w / 2 - .05, w / 2 + .05, -d / 2 - .06, -d / 2 + .06, z, z + .14, 'vermilion', .008, m=M)
-    T = M @ T_((0, -d / 2, 0))
-    for s in (-1, 1):                                                            # four latticed leaves, paper glowing behind
-        for i in (0, 1):
-            a, c = s * (.02 + .54 * i), s * (.02 + .54 * (i + 1))
-            a, c = min(a, c) + .004, max(a, c) - .004
-            for e in ((a, a + .05, 1.16, 2.56), (c - .05, c, 1.16, 2.56), (a, c, 1.16, 1.24), (a, c, 2.48, 2.56), (a, c, 1.56, 1.62)):
-                b.bar(e[0], e[1], .0, .035, e[2], e[3], 'post', .004, m=T)
-            for q in range(1, 6):
-                x = a + (c - a) * q / 6
-                b.slab(x - .009, x + .009, .005, .03, 1.62, 2.48, 'post', T, skip='z0 z1')
-            for q in range(1, 9):
-                z = 1.62 + .86 * q / 9
-                b.slab(a + .05, c - .05, .010, .025, z - .008, z + .008, 'post', T, skip='x0 x1')
-            b.slab(a + .04, c - .04, .012, .03, 1.24, 1.56, 'vermilion', T)
-    b.slab(-.035, .035, -.02, .035, 1.16, 2.56, 'post', T)
-    b.slab(-1.1, 1.1, .040, .046, 1.24, 2.5, 'washi', T, tone=.55)
-    b.light(T @ Vector((0, -.45, 2.2)), 13, (1.0, .55, .25), .15)
-    # the offering box, the bell and its rope
-    b.bar(-.48, .48, -d / 2 - 1.35, -d / 2 - .85, .40, .92, 'brown', .012, m=M)
-    for i in range(7):
-        b.slab(-.44, .44, -d / 2 - 1.32 + i * .065, -d / 2 - 1.29 + i * .065, .92, .945, 'post', M)
-    b.text('奉納', .17, mat('ink'), (0, -d / 2 - 1.35, .66), .004, 0, .002, m=M)
-    b.lathe([(0, -.11), (.07, -.10), (.105, -.03), (.10, .04), (.05, .10), (0, .11)], mat('brass'), 14, m=M @ T_((0, -d / 2 - .65, 2.62)))
-    for k in range(3):
-        b.tube([(.03 * math.cos(i * .9 + k * 2.09), -d / 2 - .65 + .03 * math.sin(i * .9 + k * 2.09), 2.5 - i * .1) for i in range(15)], .022, mat(('curtain_r', 'linen', 'curtain_r')[k]), 5, m=M)
-    # the roof: swept down long over the front, its ridge with the crossed finials and the billets
-    W = w / 2 + .75
-    zr = 3.95
-    for s, run, rows in ((-1, d / 2 + 1.25, 11), (1, d / 2 + .75, 8)):
-        f = lambda t: zr - 1.28 * (1 - (1 - t) ** 1.9) * (run / 2.2)
-        for lay, th in ((0, 0.0), (1, .09)):
-            pass
-        for j in range(rows):
-            t0, t1 = j / rows, (j + 1) / rows
-            y0, y1, z0, z1 = s * run * t0, s * run * t1, f(t0), f(t1)
-            n = 8
-            for i in range(n):
-                x0, x1 = -W + 2 * W * i / n, -W + 2 * W * (i + 1) / n
-                q = lambda x: .10 * (abs(x) / W) ** 3
-                v = [(x0 + .002, y1, z1 + .03 + q(x0)), (x1 - .002, y1, z1 + .03 + q(x1)), (x1 - .002, y0, z0 + q(x1)), (x0 + .002, y0, z0 + q(x0)), (x0, y1, z1 - .01 + q(x0)), (x1, y1, z1 - .01 + q(x1))]
-                F = [[0, 1, 2, 3], [4, 5, 1, 0]]
-                b.add(v, F if s < 0 else [g[::-1] for g in F], mat('copper'), m=M, edge=np.array([(0, FARV, FARV, FARV)] * 2 + [(FARV,) * 4] * 2 + [(0,) * 4] * 4, float))
-        # the eave's thick edge, the underside
-        q = lambda x: .10 * (abs(x) / W) ** 3
-        xs = np.linspace(-W, W, 9)
-        V, F = [], []
-        for x in xs:
-            V += [(x, s * run, f(1) + .0 + q(x)), (x, s * run, f(1) - .14 + q(x)), (x, 0, zr - .20)]
-        for i in range(8):
-            F += [[3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3], [3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4]]
-        b.add(V, F if s > 0 else [g[::-1] for g in F], mat('beam'), m=M)
-        for e in (-1, 1):                                                        # the barge boards
-            P = [(e * W, s * run * t, f(t) + .05 + .10) for t in np.linspace(0, 1, 7)]
-            V = [(x, y, z) for x, y, z in P] + [(x, y, z - .24) for x, y, z in P] + [(x - e * .06, y, z) for x, y, z in P] + [(x - e * .06, y, z - .24) for x, y, z in P]
-            F = []
-            for i in range(6):
-                F += [[i, i + 1, 8 + i, 7 + i], [14 + i, 21 + i, 22 + i, 15 + i], [i, 14 + i, 15 + i, i + 1], [7 + i, 8 + i, 22 + i, 21 + i]]
-            F += [[6, 20, 27, 13]]
-            b.add(V, F if e * s < 0 else [g[::-1] for g in F], mat('vermilion'), m=M)
-    for e in (-1, 1):                                                            # the gables' boards
-        P = [(e * (w / 2), -d / 2, 2.70), (e * (w / 2), d / 2, 2.70), (e * (w / 2), 0, zr - .12)]
-        b.poly(P if e > 0 else P[::-1], 'pale', M)
-        for s in (-1, 1):
-            b.slab(e * (W - .12) - .03, e * (W - .12) + .03, -.055, .055, 0, 1.15, 'vermilion', M @ T_((0, 0, zr - .12)) @ Rx(38 * s))
-    b.bar(-W + .05, W - .05, -.13, .13, zr - .02, zr + .16, 'copper', .01, m=M)
-    for x in np.linspace(-.9, .9, 4):
-        b.lathe([(0, -.34), (.075, -.34), (.095, -.17), (.10, 0), (.095, .17), (.075, .34), (0, .34)], mat('vermilion'), 12, 'Y', m=M @ T_((x, 0, zr + .25)))
+def bench(b, x, y, f):
+    """a slatted bench on iron legs, looking along -y turned by f"""
+    M = T_((x, y, WALK)) @ Rz(f)
+    for i in range(4):
+        b.bar(-.85, .85, -.24 + i * .125, -.13 + i * .125, .42, .455, 'pale', .008, m=M)
+    for i in range(2):
+        b.bar(-.85, .85, .27, .30, .58 + .16 * i, .70 + .16 * i, 'pale', .008, m=M)
+    for u in (-.68, .68):
+        b.bar(u - .02, u + .02, -.24, .28, .38, .42, 'iron', .005, m=M)
+        b.bar(u - .02, u + .02, -.22, -.18, .0, .38, 'iron', .005, m=M)
+        b.bar(u - .02, u + .02, .25, .29, .0, .88, 'iron', .005, m=M)
 
 
-FARV = 9.0
-
-
-def shrine(col):
-    """the end of the street: the forecourt over the road's last metres, the torii, the steps up, the hall before the grove"""
-    b = B('behind_shrine', 31)
-    y0, ys, n, tr, ri, zp = -26.6, -30.2, 8, .34, .175, WALK + 8 * .175
-    yt = ys - n * tr
-    al.kerb(b, (al.XL - .15, y0), (al.XR + .08, y0), WALK + .012)
-    al.paving(b, -5.6, 4.7, ys - .1, y0 - .18, WALK + .012, .62, .9, 'paver')
-    al.paving(b, -1.25, 1.25, ys - .1, y0 - .18, WALK + .022, .62, 1.2, 'granite')
-    for i in range(n):
-        y = ys - i * tr
-        k = 4
-        for j in range(k):
-            b.bar(-2.2 + 4.4 * j / k + .002, -2.2 + 4.4 * (j + 1) / k - .002, y - tr - .03, y, WALK + i * ri - .06, WALK + (i + 1) * ri, 'granite', .014, jit=.003)
-    for s in (-1, 1):                                                            # the steps' cheeks, their posts
-        b.hexa([(s * 2.2, ys + .14, WALK - .1), (s * 2.5, ys + .14, WALK - .1), (s * 2.5, yt, WALK - .1), (s * 2.2, yt, WALK - .1),
-                (s * 2.2, ys + .14, WALK + .34), (s * 2.5, ys + .14, WALK + .34), (s * 2.5, yt, zp + .28), (s * 2.2, yt, zp + .28)], 'granite', tone=.5)
-        b.bar(s * 2.35 - .19, s * 2.35 + .19, yt - .26, yt + .12, zp - .1, zp + .95, 'granite', .02)
-        b.lathe([(.20, 0), (.22, .04), (.0, .18)], mat('granite'), 4, m=T_((s * 2.35, yt - .07, zp + .95)) @ Rz(45), sharp=20)
-        # the retaining wall of fitted stones, and the bank above it
-        X0, X1 = 2.5, 13.0
-        for r in range(4):
-            x = X0
-            z0, z1 = WALK + r * (zp - WALK) / 4, WALK + (r + 1) * (zp - WALK) / 4
-            while x < X1 - .05:
-                w = min(b.r.uniform(.42, .85), X1 - x)
-                X, f = sorted((s * (x + .008), s * (x + w - .008))), ys - .18 - .07 * r + b.r.uniform(-.03, .02)
-                g, e = .03, [b.r.uniform(-.012, .012) for _ in range(8)]          # (a fitted stone: its face, its four rounded sides)
-                V = [(X[0], f - .10, z0), (X[1], f - .10, z0), (X[1], f - .10, z1), (X[0], f - .10, z1), (X[0] + g + e[0], f + e[1], z0 + g + e[2]), (X[1] - g + e[3], f + e[4], z0 + g + e[5]), (X[1] - g + e[0], f + e[6], z1 - g + e[7]), (X[0] + g + e[3], f + e[1], z1 - g + e[2])]
-                b.add(V, [[q for q in t[::-1]] for t in ([4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7])], mat('stone_dark'), smooth=False)
-                x += w
-        b.bar(*sorted((s * X0, s * X1)), ys - .85, ys - .38, zp - .03, zp + .09, 'stone', .015)
-        for k in range(7):                                                       # the red fence along the bank's edge
-            x = 2.9 + k * 1.6
-            b.bar(s * x - .05, s * x + .05, ys - .68, ys - .58, zp + .05, zp + .92, 'vermilion', .008)
-            b.slab(s * x - .065, s * x + .065, ys - .695, ys - .565, zp + .92, zp + .97, 'ink')
-        for z in (.38, .74):
-            b.bar(*sorted((s * 2.9, s * 12.5)), ys - .655, ys - .605, zp + z, zp + z + .07, 'vermilion', .006)
-    bank = lambda u, v: (-13.5 + 27 * u, -47.5 + (47.5 + ys - .6) * v, zp - .03 + .9 * np.clip(np.abs(-13.5 + 27 * u) / 13.5 - .45, 0, 1) * (1 - v) + .05 * np.sin(u * 37 + v * 11) * np.sin(v * 23) * (np.abs(-13.5 + 27 * u) > 2.4))
-    al.plate(b, -2.5, 2.5, yt - 1.2, yt + .05, zp - .008, 'moss')
-    b.sheet(lambda u, v: tuple(np.where((np.abs(-13.5 + 27 * u) < 2.5) & (-47.5 + (47.5 + ys - .6) * v > yt - .1), q, q) if i < 2 else np.where((np.abs(-13.5 + 27 * u) < 2.45) & (-47.5 + (47.5 + ys - .6) * v > yt - .4), WALK - .2, q) for i, q in enumerate(bank(u, v))), 28, 16, mat('moss'), edge=False)
-    for s in (-1, 1):                                                            # (the earth beside the steps, up to the bank)
-        b.slab(*sorted((s * 2.45, s * 3.7)), yt - 1.0, ys - .45, .2, zp - .002, 'moss')
-    al.flags(b, -.75, .75, yt - 4.6, yt - .25, zp + .03, .62, 'granite')
-    torii(b, (0, -28.2, WALK + .02))
-    hall(b, (0, -39.6, zp))
-    ob = b.done(coll=col)
-    b = B('behind_lanterns', 32)
-    for s in (-1, 1):
-        stone_lantern(b, (s * 3.25, -29.0, WALK), .92, 14)
-        stone_lantern(b, (s * 1.95, -36.3, zp), .66, 4)
+def belvedere(col):
+    """the end of the street behind, as its other end: a paved place, a white railing, and the town going down on the other side"""
+    b = B('behind_belvedere', 31)
+    y0 = -39.7
+    al.kerb(b, (-13.0, y0), (13.0, y0), WALK + .004)
+    al.paving(b, -13.0, 13.0, YR + .16, y0 - .18, WALK + .004, .80, .95, 'paver')
+    white_railing(b, -13.2, 13.2, YR)
+    for s in (-1, 1):                                                            # on either side a hedge, and the wall under it all
+        al.hedge(b, *sorted((s * 13.3, s * 21.0)), YR - .15, YR + .55, GL, 1.0, 'bushy', 38, .155)
+    for r in range(4):
+        x = -21.0 - (r % 2) * .4
+        while x < 21.0:
+            w = .8
+            a, c = max(-21.0, x), min(21.0, x + w)
+            x += w
+            if c - a > .06:
+                b.slab(a + .006, c - .006, -50.14 + b.r.uniform(-.015, .015), -49.9, .10 - .42 * (r + 1) + .006, .10 - .42 * r, 'stone_dark', skip='y1')
+    b.bar(-21.0, 21.0, -50.18, -49.72, .09, .125, 'stone', .01)
+    bench(b, -3.4, -47.3, 0)
+    bench(b, 3.2, -47.5, 4)
+    for x, y, r, h, l, f in ((-5.6, -47.9, .30, .46, 'bushy', 'azalea'), (5.6, -48.0, .28, .44, 'green', None), (-12.0, -48.2, .32, .5, 'green', 'azalea'), (11.8, -48.3, .3, .46, 'bushy', None)):
+        al.pot(b, (x, y, WALK), r, h, .52, 'concrete', l, 150, flowers=f)
+    b.lathe([(0, 0), (.33, 0), (.33, .012), (0, .012)], mat('iron'), 24, m=T_((1.6, -43.4, WALK + .002)))
     b.done(coll=col)
-
-    b = B('behind_cherry', 33)                                                   # the cherry leans over the steps
-    al.tree(b, (-4.9, -33.0, zp - .05), 6.3, 3.0, 'blossom', 'bark_c', 4500, .132, (1.1, .9), .21, 8, seed=7, flat=.60, first=.36)
+    # the last plots before it: a garden under its cherry on the left, a maple behind a board fence on the right
+    b = B('behind_last_plots', 32)
+    L, R_ = T_((XL + .12, 0, WALK)) @ Rz(90), T_((XR + .12, 0, WALK)) @ Rz(-90)
+    al.garden_wall(b, -38.9, -26.4, 1.15, 'block', L)
+    al.garden_wall(b, 32.6, 39.0, 1.25, 'board', R_)
+    al.plate(b, -13.0, XL - .05, -39.4, -26.1, GL + .008, 'moss')
+    al.plate(b, XR + .2, 13.0, -39.4, -32.4, GL + .008, 'moss')
+    for x, y, r, m_ in ((-6.5, -28.2, .7, 'azalea'), (-6.4, -36.9, .6, 'bushy'), (-9.5, -30.6, .8, 'green'), (6.0, -37.6, .65, 'azalea'), (8.6, -36.2, .8, 'bushy'), (-10.6, -37.6, .8, 'bushy')):
+        al.bush(b, (x, y, GL + .25), (r, r, r * .85), 210, m_, .10)
+    al.grass(b, -12.6, XL - .4, -39.0, -26.6, GL, 160)
+    b.done(coll=col)
+    b = B('behind_cherry', 33)
+    al.tree(b, (-7.9, -33.4, GL - .05), 6.2, 3.1, 'blossom', 'bark_c', 6350, .108, (1.3, -.5), .21, 9, seed=7, flat=.60, first=.36)
     q = np.random.default_rng(5)
-    P = np.stack([q.normal(-2.9, 1.9, 420), q.normal(-31.0, 2.1, 420)], 1)
-    Z = np.array([WALK + .02 if y > ys else (WALK + (math.floor((ys - y) / tr) + 1) * ri if y > yt else zp + .03) for x, y in P])
-    ok = [(abs(x) < 2.15 or y > ys + .1) and -5.4 < x < 4.6 and y < -26.8 for x, y in P]
-    b.leaves(np.column_stack([P, Z + .008])[ok], .035, 'blossom', .97)
+    P = np.stack([q.normal(-5.0, 2.2, 420), q.normal(-34.5, 3.4, 420)], 1)
+    Z = np.where((P[:, 0] > -2.8), .012, WALK + .006)
+    ok = (P[:, 0] < 1.5) & ((P[:, 0] > -2.6) | (P[:, 0] < -3.0) & (P[:, 0] > -5.1)) & (P[:, 1] > -39.4)
+    b.leaves(np.column_stack([P, Z])[ok], .035, 'blossom', .97)
     b.done(coll=col)
     b = B('behind_maple', 34)
-    al.tree(b, (4.6, -33.2, zp - .05), 5.2, 2.3, 'maple', 'bark', 3200, .135, (-.7, .5), .15, 7, seed=12, flat=.42, first=.38)
-    P = np.stack([q.normal(3.4, 1.3, 130), q.normal(-30.6, 1.5, 130)], 1)
-    ok = [y > ys + .05 and y < -26.8 and x < 4.6 for x, y in P]
-    b.leaves(np.column_stack([P, np.full(130, WALK + .03)])[ok], .05, 'maple', .97)
+    al.tree(b, (7.4, -35.4, GL - .05), 5.0, 2.3, 'maple', 'bark', 4200, .113, (-.6, .3), .15, 8, seed=12, flat=.46, first=.38)
     b.done(coll=col)
 
-    b = B('behind_grove', 35)                                                    # the cedars that close the view
-    q = np.random.default_rng(9)
-    for i, (x, y) in enumerate(((-3.4, -43.6), (.3, -45.2), (3.7, -43.4), (-6.6, -41.0), (6.7, -41.3), (-9.6, -43.6), (9.8, -43.0), (-9.4, -37.6), (9.3, -37.0), (-12.3, -34.6), (12.2, -34.2), (-6.6, -46.0), (6.8, -46.0))):
-        al.cedar(b, (x + q.uniform(-.4, .4), y + q.uniform(-.4, .4), zp), q.uniform(8.4, 12.2), q.uniform(1.8, 2.4), 40 + i, 430 if i < 5 else 170, size=.33 if i < 5 else .58, base=q.uniform(.10, .2))
-    for i, x in enumerate((-5.6, -3.0, -.4, 2.2, 4.9, 7.4, -8.1)):                # (the undergrowth that closes the view behind the hall)
-        al.bush(b, (x, -43.2 - .5 * (i % 2), zp + .5), (1.65, .9, 1.35 + .25 * (i % 3)), 150, ('bushy', 'green', 'bushy')[i % 3], .20)
-    for i in range(11):
-        s = -1 if i % 2 else 1
-        al.bush(b, (s * q.uniform(3.2, 11.5), q.uniform(-41.5, -32.6), zp + .15), (q.uniform(.5, .9),) * 2 + (q.uniform(.4, .7),), 60, ('bushy', 'green', 'azalea')[i % 3], .14)
-    b.done(coll=col)
-    return ob
+
+def last_house(col):
+    """a low house by the place, its porch lamp lit"""
+    def more(b, S, H):
+        al.lamp(b, S['front'], 1.05, 2.3, 9)
+        al.ac(b, S['left'], .5, .30)
+        al.pot(b, (-2.35, -.25, -.02), .15, None, .30, 'terra', 'green', 70, flowers='azalea')
+        b.bar(-2.2, -.5, -.50, -.08, .34, .39, 'pale', .008)
+        for u in (-2.1, -.6):
+            b.bar(u - .03, u + .03, -.46, -.38, -.02, .34, 'post', .006)
+    return al.house(col, 'behind_last_house', (XR, -29.0, WALK), '-X', 5.9, 6.0, 1, 2.65, 0, 'x', 28, 'tile', ('lap', 'grey'), front=[('door', 1.3, .0, 2.6, 2.1), ('amado', -2.3, .15, .6, 2.05)], left=[('win', -1.0, .9, .4, 1.9, dict(inside='curtain', hood='beam'))],
+                    right=[('win', -.8, .9, .8, 2.0, dict(inside='curtain', hood='beam', cloth_='curtain_r'))], back=[('pdoor', 1.2, 0, 2.0, 2.0), ('win', -1.9, .9, -.4, 1.9, dict(inside='frost'))], seed=26, pent_=False, more=more)
 
 
 # ---------------------------------------------------------------- poles, wires, small things
 def line(col):
-    """the second street lamp and the wires, pole to pole, down to the shrine"""
+    """the second street lamp and the wires, pole to pole, down to the belvedere"""
     b = B('behind_poles', 41)
-    P = [al.street_pole(b, (3.16, -.75, WALK), 7.4, None, -90), al.street_pole(b, (3.16, -12.95, WALK), 7.4, 1.15, -90, 1150, box=False), al.street_pole(b, (3.16, -25.6, WALK), 7.2, None, -90)]
+    P = [al.street_pole(b, (3.16, -.75, WALK), 7.4, None, -90), al.street_pole(b, (3.16, -12.95, WALK), 7.4, 1.15, -90, 1150, box=False), al.street_pole(b, (3.16, -25.6, WALK), 7.2, None, -90), al.street_pole(b, (3.16, -38.4, WALK), 7.0, 1.0, -90, 620, box=False)]
     ob = b.done(coll=col)
     b = B('behind_wires', 42)
-    for k in (0, 1):
+    for k in (0, 1, 2):
         for i in range(4):
             al.wires(b, P[k](i), P[k + 1](i), .42)
         for i in (0, 3):
             al.wires(b, P[k](i, 1), P[k + 1](i, 1), .50, .014)
-    for a, c in ((P[0](1, 1), (XR + 2.2, -2.6, 3.1)), (P[0](0, 1), (XL - 3.2, -3.4, 2.9)), (P[1](0, 1), (XL - .2, -10.4, 4.95)), (P[1](1, 1), (XL - .2, -15.3, 5.05)), (P[1](2, 1), (XR - .1, -9.4, 5.1)), (P[2](1, 1), (XR + .3, -23.9, 5.0))):
+    for a, c in ((P[0](1, 1), (XR + 2.2, -2.6, 3.1)), (P[0](0, 1), (XL - 3.2, -3.4, 2.9)), (P[1](0, 1), (XL - .2, -10.4, 4.95)), (P[1](1, 1), (XL - .2, -15.3, 5.05)), (P[1](2, 1), (XR - .1, -9.4, 5.1)), (P[2](1, 1), (XR + .3, -23.9, 5.0)), (P[3](0, 1), (XR + .2, -31.0, 3.1))):
         al.wires(b, a, c, .22, .008)
     b.done(coll=col)
     b = B('behind_small', 43)
@@ -545,7 +421,7 @@ def line(col):
 # who stands where along the street: each was drawn round its own place, then moved by so many metres. The low ones come first
 # (the garden on the left, the low house on the right): two floors so near the painting's place would take from its walls and
 # its pavement the light of the sky behind it
-ROW = ((garden, 6.65), (old_house, -6.55), (tofu_shop, 0), (storehouse, 0), (low_house, 11.95), (plaster_house, -5.85), (cleaner, -5.6), (red_house, 0), (shrine, 0), (line, 0))
+ROW = ((garden, 6.65), (old_house, -6.55), (tofu_shop, 0), (storehouse, 0), (low_house, 11.95), (plaster_house, -5.85), (cleaner, -5.6), (red_house, 0), (last_house, 0), (belvedere, 0), (line, 0))
 
 
 def build(collection):
@@ -562,8 +438,8 @@ def build(collection):
 
 VIEWS = {
     'turn_round': ((0, 1.5, 1.6), (0, -30, 2.0), 24), 'from_m6': ((.6, -6, 1.6), (-.5, -30, 2.2), 24), 'from_m14': ((-.5, -14, 1.6), (0, -34, 2.4), 24),
-    'shrine': ((1.3, -22.5, 1.6), (-.2, -33, 2.3), 24), 'back_up': ((-.5, -24, 1.7), (0, 8, 2.2), 24), 'left': ((1.9, -6.5, 1.6), (-6, -12.5, 2.2), 24),
-    'right': ((-2.0, -6.0, 1.6), (6, -11.0, 2.2), 24), 'hall': ((.9, -33.6, 3.1), (0, -40, 3.1), 24), 'above': ((2, 12, 13), (0, -24, 0), 24),
+    'back_up': ((-.5, -24, 1.7), (0, 8, 2.2), 24), 'left': ((1.9, -6.5, 1.6), (-6, -12.5, 2.2), 24),
+    'right': ((-2.0, -6.0, 1.6), (6, -11.0, 2.2), 24), 'place': ((-1.5, -37, 1.6), (.5, -50, 1.3), 24), 'above': ((2, 12, 13), (0, -24, 0), 24),
 }
 if __name__ == '__main__':
     al.main('behind', build, VIEWS)

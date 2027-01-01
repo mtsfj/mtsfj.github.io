@@ -94,7 +94,7 @@ PAL = {
     'shutter': lambda: kit.painted_metal('#6a7480', streaks=.8, grime=.8, flakes=.12, wear_metal=.3, wear_col=(.12, .06, .04)),
     'shutter_b': lambda: kit.painted_metal('#7a5a4c', streaks=.8, grime=.8, flakes=.15, wear_metal=.3, wear_col=(.12, .06, .04)),
     'shutter_g': lambda: kit.painted_metal('#56685c', streaks=.8, grime=.8, flakes=.12, wear_metal=.3, wear_col=(.12, .06, .04)),
-    'white_metal': lambda: kit.painted_metal('#b8b6ae', grime=.9, streaks=.6), 'pvc': lambda: kit.plastic('#8a8a90', streaks=.5),
+    'rail_white': lambda: kit.painted_metal('#cfcad0', grime=.5, streaks=.4, wear=.25), 'white_metal': lambda: kit.painted_metal('#b8b6ae', grime=.9, streaks=.6), 'pvc': lambda: kit.plastic('#8a8a90', streaks=.5),
     'rubber': lambda: kit.rubber(), 'brass': lambda: kit.bare_metal('#8a7044'), 'terra': lambda: kit.ceramic('#7a4434', coat=.1, rough=.7),
     'glaze': lambda: kit.ceramic('#3a5068', coat=.5), 'porcelain': lambda: kit.ceramic('#c8c2b8'),
     'paper': lambda: kit.plaster('#c6b898', streaks=0, splash=0, grime=.5, bump=.1, thin=.25), 'glass': lambda: kit.glass(),
