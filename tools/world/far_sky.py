@@ -360,29 +360,16 @@ def mist(col, name, x, y, r0, seed):
         mats, n = fc.material('crag_mist'); s = n.emit(n.attr('Col'), 0.8); d = n.new('ShaderNodeBsdfDiffuse'); n.put(d.inputs[0], (.10, .08, .11, 1)); a = n.new('ShaderNodeAddShader')
         n.t.links.new(s, a.inputs[0]); n.t.links.new(d.outputs[0], a.inputs[1])
         n.out(n.mixs(n.smooth(2000.0, 2600.0, fc.distance(n)), a.outputs[0], n.new('ShaderNodeBsdfTransparent').outputs[0]))
-    v, f = fuji._ico(2); shapes = []; out = []
+    shapes, out = [], []
     for k in range(3):
         me = bpy.data.meshes.get('crag_mist_%d' % k)
         if not me:
-            b = []
-            for i in range(46):
-                t = rng.uniform(-1, 1); h = (1 - abs(t) ** 1.6); r = rng.uniform(9, 24) * (0.35 + 0.65 * h); b.append((t * 118, rng.normal() * 20 * h, max(r * .45, rng.uniform(0, 34) * h), r))
-                for _ in range(5):
-                    a, e = rng.uniform(0, 6.28), rng.uniform(-.1, 1.4); q = r * rng.uniform(.3, .55); c = b[-1 - _]
-                    b.append((c[0] + r * .8 * math.cos(a) * math.cos(e), c[1] + r * .8 * math.sin(a) * math.cos(e), c[2] + r * .8 * math.sin(e), q))
-            b = np.array(b); V = (v[None] * b[:, 3, None, None] * (1, 1, .82) + b[:, None, :3]).reshape(-1, 3); T = (f[None] + (np.arange(len(b)) * len(v))[:, None, None]).reshape(-1, 3)
-            o = fc.mesh('tmp', V, T, col); m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = 1.7; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = 4
-            t1 = bpy.data.textures.new('mist', 'VORONOI'); t1.noise_scale = 11; m = o.modifiers.new('d', 'DISPLACE'); m.texture = t1; m.strength = -4; m.mid_level = .5; t2 = bpy.data.textures.new('wisp', 'CLOUDS'); t2.noise_scale = 4; m = o.modifiers.new('d', 'DISPLACE'); m.texture = t2; m.strength = 3.2; m.mid_level = .5
-            me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.name = 'crag_mist_%d' % k; bpy.data.objects.remove(o)
-            nn = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('normal', nn); co = np.empty_like(nn); me.vertices.foreach_get('co', co); nn, co = nn.reshape(-1, 3), co.reshape(-1, 3)
-            g = np.clip(.5 + .5 * (nn @ np.array([-.60, -.1, .78])), 0, 1) ** 1.4 * .62 + .42 * np.clip(co[:, 2] / 50, 0, 1); st = [(0, (72, 62, 92)), (.35, (92, 72, 102)), (.6, (136, 88, 112)), (.85, (190, 108, 120)), (1, (232, 140, 132))]
-            a = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); q = np.ones((len(nn), 4), np.float32); q[:, :3] = np.stack([np.interp(g, [w[0] for w in st], [em(w[1])[j] for w in st]) for j in range(3)], 1); a.data.foreach_set('color', q.ravel())
-            me.materials.clear(); me.materials.append(mats); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
+            me = fuji.billow(col, 'crag_mist_%d' % k, 300 + k, 420 + 60 * k, 210, 120 + 20 * k, 14.0 if fc.PLAIN else 6.0); me.materials.clear(); me.materials.append(mats)
         shapes.append(me)
     for i in range(15):
         a = 2 * math.pi * i / 15 + rng.normal() * .2; r = r0 * rng.uniform(.95, 2.1); z = rng.uniform(40, 150) if i % 3 else rng.uniform(230, 420); r = r if i % 3 else r0 * rng.uniform(.85, 1.3)
         o = bpy.data.objects.new(name + '_mist', shapes[i % 3]); col.objects.link(o); o.location = (x + r * math.cos(a), y + r * math.sin(a), z); o.rotation_euler = (0, 0, a + math.pi / 2 + rng.normal() * .3)
-        k = rng.uniform(1.0, 2.3); o.scale = (k * 1.2, k * 1.3, k * .8); o['kind'] = 'solid'; out.append(o)
+        k = rng.uniform(.30, .78); o.scale = (k, k, k * .9); o['kind'] = 'solid'; out.append(o)
     return out
 
 
@@ -473,10 +460,6 @@ CROP = (400, 30, 880, 400)
 def main():
     a, g = fc.args(); col = fc.fresh(); objs = build(col)
     if '--glb' in a:
-        done = set()
-        for o in objs:
-            if '_mist' in o.name and o.data not in done:
-                fc.decimate(o, 0.10); done.add(o.data)
         fc.write_glb(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb'), unlit=('lit', 'dusk_sky', 'far_moon', 'far_stars', 'crag_mist'), smooth_=('crag_mist',),
                      fade={'pagoda': (ZP(334), ZP(262)), 'monolith': (ZM(354), ZM(322))}); return
     if '--render' in a:

@@ -218,7 +218,7 @@ def window(B, rng, side, a, z, w, h, at_, lit, kind='two', fine=True):
     m = LIT if lit else WALL
     half = w / 2
     if lit and fine:                                                      # its warmth on the wall around it
-        for g_, k_ in ((.55, .035), (.32, .075), (.16, .15)):
+        for g_, k_ in ((.20, .030),):
             pane(a - half - g_, a + half + g_, z - g_, z + h + g_, .012 + .05 * k_, LIT, c * k_)
     if kind == 'two' and lit and rng.random() < 0.35:                     # a curtain half drawn
         pane(a - half, a, z, z + h, 0.03, m, c); pane(a, a + half, z, z + h, 0.03, m, c * 0.55)
@@ -503,7 +503,7 @@ def garden(seed):
 
 def grove(seed):
     """a dozen trees of the woods in one"""
-    rng = np.random.default_rng(seed + 60); B = Build(); T = [tree(70 + seed * 3 + i, 'round' if i else 'cypress') for i in range(3)]
+    rng = np.random.default_rng(seed + 60); B = Build(); T = [tree(70 + seed * 3 + i, 'round' if i else 'cypress', 0) for i in range(3)]
     for _ in range(11):
         t = T[0 if rng.random() < 0.3 else 1 + rng.integers(2)]; k = rng.uniform(0.75, 1.3); b = Build(); b.v = [(x * k, y * k, z * k) for x, y, z in t.v]; b.f, b.m, b.c = t.f, t.m, [tuple(np.array(c) * rng.uniform(.98, 1.02)) for c in t.c]
         a, r = rng.uniform(0, 6.28), 9.5 * math.sqrt(rng.random()); B.add(b, r * math.cos(a), r * math.sin(a), 0, rng.uniform(0, 6))
@@ -573,7 +573,7 @@ def yard(seed, W, L):
     return B
 
 
-def tree(seed, kind='round'):
+def tree(seed, kind='round', leaves=170):
     """a crown of leafy heads on its trunk, or a cypress"""
     rng = np.random.default_rng(seed); import bmesh
     B = Build(); lo, hi = lin((44, 34, 62)), lin((104, 66, 96))
@@ -593,7 +593,13 @@ def tree(seed, kind='round'):
     else:
         for i in range(8):
             t = i / 7; leafy((rng.normal() * 0.08, rng.normal() * 0.08, 1.5 + 5.6 * t), 1.35 * (1 - t) ** 0.8 + 0.28, 1, 0.16, 1.25)
+    V = np.array(B.v); ctr = np.array([0, 0, 4.4])
+    for _ in range(leaves):                                               # sprays of leaves breaking its outline
+        o = V[rng.integers(len(V))]; o = o + (o - ctr * (0, 0, 1 if kind == 'round' else 0) * 1.0) * rng.uniform(-.06, .16) * (1, 1, .6 if kind == 'round' else 0); d = rng.normal(size=(2, 3)); d = d / np.linalg.norm(d, axis=1, keepdims=True) * rng.uniform(.16, .36)
+        t = np.clip((o[2] - 2) / 5.5, 0, 1); B.face([o - d[0], o + d[1] * .6, o + d[0], o - d[1] * .6], WALL, (lo + (hi - lo) * t ** 1.3) * rng.uniform(.7, 1.7))
     B.box(-0.18, 0.18, -0.18, 0.18, -2, 3.2, WALL, lin((62, 42, 52)), 'du')
+    for a_ in (0.4, 2.3, 4.4):
+        B.beam((0, 0, 2.2), (1.2 * math.cos(a_), 1.2 * math.sin(a_), 3.7), .14, .14, WALL, lin((62, 42, 52)))
     return B
 
 
@@ -632,7 +638,7 @@ def materials():
 
 def town_haze(n, s, k=1.0):
     d = fc.distance(n)
-    f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1010.0), 1.45), -k)))
+    f = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', d, 1060.0), 1.45), -k))); f = n.math('MINIMUM', f, 0.66)
     c = n.mix(n.smooth(300.0, 1100.0, d), glow((98, 67, 96)), glow((114, 87, 105)))
     return n.mixs(f, s, n.emit(c))
 
