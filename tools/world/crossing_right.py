@@ -151,7 +151,7 @@ def gardens(col):
     al.bush(b, (33.2, 47.1, GL + .5), (.9, .7, 1.2), 130, 'bushy', .17)
     N = T_((0, YN, WALK)) @ Rz(180)                                              # near row: blocks, and a hedge with its tree
     al.garden_wall(b, -37.9, -32.1, 1.6, 'block', N)
-    al.tree(b, (35.6, 23.4, GL), 5.4, 2.3, 'blossom', 'bark_c', 950, .21, (.3, .4), .15, 6, seed=31, flat=.62)
+    al.tree(b, (35.6, 23.4, GL), 5.4, 2.3, 'blossom', 'bark_c', 3600, .10, (.3, .4), .15, 6, seed=31, flat=.62)
     al.bush(b, (33.4, 24.8, GL + .3), (.9, .8, .9), 130, 'green', .17)
     al.garden_wall(b, -25.9, -24.5, 1.8, 'board', N @ T_((0, .3, 0)))
     al.garden_wall(b, 24.95, 25.4, 1.8, 'board', T @ T_((0, .4, 0)))
@@ -163,7 +163,7 @@ def gardens(col):
         al.bush(b, (x, YN - 1.3, GL + .6), (r, r * .8, r * 1.2), 70, m_, .22)
     b.done(coll=col)
     b = B('right_verges', 82)
-    al.verges(b, 1, 91, (26.5, 42.0), (26.6, 40.5))
+    al.verges(b, col, 1, 91, (26.5, 42.0), (26.6, 40.5))
     b.done(coll=col)
     b = B('right_bend', 79)
     al.bend(b, 1, 91, ('green', 'cedar'))
