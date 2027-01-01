@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import CX, CY, EYE, F, GROUND, TOOLS, args, frame, source, webp, work, write_glb  # noqa: E402
 sys.path.insert(0, TOOLS)
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import kit  # noqa: E402
 import numpy as np  # noqa: E402
@@ -15,9 +16,9 @@ from trees import picture  # noqa: E402
 from walk_bake import SKY  # noqa: E402
 
 # name: (x0, x1, y0, y1, px a metre, the WebP's quality)
-MAPS = {'near': (-5.8, 4.9, -3.0, 13.0, 112, 84), 'mid': (-5.8, 4.9, 13.0, 28.9, 112, 84), 'crossing': (-12, 12, 28.7, 43.7, 72, 82),
+MAPS = {'near': (-5.8, 4.9, -3.0, 13.0, 84, 86), 'mid': (-5.8, 4.9, 13.0, 28.9, 84, 86), 'crossing': (-12, 12, 28.7, 43.5, 56, 84),
         'plaza': (-5.6, 4.6, 43.4, 52.9, 100, 84), 'left': (-17, -5.75, -3.0, 28.9, 42, 82), 'right': (4.85, 15, -3.0, 28.9, 42, 82),
-        'cross_left': (-46, -11.9, 28.7, 43.7, 26, 80), 'cross_right': (11.9, 46, 28.7, 43.7, 26, 80), 'far': (-60, 60, -40, 53.0, 12, 84)}
+        'cross_left': (-46, -11.9, 28.7, 43.7, 36, 80), 'cross_right': (11.9, 46, 28.7, 43.7, 36, 80), 'far': (-60, 60, -40, 53.0, 12, 84)}
 WHOSE = (-12, 12, -3, 53)                                                     # (what ground_w.webp covers; read by the page, walk.js)
 TILES = ((('dojo',), ('dagashiya',), ('vending',)), (('oden',), ('arcade',), ('ichiraku',)), (('pole',), ('center',), ('end_houses', 'kirua_house', 'tower', 'building_b')))
 K, Y1, Y2, UP = 2.80, 28.8, 43.5, .15                                         # the kerbs' line, the crossing street's two edges, the walks' height
@@ -33,7 +34,18 @@ def prepare():
     street.ROOT = os.path.dirname(os.path.dirname(source(GROUND)))
     c = bpy.data.collections.new('walked')
     sc.collection.children.link(c)
+    street.CROSS_TINT = (1.0, 1.0, 1.0)                                        # (one asphalt everywhere)
     street.build(c)
+    for o in list(c.all_objects):                                              # (no repairs nor covers in the crossing, no lanes over the plain: from a walker's height they read as holes)
+        if o.name.startswith('street_back_lanes'):
+            bpy.data.objects.remove(o)
+        elif o.name.startswith(('street_patch', 'street_manhole')):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if (o.matrix_world @ f.calc_center_median()).y > 28], context='FACES')
+            bm.to_mesh(o.data)
+            bm.free()
+    print('GROUND', [(o.name, len(o.data.polygons)) for o in c.all_objects if o.type == 'MESH'], flush=True)
     kit.painting_camera()
     kit.evening_light(bloom=0)
     street.light_links(sc)
@@ -216,7 +228,7 @@ def relief():
                     for p, r in ((max(xa, x0), min(xb, -5.8)), (max(xa, 4.9), min(xb, x1))):
                         if r > p:
                             quad((p, Y1, 0), (r, Y1, 0), (r, Y1, UP), (p, Y1, UP), [(p, e), (r, e), (r, e - .05), (p, e - .05)])
-        if name.startswith('cross'):
+        if name.startswith('cross_'):                                          # (before the end houses: their own terrace's edge)
             quad((x0, Y2, 0), (x1, Y2, 0), (x1, Y2, UP), (x0, Y2, UP), [(x0, Y2 + .03), (x1, Y2 + .03), (x1, Y2 + .12), (x0, Y2 + .12)])
         P = np.array(P)[:, [0, 2, 1]] * (1, 1, -1)
         out.append(('ground_' + name, 'ground', P, T, I, coded('ground_' + name, q, lambda s, g: dull(name, s, g))))

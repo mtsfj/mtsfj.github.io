@@ -28,7 +28,7 @@
   gl.toneMapping = T.NoToneMapping;
   document.body.insertBefore(gl.domElement, document.body.firstChild);
   var cv = gl.domElement;
-  cv.tabIndex = 0; cv.setAttribute('role', 'application'); cv.setAttribute('aria-label', 'La rue, en 3D');
+  cv.id = 'rue'; cv.tabIndex = 0; cv.setAttribute('role', 'application'); cv.setAttribute('aria-label', 'La rue, en 3D');
   var scene = new T.Scene(), cam = new T.PerspectiveCamera(), sky = new T.Color('#4e3761');
   if (!gl.capabilities.isWebGL2) { tell('Ce navigateur est trop ancien pour cette page (WebGL 2).'); return; }
   scene.background = sky;
@@ -219,14 +219,17 @@
     }).catch(function (e) { info.errors.push(f + ' : ' + (e.message || e)); return null; });
   }
   // the lamps' halos away from the painting's place: a soft disc toward the eye at each, hidden by what stands before it
-  var discs = [], soft_ = (function () {
-    var c = document.createElement('canvas'), g = c.getContext('2d'), k;
-    c.width = c.height = 64; k = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    [[0, 1], [.12, .62], [.3, .27], [.6, .07], [1, 0]].forEach(function (s) { k.addColorStop(s[0], 'rgba(255,255,255,' + s[1] + ')'); });
-    g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = k; g.fillRect(0, 0, 64, 64);
+  var discs = [], soft_ = (function () {                                           // ((1 - r*r)^4: it reaches nought without an edge)
+    var c = document.createElement('canvas'), g = c.getContext('2d'), d, x, y, r, v;
+    c.width = c.height = 128; d = g.createImageData(128, 128);
+    for (y = 0; y < 128; y++) for (x = 0; x < 128; x++) {
+      r = ((x - 63.5) * (x - 63.5) + (y - 63.5) * (y - 63.5)) / 4032; v = r < 1 ? Math.pow(1 - r, 4) * 255 : 0;
+      d.data.set([v, v, v, 255], (y * 128 + x) * 4);
+    }
+    g.putImageData(d, 0, 0);
     return new T.CanvasTexture(c);
   })();
-  [[4.5, 2.44, -10.05, .5, 0xffa468, 'ichiraku'], [4.5, 2.44, -8, .5, 0xffa468, 'ichiraku'], [1.7, 5.52, -8.9, .95, 0xff9a70, 'lamp'], [-4.8, 2.35, -16.08, .75, 0xff5a34, 'oden'],
+  [[4.5, 2.44, -10.05, .5, 0xffa468, 'ichiraku'], [4.5, 2.44, -8, .5, 0xffa468, 'ichiraku'], [1.7, 5.52, -8.9, .95, 0x804d38, 'lamp'], [-4.8, 2.35, -16.08, .75, 0xff5a34, 'oden'],
     [-4.92, 2.5, -20.9, .42, 0xff9a60, 'oden'], [-4.92, 2.5, -22.5, .42, 0xff9a60, 'oden'], [4.42, 2.52, -21.8, .45, 0xffac6c, 'center'], [4.42, 2.52, -25.7, .45, 0xffac6c, 'center']].forEach(function (l) {
     var m = new T.Sprite(new T.SpriteMaterial({ map: soft_, color: l[4], blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
     m.scale.setScalar(l[3] * 2); m.renderOrder = 5; m.userData = { at: new T.Vector3(l[0], l[1], l[2]), zone: l[5] };
