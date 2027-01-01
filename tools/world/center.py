@@ -13,8 +13,8 @@ GROUND: the pavers rise gently (a ramp, no step) from 0.15 to 0.255 against the 
 
 WHAT THE PAINTING SHOWS (poster column, row -> where it is built)
    1 round sign: middle (870.5, 470.7), 42.8 px across -> a ball, middle (4.016, 22.60, 4.81), radius 0.50; glossy red above, lavender
-     below going blue at its rim, a navy band which rises in its middle, a navy ring, a white lit button with a blue edge
-   2 its bracket, hidden behind it -> an arm from its back to a plate on the red band
+     below going blue underneath: two enamelled half shells on a navy core, a raised navy ring, an opal button with its lamp behind
+   2 its bracket, hidden behind it -> an iron saddle, three straps, a braced arm to a bolted plate on the red band, a long stay
    3 flat roof, a blue-grey metal parapet (side rows 443..455) -> z 4.955 to 5.23
    4 red band (side rows 455..483), blotchy, a paler strip near the corner (900..908) -> z 4.346 to 4.955
    5 a dark shadow line under the band, row 484
@@ -56,7 +56,7 @@ BARS = (23.20, 24.02, 24.86)                                   # its bars
 AY0, AY1, AX, AZ0, AZ1 = 21.45, 25.74, .76, 3.05, 3.81         # the awning
 LAMPS = (21.78, 25.66)
 FL, CEIL, XP = .265, 3.72, 9.45                                # the hall's floor, its ceiling, the partition
-BOX = (838, 395, 950, 692)
+BOX = (828, 395, 950, 692)
 COURSES = [.608, .757, 1.226, 1.70, 2.167, 2.645, 3.10, ZB0]
 SIDE_V = [X0, 5.046, 5.92, 6.90, 7.88, 8.86, 9.84, 10.82, 11.80, XB]
 V = Vector
@@ -163,11 +163,11 @@ def mats():
         front=k.concrete(FR, extra=cast(FR, .22), **g), pier=k.concrete(PI, extra=cast(PI, .22), **g), side=k.concrete(SD, extra=cast(SD, .22), **g),
         other=k.concrete(OT, extra=cast(OT), **g), joint=k.concrete('#15141c', streaks=0, grime=0),
         plinth=k.stone('#302f39', rough=.5, wear=.55, wear_col=k.hexcol('#3a3a48'), tone=.3, splash=.3),
-        band_o=k.painted_metal('#7c1a24', grain='blotch', scale=.5, vary=.16, rough=.48, wear=.4, streaks=.5, grime=.8, flakes=.26, wear_col=k.hexcol('#6a4a4c'), wear_metal=0, tone=.55, coat=.15, bump=.2), band=k.painted_metal('#e8383e', grain='blotch', vary=.24, rough=.5, wear=.3, streaks=.75, grime=.7, flakes=.05, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.12, coat=.12, bump=.25),
-        band_f=k.painted_metal('#dc4450', grain='blotch', vary=.35, rough=.5, wear=.3, streaks=.6, grime=.6, flakes=.04, wear_col=k.hexcol('#4a2026'), wear_metal=0, tone=.12, coat=.12),
-        band_hi=k.painted_metal('#dc4c62', grain='blotch', vary=.3, spec=.15, rough=.75, wear=.4, streaks=.5, grime=.5, flakes=.04, wear_col=k.hexcol('#5a3038'), wear_metal=0, tone=.1, coat=0),
-        cope=k.painted_metal(tint(al((928, 445, 940, 453)), 1.9, 1.5, 1.2), wear=.55, wear_col=k.hexcol('#8a88a8'), wear_width=.006, streaks=.5, tone=.18, rough=.6, coat=0, vary=.18),
-        cope_f=k.painted_metal(tint(al((893, 450, 900, 456)), .7, 1.5, 1.7), wear=.55, wear_col=k.hexcol('#a8a0c0'), wear_width=.006, streaks=.5, tone=.18, rough=.6, coat=0, vary=.18),
+        band_o=k.painted_metal('#86303a', grain='speckle', scale=.7, vary=.05, rough=.5, rough_var=.06, wear=.3, wear_width=.002, streaks=.06, grime=.45, flakes=0, wear_col=k.hexcol('#3a1a20'), wear_metal=0, tone=.05, coat=0, spec=.06, bump=.08), band=k.painted_metal('#f04a4e', grain='speckle', scale=.7, vary=.05, rough=.5, rough_var=.06, wear=.3, wear_width=.002, streaks=.06, grime=.45, flakes=0, wear_col=k.hexcol('#5a2a30'), wear_metal=0, tone=.05, coat=0, spec=.06, bump=.08),
+        band_f=k.painted_metal('#dc4450', grain='speckle', scale=.7, vary=.05, rough=.5, rough_var=.06, wear=.3, wear_width=.002, streaks=.06, grime=.45, flakes=0, wear_col=k.hexcol('#5a2a30'), wear_metal=0, tone=.05, coat=0, spec=.06, bump=.08),
+        band_hi=k.painted_metal('#e85068', grain='speckle', scale=.7, vary=.05, rough=.5, rough_var=.06, wear=.3, wear_width=.002, streaks=.06, grime=.45, flakes=0, wear_col=k.hexcol('#5a2a30'), wear_metal=0, tone=.05, coat=0, spec=.06, bump=.08),
+        cope=k.painted_metal(tint(al((928, 445, 940, 453)), 2.0, 1.7, 1.3), wear=.3, wear_width=.003, wear_col=k.hexcol('#8a88a8'), streaks=.05, grime=.4, tone=.04, rough=.6, rough_var=.06, coat=0, spec=.06, vary=.05),
+        cope_f=k.painted_metal(tint(al((893, 450, 900, 456)), 1.38, 1.72, 1.85), wear=.3, wear_width=.003, wear_col=k.hexcol('#a8a0c0'), streaks=.05, grime=.4, tone=.04, rough=.6, rough_var=.06, coat=0, spec=.06, vary=.05),
         cloth=k.fabric('#cc2640', extra=weathered, thin=.24, vary=.10, grime=.12, streaks=.35, rough=.9, sheen=0, spec=.08), cloth_end=k.fabric('#d84454', extra=canvas, thin=.24, vary=.10, grime=.12, streaks=.3, rough=.9, sheen=0, spec=.1),
         hem=k.fabric('#e06a78', thin=.1, vary=.2, sheen=0), soffit=k.painted_metal('#94706a', rough=.5, wear=.2, streaks=0, splash=0, vary=.2, tone=.3),
         lintel=k.surface('lintel', (.0022, .0018, .0032), rough=.9, spec=.05, bump=.1, wear=.15, grime=0, streaks=0, splash=0, wear_col=(.01, .009, .012)), frame=k.painted_metal('#0d0b10', wear=.25, wear_col=k.hexcol('#2c2830'), wear_metal=0, coat=0, spec=.06, rough=.6, streaks=.2, splash=.2), frame_in=k.painted_metal('#2c2026', wear=.3, rough=.4, streaks=0),
@@ -404,11 +404,11 @@ def shell(c):
         wbox(b, ax, pl, out, a0 - .01, a1 + .01, ZB0 + .0, ZB0 + .030, -.06, .034, m['black'], bevel=.004)
         wbox(b, ax, pl, out, a0 - .0, a1 + .0, ZB1 - .012, ZB1 + .002, -.06, .008, m['joint'], bevel=0)
     sheets = lambda ax, pl, out, vs, ms: [wbox(b, ax, pl, out, p + .002, q - .002, ZB0 + .026, ZB1 - .010, -.10, .020, mt, bevel=.004) for (p, q), mt in zip(zip(vs, vs[1:]), ms)]
-    sheets('y', X0, -1, [YN - .02, 22.14, 23.5, 24.8, YF + .02], [m['band_hi'], m['band_f'], m['band_f'], m['band_f']])
-    xs = [X0 - .018, 6.7, 8.75, 10.8, XB + .018]
-    sheets('x', YN, -1, xs, [m['band']] * 4)
-    sheets('x', YF, 1, xs, [m['band_o']] * 4)
-    sheets('y', XB, 1, [YN - .018, 23.7, YF + .018], [m['band_o']] * 2)
+    sheets('y', X0, -1, list(np.linspace(YN - .02, YF + .02, 6)), [m['band_hi']] + [m['band_f']] * 4)
+    xs = list(np.linspace(X0 - .018, XB + .018, 9))
+    sheets('x', YN, -1, xs, [m['band']] * 8)
+    sheets('x', YF, 1, xs, [m['band_o']] * 8)
+    sheets('y', XB, 1, list(np.linspace(YN - .018, YF + .018, 6)), [m['band_o']] * 5)
     for ax, pl, out, a0, a1, n in (('x', YN, -1, X0, XB, 9), ('x', YF, 1, X0, XB, 9), ('y', X0, -1, YN, YF, 5), ('y', XB, 1, YN, YF, 5)):       # its rivets
         for i in range(n * 3):
             a = a0 + .12 + (a1 - a0 - .24) * i / (n * 3 - 1)
@@ -427,10 +427,10 @@ def shell(c):
             wbox(b, ax, pl, out, p, q, ZR - .02, ZT - .028, -T + .02, -T + .07, mt, bevel=.004)
             wbox(b, ax, pl, out, p - .03, p + .03, ZT - .036, ZT + .0015, -T - .002, .0385 + e, mt, bevel=.003) if i else None
         wbox(b, ax, pl, out, a0, a1, ZB1 - .01, ZT - .03, -T + .06, -.04, m['joint'], bevel=0)
-    coping('x', YN, -1, X0 + .301, XB - .301, 5, m['cope'])
-    coping('x', YF, 1, X0 + .301, XB - .301, 5, m['cope'])
-    coping('y', X0, -1, YN + .301, YF - .301, 3, m['cope_f'])
-    coping('y', XB, 1, YN + .301, YF - .301, 3, m['cope'])
+    coping('x', YN, -1, X0 + .301, XB - .301, 7, m['cope'])
+    coping('x', YF, 1, X0 + .301, XB - .301, 7, m['cope'])
+    coping('y', X0, -1, YN + .301, YF - .301, 4, m['cope_f'])
+    coping('y', XB, 1, YN + .301, YF - .301, 4, m['cope'])
     for x, a in ((X0, -1), (XB, 1)):                                         # its corner pieces
         for y, q in ((YN, -1), (YF, 1)):
             b.box(x + a * .024, x - a * .299, y + q * .024, y - q * .299, ZB1, ZT - .032, m['cope'], .004)
@@ -473,7 +473,7 @@ def awning(c):
         y0 = AY0 + Ls * i
         t = b.r.uniform(.3, .7)
         def f(u, v, y0=y0, k=i):
-            sag = .034 * np.sin(u * np.pi) ** .8 * np.sin(v * np.pi) ** .7 + .0035 * np.sin((u - v) * 24 + k) * np.exp(-7 * np.minimum(u, 1 - u)) + .0025 * np.sin(v * 21 + k * 2) * np.sin(u * np.pi) + .003 * np.sin(u * 17 + v * 9 + k)
+            sag = .017 * np.sin(u * np.pi) ** .8 * np.sin(v * np.pi) ** .7 + .0035 * np.sin((u - v) * 24 + k) * np.exp(-7 * np.minimum(u, 1 - u)) + .0025 * np.sin(v * 21 + k * 2) * np.sin(u * np.pi) + .003 * np.sin(u * 17 + v * 9 + k)
             x, z = ell(v)
             return x + sag * np.cos(v * np.pi / 2), y0 + Ls * u, z - sag * np.sin(v * np.pi / 2)
         b.sheet(f, 16, 26, m['cloth'], .004, tone=t)
@@ -612,74 +612,138 @@ def wall_lights(c):
 
 
 # ------------------------------------------------------------------------------------------------ the round sign
+def enamel_mat(name, base, rim, glow, k, low=None):
+    """vitreous enamel on a steel shell: a plain deep colour under a hard gloss, darker where it turns away; a little of its own light, so that it
+    holds the painted tone at dusk. low: what the colour falls to underneath (given by 'sph'.z)"""
+    base, rim, glow = kit.hexcol(base), kit.hexcol(rim), srgb(*glow)
+
+    def make(g):
+        face = g.n('ShaderNodeLayerWeight', {'Blend': .5}).outputs['Facing']
+        z = g.sep(g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'])[2]
+        c, e = base, glow
+        if low:
+            t = g.step(z, -.12, -.92)
+            c, e = g.mix(t, base, kit.hexcol(low[0])), g.mix(t, glow, srgb(*low[1]))
+        turn = g.step(face, .45, .97)                                       # the edge goes dark: an outline, not a halo
+        c = g.mix(turn, c, rim)
+        e = g.v('SCALE', e, g.m('MULTIPLY', k, g.step(face, .30, .95, 1.0, .10)))
+        return g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Roughness': .34, 'Specular IOR Level': .06, 'Coat Weight': .45, 'Coat Roughness': .03,
+                                                'Coat IOR': 1.35, 'Emission Color': e, 'Emission Strength': 1.0}).outputs[0]
+    return node_mat(name, make, base, .15, 0, [v * k for v in glow])
+
+
+def milk_glass(name):
+    """opal glass: it takes its light from the lamp behind it, and a small gloss from outside"""
+    def make(g):
+        q = g.sep(g.n('ShaderNodeAttribute', attribute_name='sph').outputs['Vector'])[0]
+        col = g.mix(g.step(q, .10, .95), (.95, .94, 1.0), (.12, .21, .62))       # flashed with blue towards its rim
+        t = g.n('ShaderNodeBsdfTranslucent', {'Color': col}).outputs[0]
+        d = g.n('ShaderNodeBsdfDiffuse', {'Color': col}).outputs[0]
+        m1 = g.n('ShaderNodeMixShader', {0: .28, 1: t, 2: d}).outputs[0]
+        gl = g.n('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1), 'Roughness': .04}).outputs[0]
+        return g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', g.n('ShaderNodeFresnel', {'IOR': 1.35}).outputs[0], .5), 1: m1, 2: gl}).outputs[0]
+    return node_mat(name, make, (.8, .86, .95), .1, 0, [.55, .72, 1.1])
+
+
 def sign(c):
+    """two enamelled half shells on a navy core, a raised navy ring, an opal button with its lamp behind, an iron bracket"""
     m = mats()
     C, R = V((4.016, 22.60, 4.81)), .498
-    to_eye = (V((0, 0, 1.41)) - C).normalized()
-    look = (to_eye + V((0, 0, .030))).normalized()                           # it leans to the street, a hair less than to the eye
+    look = ((V((0, 0, 1.41)) - C).normalized() + V((0, 0, .040))).normalized()
     zax = (V((0, 0, 1)) - look * look.z).normalized()
     M = Matrix((zax.cross(-look) * -1, -look, zax)).transposed().to_4x4()     # x right as one faces it, y away, z up
     M.translation = C
-    red = ball_mat('ball_red', (226, 46, 66), (92, 32, 70), '#a01020', .80)
-    low = ball_mat('ball_low', (174, 164, 200), (62, 68, 146), '#9894c0', .80, low=(64, 72, 146))
-    navy = ball_mat('ball_band', (36, 27, 86), (30, 22, 70), '#06051a', .8)
-    half, rr = .085, .36
-    def cap(mt, sgn, name):
-        P, A, F, n, k = [], [], [], 72, 30
-        a0 = math.asin(half)
-        for i in range(k + 1):
-            a = a0 + (math.pi / 2 - a0) * i / k
+    red = enamel_mat('ball_red', '#a80c18', '#2a0614', (204, 36, 58), .68)
+    low = enamel_mat('ball_low', '#d4cede', '#2c2c62', (182, 172, 204), .80, low=('#7a7ac0', (92, 98, 170)))
+    navy = kit.surface('sign_navy', kit.hexcol('#44287c'), rough=.45, spec=.15, coat=.15, coat_rough=.08, bump=0, wear=0, grime=0, streaks=0, splash=0, vary=.04, tone=0)
+    iron = kit.surface('sign_iron', kit.hexcol('#1c1b22'), rough=.55, spec=.35, bump=.5, wear=.5, wear_col=kit.hexcol('#4a4650'), grime=.4, streaks=0, splash=0, vary=.2, tone=.1)
+    half, rr, lip = .084, .365, .016                                         # the groove's half height, the ring, the shells' rolled edge (of the radius)
+
+    def shell(mt, sgn, name):
+        prof = [(.935, half)] + [(math.sqrt(1 - (half + lip) ** 2) - lip + lip * math.sin(t), half + lip - lip * math.cos(t)) for t in np.linspace(0, math.pi / 2, 7)]
+        a0 = math.asin(half + lip)
+        prof += [(math.cos(a), math.sin(a)) for a in np.linspace(a0, math.pi / 2, 52)[1:-1]]
+        n, P, A = 128, [], []
+        for q, h in prof:
             for j in range(n):
                 t = 2 * math.pi * j / n
-                q = V((math.cos(a) * math.cos(t), math.cos(a) * math.sin(t), sgn * math.sin(a)))
-                P.append(M @ (q * R)), A.append(q)
-        for i in range(k):
-            for j in range(n):
-                q = (i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j)
-                F.append(q if sgn > 0 else q[::-1])
-        return raw_mesh(name, P, F, mt, c, A)
-    cap(red, 1, 'center_ball_red')
-    cap(low, -1, 'center_ball_low')
+                v = V((q * math.cos(t), q * math.sin(t), sgn * h))
+                P.append(M @ (v * R)), A.append(v)
+        P.append(M @ V((0, 0, sgn * R))), A.append((0, 0, sgn))
+        F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(prof) - 1) for j in range(n)]
+        F += [((len(prof) - 1) * n + j, (len(prof) - 1) * n + (j + 1) % n, len(P) - 1) for j in range(n)]
+        F = [f for f in F if not all(A[i][1] < 0 and math.hypot(A[i][0], A[i][2]) < .315 for i in f)]        # open behind the button
+        return raw_mesh(name, P, [f if sgn > 0 else f[::-1] for f in F], mt, c, A)
+    shells = [shell(red, 1, 'center_ball_red'), shell(low, -1, 'center_ball_low')]
+    for o in shells:
+        o.visible_diffuse = False                                            # (their own light stays on them: no stain of colour on the band)
     b = kit.Build('center_sign', 5)
-    b.lathe([(R * .90, -half * R * 1.02), (R * .985, -half * R), (R * .9905, 0), (R * .985, half * R), (R * .90, half * R * 1.02)], navy, 72, m=M, sharp=60)
+    b.lathe([(R * .90, -R * (half + .03)), (R * .955, -R * half * .8), (R * .955, R * half * .8), (R * .90, R * (half + .03))], navy, 128, m=M, sharp=50, arc=(-71, 251))     # the core, seen in the groove
     F = M @ Matrix.Rotation(math.pi / 2, 4, 'X')                              # z towards the eye
-    zf = lambda r: math.sqrt(max(0, R * R - r * r))
-    b.lathe([(R * rr + .004, zf(R * rr) - .02), (R * rr, zf(R * rr) + .012), (R * rr - .012, zf(R * rr) + .020), (R * rr * .80, zf(R * rr) + .022), (R * rr * .77, zf(R * rr) + .012)], navy, 48, m=F, sharp=50)
-    hot = halo_mat('button', (240, 246, 254), (40, 64, 164), .92, .0, .80)
-    P, A, Q, n, k, r1 = [], [], [], 40, 10, R * rr * .785
-    for i in range(k + 1):
-        r = r1 * i / k
+    zf = lambda q: math.sqrt(max(0, R * R - q * q))
+    r0, r1, zr = R * rr, R * .268, zf(R * rr)
+    ring = [(r0 + .004, zr - .03), (r0 + .002, zr + .006)] + [(r0 - .008 + .010 * math.cos(t), zr + .018 + .010 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 7)]
+    ring += [(r1 + .010 - .008 * math.sin(t), zr + .020 + .008 * math.cos(t)) for t in np.linspace(0, math.pi / 2, 7)] + [(r1 + .002, zr - .075)]
+    b.lathe(ring, navy, 96, m=F, sharp=60)
+    b.lathe([(r1 + .002, zr - .075), (0, zr - .075)], kit.plaster('#5c7ed2', streaks=0, splash=0, grime=0), 64, m=F)          # the white cup behind the glass
+    b.done(coll=c)
+    dome = [(r1 * math.sin(t) / math.sin(.72), zr + .004 + .050 * (math.cos(t) - math.cos(.72)) / (1 - math.cos(.72))) for t in np.linspace(0, .72, 16)]
+    n, P, A = 72, [F @ V((0, 0, dome[0][1]))], [(0, 0, 0)]
+    for q, h in dome[1:]:
         for j in range(n):
             t = 2 * math.pi * j / n
-            P.append(F @ V((r * math.cos(t), r * math.sin(t), zf(R * rr) + .014 + .026 * (1 - (i / k) ** 2)))), A.append((i / k, 0, 0))
-    Q = [(i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(k) for j in range(n)]
-    raw_mesh('center_button', P, Q, hot, c, A)
-    b.light(tuple(F @ V((0, 0, R + .40))), .25, (.66, .78, 1.0), .10)
-    b.light((4.40, 22.05, 4.78), 1.1, (.62, .72, 1.0), .35)
-    # the arm: from a boss at its back to a plate on the band, hidden behind the ball from the painting's eye
-    back = M @ V((0, R * .97, 0))
-    wall = V((X0 - .022, 23.62, 4.72))
-    b.lathe([(.085, -.03), (.085, .01), (.06, .03), (.04, .05)], m['black'], 28, m=M @ Matrix.Translation((0, R * .96, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X'))
-    b.tube(kit.smooth_path([back, back + (M.to_3x3() @ V((0, .22, 0))), wall + V((-.16, -.05, .01)), wall], 8), .026, m['black'], 14)
-    b.box(wall.x - .016, wall.x + .004, wall.y - .15, wall.y + .15, wall.z - .05, wall.z + .21, m['dsteel'], .006)
-    up = V((0, 0, .13))
-    b.tube(kit.smooth_path([back + up * .6, back + up * .7 + (M.to_3x3() @ V((0, .22, 0))), wall + V((-.16, -.05, .14)), wall + up], 8), .024, m['dsteel'], 14)
-    far = V((X0 - .022, 25.02, 4.80))                                        # a long brace down the front, hidden by the ball from the painting's eye only
-    b.tube(kit.smooth_path([back + V((0, .02, -.02)), back + V((.06, .30, -.01)), far + V((-.16, -.18, 0)), far], 8), .021, m['dsteel'], 14)
-    b.box(far.x - .014, far.x + .004, far.y - .10, far.y + .10, far.z - .12, far.z + .12, m['dsteel'], .006)
-    for q, z in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        b.cyl((far.x - .024, far.y + q * .07, far.z + z * .085), .011, .012, m['steel'], axis='X', seg=6)
-    for i in range(8):                                                       # the ring's screws
-        t = i * math.pi / 4 + .39
-        b.lathe([(.0095, 0), (.008, .004), (0, .005)], m['steel'], 10, m=F @ Matrix.Translation((R * rr * .90 * math.cos(t), R * rr * .90 * math.sin(t), zf(R * rr) + .0205)))
-    for s_ in (-1, 1):                                                       # the shell's seam, side to side over its back
-        b.tube([M @ (V((math.cos(t) * s_, .05, math.sin(t))).normalized() * (R * .9995)) for t in np.linspace(.10, 1.56, 30)], .0016, navy, 6)
-        b.tube([M @ (V((math.cos(t) * s_, .05, -math.sin(t))).normalized() * (R * .9995)) for t in np.linspace(.10, 1.56, 30)], .0016, navy, 6)
-    for q, z in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        b.cyl((wall.x - .022, wall.y + q * .07, wall.z + z * .12), .011, .012, m['steel'], axis='X', seg=6)
-    b.tube([back + V((.03, .10, .02)), V((X0 - .02, 23.55, 4.60))], .012, m['black'], 10)
-    b.tube(kit.smooth_path([back + V((0, .04, .06)), back + V((.10, .22, .16)), V((X0 - .10, 23.50, 4.70)), V((X0 - .03, 23.72, 4.86))], 8), .007, m['rub'], 8)
-    b.box(X0 - .07, X0 - .018, 23.68, 23.80, 4.83, 4.93, m['dsteel'], .006)
+            P.append(F @ V((q * math.cos(t), q * math.sin(t), h))), A.append((q / r1, 0, 0))
+    Q = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)] + [(1 + i * n + j, 1 + (i + 1) * n + j, 1 + (i + 1) * n + (j + 1) % n, 1 + i * n + (j + 1) % n) for i in range(len(dome) - 2) for j in range(n)]
+    raw_mesh('center_button', P, Q, milk_glass('opal'), c, A)
+    ld = bpy.data.lights.new('center_button_lamp', 'POINT')                  # the button's own lamp, in its cup
+    ld.energy, ld.color, ld.shadow_soft_size = .80, (.74, .78, 1.0), .030
+    lo = bpy.data.objects.new('center_button_lamp', ld)
+    lo.location = F @ V((0, 0, zr - .030))
+    c.objects.link(lo)
+    # a street lamp's share of light, for the sign alone: it models the shells and leaves one small sharp glint
+    ld = bpy.data.lights.new('center_ball_key', 'POINT')
+    ld.energy, ld.color, ld.shadow_soft_size = 46, (1.0, .93, .90), .035
+    lo = bpy.data.objects.new('center_ball_key', ld)
+    lo.location = C + M.to_3x3() @ V((.95, -.62, 1.35))
+    c.objects.link(lo)
+    rc = bpy.data.collections.new('center_ball_receivers')
+    for o in shells:
+        rc.objects.link(o)
+    lo.light_linking.receiver_collection = rc
+    # the bracket: an iron saddle and two straps under the ball, a square arm and a strut to a bolted plate, a long stay down the front
+    b = kit.Build('center_bracket', 52)
+    N = M.to_3x3()
+    on = lambda az, el, k=1.0: M @ (V((math.cos(el) * math.sin(az), math.cos(el) * math.cos(az), math.sin(el))) * R * k)       # from the ball's back
+    b.lathe([(R * .29, zf(R * .29) + .001), (R * .30, zf(R * .30) + .014), (R * .16, zf(R * .16) + .020), (.062, R + .026), (.055, R + .080), (0, R + .080)], iron, 64, m=M @ Matrix.Rotation(-math.pi / 2, 4, 'X'), sharp=35)
+    Mn = np.array(M)
+    for phi in (-math.pi / 2 - .62, -math.pi / 2 + .62, math.pi / 2):        # three flat arms out of the saddle, bent to the shells, each bolted at its foot
+        out, side = np.array((math.cos(phi), 0, math.sin(phi))), np.array((-math.sin(phi), 0, math.cos(phi)))
+        L = 1.02 if phi < 0 else .88
+        def strap(u, v, out=out, side=side, L=L):
+            t, k = .16 + u * L, R * 1.010
+            w_ = (v - .5) * (.062 - .014 * u)
+            p = (np.sin(t) * k)[None] * out[:, None, None] + (np.cos(t) * k)[None] * np.array((0, 1.0, 0))[:, None, None] + side[:, None, None] * w_
+            return tuple((Mn[:3, :3] @ p.reshape(3, -1) + Mn[:3, 3:4]).reshape(3, *u.shape))
+        b.sheet(strap, 30, 2, iron, .011)
+        t = .16 + L - .07
+        p = M @ (V(out * math.sin(t)) * R + V((0, math.cos(t) * R, 0))) * 1.0
+        p = C + (p - C) * 1.018
+        b.lathe([(.017, 0), (.017, .004), (.012, .005), (.012, .012), (0, .015)], m['steel'], 6, m=Matrix.Translation(p) @ (p - C).to_track_quat('Z', 'Y').to_matrix().to_4x4(), sharp=20)
+    hub = M @ V((0, R + .07, 0))
+    wall = V((X0 - .020, 23.80, 4.79))
+    b.box(X0 - .034, X0 - .016, 23.57, 24.03, 4.605, 4.935, iron, .006)
+    for y_ in (23.62, 23.98):
+        for z_ in (4.66, 4.885):
+            b.lathe([(.022, 0), (.022, .004), (.015, .005), (.015, .017), (.012, .020), (0, .020)], m['steel'], 6, m=Matrix.Translation((X0 - .034, y_, z_)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), sharp=20)
+    sq = lambda p, q, w: b.box(-w / 2, w / 2, 0, (q - p).length, -w / 2, w / 2, iron, .005, along=1, m=Matrix.Translation(p) @ (q - p).to_track_quat('Y', 'Z').to_matrix().to_4x4())
+    sq(hub, wall + V((0, 0, .06)), .052)
+    top = wall + V((0, 0, .06))
+    sq(hub.lerp(top, .42), wall + V((0, .0, -.14)), .034)                     # the knee brace
+    sq(hub + V((0, .02, 0)), V((X0 - .03, 25.02, 4.82)), .034)
+    b.box(X0 - .032, X0 - .016, 24.92, 25.12, 4.70, 4.93, iron, .005)
+    for z_ in (4.745, 4.885):
+        b.lathe([(.018, 0), (.018, .004), (.013, .005), (.013, .015), (0, .018)], m['steel'], 6, m=Matrix.Translation((X0 - .032, 25.02, z_)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), sharp=20)
+    b.tube(kit.smooth_path([hub + V((.03, .0, .03)), hub + V((.12, .20, .07)), V((X0 - .10, 23.70, 4.93)), V((X0 - .03, 23.80, 4.945))], 8), .007, m['rub'], 8)
     return b.done(coll=c)
 
 
@@ -1157,14 +1221,17 @@ def stadium(b, cx, cy0, cy1, rr, z0, z1, mt, bv):
 def emblem(b, M, R, d=.012):
     """the sign's own figure, flat: a red half, a white half, a dark band, a ring and its white heart; M looks along its z"""
     m = mats()
-    half = lambda a0, a1, r0: [(r0 * math.cos(t), r0 * math.sin(t)) for t in np.linspace(a0, a1, 40)]
-    flat_ = lambda pts, mt, h: b.prism(pts, h, mt, .002, m=M @ Matrix.Rotation(-math.pi / 2, 4, 'X'))
-    e_ = .06
-    flat_(half(-math.pi + e_, -e_, R), m['white'], d), flat_(half(e_, math.pi - e_, R), m['red'], d)
-    b.lathe([(R * 1.045, 0), (R * 1.045, d * .7), (R * 1.0, d * .7), (R * .99, 0)][::1], m['dark'], 64, m=M, sharp=30)
-    b.box(-R, R, -R * .055, R * .055, 0, d * .85, m['dark'], .001, m=M)
-    b.lathe([(R * .33, 0), (R * .33, d * 1.25), (0, d * 1.25)], m['dark'], 48, m=M, sharp=30)
-    b.lathe([(R * .23, d), (R * .225, d * 1.7), (0, d * 1.75)], m['white'], 48, m=M, sharp=30)
+    en = lambda n, h: kit.surface('enam_' + n, kit.hexcol(h), rough=.22, rough_var=.02, spec=.4, coat=.6, coat_rough=.05, bump=0, wear=.25, wear_width=.0015, wear_col=kit.hexcol('#1a1014'), grime=.25, streaks=0, splash=0, vary=.03, tone=0)
+    red, white, navy = en('red', '#b01220'), en('white', '#d6d2e0'), en('navy', '#15133e')
+    flat_ = lambda pts, mt, h: b.prism(pts, h, mt, min(.004, h * .3), m=M @ Matrix.Rotation(-math.pi / 2, 4, 'X'))
+    g_ = .080                                                                # the groove's half height, as on the ball
+    def part_(s_):
+        a0 = math.asin(g_)
+        return [(R * math.cos(t), s_ * R * math.sin(t)) for t in np.linspace(a0, math.pi - a0, 64)]
+    b.lathe([(R * 1.05, 0), (R * 1.05, d * .9), (R * 1.035, d * 1.1), (R * 1.012, d * 1.1), (R * 1.004, d * .45), (0, d * .45)], navy, 96, m=M, sharp=30)
+    flat_(part_(-1), white, d), flat_(part_(1), red, d)
+    b.lathe([(R * .345, d * .3), (R * .345, d * 1.35), (R * .325, d * 1.6), (R * .28, d * 1.6), (R * .262, d * 1.35), (R * .262, d * .9), (0, d * .9)], navy, 72, m=M, sharp=30)
+    b.lathe([(R * .255, d * .8), (R * .255, d * 1.3), (R * .20, d * 1.55), (0, d * 1.7)], white, 72, m=M, sharp=40)
 
 
 def hall(c):
@@ -1708,8 +1775,8 @@ def far_and_back(c):
     pf.done(c)
     g.box(5.02, 5.40, YF + .072, YF + .076, 1.34, 1.92, m['glass2'], 0)
     g.done(coll=c)
-    kit.wall_lamp('cone', at=(5.21, YF + .002, 2.45), watts=70, **f)
-    kit.wall_lamp('cone', at=(11.1, YF + .002, 4.18), watts=70, reach=.30, **f)
+    kit.wall_lamp('cone', at=(5.21, YF + .002, 2.45), watts=42, **f)
+    kit.wall_lamp('cone', at=(11.1, YF + .002, 4.18), watts=15, reach=.30, **f)
     kit.pipes([[(3.49, -.035, 4.02), (-2.4, -.035, 4.02), (-2.4, -.035, 4.15)], [(3.49, -.035, 4.02), (3.49, -.035, 2.6)]], r=.012, at=(8.7, YF, 0), **f)
     b = dict(coll=c, face='+X')
     y0, z0, y1, z1 = BDOOR
@@ -2073,6 +2140,12 @@ SHOTS = {  # name: (eye, target, lens, size)
     'hall2': ((9.15, 25.5, 2.1), (5.6, 22.6, 1.30), 19, (1280, 900)),
     'window_angle': ((3.05, 22.05, 1.60), (5.75, 24.75, 1.55), 21, (1280, 900)),      # through the door's glass, at 45 degrees
     'room': ((8.95, 21.95, 2.30), (5.9, 24.5, 1.20), 19, (1280, 900)),
+    'ball1': ((.6, 14.5, 1.62), (4.016, 22.6, 4.72), 130, (960, 960)),         # the sign from three places along the street
+    'ball2': ((2.9, 20.5, 1.62), (4.15, 22.75, 4.62), 50, (960, 960)),
+    'ball3': ((1.0, 29.5, 1.62), (4.15, 22.8, 4.72), 105, (960, 960)),
+    'plaque': ((10.6, 31.0, 1.7), (11.1, 26.1, 3.5), 75, (960, 960)),
+    'cross': ((-1.5, 31.0, 1.65), (6.2, 24.2, 2.9), 30, (1280, 900)),
+    'rail': ((-5.0, 13.5, 1.65), (5.6, 23.2, 3.0), 42, (1280, 900)),
     'office': ((11.95, 23.5, 1.95), (10.45, 21.9, 1.42), 15, (1120, 800)),
     'store': ((12.5, 24.85, 1.85), (10.0, 24.72, 1.42), 15, (1120, 800)),
     'sign': ((2.05, 20.1, 3.5), (4.35, 22.9, 4.35), 34, (1280, 960)),
@@ -2109,6 +2182,8 @@ def compare(out, hi=4):
     up = lambda q, k: q.repeat(k, 0).repeat(k, 1)
     gap = np.ones((h * 4, 8, 3), np.float32)
     kit.write_png(os.path.join(out, 'compare.png'), np.concatenate([a if hi == 4 else up(lo, 4), gap, up(p, 4), gap, up(lo, 4)], 1))
+    q0, q1, q2, q3 = 830 - x0, 430 - y0, 930 - x0, 510 - y0                     # ball.png: the sign's crop beside the poster's, x8
+    kit.write_png(os.path.join(out, 'ball.png'), np.concatenate([up(a[q1 * hi:q3 * hi, q0 * hi:q2 * hi], 8 // hi), np.ones((640, 8, 3), np.float32), up(p[q1:q3, q0:q2], 8)], 1))
     lum = lambda q: float(q @ np.array((.3, .59, .11)))
     for n, bx in PATCH.items():
         q = tuple(int(v) for v in bx)
@@ -2130,7 +2205,7 @@ def main():
     val = lambda f, d=None: a[a.index(f) + 1] if f in a and len(a) > a.index(f) + 1 and not a[a.index(f) + 1].startswith('--') else d
     out = val('--out', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'proofs', 'center'))
     os.makedirs(out, exist_ok=True)
-    only = (val('--only') or 'front,close,door,hall,hall2,window_angle,room,office,store,sign,alley,back,far,roof').split(',')
+    only = (val('--only') or 'front,close,ball1,ball2,ball3,plaque,cross,rail,door,hall,hall2,window_angle,room,office,store,sign,alley,back,far,roof').split(',')
     pre = '--preview' in a
     kit.new_scene()
     mats.m = None
