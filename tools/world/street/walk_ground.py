@@ -258,4 +258,4 @@ if __name__ == '__main__':
     import ground
     ground.relief(coded('sol', 84), work('walk', 'sol.glb'))
     LOW = {w: low(w) for w in ('sky', 'lamps')}
-    relief()
+    # (walk/ground.glb is matter_ground.py's now)

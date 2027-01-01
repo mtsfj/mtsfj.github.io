@@ -111,7 +111,7 @@
     kW: { value: null } };
   var plain = [], tinted = { sky: new T.Color(1, 1, 1), lamps: new T.Color(1, 1, 1) };
   var CODE = ['#define kZ (2./31.)', '#define kL 8.294300', '#define kQ 4.110874',                         // (kit.light_code: log(1 + 16*250), log(1 + 2*30))
-    'uniform highp sampler3D kView; uniform sampler2D kLampMap; uniform vec3 kSky, kLamps; uniform float kPower[16]; uniform float kOwn; uniform vec3 kZone; uniform vec4 kCut1, kCut2; varying vec3 kPos;',
+    'uniform highp sampler3D kView; uniform sampler2D kLampMap, kSkyMap, kWet; uniform vec3 kSky, kLamps; uniform float kPower[16]; uniform float kOwn; uniform vec3 kZone; uniform vec4 kCut1, kCut2; varying vec3 kPos;',
     'vec3 kDec(vec3 c) { vec3 t = c - kZ; return (exp(max(t, 0.) / (1. - kZ) * kL) - 1.) / 250. - (exp(max(-t, 0.) / kZ * kQ) - 1.) / 30.; }',
     'vec3 kEnc(vec3 x) { return kZ + (1. - kZ) * log(1. + max(x, 0.) * 250.) / kL - kZ * log(1. + min(max(-x, 0.), 2.) * 30.) / kQ; }',
     'vec3 kShow(vec3 x) { return texture(kView, (clamp(kEnc(x), 0., 1.) * 31. + .5) / 32.).rgb; }',
@@ -122,19 +122,23 @@
     'vec3 k1 = texture2D(kW, kg).rgb, k2 = texture2D(kW, kg + kh).rgb, k3 = texture2D(kW, kg + 2. * kh).rgb;',
     'float kp = (dot(k1, vec3(kPower[0], kPower[1], kPower[2])) + dot(k2, vec3(kPower[4], kPower[5], kPower[6])) + dot(k3, vec3(kPower[9], kPower[10], kPower[12])) + .004) / (dot(k1 + k2 + k3, vec3(1.)) + .004);',
     '#else', 'int ki = int((dot(kPos, kCut1.xyz) > kCut1.w ? kZone.y : dot(kPos, kCut2.xyz) > kCut2.w ? kZone.z : kZone.x) + .5); float kp = kPower[ki];', '#endif',
-    'diffuseColor.rgb = kShow(kDec(kA.rgb) * kSky + kDec(kB.rgb) * kLamps * kp * kOwn);'].join('\n');
+    '#ifdef KMATTER',                                                              // (its colour alone, and the light it receives)
+    'vec3 kc = mix(kA.rgb / 12.92, pow((kA.rgb + .055) / 1.055, vec3(2.4)), step(.04045, kA.rgb)); float kwet = texture2D(kWet, vUv).r;',
+    'diffuseColor.rgb = kShow(kc * (1. - .35 * kwet) * (kDec(texture2D(kSkyMap, vUv).rgb) * kSky + kDec(kB.rgb) * kLamps * kp * kOwn));',
+    '#else', 'diffuseColor.rgb = kShow(kDec(kA.rgb) * kSky + kDec(kB.rgb) * kLamps * kp * kOwn);', '#endif'].join('\n');
   function shaded(s) {                                                             // (this: the material)
     var k = this.userData.light;
     Object.keys(U).forEach(function (n) { s.uniforms[n] = U[n]; });
-    s.uniforms.kLampMap = { value: k.map }; s.uniforms.kOwn = k.own; s.uniforms.kZone = { value: k.zone }; s.uniforms.kCut1 = { value: k.cut1 }; s.uniforms.kCut2 = { value: k.cut2 };
+    s.uniforms.kLampMap = { value: k.map }; s.uniforms.kSkyMap = { value: k.sky || null }; s.uniforms.kWet = { value: k.wet || null }; s.uniforms.kOwn = k.own; s.uniforms.kZone = { value: k.zone }; s.uniforms.kCut1 = { value: k.cut1 }; s.uniforms.kCut2 = { value: k.cut2 };
     s.vertexShader = 'varying vec3 kPos;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n kPos = (modelMatrix * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = CODE + '\n' + s.fragmentShader.replace('#include <map_fragment>', SUM).replace('#include <encodings_fragment>', '');
   }
-  function light(m, lamps, zones, ground) {                                        // (a material whose picture is the sky's light, `lamps` the lamps')
+  function light(m, lamps, zones, ground, sky, wet) {                                        // (a material whose picture is the sky's light, `lamps` the lamps')
     var z = zones || ['dojo'], i = function (n) { return Math.max(0, ZONES.indexOf(n)); }, never = [0, 0, 0, 1], f = new T.Vector4();
     m.map.encoding = lamps.encoding = T.LinearEncoding;
     m.userData = { light: { map: lamps, own: { value: 1 }, zone: new T.Vector3(i(z[0]), i(z[1]), i(z[3])), cut1: f.clone().fromArray(z[2] || never), cut2: f.clone().fromArray(z[4] || never) } };
     if (ground) m.defines = { KGROUND: 1 };
+    if (sky) { m.userData.light.sky = sky; m.userData.light.wet = wet; sky.encoding = wet.encoding = T.LinearEncoding; m.defines = Object.assign(m.defines || {}, { KMATTER: 1 }); m.vertexColors = false; }
     m.onBeforeCompile = shaded; m.toneMapped = false; m.needsUpdate = true;
   }
   function shown_by(m, zone, share) {                                              // (a picture as the screen shows it: as much from the sky, as much from a lamp)
@@ -179,7 +183,9 @@
       var ms = [], id = f.replace('.glb', '');
       g.scene.traverse(function (o) { if (o.isMesh && o.material.userData.lamps !== undefined && ms.indexOf(o.material) < 0) ms.push(o.material); });
       return Promise.all(ms.map(function (m) {
-        return g.parser.getDependency('texture', m.userData.lamps).then(function (t) { t.flipY = false; lighter(t); light(m, t, OF[id], id === 'ground' || id === 'sol'); });
+        var d = m.userData, of = function (i) { return g.parser.getDependency('texture', i).then(function (t) { t.flipY = false; return t; }); };
+        if (d.matter) return Promise.all([of(d.lamps), of(d.sky), of(d.wet)]).then(function (t) { light(m, t[0], OF[id], id === 'ground', t[1], t[2]); });
+        return of(d.lamps).then(function (t) { lighter(t); light(m, t, OF[id], id === 'ground' || id === 'sol'); });
       })).then(function () { return g; });
     }).then(function (g) {
       var id = f.replace('.glb', '');

@@ -61,7 +61,8 @@ street, for an eye which may be anywhere on the road and the walks, not for the 
 ```
 B="blender -b --factory-startup -P"
 $B walk_plan.py                       # where one may walk, the ground's height, the places the eye may have
-$B walk_ground.py -- 32               # the ground (the assembly's street.py), seen from above; and from the painting's place
+$B matter_ground.py -- all            # the ground (the assembly's street.py), its light and its colour apart: 20 minutes, 8 GB
+$B walk_ground.py -- 32 near mid crossing sol whose    # the same from the painting's place with its reflections; whose lamp is where
 $B walk_bake.py -- dojo               # one piece: see PIECES and PEOPLE there; a number after it: a quick look
 $B walk_trees.py -- cherry            # dojo, machines: the wood, and the leaves in clumps on small cut-out cards
 python3 walk_finish.py                # all of it copied to the page, with its list

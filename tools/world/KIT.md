@@ -158,3 +158,10 @@ moved like the others, Delete (« Retirer ») takes it away. A picture dropped o
 laid on it. Both are kept in the browser (IndexedDB). From a script: `viewer.guest(place, file)`, `viewer.board(name, file)`, `viewer.slots()`. Bodies of ordinary
 materials (MeshStandard...) are lit as the place they stand in: `viewer.lit_at(x, y, z)`, the sky's light and the lamps' (read on
 `ground_p.webp`), under the same `sky`, `power` and `lamps`.
+
+**Matter** (the ground first, `street/matter_ground.py`): the light and the colour apart. A material named `matter`, extras
+`{"matter": 1, "albedo", "sky", "lamps", "wet"}` (indices of textures). `albedo`: sRGB, the colour alone. `sky`, `lamps`: the light
+received over pi, `kit.light_code`, smooth. `wet`: 0 dry, up to a half damp, 1 standing water. Attributes: NORMAL; TEXCOORD_0, the
+pictures; TEXCOORD_1, metres on the thing itself, u along the road or the row, v across (or up a kerb's face), a new offset for each
+slab; COLOR_0, bytes (normalized, as glTF wants: multiply by 255): kind (5 concrete, 6 stone, 7 asphalt), a number of its own for
+each slab, 0, 255.
