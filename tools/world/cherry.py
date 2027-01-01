@@ -767,11 +767,11 @@ STROKES = [
     ([(945, 388, 51), (932, 372, 49.8), (915, 362, 49), (900, 366, 48.5)], (0.074, 0.024)),
 ]
 LEADERS = [
-    ([(15.0, 54.0, 8.2), (13.6, 53.5, 13.5), (13.9, 53.4, 19.5), (15.3, 53.6, 25.0), (16.6, 54.0, 30.0)], .50),
-    ([(20.4, 56.0, 7.4), (24.6, 57.0, 11.4), (27.6, 57.4, 16.0), (29.4, 57.0, 21.0), (29.2, 56.5, 25.5)], .54),
-    ([(16.6, 58.8, 7.6), (17.6, 63.2, 12.0), (19.6, 66.4, 17.0), (21.4, 67.4, 22.0)], .46),
-    ([(18.8, 51.8, 7.6), (21.4, 48.8, 11.6), (23.0, 46.8, 16.0), (23.8, 46.4, 20.5)], .44),
-    ([(18.4, 55.6, 9.4), (20.6, 56.6, 14.5), (21.0, 55.4, 19.5), (23.2, 55.0, 24.5), (23.6, 56.0, 29.0)], .40),
+    ([(15.4, 54.2, 8.4), (13.8, 53.6, 13.5), (13.9, 53.4, 19.5), (15.3, 53.6, 25.0), (16.6, 54.0, 30.0)], .46),
+    ([(19.3, 55.7, 8.2), (23.4, 56.7, 11.8), (27.0, 57.3, 16.0), (29.0, 57.0, 21.0), (29.0, 56.5, 25.5)], .48),
+    ([(17.0, 57.6, 8.0), (17.6, 62.2, 12.0), (19.4, 66.0, 17.0), (21.4, 67.4, 22.0)], .42),
+    ([(18.2, 53.3, 8.0), (20.8, 49.6, 11.6), (22.8, 47.0, 16.0), (23.8, 46.4, 20.5)], .40),
+    ([(18.2, 55.6, 9.8), (20.4, 56.5, 14.5), (21.0, 55.4, 19.5), (23.2, 55.0, 24.5), (23.6, 56.0, 29.0)], .38),
 ]
 PROFILE = [(6, 13.0), (10, 17.2), (16, 18.2), (21, 17.0), (25, 14.4), (28, 11.2), (30.5, 7.4), (32.5, 3.2)]  # the crown's reach at each height
 
@@ -867,7 +867,7 @@ def spray(name, n, mat, seed, reach=.078, size=.070, spread=1.3, buds=1, leaves=
 
 
 # the blossom's tones, from the hollow of the crown to the light: what the painting shows
-TONES = [(0.00, '#452b4c'), (.22, '#643c60'), (.45, '#8c5074'), (.66, '#b96482'), (.84, '#e87c8a'), (1.0, '#ff9a94')]
+TONES = [(0.00, '#523258'), (.22, '#6a4066'), (.45, '#8c5074'), (.66, '#b96482'), (.84, '#e07888'), (1.0, '#f48e90')]
 
 
 def blossom_mat(name='cherry_blossom'):
@@ -882,7 +882,7 @@ def blossom_mat(name='cherry_blossom'):
     c = g.mix(g.m('GREATER_THAN', kp, 1.5), c, g.mix(g.m('GREATER_THAN', kp, 1.95), kit.hexcol('#8a3a50'), kit.hexcol('#c98078')))
     c = g.mix(g.m('GREATER_THAN', kp, 2.5), c, kit.hexcol('#5a2c3c'))
     c = g.mix(g.m('GREATER_THAN', kp, 3.5), c, g.mix(tone, kit.hexcol('#3c2030'), kit.hexcol('#a85c4c')))
-    col = g.mix(1.0, c, (1.42, 1.52, 1.90), 'MULTIPLY')
+    col = g.mix(1.0, c, (1.42, 1.66, 1.98), 'MULTIPLY')
     di = g.n('ShaderNodeBsdfDiffuse', {'Color': col})
     tr = g.n('ShaderNodeBsdfTranslucent', {'Color': g.mix(1.0, col, (1.05, .95, 1.0), 'MULTIPLY')})
     mx = g.n('ShaderNodeMixShader', {0: .55, 1: di.outputs[0], 2: tr.outputs[0]})
@@ -1069,7 +1069,7 @@ def snow_mat(name):
     f = g.noise(p, 9, 5, .7)
     nz = g.sep(g.n('ShaderNodeNewGeometry').outputs['Normal'])[2]
     up = g.step(g.m('ADD', nz, g.m('MULTIPLY', g.m('SUBTRACT', f, .5), .5)), -.05, .60)         # (rose where it looks at the sky, lavender in its own shade)
-    hi, lo = (tuple(kit.display_to_scene(kit.lin_to_srgb(kit.hexcol(h)))) for h in ('#f0b4ac', '#8d6c98'))   # (the painted snow's two colours)
+    hi, lo = (tuple(kit.display_to_scene(kit.lin_to_srgb(kit.hexcol(h)))) for h in ('#ffcabc', '#947099'))   # (the painted snow's two colours)
     b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.30, .20, .30), (.62, .36, .32)), 'Roughness': .62,
                                          'Emission Color': g.mix(up, lo, hi), 'Emission Strength': .62})
     g.set(b.inputs['Normal'], g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .02, 'Height': f}).outputs[0])
@@ -1095,9 +1095,9 @@ def snow_on_wood(sk, name, mat, coll, least=.03, seed=0, u=1.0):
         flat = np.sqrt(np.maximum(0, 1 - T[:, 2] ** 2))
         side = unit(np.cross(T, [0, 0, 1.0]))
         up = np.cross(side, T)
-        k = np.clip((flat - .45) / .3, 0, 1) * np.clip(1.3 + 2.2 * gnoise(P * .9, seed), 0, 1)
+        k = np.clip((flat - .45) / .3, 0, 1) * np.clip(.8 + 2.4 * gnoise(P * 1.6, seed), 0, 1)
         k *= np.minimum(1, np.minimum(np.arange(len(P)), np.arange(len(P))[::-1]) / 2)
-        th = (.055 + .35 * r) * k
+        th = (.030 + .17 * r) * k
         w = r * .88 * (.35 + .65 * k)
         V = P[:, None] + side[:, None] * (sec[None, :, :1] * w[:, None, None]) + up[:, None] * ((r * .45)[:, None] + (sec[:, 1][None] * (r * .45 + th)[:, None]))[..., None]
         V = V.reshape(-1, 3)
@@ -1140,7 +1140,7 @@ def drawn(rng, vis):
         w = np.minimum(1, np.arange(len(L)) / 5)
         L[:, 0] += 1.8 * gnoise(L * [.11, .11, 0] + n * 5.3, 51) * w
         L[:, 1] += (2.0 * gnoise(L * [.055, .055, 0] + n * 3.1, 52) + 1.3 * gnoise(L * [.21, .21, 0] + n, 53)) * w
-        a, b = a * 1.12, b * .95
+        a, b = a * .95, b * .85
         L = L[:-2]                                                             # (its tip stays in the flowers)
         ij = np.clip(np.round(L[:, 1::-1]).astype(int), 0, [kit.H - 1, kit.W - 1])
         inn = dilate(vis, 1)[ij[:, 0], ij[:, 1]] | (L[:, 0] > 940)
@@ -1148,7 +1148,7 @@ def drawn(rng, vis):
         L = L[:last]
         out.append((L, (a, b)))
         side = rng.choice([-1, 1])
-        i = int(rng.integers(3, 7))
+        i = int(rng.integers(3, 5))
         while i < len(L) - 3:
             d = unit(L[i + 2, :2] - L[i - 2, :2])
             an = side * rng.uniform(.55, 1.05)
@@ -1171,7 +1171,7 @@ def drawn(rng, vis):
                     if vis[ij[:, 0], ij[:, 1]].all():
                         out.append((np.c_[h, np.full(5, f[3, 2] - .05)], (max(ra * .6, .022), .012)))
             side = -side
-            i += int(rng.integers(3, 7))
+            i += int(rng.integers(3, 5))
     return out
 
 
@@ -1234,7 +1234,7 @@ def crown(rng, may, sk, trunk_ids, lead, tops, strokes):
         A.append(c + d * [r, r, h])
     A = np.vstack(A)
     A = A[look(may, A, True) & (A[:, 2] > 4.5) & (A[:, 2] < 31.6 - .045 * ((A[:, 0] - 18.5) ** 2 + (A[:, 1] - 54.5) ** 2))]   # (a round top)
-    return A
+    return A, pads
 
 
 def build(seed=4, density=2.5, log=True):
@@ -1249,7 +1249,7 @@ def build(seed=4, density=2.5, log=True):
     sk = Skeleton()
     fork = np.array([17.25, 55.35, 5.5])
     tp = spline([ROOT + [0, 0, .0], ROOT + [.05, 0, 1.0], ROOT + [.35, .05, 2.8], fork], .35)
-    ids = sk.chain(tp, -1, (1.42, .66))
+    ids = sk.chain(tp, -1, (1.42, .80))
     lead, tops = [], []
     for k, (L, fl) in enumerate(LEADERS):
         b0 = (-1, -7, -3, -5, -1)[k]                                            # (they leave the trunk one above the other)
@@ -1260,7 +1260,7 @@ def build(seed=4, density=2.5, log=True):
         lead += q[6:]
         tops.append(m)
     strokes = drawn(rng, vis)
-    A = crown(rng, may, sk, ids, lead, tops, strokes)
+    A, pads = crown(rng, may, sk, ids, lead, tops, strokes)
     gx, gy = np.meshgrid(np.arange(770, 1010, 8), np.arange(70, 480, 8))           # (a far side to it, so that no sky comes through its heart)
     g = np.c_[gx.ravel(), gy.ravel()]
     heart = ~dilate(~(vis | hid), 7)
@@ -1291,7 +1291,7 @@ def build(seed=4, density=2.5, log=True):
     if log:
         print('attractors %d nodes %d chains %d trunk r %.2f' % (len(A), len(sk.P), len(sk.chains), sk.R[0]))
     # ---- the wood
-    bark, twig = bark_mat(moss=.85, high=((.24, .19, .25), 3.8, 10.5)), bark_mat('cherry_twig', dark='#3e2832', light='#7c525a', twig=True)
+    bark, twig = bark_mat(moss=.85, high=((.42, .35, .46), 4.5, 12)), bark_mat('cherry_twig', dark='#3e2832', light='#7c525a', twig=True)
     nt = len(ids)
     inside = look(may, sk.P, True)                                              # (no bare twig out of the painted outline)
     sk.chains = [c[max(0, nt - 3):] if c[0] == 0 else c for c in sk.chains]
@@ -1300,9 +1300,9 @@ def build(seed=4, density=2.5, log=True):
     _, great = skin(sk, 'cherry_wood', [bark, twig], coll, seed=seed, great=.26)
     up = unit(sk.P[nt - 1] - sk.P[nt - 3])                                       # (it ends inside the fork of the limbs)
     tpth = np.vstack([sk.P[:nt], sk.P[nt - 1] + np.outer([.35, .7, 1.0, 1.15], up)])
-    tr = trunk(sk, tpth, np.r_[np.maximum(sk.R[:nt], .66), .58, .42, .22, .04], 'cherry_stem', bark, coll, seed=seed)
+    tr = trunk(sk, tpth, np.r_[np.maximum(sk.R[:nt], .80), .70, .50, .22, .04], 'cherry_stem', bark, coll, seed=seed)
     rt = roots('cherry_roots', ROOT, 1.45, bark, coll, n=11, reach=4.6, seed=seed, lift=.25)
-    fuse([tr, great, rt], 'cherry_trunk', bark, coll, .05, 14, .016, seed)
+    fuse([tr, great, rt], 'cherry_trunk', bark, coll, .05, 30, .018, seed)
     # ---- the blossom: sprays all along the thin wood
     R, par = sk.R, sk.parent
     thin = np.where((R < .058) & (par >= 0))[0]
@@ -1327,7 +1327,7 @@ def build(seed=4, density=2.5, log=True):
     for pts, fl in strokes:
         L = spline(np.array(pts, float), .9)
         for k in range(0, len(L), 1):
-            w = 1.2 + 16 * (fl[0] + (fl[1] - fl[0]) * k / len(L))
+            w = 1.3 + 17 * (fl[0] + (fl[1] - fl[0]) * k / len(L))
             hide |= ((su - L[k, 0]) ** 2 + (sv - L[k, 1]) ** 2 < w * w) & (c[:, 1] < L[k, 2] + .1)
     ok = ~hide | (rng.uniform(size=len(c)) < .07)
     base, ax, scl, c = base[ok], ax[ok], scl[ok], c[ok]
@@ -1349,19 +1349,28 @@ def build(seed=4, density=2.5, log=True):
     ok &= look(~dilate(~may & ~hid, 1), c, True)
     own = (c - T[ti]) / sz[:, None]
     base, ax, scl, c, ti, own = base[ok], ax[ok], scl[ok], c[ok], ti[ok], own[ok]
+    # the boughs: each tuft knows where it is in its own (top, underside, between two), the crown opens between them
+    Pc, Pr = np.array([p[0] for p in pads]), np.array([[p[1], p[1], p[2]] for p in pads])
+    Q_ = np.concatenate([(((T[i:i + 2000, None] - Pc[None]) / Pr[None]) ** 2).sum(2).argmin(1) for i in range(0, len(T), 2000)])
+    dq = (T - Pc[Q_]) / Pr[Q_]
+    hgt = np.clip(dq[:, 2] * 1.1 + .16 * gnoise(T * .5, 71), -1, 1)
+    away = np.linalg.norm(dq, axis=1) > 1.0 + .22 * gnoise(T * .8, 72)
+    gone = away & ~look(dilate(vis, 2), T) & (rng.uniform(size=len(T)) < .85)
+    keep = ~gone[ti]
+    base, ax, scl, c, ti, own = base[keep], ax[keep], scl[keep], c[keep], ti[keep], own[keep]
     al = np.vstack([T, c])
     rank = lambda v: np.argsort(np.argsort(v)) / len(v)
     near = sunlight(al, [((-.15, -.25, 1.0), 1.0), ((-.4, -1, .5), .4)], cell=.5, reach=6, dens=.55)[:len(T)]
     bough = sunlight(al, [((-.1, -.2, 1.0), 1.0)], cell=1.25, reach=5, dens=.8)[:len(T)]    # (the boughs over one another: lit backs, dark hollows)
     sun = sunlight(al, [((.62, 1.0, .30), 1.0)], cell=.8, reach=8, dens=.8)[:len(T)]        # (what the last sun still touches)
     out = np.max([sunlight(al, [((math.cos(a), math.sin(a), .25), 1.0)], cell=.6, reach=6, dens=.55)[:len(T)] for a in np.arange(6) * np.pi / 3], 0)
-    q = .30 * rank(near) + .40 * rank(bough) + .30 * rank(out)                  # (and a puff deep in the crown is dark from every side)
-    q = np.clip(.5 + 1.25 * (q - .5) + .08 * gnoise(T * .45, 33) + rng.normal(0, .04, len(T)), 0, 1)
+    q = .22 * rank(near) + .26 * rank(bough) + .20 * rank(out) + .32 * (.5 + .5 * hgt)                  # (and a puff deep in the crown is dark from every side)
+    q = np.clip(.5 + 1.25 * (q - .5) + .08 * gnoise(T * .45, 33) + rng.normal(0, .02, len(T)), 0, 1)
     rim = np.clip((rank(sun) - .62) / .30, 0, 1)
     q, rim = q[ti], rim[ti]
     cap = own @ unit(np.array([-.14, -.24, .96]))
     cap = np.clip((cap + .02 + .05 * gnoise(c * 5.5, 41)) / .20, 0, 1)          # (the edge between cap and base is crisp)
-    tone = (.06 + .30 * q) * (1 - cap) + (.36 + .54 * q) * cap + .14 * rim * (.35 + .65 * cap)
+    tone = (.07 + .30 * q) * (1 - cap) + (.42 + .52 * q) * cap + .14 * rim * (.35 + .65 * cap)
     tone *= 1 - .10 * np.clip((c[:, 2] - 23) / 7, 0, 1)                          # (the top sinks a little in the violet sky)
     tone = np.clip(tone + .015 + rng.normal(0, .012, len(c)), 0, 1)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 7) + .5) / 7, 0, 1)                         # (flat touches: seven tones)
@@ -1390,10 +1399,11 @@ def build(seed=4, density=2.5, log=True):
     snow = [snow_on_wood(sk, 'cherry_snow_wood', sn, coll, .05, seed)]
     sky = sunlight(np.vstack([T, c]), [((0, 0, 1), 1), ((-.3, -.5, .8), .6)], cell=.5, reach=5, dens=.7)[:len(T)][ti]
     k = np.where((own[:, 2] > .42) & (sky > np.quantile(sky, .10)) & (rng.uniform(size=len(c)) < .97))[0]
-    top = c[k] + np.c_[rng.normal(0, .03, (len(k), 2)), .005 + .040 * scl[k]]
+    k = np.repeat(k, 2)
+    top = c[k] + np.c_[rng.normal(0, .055, (len(k), 2)), .030 * scl[k]]
     top, k = top[look(dilate(may, 1), top, True)], k[look(dilate(may, 1), top, True)]
     snow.append(scatter('cherry_snow_blossom', top, np.c_[rng.normal(0, .25, (len(k), 2)), np.ones(len(k))], rng.uniform(.55, 1.25, len(k)) * np.clip(sky[k] * 1.4, .6, 1.1),
-                        sky[k], rng.integers(0, 5, len(k)), [clump('c%d' % i, sn, i, .074, .34) for i in range(5)], coll))
+                        sky[k], rng.integers(0, 5, len(k)), [clump('c%d' % i, sn, i, .052, .55) for i in range(5)], coll))
     snow.append(bed('cherry_snow_ground', ROOT, 6.5, zf, sn, coll, lift=.13, inner=1.5))
     for q in snow:
         q.hide_render = q.hide_viewport = True
