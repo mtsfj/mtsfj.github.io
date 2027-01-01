@@ -261,7 +261,7 @@ window.PANELS = function (H) {
   // the shows ask their sky first (STAGE, called: the Battle Bus climbs away; a show waits for its place, a moment, half a minute at most)
   const FWK_KON = [[563, 16, 939, 298], [287, 113, 764, 315], [610, 90, 620, 642], [888, 176, 898, 642], [780, 123, 790, 642]];   // (the bursts, their embers' fall, the beam; the rockets)
   const FWK_OM = [[610, 56, 858, 334], [674, 56, 746, 290], [700, 104, 717, 642], [726, 60, 740, 642]];
-  function fwkCall(area, dur, go) { FWK.want = { area, dur, go, until: t + 30 }; fwkTry(); }
+  function fwkCall(area, dur, go) { H.aim(); FWK.want = { area, dur, go, until: t + 30 }; fwkTry(); }
   function fwkTry() {
     const W = FWK.want; if (!W || FWK.active) return;
     if (STAGE.holds.has('finale')) { if (t > W.until) FWK.want = null; return; }   // (the finale's sky is its own: after it)
@@ -272,8 +272,8 @@ window.PANELS = function (H) {
     if (reduced) { foundSecret('konami'); fwkStatic(); return; }   // (no loop there: the picture, still)
     foundSecret('konami');
     fwkCall(FWK_KON, 10, () => { FWK.active = true; FWK.t = 0; FWK.queue = [
-      { at: 0, P: peony(170, 46, PINK), x: 615, y: 92, s: 1, expl: 0.5, hold: 0.2, fall: 1.3 },
-      { at: 0.45, P: peony(150, 40, GOLD), x: 893, y: 178, s: 1, expl: 0.5, hold: 0.2, fall: 1.3 },
+      { at: 0, P: H.shell(46, PINK), x: 615, y: 92, s: 1, expl: 0.5, hold: 0.2, fall: 1.3 },
+      { at: 0.45, P: H.shell(40, GOLD), x: 893, y: 178, s: 1, expl: 0.5, hold: 0.2, fall: 1.3 },
       { at: 1.25, P: FWK.pts, x: 785, y: 125, s: 2.2, mirror: false, expl: 0.7, hold: 2.6, fall: 1.8, glitter: true, beam: true }]; });
   }
   // ---- the OM flyer's secret: catch it while it falls past the lens, and a firework goes up between the pagoda and the
@@ -343,7 +343,7 @@ window.PANELS = function (H) {
     return m;
   }
   function omStatic() {                            // reduced motion: the cup and 1993, then the picture complete; still, 7 s
-    if (omStatic.on) return; omStatic.on = true;
+    if (omStatic.on) return; omStatic.on = true; H.aim();
     const show = (list) => list.flatMap(([P, x, y, sp, px, k, glow]) => {
       const S = newPoints(P.length); S.pts.onBeforeRender = (r, sc, cam, g, mat) => { mat.size = px * sparkScale(r, cam); };
       P.forEach((p, i) => { S.pos.set([x + p[0] * sp, -y + p[1] * sp, 0], i * 3); S.col.set([p[2] * k, p[3] * k, p[4] * k], i * 3); });
@@ -355,7 +355,7 @@ window.PANELS = function (H) {
       setTimeout(() => { drop(objs); omStatic.on = false; frame(); }, 4500); }, 2600);
   }
   function fwkStatic() {                           // reduced motion: the Konami show's Gyarados held still, 4.5 s (as the OM's), no burst
-    if (fwkStatic.on || !FWK.pts) return; fwkStatic.on = true;
+    if (fwkStatic.on || !FWK.pts) return; fwkStatic.on = true; H.aim();
     const P = FWK.pts, x = 785, y = 125, s = 2.2, S = newPoints(P.length);
     P.forEach((p, i) => { S.pos.set([x + p[0] * s, -y + p[1] * s, 0], i * 3); S.col.set([p[2] * 0.94, p[3] * 0.94, p[4] * 0.94], i * 3); });
     const gl = omGlow(P, s, x, y); gl.material.opacity = 0.32; scene.add(S.pts, gl); frame();

@@ -8,29 +8,32 @@
 
   SECRETS.sky = function (S) {
     var v = S.viewer, live = S.live, W = { yaw: 0 }, mats = [], e = v.camera.position;
-    function sheet(d) { var g = new T.Group(); g.scale.setScalar(d / K.F); g.userData.d = d; return g; }        // (a plane where a unit is a px of the painting: x right, y down below 0)
-    function put(g, yaw) { var k = g.scale.x, c = Math.cos(yaw), s = Math.sin(yaw), x = -K.CX * k, z = -g.userData.d; g.rotation.y = yaw; g.position.set(e.x + x * c + z * s, e.y + K.CY * k, e.z - x * s + z * c); }
+    function sheet(d) { var g = new T.Group(); g.scale.setScalar(d / K.F); return g; }        // (a plane where a unit is a px of the painting: x right, y down below 0)
+    function put(g, yaw, x, y) { var k = D / K.F, c = Math.cos(yaw), s = Math.sin(yaw), z = -D; x = (x === undefined ? -K.CX : x) * k; g.rotation.y = yaw; g.position.set(e.x + x * c + z * s, e.y + (y === undefined ? K.CY : y) * k, e.z - x * s + z * c); }
 
     // ---- sparks: round, a hot heart in a soft light, sized in the painting's px (or in metres)
     S.sparks = function (sz, m, metres) {
       plain(m); m.userData.sz = sz; var was = m.onBeforeCompile;
-      m.onBeforeCompile = function (s, r) { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'float q = length(gl_PointCoord - .5) * 2.; diffuseColor.a *= (1. - smoothstep(.34, .6, q)) + .3 * pow(max(0., 1. - q), 1.6);\n#include <alphatest_fragment>'); };
+      m.onBeforeCompile = function (s, r) { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'float q = length(gl_PointCoord - .5) * 2.; diffuseColor.a *= (1. - smoothstep(.34, .6, q)) + .16 * pow(max(0., 1. - q), 1.6);\n#include <alphatest_fragment>'); };
       if (metres) { m.sizeAttenuation = true; m.size = sz * 4; } else { mats.push(m); m.addEventListener('dispose', function () { mats.splice(mats.indexOf(m), 1); }); }
       return m;
     };
     W.scale = function () { return S.router.scale() / K.F; };                      // (CSS px for a px of the painting's sky)
-    W.sparkScale = function () { return 2.5 * Math.max(.75, W.scale()) * v.renderer.getPixelRatio(); };   // (twice: the light round the heart)
+    W.sparkScale = function () { return 2.5 * Math.max(.75, W.scale()) * v.renderer.getPixelRatio() * big; };   // (twice: the light round the heart)
 
     // ---- where the show goes: before the eyes, or the nearest way where the sky is open
-    var show = sheet(D), far = sheet(165), shelling = false, flash = [0, 0, 0], sky = [1, 1, 1, 1], lit = false;
+    var big = 1, show = sheet(D), far = sheet(165), shelling = false, flash = [0, 0, 0], sky = [1, 1, 1, 1], lit = false;
     v.scene.add(show, far); show.renderOrder = far.renderOrder = 1;
     function open(yaw) {
-      var n = 0; [-.16, 0, .16].forEach(function (a) { [.3, .5].forEach(function (h) { var y = yaw + a, c = Math.cos(h); if (S.router.wall(e.toArray(), [-Math.sin(y) * c, Math.sin(h), -Math.cos(y) * c], 200) > 190) n++; }); }); return n;
+      var n = 0; [-.3, 0, .3].forEach(function (a) { [.26, .52].forEach(function (h) { var y = yaw + a, c = Math.cos(h); if (S.router.wall(e.toArray(), [-Math.sin(y) * c, Math.sin(h), -Math.cos(y) * c], 200, true) > 190) n++; }); }); return n;
     }
+    var MID = [745, 150];                                                         // (the shows' middle, in the painting's px)
     W.aim = function () {
       var y = v.me.yaw, best = y, n = open(y), i, j, q;
-      for (i = 1; i <= 8 && n < 6; i++) for (j = -1; j < 2 && n < 6; j += 2) { q = open(y + j * i * .35); if (q > n) { n = q; best = y + j * i * .35; } }
-      W.yaw = best - .05;                                                          // (the show's middle is a little right of the painting's)
+      for (i = 1; i <= 10 && n < 6 - i * .6; i++) for (j = -1; j < 2; j += 2) { q = open(y + j * i * .3) - i * .6; if (q > n) { n = q; best = y + j * i * .3; } }   // (a little aside for a clearer sky, not behind his back)
+      // from the painting's place the show is where the painting would have it; on a walk, straight before the eyes and twice as wide (one sees
+      // wider there: it would be a toy far off)
+      var d = v.me.draw > .5; big = d ? 1 : 2.1; W.yaw = d ? 0 : best; show.scale.setScalar(D / K.F * big); W.x = d ? undefined : -MID[0] * big; W.y = d ? undefined : 420 + MID[1] * big;
     };
     W.scene = {                                                                    // what the site's shows call their scene
       add: function () { for (var i = 0; i < arguments.length; i++) { var o = arguments[i], B = S.panels && S.panels.PW.shell; o.renderOrder = 3; (shelling || (B && o === B.S.pts) ? far : show).add(o); if (o.material && !o.isPoints) plain(o.material); } },
@@ -82,6 +85,10 @@
       }
       col.needsUpdate = true;
     }
+    var wide = 1; function size(k) {                                               // (on a small screen the crosses and the planet stay some pixels wide)
+      k = K.clamp(1.05 / k, 1, 2); if (Math.abs(k - wide) < .08) return; wide = k; var a = geo.attributes.position, h = 2.5 * k;
+      S.panels.STARS.forEach(function (s, i) { var x = s[0] + .5, y = -(s[1] + .5); a.setXY(i * 4, x - h, y + h); a.setXY(i * 4 + 1, x + h, y + h); a.setXY(i * 4 + 2, x - h, y - h); a.setXY(i * 4 + 3, x + h, y - h); }); a.needsUpdate = true; mars.scale.setScalar(k);
+    }
     W.touch = function (i) { var w = TW[i]; w.fl = live.reduced ? -1 : 0; mesh.visible = true; if (!w.on) { w.on = true; stars.n++; } if (stars.n === N && stars.all < 0) { stars.all = live.reduced ? 2 : 0; S.panels.foundSecret('stars'); } };
     var dirs = S.panels.STARS.map(function (s) { return K.toward(s[0] + .5, s[1] + .5); }), least = 7.5 / K.F;
     S.router.add({ name: 'star', kind: 'star', max: 1e9, pick: function (o, d, px, k) {
@@ -96,10 +103,10 @@
       act: function (ev) { var k = D, q = S.router.project(e.x + md[0] * k, e.y + md[1] * k, e.z + md[2] * k), P = S.panels; P.MARS.x = q.front ? q.x : innerWidth / 2; P.MARS.y = q.front ? q.y : innerHeight / 2; P.openScope(ev); }, at: [0, 6, -.02, .38] });
 
     W.step = function (dt) {
-      var P = S.panels, px = W.sparkScale(), i; put(dome, 0); mars.material.color.setScalar(live.clock.sky.mars);
+      var P = S.panels, px = W.sparkScale(), i; put(dome, 0); size(W.scale()); mars.material.color.setScalar(live.clock.sky.mars);
       if (stars.n) twinkle(dt, live.t);
-      if (show.children.length) put(show, W.yaw);
-      for (i = 0; i < mats.length; i++) mats[i].size = Math.max(3, mats[i].userData.sz * px * (mats[i].userData.far ? 1.5 : 1));
+      if (show.children.length) put(show, W.yaw, W.x, W.y);
+      for (i = 0; i < mats.length; i++) mats[i].size = Math.max(3, mats[i].userData.sz * px * (mats[i].userData.far ? 1.5 / big : 1));
       if (lit || P.PW.shell || P.FWK.active) bangs(dt);
     };
     return W;

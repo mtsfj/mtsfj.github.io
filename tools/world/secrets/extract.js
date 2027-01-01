@@ -32,6 +32,8 @@ const PIECES = [
   // ---- the code typed in the street: its shells, the flyer's show
   ['  // ---- easter egg #3: the Konami code', '  // under reduced motion the flyer never falls', [
     ['const sparkMat = (sz) => new THREE.PointsMaterial(', 'const sparkMat = (sz) => H.sparks(sz || 2.4, new THREE.PointsMaterial('],
+    ['function fwkCall(area, dur, go) {', 'function fwkCall(area, dur, go) { H.aim();'], ['omStatic.on = true;', 'omStatic.on = true; H.aim();'], ['fwkStatic.on = true;', 'fwkStatic.on = true; H.aim();'],
+    ['P: peony(170, 46, PINK)', 'P: H.shell(46, PINK)'], ['P: peony(150, 40, GOLD)', 'P: H.shell(40, GOLD)'],
     ['blending: THREE.AdditiveBlending, depthWrite: false });\n  const PINK', 'blending: THREE.AdditiveBlending, depthWrite: false }));\n  const PINK'],
     ['const sparkScale = (r, cam) => { const t = r.getRenderTarget(); return (t ? t.width : r.domElement.width) / (cam.right - cam.left); };', 'const sparkScale = () => H.sparkScale();']]],
   ["  const KONAMI = ['arrowup'", '  // shooting stars:'],

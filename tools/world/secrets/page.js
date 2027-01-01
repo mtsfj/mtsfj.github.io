@@ -36,7 +36,7 @@
     var sky = { add: function () { S.show.scene.add.apply(null, arguments); }, remove: function (o) { S.show.scene.remove(o); } };
     P = S.panels = PANELS({
       assets: A, hero: hero, live: live, reduced: live.reduced, coarse: matchMedia('(pointer: coarse)').matches, sky: sky,
-      sparks: function (sz, m) { return S.sparks(sz, m); }, sparkScale: function () { return S.show.sparkScale(); }, shell: function (R, cols) { return S.show.chrysanthemum(R, cols); }, scale: function () { return Math.max(.62, innerHeight / 816) * (innerWidth < 720 ? .8 : 1); },
+      sparks: function (sz, m) { return S.sparks(sz, m); }, sparkScale: function () { return S.show.sparkScale(); }, aim: function () { S.show.aim(); }, shell: function (R, cols) { return S.show.chrysanthemum(R, cols); }, scale: function () { return Math.max(.62, innerHeight / 816) * (innerWidth < 720 ? .8 : 1); },
       fuse: { w: S.glass.fuse.w, h: S.glass.fuse.h, g: ag }, boot: S.glass.boot, sodaTag: function (k) { return S.things.sodaTag(k); },
       cabinets: function () { }, powerCut: function () { P.FZ.state = 'dead'; P.FZ.boot = -1; S.power.cut(); }, treeStop: function () { S.things.rest(); },
       finale: function () { S.asked = true; dispatchEvent(new Event('finale-asked')); },   // (the red lever: the finale itself is another's)
@@ -54,7 +54,6 @@
     S.go = function (s) { for (var i = 0, n = Math.round(s * 60); i < n; i++) { live.frame(1 / 60); S.frame(1 / 60); } };
     S.frame = function (dt) {
       var t = performance.now(); if (dt > .1) dt = .1;
-      if (P.FWK.want && !P.FWK.active && !S.aimed) { S.aimed = true; S.show.aim(); } else if (!P.FWK.want && !P.FWK.active) S.aimed = false;   // (a show is called: where the sky is open)
       P.step(dt); S.power.step(dt); S.show.step(dt); S.flyer.step(dt); S.flyer.follow(); S.things.step(dt); S.router.step(dt);
       S.cost += (performance.now() - t - S.cost) * .05;
     };
@@ -66,7 +65,7 @@
   }
   // ?do=: a target's own, and what no click opens
   function actions(S) {
-    var P = S.panels, M = { konami: P.startFireworks, om: function () { S.show.aim(); P.startOM(); }, blackout: function () { S.power.cut(); }, shell: S.show.shell, shake: function () { S.things.shake(); }, terminal: function () { P.openPC(); P.openTerminal(); }, valorant: function () { P.openPC(); P.openValo(); }, secret: function () { P.openPC(); P.openSecret(); }, documents: function () { P.openPC(); P.openDocs(); },
+    var P = S.panels, M = { konami: P.startFireworks, om: P.startOM, blackout: function () { S.power.cut(); }, shell: S.show.shell, shake: function () { S.things.shake(); }, terminal: function () { P.openPC(); P.openTerminal(); }, valorant: function () { P.openPC(); P.openValo(); }, secret: function () { P.openPC(); P.openSecret(); }, documents: function () { P.openPC(); P.openDocs(); },
       list: function () { P.secBtn.hidden = false; P.secBtn.click(); }, fly: function () { S.flyer.start(); }, stars: function () { for (var i = 0; i < 16; i++) S.show.touch(i); } }; return M;
   }
   function go() { start(); var S = window.secrets, M = actions(S); S.do = function (n) { if (M[n]) { M[n](); return true; } if (n === 'arcade') n = 'arcade-1'; if (n === 'soda') n = 'soda-jugg'; return S.router.act(n); }; }

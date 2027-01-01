@@ -22,7 +22,7 @@
     function start() {                                                            // a place 1.7 to 2.6 m before the walker, open to the sky
       var y = v.me.yaw, i, a, d, x, z, h;
       for (i = 0; i < 10; i++) {
-        a = y + live.random.in(-.34, .34); d = live.random.in(1.8, 2.7); x = e.x - Math.sin(a) * d; z = e.z - Math.cos(a) * d; h = ground(x, z);
+        a = y + live.random.in(-.34, .34); d = live.random.in(1.8, 2.7); x = v.me.x - Math.sin(a) * d; z = -v.me.y - Math.cos(a) * d; h = ground(x, z);
         if (h !== null && !(S.roof && S.roof(x, z) > h + 1)) break; h = null;
       }
       if (h === null || h === undefined) return false;
@@ -43,8 +43,8 @@
     F.start = start; F.now = function () { return mesh; };
     F.take = function () {
       P.foundSecret('om');
-      if (calm) { S.show.aim(); P.omStatic(); return; }
-      if (!F.on || F.caught >= 0) return; F.caught = 0; F.from = mesh.position.clone(); F.rot = mesh.rotation.clone(); S.show.aim(); P.startOM();
+      if (calm) { P.omStatic(); return; }
+      if (!F.on || F.caught >= 0) return; F.caught = 0; F.from = mesh.position.clone(); F.rot = mesh.rotation.clone(); P.startOM();
     };
     F.step = function (dt) {
       if (calm) { if (mesh) light(); return; }

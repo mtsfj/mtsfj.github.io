@@ -19,17 +19,19 @@
     R.project = function (x, y, z) { p.set(x, y, z).project(v.camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, front: p.z < 1 }; };
     R.middle = function (t) { var b = t.box; return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, -(b[2] + b[5]) / 2]; };
 
-    function solid(h) {
-      var m = h.object.material; if (!h.object.visible || !h.object.isMesh || m.transparent || m.name === 'glass' || m.name === 'leaves' || m.name === 'halo' || h.object.renderOrder === -3) return false;
+    function solid(h, leaves) {
+      var m = h.object.material; if (!h.object.visible || !h.object.isMesh) return false;
+      if (m.name === 'leaves') return !!leaves;
+      if (m.transparent || m.name === 'glass' || m.name === 'halo' || h.object.renderOrder === -3) return false;
       return true;
     }
     R.line = function (x, y) {
       o.copy(v.camera.position); d.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).applyMatrix4(v.camera.projectionMatrixInverse).applyMatrix4(v.camera.matrixWorld).sub(o).normalize();
       return [o.toArray(), d.toArray()];
     };
-    R.wall = function (from, to, far) {                                            // how far one sees that way (panes and leaves let through)
+    R.wall = function (from, to, far, leaves) {                                            // how far one sees that way (panes let through, and leaves; `leaves`: not them)
       ray.ray.origin.fromArray(from); ray.ray.direction.fromArray(to); ray.near = .05; ray.far = far || 300; ray.camera = v.camera;
-      var h = ray.intersectObjects(v.scene.children, true); for (var i = 0; i < h.length; i++) if (solid(h[i])) return h[i].distance; return 1e9;
+      var h = ray.intersectObjects(v.scene.children, true); for (var i = 0; i < h.length; i++) if (solid(h[i], leaves)) return h[i].distance; return 1e9;
     };
     R.at = function (x, y, type) {                                                 // the target under a point of the page
       var t0 = performance.now(), l = R.line(x, y), px = type === 'mouse' ? 24 : 44, k = R.scale(), L = [];
