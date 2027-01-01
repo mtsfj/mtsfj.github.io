@@ -389,12 +389,12 @@ RHODO_TONES = [(0.0, '#03050a'), (.30, '#070911'), (.50, '#14131c'), (.68, '#282
 PINKS = [(0.0, '#1c0c18'), (.28, '#4a2238'), (.50, '#7c3c54'), (.70, '#a8586e'), (.88, '#c87c88'), (1.0, '#e0a4a8')]
 
 
-def dome(name, mat, twig, seed, R=.34, L=.118, w=.036):
+def dome(name, mat, twig, seed, R=.34, L=.118, w=.044):
     """a fan of broad leathery leaves round a truss, +Z outwards: rings that all point away from its middle, each over the
     next like tiles"""
     r = np.random.default_rng(seed)
     Vs, Ts, Ks, base = [], [], [], 0
-    for k, n in enumerate((9, 14, 18, 22, 25, 27, 28, 28, 26)):
+    for k, n in enumerate((9, 14, 19, 24, 28, 31, 33, 34, 34, 30)):
         th = .10 + .205 * k
         for i in range(n):
             a = 2 * np.pi * (i + .5 * (k % 2)) / n + r.normal(0, .08)
@@ -546,9 +546,9 @@ def machines_tree(seed=5, log=True):
         A, B, Q = a @ a, a @ b, b @ b - 1
         q = o + v * ((-B - math.sqrt(max(B * B - A * Q, 0))) / A)
         d = C.unit((q - MACH_C) / MACH_R)
-        Fc.append(q)
+        Fc.append(q + C.unit(o - q) * .07)
         Fd.append(C.unit(d * .55 + C.unit(o - q) * .75 + [0, 0, .28]))           # (turned a little to the eye, as painted)
-        Fr.append(rp * q[1] / F / .36)
+        Fr.append(rp * q[1] / F / .345)
         Ff.append(fl)
         Fl.append(li)
     painted_ = len(Fc)
@@ -562,7 +562,7 @@ def machines_tree(seed=5, log=True):
         ij = np.clip(k[:, ::-1].astype(int), 0, [kit.H - 1, kit.W - 1])
         if not near[ij[:, 0], ij[:, 1]].all():
             return False
-        return q[1] > MACH_C[1] - .35 or not any(math.hypot(u[0] - x, v[0] - y) < .80 * rp + .70 * px for x, y, rp, _, _ in FANS)
+        return q[1] > MACH_C[1] - .35 or not any(math.hypot(u[0] - x, v[0] - y) < .95 * rp + .74 * px for x, y, rp, _, _ in FANS)
     for tip in skirt:
         ra = rng.uniform(.26, .36)
         if fits(tip, ra * .8):
@@ -573,7 +573,7 @@ def machines_tree(seed=5, log=True):
             if d[2] < -.74 + .45 * C.gnoise(d[None] * 2.3, 9)[0]:                # (its underside is uneven)
                 continue
             ra = ra_ * rng.uniform(.88, 1.12)
-            q = MACH_C + d * MACH_R * (.91 + .11 * C.gnoise(d[None] * 1.7, 4)[0] + rng.uniform(-.05, .05)) - d * (ra - .36) * .6
+            q = MACH_C + d * MACH_R * (.90 + (.11 if d[1] < -.2 else .24) * C.gnoise(d[None] * 1.5, 4)[0] + rng.uniform(-.05, .05)) - d * (ra - .36) * .6
             if min(np.linalg.norm(q - c) / (ra + .36 * rr) for c, rr in zip(Fc, Fr)) < .56 or not fits(q, ra * .58):
                 continue
             Fc.append(q)
@@ -620,8 +620,9 @@ def machines_tree(seed=5, log=True):
     k = np.repeat(np.arange(len(Fc)), 4)                                         # (and under every fan, so that none is hollow)
     S = np.vstack([S, Fc[k] - Fd[k] * (.13 * Fr[k])[:, None] + rng.normal(0, .085, (len(k), 3)) * Fr[k][:, None]])
     D_ = np.vstack([D_, C.unit(Fd[k] + rng.normal(0, .55, (len(k), 3)))])
-    m = C.look(near, S + D_ * .06, True)
+    m = C.look(near, S + D_ * .06, True) & (np.array([(((s_ - MACH_C) / MACH_R) ** 2).sum() for s_ in S]) < .80)
     S, D_ = S[m], D_[m]
+    D_ = C.unit(D_ * .6 + [0, 0, .5])
     C.scatter('rhodo_leaves', S, C.unit(D_ + [0, 0, .2] + rng.normal(0, .15, D_.shape)), rng.uniform(.85, 1.2, len(S)), np.clip(rng.uniform(.10, .30, len(S)) + .14 * D_[:, 2], .04, .5), rng.integers(0, 5, len(S)),
               [rosette('ro%d' % i, lm, twig, i, n_) for i, n_ in enumerate((26, 22, 28, 20, 24))], coll)
     # ---- the flowers, ragged, wider than high, and loose ones that trail off over the leaves
@@ -636,8 +637,8 @@ def machines_tree(seed=5, log=True):
     th = np.linalg.norm(off, axis=1)
     n_ = C.unit(Fd[k] * np.cos(th)[:, None] + C.unit(off) * np.sin(th)[:, None])
     sp = Fc[k] + (n_ * .36 - Fd[k] * (.36 * .28 * np.cos(th) + .187)[:, None]) * Fr[k][:, None] + n_ * .035
-    e = rng.choice(np.where(Fd[:, 0] * .8 + Fd[:, 2] * .6 > .42)[0], 520)         # (many small ones on the side of the last light)
-    w = C.unit(Fd[e] + .75 * rng.normal(size=(520, 3)) + [.35, 0, .2])
+    e = rng.choice(np.where(Fd[:, 0] * .8 + Fd[:, 2] * .6 > .42)[0], 210)         # (many small ones on the side of the last light)
+    w = C.unit(Fd[e] + .75 * rng.normal(size=(210, 3)) + [.35, 0, .2])
     sp = np.vstack([sp, Fc[e] + (w * .36 - Fd[e] * (.36 * .28 * (w * Fd[e]).sum(1) + .187)[:, None]) * Fr[e][:, None] + w * .03])
     k, n_ = np.r_[k, e], np.vstack([n_, w])
     m = C.look(near, sp, True)
@@ -649,7 +650,7 @@ def machines_tree(seed=5, log=True):
     snow = [C.snow_on_wood(sk, 'rhodo_snow_wood', sn, coll, .26, seed, u=u_)]
     top = Fc + [0, 0, .42] * Fr[:, None]                                        # (a smooth bow of snow over the brow of every fan)
     cover = C.sunlight(np.vstack([top, Fc + [0, 0, .1]]), [((0, 0, 1), 1)], cell=.16, reach=6, dens=.8)[:len(top)]
-    k = np.where((cover > .36) & C.look(C.dilate(near, 2), Fc + [0, 0, .30] * Fr[:, None], True) & C.look(near, Fc + [.26, 0, .1] * Fr[:, None], True))[0]
+    k = np.where(((cover > .50) | ((np.arange(len(Fc)) < painted_) & (Fl > .4))) & C.look(C.dilate(near, 2), Fc + [0, 0, .30] * Fr[:, None], True) & C.look(near, Fc + [.26, 0, .1] * Fr[:, None], True))[0]
     snow.append(caps('rhodo_snow_caps', [(Fc[i] - Fd[i] * .187 * Fr[i], np.array([.375, .375, .31]) * Fr[i], C.unit([0, .30, 1.0] + .25 * Fd[i]), lambda n_, c_: .05 * C.gnoise(n_ * 2.5 + c_ * 3, 7)) for i in k],
                      sn, coll, seed, .045, .80))
     for w in snow:
