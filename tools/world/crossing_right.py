@@ -156,6 +156,12 @@ def gardens(col):
     al.garden_wall(b, -25.9, -24.5, 1.8, 'board', N @ T_((0, .3, 0)))
     al.garden_wall(b, 24.95, 25.4, 1.8, 'board', T @ T_((0, .4, 0)))
     b.done(coll=col)
+    b = B('right_corner', 83)                                                      # the last garden before the bend, its fence
+    al.garden_wall(b, -61.0, -45.2, 1.7, 'board', T_((0, YN + .1, WALK)) @ Rz(180))
+    al.plate(b, 45.2, 61.0, YN - 7, YN, GL + .008, 'moss')
+    for x, r, m_ in ((47.4, .9, 'bushy'), (51.5, .8, 'azalea'), (57.0, 1.0, 'green')):
+        al.bush(b, (x, YN - 1.3, GL + .6), (r, r * .8, r * 1.2), 70, m_, .22)
+    b.done(coll=col)
     b = B('right_verges', 82)
     al.verges(b, 1, 91, (26.5, 42.0), (26.6, 40.5))
     b.done(coll=col)
