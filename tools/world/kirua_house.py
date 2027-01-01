@@ -197,7 +197,7 @@ def mats():
         siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.34, .52, .42), (6.3, 7.9, .62), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
         wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
-        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.30, 1.25, 1.05), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9))),
+        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.20, 1.36, 1.16), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9))),
         line=kit.plaster('#8a1228', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         cornerb=kit.painted_wood('#9c4452', wear=.2, flakes=.04, streaks=.35, tone=.1),
         lineb=kit.plaster('#2c0a12', grime=0, wear=0, streaks=0, vary=.3, bump=0),
@@ -217,12 +217,12 @@ def mats():
         corner=kit.painted_wood('#1e2c30', wear=.2, flakes=0),
         slate=kit.painted_wood('#343c58', wear=.3, flakes=.05),
         core=kit.plaster('#150a0e', grime=0, wear=0, streaks=0),
-        casing=kit.painted_metal('#8e9cc0', wear=.18, rough=.5, coat=0, streaks=.25),
+        casing=kit.painted_metal('#74809e', wear=.18, rough=.5, coat=0, streaks=.25),
         casing_hi=kit.painted_metal('#8a8ca8', wear=.1, rough=.45, coat=0),
         pipe=kit.painted_metal('#7284bc', wear=.15, rough=.45, coat=0),
         pipe_dark=kit.painted_metal('#121a22', wear=.15, rough=.5, coat=0),
         wallr=kit.plaster('#a87658', grime=.25, wear=.1, streaks=0, splash=0, vary=.07, bump=.25),
-        ceil=kit.plaster('#905c46', grime=.2, wear=0, streaks=0, splash=0, vary=.06, bump=.2),
+        ceil=kit.plaster('#905c46', grime=.05, wear=0, streaks=0, splash=0, vary=.02, bump=.15),
         cove=kit.varnished_wood('#2e130d', coat=0, rough=.7, grime=.2, streaks=0, splash=0),
         floorr=kit.varnished_wood('#7a4a2c', coat=.2, rough=.5, streaks=0, splash=0, tone=.6),
         walnut=kit.varnished_wood('#4a2a1c', coat=.15, rough=.5, streaks=0, splash=0, grime=.3),
@@ -429,7 +429,7 @@ def walls(c):
     l = (LAT[0] - wm, LAT[2], LAT[1] - wm, LAT[3])
     clap(b, -wh, wh - .15, ZW1, ZTW + .05, sw, ZW1, C2, [(l[0] - .03, l[1] - .05, l[2] + .03, l[3] + .05)], (True, False), joints=.45)
     core(b, -wh + .01, wh, ZW1, ZTW, [l], R['core'])
-    b.box(wh - .15, wh + .004, -.045, .02, ZW1 - .02, ZTW, R['corner'], .005)                    # the dark corner post
+    b.box(wh - .15, wh + .004, -.010, .02, ZW1 - .02, ZTW, R['corner'], .005)                    # the dark corner post
     b.done(coll=c)
     b = Build('wing_wall_near', 5)
     wx, wx2 = (XB + XWING) / 2, (XWING - XB) / 2
@@ -625,31 +625,28 @@ def roofs(c):
     w2 = yfar - YN - .02
     tiles(b, slope_frame(xbk, yfar, ze - .014, '-X'), w2, run / cs, roll=.040)
 
-    # the little hip that looks at the painter: plain courses sawn to the hip, a straight eave, two rolls, as painted
-    hz = lambda y: ze - .028 + (y - ynear) * TAN
+    # the little hip that looks at the painter: flat pans sawn to the hip, a small roll on each joint, as painted
     L, n = xe - XRET, 3
+    hz = lambda y: 6.566 + (y - ynear + .015) * TAN
+    joints_ = (XRET, -5.040, -4.775, xe)
     for k in range(n):
-        ya, yb = ynear + k * L / n - (.02 if k else .012), ynear + (k + 1) * L / n
-        xa_, xb2 = xe - max(0, ya - ynear), xe - (yb - ynear)
-        up = .006
-        V = [(XRET, ya, hz(ya) + up), (xa_ + .01, ya, hz(ya) + up), (xb2 + .01, yb, hz(yb) + .012), (XRET, yb, hz(yb) + .004)]
-        V += [(x, y, z - (.030 if k else .050)) for x, y, z in V]
-        b.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V)
-    def clip2(v):
-        v = v.copy()
-        edge = ynear + (xe - v[:, 0]) - .012
-        ok = (v[:, 1] < edge - .015).any()
-        ny = np.minimum(v[:, 1], np.minimum(edge, YN + .10))
-        v[:, 2] += (ny - v[:, 1]) * TAN
-        v[:, 1] = ny
-        v[:, 0] = np.clip(v[:, 0], XRET, xe + .01)
-        return v, ok
-    tiles(b, slope_frame(XRET, ynear, ze - .030, '-Y'), L, L / cs, clip2, roll=.030)
-    b.add([(XRET - .004, ynear - .01, hz(ynear) - .03), (XRET - .004, ynear + L, hz(ynear) - .03), (XRET - .004, ynear + L, hz(ynear + L) + .01), (XRET - .004, ynear - .01, hz(ynear) + .01)], [[0, 1, 2, 3], [3, 2, 1, 0]], R['fascia'])
+        ya, yb = ynear - .015 + k * L / n - (.018 if k else 0), ynear - .015 + (k + 1) * L / n
+        for x0_, x1_ in zip(joints_, joints_[1:]):
+            lim = lambda y: min(x1_, xe - (y - ynear))
+            if lim(ya) < x0_ + .01:
+                continue
+            up, th = (.014 if k else 0), (.030 if k else .060)
+            V = [(x0_ + .002, ya, hz(ya) + up), (max(x0_ + .004, lim(ya) - .002), ya, hz(ya) + up), (max(x0_ + .004, lim(yb) - .002), yb, hz(yb)), (x0_ + .002, yb, hz(yb))]
+            V += [(x, y, z - th) for x, y, z in V]
+            b.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V, edge=np.full((24, 4), .02))
+    for x_ in joints_[1:3]:
+        q_ = xe - x_ - .03
+        run_of_caps(b, (x_ + .014, ynear - .022, hz(ynear) - .006), (x_ + .014, ynear + q_, hz(ynear + q_) - .006), .013, .22)
+    b.add([(XRET - .003, ynear - .01, 6.580), (XRET - .003, YN + .02, 6.580), (XRET - .003, YN + .02, hz(YN + .02)), (XRET - .003, ynear - .01, hz(ynear))], [[0, 1, 2, 3], [3, 2, 1, 0]], R['fascia'])
     b.box(XWING - .01, XRET + .012, YN + .006, YH + .02, 6.60, 6.785, R['navy'], .004)                # (the slot against the wing, closed)
-    zh = lambda d: ze + d * TAN - .004
+    zh = lambda d: ze + d * TAN + .004
     d1 = xe - XRET - .02
-    run_of_caps(b, (xe + .01, ynear - .01, zh(0)), (xe - d1, ynear + d1, zh(d1)), .042, .27)
+    run_of_caps(b, (xe - .05, ynear + .05, zh(.05) - .006), (xe - d1, ynear + d1, zh(d1)), .042, .27)
     ridge(b, xr, zr + .050, YN + .03, yfar - .02, (False, True))
     for s, x0 in ((1, xe), (-1, xbk)):                                        # the far verge: cover tiles, a barge board
         run_of_caps(b, (x0, yfar - .03, ze + .055), (xr, yfar - .03, zr + .055), .058, TL)
@@ -791,10 +788,11 @@ def roofs(c):
 def eave_light(c):
     """the painter lights the boards right up to the eave: a soft glow from the street, linked to the two walls' boards only"""
     for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 8.0, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.7, 6.45, 5.2, 7.0, (-1, 0, .28)),
-                                           ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 14, (-.45, 1, .12))):
+                                           ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 7, (-.45, 1, .12)),
+                                           ('helper_return', ('eaves', 'roof'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 3.4, (-.35, 0, 1))):
         ld = bpy.data.lights.new(nm, 'AREA')
         ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 1.6 if nm == 'helper_strip' else .5
-        ld.energy, ld.color, ld.spread = w, (1.0, .66, .64), math.radians(150)
+        ld.energy, ld.color, ld.spread = w, (.30, .50, 1.0) if nm in ('helper_return', 'helper_soffit') else (1.0, .66, .64), math.radians(150)
         ob = bpy.data.objects.new(nm, ld)
         c.objects.link(ob)
         ob.location = (x, y, z)
@@ -814,15 +812,16 @@ def downpipes(c):
         b.lathe([(r + .001, 0), (r + .006, .002), (r + .006, .022), (r + .001, .024)], mat, 14, m=Matrix.Translation((x, y, z)))
         b.tube([(x, y, z + .012), wall], .006, mat, 6)
     b = Build('wing_pipe', 21)                                                # the brown elbow, the corner's dark pipe
-    px, py = XWING + .030, YN - .100
+    px, py = XWING + .036, YN - .100
     hx0, hx1 = -5.090, -4.995
     b.box(hx0, hx1, 9.285, 9.375, 6.885, 6.975, R['copper'], .006)
     b.prism([(hx0 + .01, 6.885), (hx1 - .002, 6.885), (hx1 - .03, 6.845), (hx0 + .03, 6.845)], .07, R['copper'], .004, m=Matrix.Translation((0, 9.365, 0)))
-    pipe(b, [(hx0 + .03, 9.33, 6.905), (px, py + .01, 6.828), (px, py, 6.545)], .0195, R['copper'], .035)
+    pipe(b, [(hx0 + .03, 9.33, 6.905), (px, py + .01, 6.828), (px, py, 6.545)], .0165, R['copper'], .030)
     b.lathe([(.020, 0), (.025, .003), (.025, .03), (.020, .033)], R['copper'], 14, m=Matrix.Translation((px, py, 6.545)))
-    pipe(b, [(px, py, 6.55), (px, py, ZW1 + .1), (px, py, 2.52), (px, py, 0.30), (px + .06, py, .18)], .0165, R['pipe'], .03)
+    pipe(b, [(px, py, 6.55), (px, py, 2.95)], .0165, R['pipe_dark'], .03)
+    pipe(b, [(px, py, 2.96), (px, py, 2.52), (px, py, 0.30), (px + .06, py, .18)], .0165, R['pipe'], .03)
     for z in (6.685, 5.75, 4.80, 3.85, 2.85):
-        strap(b, px, py, z, .0165, R['copper'] if z > 6.5 else R['pipe'], (XWING, py, z + .012))
+        strap(b, px, py, z, .0165, R['copper'] if z > 6.5 else R['pipe_dark'], (XWING, py, z + .012))
     b.tube([(px - .035, py - .01, 6.697), (px + .045, py - .01, 6.697)], .005, R['trim'], 6)
     b.done(coll=c)
     b = Build('pipe_far', 22)                                                 # the far corner's, its small box under the eave
@@ -987,6 +986,7 @@ def picture_giant(w=416, h=204):
         a[(np.abs(X - x) < .003) & (Y > .655) & (Y < .775)] = (176, 190, 200)
     for y in (.66, .71):
         a[np.abs(Y - y) < .006] = (176, 190, 200)
+    a = a * .84 + np.array([118, 128, 134]) * .16                                     # (the evening's haze on the glass)
     rows = np.arange(h) % 5
     a[rows == 0] *= .80
     a[rows == 1] *= .93
@@ -1043,6 +1043,7 @@ def furniture(c):
         b.lathe([(.060, 0), (.078, 0), (.078, -.008), (.064, -.010)], R['cream'], 24, m=Matrix.Translation((x, y, ZC)))
         b.lathe([(0, 0), (.061, 0)][::-1], kit.emissive('#ffd060', 1.6), 24, m=Matrix.Translation((x, y, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
         b.light((x, y, ZC - .08), w, LC, .07, 'SPOT', (0, 0, -1), 140)
+        b.light((x, y, ZC - .10), 2.6, (1.0, .50, .16), .04)
     b.done(coll=c)
 
     # ---- the far wall's print
@@ -1127,7 +1128,7 @@ def furniture(c):
     fb = kit.fabric('#3a4a66', streaks=0)
     b.box(cx - .23, cx + .23, cy - .22, cy + .22, Z2 + .38, Z2 + .46, fb, .035)
     wid = lambda v: .215 - .035 * np.abs(v - .45) ** 2 * 4
-    b.sheet(lambda u, v: (cx + (u - .5) * 2 * wid(v), cy - .30 + .055 * (2 * u - 1) ** 2 + .035 * np.sin(v * 3.0) + .010 * np.cos(v * 50) * (np.abs(u - .5) < .42), Z2 + .55 + v * .50 - .03 * (2 * u - 1) ** 2 * (v > .5)), 30, 60, fb, .045)
+    b.sheet(lambda u, v: (cx + (u - .5) * 2 * wid(v), cy - .30 + .055 * (2 * u - 1) ** 2 + .035 * np.sin(v * 3.0) + .0025 * np.cos(v * 34) * (np.abs(u - .5) < .42), Z2 + .55 + v * .50 - .03 * (2 * u - 1) ** 2 * (v > .5)), 30, 60, fb, .045)
     b.tube([(cx + sx * .215, cy - .245, Z2 + .58 + q * .42) for sx, q in ((-1, 0), (-1, .5), (-1, .95))], .010, dk, 8)
     b.tube([(cx + sx * .215, cy - .245, Z2 + .58 + q * .42) for sx, q in ((1, 0), (1, .5), (1, .95))], .010, dk, 8)
     b.tube([(cx, cy - .15, Z2 + .38), (cx, cy - .31, Z2 + .44), (cx, cy - .31, Z2 + .72)], .016, dk, 8)
@@ -1227,6 +1228,10 @@ def furniture(c):
     b.tube([(xr + .01, 12.50, 5.90), (xr + .06, 12.50, 5.88), (xr + .07, 12.50, 5.93)], .006, R['steel'], 8)
     jk = kit.fabric('#33507a', streaks=0, thin=0)
     b.sheet(lambda u, v: (xr + .045 + .05 * np.sin(u * 3.14) * (.5 + .5 * v) + .016 * np.sin(u * 21 + v * 3) * (.3 + v) + .008 * np.sin(u * 37 + v * 6) + .007 * np.sin(v * 17 + u * 9), 12.50 + (u - .5) * (.16 + .30 * np.minimum(1, v * 3.2)), 5.90 - v * (.78 + .03 * np.sin(u * 8)) - .10 * np.abs(u - .5) * (v < .5)), 64, 30, jk, .012)
+    b.sheet(lambda u, v: (xr + .085 + .018 * np.sin(u * 3.14), 12.50 + (u - .5) * .20, 5.915 - .050 * v - .05 * np.abs(u - .5) * 2 * v), 16, 5, jk, .014)             # its collar, its zip, its pockets
+    b.tube([(xr + .112, 12.50, 5.84), (xr + .116, 12.505, 5.50), (xr + .108, 12.50, 5.16)], .0045, R['steel'], 6)
+    for s in (-1, 1):
+        b.box(xr + .100, xr + .112, 12.50 + s * .10 - .055, 12.50 + s * .10 + .055, 5.30, 5.315, kit.fabric('#22385a', streaks=0, thin=0), .002)
     for s in (-1, 1):
         b.tube([(xr + .05, 12.50 + s * .17, 5.66), (xr + .07, 12.50 + s * .25, 5.42), (xr + .06, 12.50 + s * .25, 5.16)], [.045, .042, .036], jk, 12)
     b.lathe([(0, 0), (.10, 0), (.13, .28), (.124, .28), (.095, .012), (0, .012)], kit.painted_metal('#3a4048', wear=.2), 24, m=Matrix.Translation((-7.05, 13.20, Z2)))
@@ -1240,7 +1245,9 @@ def furniture(c):
     a = Matrix.Translation((-7.72, 12.05, Z2 + .012)) @ Matrix.Rotation(.5, 4, 'Z')                 # one left open on the rug
     for s in (-1, 1):
         b.sheet(lambda u, v: (s * u * .14, (v - .5) * .20, .004 + .022 * np.sin(np.minimum(1, u * 1.3) * 2.6)), 8, 2, kit.cardboard('#e6dcc6'), .004, m=a)
-    b.lathe([(0, 0), (.24, .01), (.27, .06), (.24, .12), (0, .135)], kit.fabric('#c47a3c', streaks=0, thin=0), 30, m=Matrix.Translation((-8.05, 11.35, Z2 + .012)))
+    cu_ = kit.fabric('#a8503c', streaks=0, thin=0)
+    b.lathe([(0, 0), (.20, .004), (.262, .035), (.270, .065), (.255, .100), (.19, .128), (.09, .122), (.02, .100), (0, .098)], cu_, 48, m=Matrix.Translation((-8.05, 11.35, Z2 + .012)), rib=lambda t, z: 1 + .022 * abs(math.sin(t * 4)))
+    b.lathe([(0, 0), (.016, 0), (.014, .008), (0, .010)], kit.fabric('#d8a24a', streaks=0, thin=0), 14, m=Matrix.Translation((-8.05, 11.35, Z2 + .110)))
     b.lathe([(0, 0), (.09, 0), (.12, .20), (.128, .20), (.128, .23), (.11, .23), (.105, .19), (0, .19)], kit.ceramic('#8a4a38'), 24, m=Matrix.Translation((-8.22, 13.24, Z2)))
     lf = kit.leaf('#4a7a3c')
     for k in range(26):
@@ -1568,8 +1575,14 @@ def fittings(c):
         if kind == 'shirt':
             sec = lambda u, v: (px + sway(u, v), y + (u - .5) * w_ * (.80 + .20 * np.minimum(1, v * 5) + .07 * v - .05 * np.sin(v * 3.1)), pz - .05 - hem(u, v) - .16 * np.abs(u - .5) * np.maximum(0, 1 - v * 4))
             b.sheet(sec, 54, 26, kit.fabric(col, streaks=0), .003)
-            for s in (-1, 1):
-                b.sheet(lambda u, v: (px + .030 * np.sin(v * 3.1) + .012 * np.sin(u * 9 + v * 7 + ph) + .018 * np.sin(v * 9 + ph), y + s * (w_ * .44 - .02 + u * .11 + v * .055), pz - .085 - u * .20 - v * .10 + .02 * np.sin(u * 3)), 16, 16, kit.fabric(col, streaks=0), .003)
+            cl = kit.fabric(col, streaks=0)
+            for s in (-1, 1):                                                 # sleeves with their volume, a cuff; the collar
+                P_ = [Vector((0, s * (w_ * .40 + q * .15), -.085 - q * .20 - .03 * q * q)) for q in np.linspace(0, 1, 9)]
+                M_ = Matrix.Translation((px, y, pz)) @ Matrix.Diagonal((.42, 1, 1, 1))
+                b.tube(P_, [.074 - .010 * q + .006 * math.sin(q * 13 + ph) for q in np.linspace(0, 1, 9)], cl, 18, m=M_)
+                b.tube([P_[-1] - Vector((0, s * .004, -.012)), P_[-1] + Vector((0, s * .003, -.008))], .069, cl, 18, m=M_)
+                b.sheet(lambda u, v: (px - .020 - .014 * np.sin(v * 3.1), y + s * (.012 + u * .075), pz - .028 - u * .012 - v * (.055 - .02 * u)), 6, 6, cl, .004)
+            b.tube([(px - .026, y, pz - .07), (px - .030, y, pz - .30)], .003, kit.plastic('#d8d0c0'), 6)
             b.tube([(px, y - w_ * .42, pz - .08), (px, y, pz - .03), (px, y + w_ * .42, pz - .08)], .004, R['dark'], 6)
             b.tube([(px, y, pz - .03), (px, y, pz + .02)], .003, R['steel'], 6)
         elif kind == 'trousers':
