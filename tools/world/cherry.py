@@ -88,10 +88,10 @@ def half_depth(e):
 
 # ---------------------------------------------------------------- the branches: space colonisation
 
-def grow(points, root_chain, rng):
+def grow(points, root_chain, rng, root_parent=None):
     """Space colonisation: nodes [Vector], parent [int], from the trunk's chain toward the attraction points."""
     nodes = list(root_chain)
-    parent = [-1] + list(range(len(root_chain) - 1))
+    parent = list(root_parent) if root_parent else [-1] + list(range(len(root_chain) - 1))
     alive = list(points)
     DI, DK, STEP = 6.5, 1.05, 0.55
     up = Vector((0, 0, 1))
@@ -269,7 +269,7 @@ def core_point(d, seed):
     """The cluster's core surface along unit direction d: a lumpy, flattened blob (blossom hangs in tiers)."""
     off = Vector((seed * 13.1, seed * 7.7, seed * 3.3))
     s = 1.0 + 0.20 * noise.noise(d * 1.3 + off) + 0.12 * noise.noise(d * 4.2 + off * 2)
-    q = d * s * 0.62
+    q = d * s * 0.78
     q.z *= 0.62 if q.z > 0 else 0.42
     return q
 
@@ -287,7 +287,7 @@ def core_mesh(name, seed):
     return me
 
 
-def flowers_mesh(name, seed, tint, n=90, spread=(1.0, 1.55)):
+def flowers_mesh(name, seed, tint, n=110, spread=(0.95, 1.35)):
     """The cluster's flowers: n five-petalled blossoms on the core's surface (more on its top and sides), each a cupped
     star of notched petals round a small darker eye, each a slightly different pink (vertex colours)."""
     rng = random.Random(seed * 101 + sum(map(ord, tint)))
@@ -297,7 +297,6 @@ def flowers_mesh(name, seed, tint, n=90, spread=(1.0, 1.55)):
     golden = math.pi * (3 - math.sqrt(5))
     for i in range(n):
         z = 1 - 2 * (i + 0.5) / n
-        z = z * 0.9 + 0.1 if z < 0 else z            # fewer underneath
         rr = math.sqrt(max(0.0, 1 - z * z))
         th = golden * i + rng.uniform(-0.3, 0.3)
         d = Vector((rr * math.cos(th), rr * math.sin(th), z)).normalized()
@@ -311,7 +310,7 @@ def flowers_mesh(name, seed, tint, n=90, spread=(1.0, 1.55)):
         rot = rng.uniform(0, 2 * math.pi)
         f = rng.random()
         col = tuple(lo[k] + (hi[k] - lo[k]) * f for k in range(3)) + (1.0,)
-        eye = (col[0] * 0.55, col[1] * 0.35, col[2] * 0.45, 1.0)
+        eye = (col[0] * 0.85, col[1] * 0.70, col[2] * 0.75, 1.0)
         centre = bm.verts.new(c + nrm * 0.004)
         for k in range(5):
             a0 = rot + 2 * math.pi * k / 5
@@ -412,7 +411,7 @@ TINTS = {'white': ((0.86, 0.56, 0.64), (0.93, 0.66, 0.74)),
          'light': ((0.80, 0.42, 0.54), (0.88, 0.52, 0.62)),
          'mid': ((0.62, 0.32, 0.52), (0.72, 0.40, 0.60)),
          'deep': ((0.42, 0.22, 0.44), (0.52, 0.28, 0.52))}
-CORE = {'white': (200, 125, 160), 'light': (180, 105, 145), 'mid': (150, 85, 135), 'deep': (115, 65, 115)}
+CORE = {'white': (225, 150, 170), 'light': (210, 125, 150), 'mid': (185, 100, 140), 'deep': (150, 80, 130)}
 SNOW = (236, 236, 246)
 PETAL_GLOW = 0.38
 GROUND = (74, 66, 60)
@@ -458,18 +457,33 @@ def build(col, rng=None):
     # the trunk: from the ground (a little lower than the road: the belvedere's slope) to its fork at ~10 m, leaning left
     base = S.ray_point(TRUNK_PX, S.CY, DEPTH)
     base.z = -0.5
-    fork = S.ray_point(TRUNK_PX - 14, 455, DEPTH - 0.6)
-    trunk = [base.lerp(fork, t / 16) + Vector((0.35 * math.sin(t / 16 * math.pi), 0, 0)) for t in range(17)]
-    nodes, parent = grow(pts, trunk, rng)
+    fork = S.ray_point(TRUNK_PX - 10, 540, DEPTH - 0.4)          # a short trunk, forking ~5 m up
+    trunk = [base.lerp(fork, t / 9) + Vector((0.30 * math.sin(t / 9 * math.pi), 0.15 * math.sin(t / 4.0), 0)) for t in range(10)]
+    # three leaders from the fork: up and out to the left (the painted big limb), up and right, up and back
+    seeds, spar = list(trunk), [-1] + list(range(len(trunk) - 1))
+    for dvec in (Vector((-1.0, -0.15, 1.05)), Vector((0.55, 0.2, 1.25)), Vector((-0.2, 0.9, 1.1))):
+        prev = len(trunk) - 1
+        q = trunk[-1].copy()
+        dv = dvec.normalized()
+        for t in range(9):
+            q = q + dv * 0.55 + Vector((0, 0, 0.02 * t))
+            seeds.append(q.copy())
+            spar.append(prev)
+            prev = len(seeds) - 1
+    nodes, parent = grow(pts, seeds, rng, spar)
     nodes, kids = smooth(nodes, parent, fixed=len(trunk), it=7)
+    NF = len(seeds)
     for i in range(len(trunk), len(nodes)):   # gnarled limbs: they wander, more in the small ones
         q = nodes[i]
-        nodes[i] = q + noise.noise_vector(q * 0.30) * 0.55 + noise.noise_vector(q * 1.4 + Vector((5, 1, 3))) * 0.10
+        nodes[i] = q + noise.noise_vector(q * 0.30) * 0.30 + noise.noise_vector(q * 1.4 + Vector((5, 1, 3))) * 0.07
+    nodes, kids = smooth(nodes, parent, fixed=len(trunk), it=2)
     rad = radii(parent, kids)
     for i in range(len(trunk), len(nodes)):
         rad[i] *= 0.85
     for j in range(len(trunk)):   # an old sakura's trunk: thick, barely tapering to the fork
-        rad[j] = max(rad[j], 0.82 - 0.012 * j)
+        rad[j] = max(rad[j], 0.82 - 0.02 * j)
+    for j in range(len(trunk), NF):   # the three leaders
+        rad[j] = max(rad[j], 0.48 - 0.02 * ((j - len(trunk)) % 9))
     print('cherry: %d nodes, trunk radius %.2f m' % (len(nodes), rad[0]))
 
     bark = material('cherry_bark', (90, 62, 74), rough=0.88, vcol=True, bump=1.0, bump_scale=22.0)
@@ -546,7 +560,23 @@ def build(col, rng=None):
     cover = np.zeros((S.H, S.W), bool)
     yy, xx = np.mgrid[0:S.H, 0:S.W]
 
+    # the painter's tiers: per row, how much of his crown is blossom (the rest his dark limbs and the sky between
+    # shelves); a cluster at a height whose row is mostly dark is kept more rarely, all round the tree
+    rowv = vis.sum(1).astype(float)
+    rowb = (bloss & vis).sum(1).astype(float)
+    frac = np.where(rowv > 5, rowb / np.maximum(rowv, 1), 1.0)
+    frac = np.convolve(frac, np.ones(9) / 9, mode='same')
+    f0, f1 = np.percentile(frac[rowv > 20], 15), np.percentile(frac[rowv > 20], 85)
+
+    def tier_keep(z):
+        row = int(round(S.CY + S.F * (S.EYE - z) / DEPTH))
+        if not (0 <= row < S.H) or rowv[row] <= 20:
+            return 1.0
+        return 0.25 + 0.75 * min(1.0, max(0.0, (frac[row] - f0) / max(1e-3, f1 - f0)))
+
     def ok_and_paint(p, r):
+        if rng.random() > tier_keep(p.z):
+            return False
         px, py = S.project(p)
         ix, iy = int(round(px)), int(round(py))
         if not (0 <= ix < S.W and 0 <= iy < S.H):
@@ -557,13 +587,13 @@ def build(col, rng=None):
             return False
         x0, x1 = max(0, int(px - rp)), min(S.W, int(px + rp) + 1)
         y0, y1 = max(0, int(py - rp * 0.7)), min(S.H, int(py + rp * 0.7) + 1)
-        sub = ((xx[y0:y1, x0:x1] - px) / (rp * 0.6)) ** 2 + ((yy[y0:y1, x0:x1] - py) / (rp * 0.38)) ** 2 < 1.0
+        sub = ((xx[y0:y1, x0:x1] - px) / (rp * 0.5)) ** 2 + ((yy[y0:y1, x0:x1] - py) / (rp * 0.32)) ** 2 < 1.0
         cover[y0:y1, x0:x1] |= sub
         return True
 
     for i in leaf + near:
-        for m in range(4 if not kids[i] else 2):
-            r = rng.uniform(0.13, 0.22)
+        for m in range(5 if not kids[i] else 3):
+            r = rng.uniform(0.18, 0.30)
             j = Vector((rng.uniform(-.35, .35), rng.uniform(-.35, .35), rng.uniform(-0.08, 0.18))) * (0.3 if m == 0 else 1.0)
             p = nodes[i] + j
             if ok_and_paint(p, r):
@@ -588,7 +618,7 @@ def build(col, rng=None):
             if d2[k] > 70 ** 2:
                 continue
             D = nd[k] + rng.uniform(-0.8, 0.8)
-            r = rng.uniform(0.12, 0.20)
+            r = rng.uniform(0.16, 0.26)
             p = S.ray_point(x, y, D)
             if ok_and_paint(p, r):
                 clusters.append((p, r, k))
@@ -826,11 +856,11 @@ def build(col, rng=None):
 
 
 def CLOSE_LOC(b):
-    return (b.x - 6.5, b.y - 7.5, 4.0)
+    return (b.x + 6.5, b.y + 6.0, 3.2)
 
 
 def CLOSE_TGT(b):
-    return (b.x - 0.6, b.y, 8.0)
+    return (b.x, b.y, 4.2)
 
 
 def set_snow(col, on):
@@ -919,6 +949,9 @@ def main():
     for box in ((790, 300, 840, 330), (800, 400, 860, 440), (880, 100, 930, 160)):
         kit.check_exposure(os.path.join(d, 'front.png'), box)
     silhouette_iou(d, info['vis'])
+    g = kit.Build('proof_plain')       # (the proofs' plain round the mound, not part of the tree)
+    g.sheet(lambda u, v: ((u - .5) * 300, (v - .5) * 300, 0 * u), 1, 1, kit.surface('plain', (0.035, 0.03, 0.03), rough=0.95), edge=False)
+    g.done((b.x, b.y, -0.75))
     views8(d, Vector((c.x, c.y, c.z - 2.0)), 46.0, preview=fast)
     kit.shot(os.path.join(d, 'trunk.png'), kit.view_camera(CLOSE_LOC(b), CLOSE_TGT(b), 50), (960, 600), preview=fast)
     if not fast:
