@@ -171,7 +171,7 @@ def build():
     # running down through the lower panel, a mid rail at rows 658..665, a ribbed lower panel, pulls), the lit right jamb
     d = kit.Build('door', 7)
     pale = kit.varnished_wood('#5a3a28')
-    ribbed = kit.varnished_wood('#8a4028')
+    ribbed = kit.varnished_wood('#4a2416')
     amber = kit.emissive('#663727', 0.35)
     g0, g1 = dcol(1224, XD), dcol(1163, XD)
     z0, z1, zm0, zm1 = FLOOR + 0.02, BAY_TOP - 0.10, H(1190, 665, XD), H(1190, 658, XD)
@@ -198,7 +198,7 @@ def build():
     for pd in (a + sw + .04, b - sw - .04):
         d.box(x - .006, x + .004, pd - .015, pd + .015, 1.0, 1.18, iron, .003)    # the pulls
     d.light((XR + .3, BAY[0] + .15, 2.2), 10, (1.0, .58, .30), .02, 'SPOT', to=(-1, 0, -1.2), spread=90)
-    d.light((XR - .45, (BAY[0] + BAY[1]) / 2, 1.3), 60, (1.0, .58, .30), .02, 'SPOT', to=(.5, 0, -1), spread=70)   # (its pool on the step)   # (the room's light spilling out)
+    d.light((XR - .45, (BAY[0] + BAY[1]) / 2, 1.3), 60, (1.0, .58, .30), .02, 'SPOT', to=(.12, 0, -1), spread=60)   # (its pool on the step)   # (the room's light spilling out)
     ym = dcol(1174, XD)                                                              # the pale mullion
     d.box(XD - .008, XD + .036, ym - .012, ym + .012, z0 + .12, z1 - .07, pale, .003)
     d.done(coll=c)
@@ -210,19 +210,19 @@ def build():
     xn = XR - 0.06
     nd0, nd1 = dcol(1224, xn), dcol(1150, xn)
     n_top = H(1187, 508, xn)
-    kit.noren(nd1 - nd0, n_top - H(1187, 595, xn), panels=3, colour='#a01c2c', text_=' 一楽', text_colour='#e8dcd0',
-              text_h=0.16, slit=0.6, folds=0.02, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
+    kit.noren(nd1 - nd0, n_top - H(1187, 595, xn), panels=3, colour='#b0102a', text_=' 一楽', text_colour='#fff6ec',
+              text_h=0.20, slit=0.6, folds=0.03, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
 
     # the sign: a straight lacquered box 0.27 m deep parallel to the front, its face on the painted corners (top-left
     # (1113, 392), bottom-left (1116, 442)), its near end by Ichiraku's corner; its emblem at (1129, 411); the neon from
     # x 1143 to 1246
-    xs = XR - 0.18
+    xs = XR - 0.12
     s_far, s_near = dcol(1114, xs), dcol(1252, xs)
     s_top, s_bot = H(1113, 392, xs), H(1116, 442, xs)
-    kit.sign_box(s_far - s_near, s_top - s_bot, 0.18, body='#0d090d', trim='#8a5a44', trim_w=0.035, brackets='wall',
+    kit.sign_box(s_far - s_near, s_top - s_bot, 0.12, body='#0d090d', trim='#8a5a44', trim_w=0.035, brackets='wall',
                  at=(XR, (s_far + s_near) / 2, (s_top + s_bot) / 2), face='-X', coll=c, name='sign')
     nl0, nl1 = dcol(1143, xs), dcol(1246, xs)
-    kit.neon_text('一楽ラーメン', 0.30, '#ff5a2a', length=nl0 - nl1, r=0.010, watts=10.0,
+    kit.neon_text('一楽ラーメン', 0.30, '#ff4a12', length=nl0 - nl1, r=0.010, watts=10.0,
                   at=(xs - 0.005, (nl0 + nl1) / 2, H(1195, 388, xs)), face='-X', coll=c, name='sign_neon')
     # its emblem: a rimmed cream disc, a dark red bowl with its foot, noodles, two chopsticks, three lines of steam
     e = kit.Build('sign_emblem', 8)
@@ -386,10 +386,10 @@ def build():
         it.text(wtx, .08, kit.plastic('#1a1010'), at=(x, dfw - .016, 2.3), vertical=True)
     # the globe lamp low over the counter (1179, 602) on its cord; a strip light under the upper shelf
     gd = 10.2
-    gx, gz = (1179 - CX) * gd / F, EYE - (602 - CY) * gd / F
+    gx, gz = (1180 - CX) * gd / F, EYE - (599 - CY) * gd / F
     it.tube([(gx, gd, gz + .07), (gx, gd, CEIL)], .004, iron, 6)
-    it.lathe([(0, -.045), (.032, -.038), (.045, 0), (.032, .038), (0, .045)], kit.emissive('#ff9818', 0.55), 24, m=kit.xform((gx, gd, gz)))
-    it.light((gx, gd - .05, gz - .08), 8, (1.0, .6, .26), .05)
+    it.lathe([(0, -.06), (.043, -.05), (.06, 0), (.043, .05), (0, .06)], kit.emissive('#ffa828', 2.2), 24, m=kit.xform((gx, gd, gz)))
+    it.light((gx, gd - .05, gz - .08), 8, (1.0, .6, .26), .006)
     it.box(xin + .02, sx1, dfw - .2, dfw - .18, 1.43, 1.44, kit.emissive('#ffc070', 2.0), 0)
     it.light(((xin + sx1) / 2, dfw - .15, 1.40), 6, (1.0, .7, .4), .2, 'AREA', to=(0, 0, -1))
     # the counter across the room: its panelled front, its top at H 1.15; the stacked bowls (x 1164..1173) and the tray
@@ -398,7 +398,7 @@ def build():
     it.box(cx0, cx1, cf, cf + .45, FLOOR, ct - .04, wd, .01)
     for i in range(int((cx1 - cx0) / .16)):
         x = cx0 + .08 + i * .16
-        it.box(x - .065, x + .065, cf - .012, cf, FLOOR + .08, ct - .1, kit.varnished_wood('#b0705a'), .004)
+        it.box(x - .065, x + .065, cf - .012, cf, FLOOR + .08, ct - .1, kit.varnished_wood('#c0683a'), .004)
     it.box(cx0 - .03, cx1 + .02, cf - .06, cf + .5, ct - .04, ct, kit.varnished_wood('#8a4a22'), .008)
     bx = (1171.5 - CX) * 9.98 / F
     for s_ in range(5):
@@ -420,8 +420,10 @@ def build():
         it.lathe([(0, 0), (.15, 0), (.16, .02), (.16, .34), (.17, .35), (0, .35)], kit.bare_metal('#a8a8ac'), 28,
                  m=kit.xform((x, 10.37, .9)))
     it.box(5.65, xe, 10.25, dfw, 2.05, 2.4, kit.bare_metal('#7a7a80'), .012)
-    it.light((5.1, 9.2, CEIL - .1), 40, (1.0, .6, .3), .9, 'AREA', to=(0, 0, -1))
-    it.light((5.0, 9.7, CEIL - .1), 18, (1.0, .56, .26), .5, 'AREA', to=(0, .6, -1))
+    it.light((5.1, 9.2, CEIL - .1), 70, (1.0, .6, .3), .9, 'AREA', to=(0, 0, -1))
+    it.light((5.0, 9.7, CEIL - .1), 30, (1.0, .56, .26), .5, 'AREA', to=(0, .6, -1))
+    it.light((4.95, 9.6, 1.55), 5, (1.0, .78, .55), .004)                       # (on the white stack)
+    it.light((5.3, 9.6, .8), 6, (1.0, .55, .25), .3, 'AREA', to=(0, 1, 0))   # (on the counter's front)
     it.light((4.95, 8.4, 2.3), 20, (1.0, .6, .3), .02)
     it.done(coll=c)
     return c
