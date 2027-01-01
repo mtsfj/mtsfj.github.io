@@ -242,7 +242,9 @@ def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.0
         fn, dark, pale, k = painted[:4]
         xyz = N.n('SeparateXYZ'); N.put(xyz.inputs[0], N.pos())
         em = N.n('Emission'); N.put(em.inputs[0], N.mix(fn(N, xyz.outputs[1], xyz.outputs[2]), seen(dark), seen(pale))); ms = N.n('MixShader')
-        N.put(ms.inputs[0], N.math('MULTIPLY', fn(N, xyz.outputs[1], xyz.outputs[2]), k) if len(painted) > 4 else k); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
+        lw = N.n('LayerWeight'); lw.inputs[0].default_value = .5; gz = N.step(lw.outputs[1], .42, .66)      # (a pane mirrors when one looks along it, not straight into it)
+        k_ = N.math('MULTIPLY', fn(N, xyz.outputs[1], xyz.outputs[2]), k) if len(painted) > 4 else k
+        N.put(ms.inputs[0], N.math('MULTIPLY', k_, gz)); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
     N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
     return N.m
 
