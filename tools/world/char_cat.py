@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from char_common import *  # noqa: E402,F401,F403
 from char_common import V  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
 
 URL = 'https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-020/c1a2e4f32e5b461c94698a3543fb198b.glb'
 SHA = '6053ce7aae62bd15b0ba8bb75ac5f03dcbd97ebbce32991ccee0f4ff36d15348'
@@ -27,7 +28,7 @@ CACHE = os.environ.get('WORLD_CACHE') or os.path.join(os.path.expanduser('~'), '
 BOX = (806, 606, 862, 640)
 AT = (6.548, 46.80, .39)                        # on the house's floor, 0.24 m behind its doors
 FUR, EYES = '#0c0c12', '#c4e678'
-EYE, RE = V(.0468, -.0775, .2800), .0185        # an eye's middle, its radius
+EYE, RE = V(.0468, -.0750, .2800), .0185        # an eye's middle, its radius
 NECK = V(0, -.030, .225)
 
 
@@ -107,10 +108,10 @@ def body(P):
     d = join(d, ellipsoid(P, (0, .030, .096), (.074, .084, .096), rot(x=-14)), .03)
     d = join(d, cone(P, (0, -.012, .205), (0, .066, .090), .045, .066), .04)                          # the slope of its back
     d = join(d, ellipsoid(P, (0, -.045, .172), (.056, .050, .066)), .035)                            # a full chest
-    d = join(d, cone(P, (0, -.028, .190), (0, -.034, .250), .052, .047), .03)                        # a short thick neck
+    d = join(d, cone(P, (0, -.026, .185), (0, -.030, .250), .058, .052), .035)                        # a short thick neck
     d = join(d, ellipsoid(q, (.036, .006, .168), (.018, .030, .042), rot(x=-22)), .022)              # its shoulder blades
     th = join(ellipsoid(q, (.060, .030, .068), (.036, .060, .060), rot(x=-18, z=10)), ellipsoid(q, (.069, -.012, .050), (.024, .034, .036)), .02)
-    d = join(d, th, .007)                                                                            # its thighs, folded, their knees
+    d = join(d, th, .004)                                                                            # its thighs, folded, their knees
     s = np.where(P[:, 0] > 0, -.007, 0)                                                              # (one paw a little ahead)
     leg = chain(q - np.stack([0 * s, s, 0 * s], 1), [(.028, -.056, .150), (.0265, -.076, .080), (.0255, -.080, .040), (.0255, -.083, .020)], (.027, .0185, .0155, .0165), .01)
     d = join(d, leg, .012)
@@ -132,7 +133,7 @@ def almond(q):
     """inside the opening of its eyes: < 0"""
     u, w = q[:, 0] - EYE[0], q[:, 2] - EYE[2]
     k = np.clip(1 - (u / .0178) ** 2, 0, 1)
-    up, dn = .0128 * k ** .75 + .14 * u, -.0112 * k ** .85 + .14 * u
+    up, dn = .0108 * k ** .75 + .17 * u, -.0112 * k ** .85 + .17 * u
     return np.maximum(np.maximum(w - up, dn - w), np.abs(u) - .0178)
 
 
@@ -141,10 +142,10 @@ def head(P):
     b = common(np.maximum(BASE[0](P), .245 - P[:, 2]), ellipsoid(P, (0, -.048, .275), (.078, .072, .060)), .01)
     d = join(b, ellipsoid(P, (0, -.032, .286), (.0690, .064, .0530)), .02)                           # a round skull
     d = join(d, ellipsoid(q, (.0430, -.058, .2570), (.0340, .034, .0290)), .024)                     # round cheeks
-    d = join(d, cone(P, (0, -.022, .262), (0, -.020, .210), .052, .056), .035)
+    d = join(d, cone(P, (0, -.026, .262), (0, -.026, .200), .054, .042), .035)
     d = join(d, cone(P, (0, -.080, .298), (0, -.1040, .2680), .0140, .0095), .018)                   # the nose
     pad = join(ellipsoid(q, (.0130, -.1045, .2530), (.0150, .0165, .0125)), ellipsoid(q, (.0235, -.0955, .2515), (.0125, .0145, .0115)), .01)
-    m = join(pad, ellipsoid(P, (0, -.1010, .2385), (.0140, .0140, .0095)), .004)
+    m = join(pad, ellipsoid(P, (0, -.0985, .2400), (.0125, .0125, .0085)), .005)
     d = join(d, m, .008)
     d = cut(d, cone(P, (0, -.1215, .2620), (0, -.1200, .2490), .0010, .0010), .004)
     d = cut(d, chain(q, MOUTH, (.0012, .0012, .0006)), .0035)
@@ -163,7 +164,7 @@ def ear(s, grow=0.0):
     T = np.clip(t, 0, 1)
     w = .0335 * np.sqrt(np.clip(1 - T ** 1.75, 0, 1)) * (1 - .30 * T) + .0032 * (1 - .92 * T ** 5)
     x = w * np.sin(a * 1.35) / math.sin(1.35) + s * .005 * T
-    y = -(.027 * (1 - .50 * T)) * (1 - np.cos(a * 1.35)) / (1 - math.cos(1.35)) + .012 * T ** 2
+    y = -(.027 * (1 - .40 * T)) * w / .0357 * (1 - np.cos(a * 1.35)) / (1 - math.cos(1.35)) + .012 * T ** 2
     z = .0790 * t - .006 * a ** 2 * (1 - T)
     G = np.stack([x, y, z], -1) @ R.T + V(s * .0385, -.0220, .3180)
     return G
@@ -199,7 +200,7 @@ def tex_eye():
     r, t = np.hypot(X, Z), np.arctan2(Z, X)
     k = np.clip((r - .16) / .55, 0, 1)[..., None]
     fib = .90 + .12 * np.sin(t * 46 + 3 * np.sin(t * 5)) * np.clip(r * 1.6, 0, 1) + .05 * np.sin(t * 101)
-    a = (srgb('#dcae34') * (1 - k) + srgb('#8fbf3c') * k) * fib[..., None]
+    a = (srgb('#cfc23a') * (1 - k) + srgb('#8fbf3c') * k) * fib[..., None]
     a = a * (1 - .80 * np.clip((r - .76) / .16, 0, 1))[..., None]
     slit = np.clip((1 - np.sqrt((X / .15) ** 2 + (Z / .70) ** 2)) * 12 + .5, 0, 1)[..., None]
     a = a * (1 - slit) + srgb('#040504') * slit
@@ -220,7 +221,7 @@ def comb(P, N, what):
         front = np.clip((-.01 - P[:, 1]) / .05, 0, 1)
         t = np.stack([P[:, 0] * 3, .55 - .95 * front, np.full(len(P), -1.0)], 1)
         l = .0075 + .0075 * front * np.clip((P[:, 2] - .10) / .05, 0, 1)
-        l = np.where(P[:, 2] < .045, .0020 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
+        l = np.where(P[:, 2] < .045, .0012 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
     else:
         t = P - NOSE
         t = t / length(t)[:, None] + V(0, .25, -.15)
@@ -255,20 +256,28 @@ def coat(name, ob, what, n, coll, mat, light, seed=1, lift=.38):
         q = mirror(P)
         ok &= (almond(q) > .0016) | (P[:, 1] > EYE[1] + .01)
         ok &= length((P - V(0, -.1175, .2655)) * V(1, 1, 1.4)) > .0088
-        ok &= (P[:, 2] > .222)
+        ok &= (P[:, 2] > .212)
         ok &= np.minimum(chain(q, MOUTH, (0, 0, 0)), cone(P, (0, -.1215, .2620), (0, -.1200, .2490), 0, 0)) > .0021       # (the line of its mouth stays bare)
     if what == 'body': ok &= P[:, 2] < .252
     P, N = P[ok], N[ok]
     t, l = comb(P, N, what)
     clump = np.sin(P[:, 0] * 420 + 9 * np.sin(P[:, 2] * 160)) * np.sin(P[:, 2] * 380 + 7 * np.sin(P[:, 1] * 190))
-    t = t / length(t)[:, None] + r.normal(0, .13, P.shape) + (.30 if what == 'head' else .18) * clump[:, None] * np.cross(N, t / length(t)[:, None])
+    t = t / length(t)[:, None] + r.normal(0, .13, P.shape) + .16 * clump[:, None] * np.cross(N, t / length(t)[:, None])
     t = t - N * (t * N).sum(1)[:, None]; t /= np.maximum(length(t)[:, None], 1e-6)
     l = l * r.uniform(.65, 1.25, len(P))
     return strands(name, P, N, t, l, coll, mat, light, lift)
 
 
-def strands(name, P, N, t, l, coll, mat, light, lift=.38, w=.00013, bend=.25):
+def strands(name, P, N, t, l, coll, mat, light, lift=.38, w=.00013, bend=.25, clump=.55, lock=11):
     l = l[:, None]
+    # locks: the tips of neighbours lean towards one another
+    K = max(1, len(P) // lock)
+    g = np.random.default_rng(len(P)).choice(len(P), K, replace=False)
+    kd = KDTree(K)
+    for k, i in enumerate(g): kd.insert(Vector(P[i]), k)
+    kd.balance()
+    near = g[np.array([kd.find(Vector(p))[1] for p in P])]
+    pull = (P[near] - P) * clump if not light else 0
     if light:
         s = np.cross(N, t) * .0011
         V_ = np.stack([P - s - N * .0006, P + s - N * .0006, P + t * l * 1.5 + N * l * lift * .8], 1).reshape(-1, 3)
@@ -277,7 +286,7 @@ def strands(name, P, N, t, l, coll, mat, light, lift=.38, w=.00013, bend=.25):
         ob.data.materials.append(mat)
         return ob
     s = np.array([0, .33, .68, 1.0])
-    G = P[:, None] - N[:, None] * .0005 + t[:, None] * (l * s)[..., None] * .95 + N[:, None] * (l * (lift * np.sin(s * 2.0) - bend * .4 * s ** 2))[..., None]
+    G = P[:, None] - N[:, None] * .0005 + t[:, None] * (l * s)[..., None] * .95 + N[:, None] * (l * (lift * np.sin(s * 2.0) - bend * .4 * s ** 2))[..., None] + pull[:, None] * (s ** 1.5)[None, :, None]
     cu = bpy.data.hair_curves.new(name)
     cu.add_curves([4] * len(P))
     cu.attributes['position'].data.foreach_set('vector', G.ravel())
@@ -314,11 +323,11 @@ def build(collection=None, light=False):
     pale = material('cat_earhair', '#6e666c', rough=.6) if light else hair_mat('cat_earhair', (.055, .048, .050))
     inner = material('cat_ear', '#1e1618', rough=.8, spec=.2)
     nose = material('cat_nose', '#221619', rough=.28, spec=.5)
-    wh = material('cat_whisker', '#a9a6b0', rough=.5)
+    wh = material('cat_whisker', '#85828c', rough=.5)
     root = bpy.data.objects.new('cat', None); coll.objects.link(root); root.empty_display_size = .1
     bd = sculpt('cat_body', body, (-.13, -.16, -.005), (.13, .18, .31), .0030, 5200, coll, m)
     tl = sculpt('cat_tail', tail, (-.07, -.18, -.005), (.16, .18, .10), .0030, 1100, coll, m)
-    hd = sculpt('cat_h', head, (-.12, -.14, .20), (.12, .06, .36), .0019, 5600, coll, m)
+    hd = sculpt('cat_h', head, (-.12, -.14, .20), (.12, .06, .36), .0019, 7200, coll, m)
     for o in (bd, tl, hd): fur_uv(o)
     k = .10 if light else 1
     fur_b = [coat('cat_coat_body', bd, 'body', int(70000 * k), coll, strand, light), coat('cat_coat_tail', tl, 'tail', int(22000 * k), coll, strand, light, 2, .5)]
@@ -331,19 +340,30 @@ def build(collection=None, light=False):
         uv = np.stack(np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 13), indexing='ij')[::-1], -1)
         N = grid_normals(G); N *= np.sign((N * V(s * .3, -1, 0)).sum(-1).mean())
         if np.sign((grid_normals(G) * V(s * .3, -1, 0)).sum(-1).mean()) < 0: G, N = G[:, ::-1], N[:, ::-1]
-        e = grid('e', G, coll, inner, uv, thick=.0024)
+        e = grid('e', G, coll, inner, uv, thick=.0034)
         e.data.materials.append(m)
         nf = 14 * 12
         mi = np.ones(len(e.data.polygons), int); mi[:nf] = 0; e.data.polygons.foreach_set('material_index', mi)
         bits.append(e)
         # its back: very short fur; long pale hairs from the inner edge across the cup
-        B, NB = (G - N * .0024)[2:].reshape(-1, 3), -N[2:].reshape(-1, 3)
+        B, NB = (G - N * .0034)[2:].reshape(-1, 3), -N[2:].reshape(-1, 3)
         cnt = int(9000 * k)
         i, j, u, v = r.integers(2, 14, cnt), r.integers(0, 12, cnt), r.random(cnt)[:, None], r.random(cnt)[:, None]
         pk = lambda M: (M[i, j] * (1 - u) + M[i + 1, j] * u) * (1 - v) + (M[i, j + 1] * (1 - u) + M[i + 1, j + 1] * u) * v
-        p, n = pk(G - N * .0024), -pk(N)
+        p, n = pk(G - N * .0034), -pk(N)
         up = np.gradient(G, axis=0); t = pk(up); t = t / length(t)[:, None] + r.normal(0, .15, p.shape)
         fur_h.append(strands('cat_coat_ear', p, n, t, r.uniform(.0025, .0042, cnt), coll, strand, light, .28))
+        # its rim, furred
+        cnt = int(5200 * k)
+        rim = np.concatenate([G[2:, 0], G[-1, 1:-1], G[2:, -1][::-1]]); rn = np.concatenate([N[2:, 0], N[-1, 1:-1], N[2:, -1][::-1]])
+        j = r.uniform(0, len(rim) - 1.001, cnt); i = j.astype(int); v = (j - i)[:, None]
+        p, n = rim[i] * (1 - v) + rim[i + 1] * v, rn[i] * (1 - v) + rn[i + 1] * v
+        out = p - G[2:].reshape(-1, 3).mean(0); out = out - n * (out * n).sum(1)[:, None]; out /= length(out)[:, None]
+        q_ = r.uniform(0, 1, cnt)[:, None]
+        p = p - n * .0034 * q_
+        nn = out * .8 + n * (.9 - 1.8 * q_); nn /= length(nn)[:, None]
+        t = V(0, 0, 1.0) + r.normal(0, .25, (cnt, 3)) + out * .4; t /= length(t)[:, None]
+        fur_h.append(strands('cat_coat_rim', p, nn, t, r.uniform(.0022, .0042, cnt), coll, strand, light, .55))
         edge = G[:, 0] if abs(G[6, 0, 0]) < abs(G[6, -1, 0]) else G[:, -1]
         cnt = 620 if not light else 40
         i = r.uniform(3, 9, cnt); p = np.stack([np.interp(i, np.arange(15), edge[:, c]) for c in range(3)], 1) + r.normal(0, .0012, (cnt, 3)) + V(s * .0035, .004, 0) * r.uniform(0, 3.2, cnt)[:, None]
@@ -354,16 +374,16 @@ def build(collection=None, light=False):
     bits.append(nz)
     for s in (-1, 1):
         for i in range(9):
-            a = math.radians((-22, -12, -4, 6, 16, -16, 0, 10, 24)[i])
+            a = math.radians((-30, -21, -12, -4, 4, -26, -16, -8, 1)[i])
             L = r.uniform(.058, .088) * (1 if i < 5 else .75)
             c = V(s * (.019 + .0035 * (i % 3)), -.1160 + .0028 * (i % 3), .2525 + .0030 * (i % 5 - 2))
             e = c + L * V(s * math.cos(a) * .93, -.10 + .25 * (i % 3) * .3, math.sin(a))
             C = spline([c, c * .55 + e * .45 + V(0, -.006, .007), e + V(0, .010, -.005 - .006 * r.random())], 10)
-            bits.append(tube('w', C, np.linspace(.00030, .00005, 10), coll, wh, 3, cap=False))
+            bits.append(tube('w', C, np.linspace(.00021, .00004, 10), coll, wh, 3, cap=False))
         for i in range(3):
             c = V(s * (.030 + .006 * i), -.084 + .003 * i, .3070)
             C = spline([c, c + V(s * .006 * i, -.012, .016), c + V(s * (.006 + .010 * i), -.010, .036 - .004 * i)], 8)
-            bits.append(tube('w', C, np.linspace(.00026, .00005, 8), coll, wh, 3, cap=False))
+            bits.append(tube('w', C, np.linspace(.00018, .00004, 8), coll, wh, 3, cap=False))
     # (the joined head keeps only its own mesh: its coat follows as children)
     hd = merge('cat_head', bits, coll)
     bd = merge('cat_body', [bd, tl], coll)
@@ -384,7 +404,7 @@ def build(collection=None, light=False):
         bw = T_.nodes.new('ShaderNodeMixRGB'); bw.blend_type = 'MULTIPLY'; bw.inputs[0].default_value = 1; bw.inputs[2].default_value = (1.0, .96, 2.2, 1)
         T_.links.new(t.outputs['Color'], bw.inputs[1]); T_.links.new(lp.outputs['Ray Length'], pl.inputs['Value']); T_.links.new(pl.outputs[0], mx.inputs[0]); T_.links.new(t.outputs['Color'], mx.inputs[1]); T_.links.new(bw.outputs[0], mx.inputs[2])
         T_.links.new(mx.outputs[0], b.inputs['Emission Color'])
-    skin = material('cat_lid', '#060608', rough=.5, spec=.35)
+    skin = material('cat_lid', '#050506', rough=.9, spec=.05)
     parts = []
     for s, n in ((-1, 'R'), (1, 'L')):
         c = EYE * V(s, 1, 1)
@@ -393,23 +413,22 @@ def build(collection=None, light=False):
         o = grid('cat_eye.' + n, G[:, ::-1], coll, em, wrap=True, cap=True)
         map_uv(o, lambda P, fi, ls: P[:, [0, 2]] / (2 * RE) + .5)
         o.location = c; parts.append(o)
-        # its lid, hidden under the brow's skin when open
-        t, a = np.meshgrid(np.radians(np.linspace(-90, 90, 15)), np.radians(np.linspace(0, 104, 10)), indexing='ij')
-        R = RE + .0009
-        l = grid('cat_lid.' + n, np.stack([R * np.sin(t), -R * np.cos(t) * np.cos(a), R * np.cos(t) * np.sin(a)], -1), coll, skin, thick=.0005)
-        l.data.transform(Matrix.Identity(4))
-        q = np.radians(np.linspace(-84, 84, 15))
-        rim = tube('cat_rim.' + n, np.stack([(R + .0016) * np.sin(q), -(R + .0016) * np.cos(q), 0 * q - .0004], 1), .0011, coll, skin, 5)
-        rim.parent = l
-        l.location = c; parts.append(l)
-        # (its fur, seen when it shuts)
-        cnt = int(7000 * k)
-        t, a = np.arcsin(r.uniform(-.97, .97, cnt)), np.radians(r.uniform(2, 100, cnt))
-        N = np.stack([np.sin(t), -np.cos(t) * np.cos(a), np.cos(t) * np.sin(a)], 1)
-        T = V(s * .35, 0, .30) + r.normal(0, .12, (cnt, 3)) - np.cross(N, V(1.0, 0, 0)) * .9
-        T = T - N * (T * N).sum(1)[:, None]; T /= length(T)[:, None]
-        f = strands('cat_lidfur.' + n, N * R, N, T, r.uniform(.0022, .0036, cnt), coll, strand, light, .30)
-        f.parent = l
+        # its lids, hidden in the sockets when open, their fur, their dark rims
+        R = RE + .0008
+        for kind, sg, arc in (('up', 1, 104), ('low', -1, 62)):
+            t, a = np.meshgrid(np.radians(np.linspace(-88, 88, 13)), np.radians(np.linspace(0, arc, 9)), indexing='ij')
+            L_ = np.stack([R * np.sin(t), -R * np.cos(t) * np.cos(a), sg * R * np.cos(t) * np.sin(a)], -1)
+            l = grid('cat_lid_%s.%s' % (kind, n), L_ if sg > 0 else L_[::-1], coll, skin, thick=.0005)
+            q = np.radians(np.linspace(-80, 80, 15))
+            rim = tube('cat_rim_%s.%s' % (kind, n), np.stack([(R + .0009) * np.sin(q), -(R + .0009) * np.cos(q), 0 * q], 1), .0010, coll, skin, 5)
+            rim.parent = l
+            cnt = int((9000 if sg > 0 else 4500) * k)
+            t, a = np.arcsin(r.uniform(-.97, .97, cnt)), np.radians(r.uniform(4, arc, cnt))
+            N = np.stack([np.sin(t), -np.cos(t) * np.cos(a), sg * np.cos(t) * np.sin(a)], 1)
+            T = np.stack([np.full(cnt, s * .9), np.full(cnt, .3), np.full(cnt, .5 * sg)], 1) + r.normal(0, .14, (cnt, 3))
+            T = T - N * (T * N).sum(1)[:, None]; T /= length(T)[:, None]
+            strands('cat_lidfur_%s.%s' % (kind, n), N * (R + .0009), N, T, r.uniform(.0026, .0042, cnt), coll, strand, light, .35).parent = l
+            l.location = c; parts.append(l)
     # origins: the head turns about its neck
     for o in [hd] + [q for q in fur_h if q.type == 'MESH']: o.data.transform(Matrix.Translation(-Vector(NECK)))
     hd.location = Vector(NECK) + Vector(LOW); hd.parent = root; bd.parent = root
@@ -426,7 +445,9 @@ def build(collection=None, light=False):
 def blink(k):
     """its lids: 0 open, 1 shut"""
     for o in bpy.data.objects:
-        if o.name.startswith('cat_lid.'): o.rotation_euler = (math.radians(-54 + 92 * k), math.radians(-8 if o.name.endswith('L') else 8), 0)
+        y = math.radians(-10 if o.name.endswith('L') else 10)
+        if o.name.startswith('cat_lid_up'): o.rotation_euler = (math.radians(-52 + 72 * k), y, 0)
+        if o.name.startswith('cat_lid_low'): o.rotation_euler = (math.radians(50 - 31 * k), y, 0)
 
 
 # ================================================================ the proofs

@@ -128,16 +128,16 @@ def tex_face():
     y, x = np.mgrid[0:n, 0:n]
     X, Z = (x + .5) / n * FACE[0] + FACE[2], (1 - (y + .5) / n) * FACE[1] + FACE[3]
     for s in (-1, 1):
-        for cx, cz, r, c, k in ((.046, -.033, .019, '#ee8a72', .36), (.034, .0, .020, '#d99874', .30), (.008, -.029, .007, '#e08c6c', .30)):
+        for cx, cz, r, c, k in ((.046, -.033, .019, '#ee8a72', .46), (.034, .0, .020, '#d99874', .30), (.008, -.029, .007, '#e08c6c', .30)):
             q = (k * np.exp(-((X - s * cx) ** 2 + ((Z - cz) * 1.15) ** 2) / r ** 2))[..., None]
             a[:] = a * (1 - q) + srgb(c) * q
         S = lambda pts: [(s * p, q) for p, q in pts]
         line = '#b9734f'
         stroke(a, S([(.0135, -.026), (.021, -.034), (.0255, -.043), (.0275, -.050)]), (.0007, .0012, .0011, .0005), line, .36)          # nose to mouth
-        stroke(a, S([(.024, -.0150), (.036, -.0188), (.049, -.0150)]), (.0005, .0009, .0004), line, .42)                              # under the eye
+        stroke(a, S([(.024, -.0150), (.036, -.0188), (.049, -.0150)]), (.0005, .0009, .0004), line, .55)                              # under the eye
         stroke(a, S([(.028, -.0215), (.037, -.0240), (.046, -.0215)]), (.0004, .0007, .0003), line, .12)
         for t in (-.6, .1, .8): stroke(a, S([(.0570, .0005 + .002 * t), (.0615, .0015 + .0058 * t), (.0655, .0015 + .0095 * t)]), (.0007, .0007, .0003), line, .55)   # the corner of the eye
-    for z, w, k in ((.0450, .025, .42), (.0530, .028, .34)):                                                       # the forehead
+    for z, w, k in ((.0440, .025, .60), (.0520, .028, .52), (.0595, .018, .30)):                                                       # the forehead
         stroke(a, [(-w, z - .003), (-w * .5, z + .0006), (0, z - .0008), (w * .5, z + .0008), (w, z - .0028)], (.0003, .0008, .0007, .0008, .0003), line, k)
     # the lips, the smile's line
     stroke(a, [(-.016, -.0505), (-.008, -.0528), (0, -.0536), (.008, -.0528), (.016, -.0505)], (.0008, .0022, .0020, .0022, .0008), '#cc6f62', .66)
@@ -155,9 +155,9 @@ def tex_eye():
     r = np.hypot(X, Z)
     st = lambda e, w: np.clip((e - r) / w + .5, 0, 1)[..., None]
     a = np.ones((n, n, 1)) * srgb('#dccabc')
-    a = a * (1 - st(.66, .03)) + srgb('#1a0b07') * st(.66, .03)
+    a = a * (1 - st(.73, .03)) + srgb('#1a0b07') * st(.73, .03)
     ir = srgb('#5c2f14') * (.75 + .5 * np.clip(-Z * 1.6 + .1, 0, 1))[..., None]
-    a = a * (1 - st(.59, .05)) + ir * st(.59, .05)
+    a = a * (1 - st(.66, .05)) + ir * st(.66, .05)
     a = a * (1 - st(.32, .04)) + srgb('#0a0605') * st(.32, .04)
     for cx, cz, q, k in ((-.20, .26, .115, .95),):
         g = (k * np.clip((q - np.hypot(X - cx, Z - cz)) / .03 + .5, 0, 1))[..., None]
@@ -195,9 +195,9 @@ def head(P):
     fold = cone(q, (EYE[0] - .014, -.0780, .0100), (EYE[0] + .001, -.0795, .0130), .0006, .0010)
     fold = np.minimum(fold, cone(q, (EYE[0] + .001, -.0795, .0130), (EYE[0] + .018, -.0705, .0050), .0010, .0005))
     d = cut(d, fold, .004)
-    n = cone(p, (0, -.0745, .005), (0, -.0920, -.0235), .0052, .0084)                               # the nose
+    n = cone(p, (0, -.0745, .005), (0, -.0905, -.0235), .0058, .0094)                               # the nose
     n = join(n, ellipsoid(q, (.0088, -.0832, -.0255), (.0058, .0075, .0052)), .006)
-    d = join(d, n, .010)
+    d = join(d, n, .013)
     d = cut(d, ellipsoid(q, (.0052, -.0878, -.0313), (.0026, .0036, .0022)), .003)
     # the mouth: soft lips, the smile's line, its corners
     d = join(d, ellipsoid(p, (0, -.0718, -.0555), (.022, .0075, .0125)), .014)
@@ -220,8 +220,8 @@ def head(P):
 
 
 HC = V(0, .012, .030)                           # the hair's middle, from E; its lobes run from its edge to the bun, on the axis HB
-HB = V(0, .75, .6614)
-HQ = V(0, -.6614, .75)
+HB = V(0, .70, .7141)
+HQ = V(0, -.7141, .70)
 LOBES = 9
 
 
@@ -316,7 +316,7 @@ def hair(coll, mat):
 Zs = (.56, .62, .70, .80, .90, .985, 1.045, 1.082, 1.115)
 A_ = (.160, .160, .150, .137, .136, .140, .114, .080, .058)
 B_ = (.128, .130, .118, .107, .111, .114, .098, .073, .056)
-Y_ = (.030, .028, .022, .020, .032, .050, .054, .040, .018)
+Y_ = (.030, .028, .022, .024, .044, .064, .064, .046, .020)
 
 
 def torso(P, g=0.0):
@@ -330,7 +330,7 @@ def torso(P, g=0.0):
     return k0 * (k0 - 1) / np.maximum(k1, 1e-6) * .85
 
 
-SH, EL, WR, HA = V(.120, .034, .999), V(.208, -.118, .831), V(.094, -.236, .8100), V(.064, -.247, .8020)
+SH, EL, WR, HA = V(.120, .042, .999), V(.208, -.118, .831), V(.094, -.236, .8100), V(.064, -.247, .8020)
 OPEN_Z = (.55, .70, .80, .90, .975, 1.04, 1.095, 1.13)
 OPEN_W = (.106, .102, .100, .101, .091, .070, .058, .056)
 
@@ -348,7 +348,7 @@ def arm_t(q):
 
 def sleeve(P):
     q = np.abs(P) * V(1, 0, 0) + P * V(0, 1, 1)
-    d = join(cone(q, SH, EL, .058, .053), cone(q, EL, WR, .054, .0385), .030)
+    d = join(cone(q, SH, EL, .054, .050), cone(q, EL, WR, .054, .0385), .030)
     # its folds: rings that slant round the elbow, softer up the arm
     t, _ = arm_t(q)
     ax = (q - EL) @ V(.2, -.75, -.62)
@@ -437,7 +437,7 @@ def cables(coll, mat):
             C = lay(f, A * V(s, 1, 1), n * V(s, 1, 1), reach=.12)
             out += rope('c', C, gradient(f, C, .004), coll, mat)
     for x in (-.075, 0, .075):                                                     # down her back
-        z = np.linspace(1.045 if x == 0 else 1.03, .615, 40)
+        z = np.linspace(1.010, .615, 40)
         C = lay(f, np.stack([np.full(40, x), np.full(40, .02), z], 1), np.tile(V(0, 1, 0), (40, 1)))
         out += rope('c', C, gradient(f, C, .004), coll, mat)
     return out
@@ -528,7 +528,7 @@ def collars(coll, navy, pale):
     """the crossed collars: a pale one against her neck, the kimono's own over it; her left side over her right one"""
     out = []
     for s, up in ((-1, 0.0), (1, .0030)):
-        pts = [V(0, .070, 1.107), V(s * .036, .058, 1.109), V(s * .055, .024, 1.109), V(s * .054, -.012, 1.101), V(s * .043, -.040, 1.087), V(s * .024, -.066, 1.063),
+        pts = [V(-s * .012, .074, 1.105), V(s * .036, .060, 1.108), V(s * .055, .024, 1.109), V(s * .054, -.012, 1.101), V(s * .043, -.040, 1.087), V(s * .024, -.066, 1.063),
                V(s * .003, -.084, 1.034), V(-s * .020, -.092, .984), V(-s * .046, -.093, .948), V(-s * .056, -.093, .915)]
         C = spline(pts, 26)
         f = lambda p: torso(p, 0)
@@ -540,7 +540,7 @@ def collars(coll, navy, pale):
         k = np.interp(np.arange(26), (0, 7, 25), (.4, 1, 1))[:, None]
         low = np.ones(len(C))[:, None]                      # (they go under the bib)
         # below the crossing the pale one is inside, and the under one goes behind the over one
-        n = int(np.argmax(s * C[:, 0] < -.004)) + 1
+        n = 6 + int(np.argmax(s * C[5:, 0] < -.004))
         tp = np.interp(np.arange(n), (n - 6, n - 1), (1, 0))                        # (it slips under, to a point)
         out.append(band('collar_pale', C[:n] + (S * .0125 * k)[:n] * (.25 + .75 * tp[:, None]), N[:n], .006 + .012 * tp, .0020, coll, pale, lift=((.0034 + up) * low)[:n], round_=.0014, side=S[:n]))
         n = int(np.argmax(C[:, 2] < .941)) if s > 0 else n + 2                        # (down behind the bib's edge)
@@ -592,19 +592,19 @@ def lower(coll, m):
     r, c = 22, 15
     s, a = np.meshgrid(np.linspace(.02, .86, r), np.linspace(-1, 1, c), indexing='ij')
     a = math.pi / 2 + a * np.radians(interp((0, .25, .5, 1), (56, 66, 72, 74), s))
-    G = lap_point(s, a, .0055 + .0036 * np.sin(a * 11 + s * 6) * np.clip((s - .3) / .3, 0, 1))
+    G = lap_point(s, a, .0065 + .0055 * np.sin(a * 11 + s * 5) * np.clip((s - .3) / .3, 0, 1))
     uv = np.stack(np.meshgrid(np.linspace(0, .60, r) / .12, np.linspace(0, .34, c) / .12, indexing='ij')[::-1], -1)
     ap = grid('obaachan_apron', G[:, ::-1], coll, m['linen'], uv, thick=.0028)
-    hem = [tube('h', lap_point(np.full(24, .85), np.radians(np.linspace(17, 163, 24)), .0066 + .0022 * np.sin(np.radians(np.linspace(17, 163, 24)) * 15 + .85 * 6)), .0011, coll, m['linen_dark'], 5)]
+    hem = [tube('h', lap_point(np.full(24, .85), np.radians(np.linspace(17, 163, 24)), .0076 + .0055 * np.sin(np.radians(np.linspace(17, 163, 24)) * 11 + .85 * 5)), .0011, coll, m['linen_dark'], 5)]
     # its bib, with its band and its pocket's seams
     X_, Z_ = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(.640, .938, 13))
     w = np.interp(Z_, (.64, .80, .90, .938), (.124, .116, .109, .098))
     G = on_body(X_ * w, Z_, .0140)
-    G[..., 1] -= .0016 * np.sin(X_ * 7 + Z_ * 30) * (1 - X_ ** 2)
+    G[..., 1] -= .0030 * np.sin(X_ * 8 + Z_ * 26) * (1 - X_ ** 2) * np.clip((.90 - Z_) / .08, 0, 1)
     bib = grid('b', G, coll, m['linen'], np.stack([X_ * w / .12, Z_ / .12], -1), thick=.0028)
     line = lambda x, z, r=.0010, g=.0148: tube('h', on_body(np.asarray(x, float), np.asarray(z, float), g), r, coll, m['linen_dark'], 5)
     q = np.linspace(-1, 1, 13)
-    parts = [bib, line(q * .099, np.full(13, .9265)), line(q * .106, np.full(13, .898), .0012), line(np.full(8, -.045), np.linspace(.898, .80, 8)), line(np.full(8, .045), np.linspace(.898, .80, 8))]
+    parts = [bib, line(q * .106, np.full(13, .898), .0012), line(np.full(8, -.045), np.linspace(.898, .80, 8)), line(np.full(8, .045), np.linspace(.898, .80, 8))]
     top = band('b', on_body(q * .0975, np.full(13, .9385), .0136), np.tile(V(0, -1, .1), (13, 1)), .004, .0012, coll, m['linen'], uvs=(.12, .12), side=np.tile(V(0, 0, 1.0), (13, 1)))
     # the straps, up to her shoulders under the cardigan
     for s_ in (-1, 1):
@@ -683,12 +683,12 @@ def hands(coll, mat, nail):
     # her right one flat on the counter, her left one folded over it
     f = V(.935, -.350, -.07); f /= length(f)
     MR = np.stack([f, np.cross(V(0, 0, 1), f) / length(np.cross(V(0, 0, 1), f)), np.cross(f, np.cross(V(0, 0, 1), f) / length(np.cross(V(0, 0, 1), f)))], 1)
-    WR_ = V(-.076, -.243, TOP + .0240)
+    WR_ = V(-.100, -.236, TOP + .0240)
     g = V(-.925, -.375, -.05); g /= length(g)
     b = V(-.06, -.22, 1.0); b -= g * (b @ g); b /= length(b)
     ML = np.stack([g, -np.cross(b, g), b], 1)
-    WL_ = V(.070, -.246, TOP + .0480)
-    lo = lambda P: np.maximum(hand(P, MR, WR_, (6, 8, 8, 10), V(-.112, -.226, .803)), TOP + .0004 - P[:, 2])
+    WL_ = V(.066, -.246, TOP + .0510)
+    lo = lambda P: np.maximum(hand(P, MR, WR_, (6, 8, 8, 10), V(-.122, -.224, .807)), TOP + .0004 - P[:, 2])
     mk = {'R': [], 'L': []}
     hand(WR_[None], MR, WR_, (6, 8, 8, 10), WR_ + V(-.04, .02, 0), 1.0, mk['R']); hand(WL_[None], ML, WL_, (14, 20, 24, 27), WL_ + V(.04, .02, 0), .9, mk['L'])
     up = lambda P: hand(P, ML, WL_, (14, 20, 24, 27), V(.118, -.222, .816), .9)
@@ -709,7 +709,7 @@ def hands(coll, mat, nail):
             x, y = t * np.cos(a), t * np.sin(a)
             G = c - e * .0022 + (x * .0052)[..., None] * e + (y * r_ * .66)[..., None] * w + r_ * .8 * u
             g_ = snap(fld, G.reshape(-1, 3), 5, .01)
-            G = (g_ + gradient(fld, g_) * (.0007 - .0009 * (t.ravel() > .9))[:, None]).reshape(G.shape)
+            G = (g_ + gradient(fld, g_) * (.0004 - .0007 * (t.ravel() > .9))[:, None]).reshape(G.shape)
             if np.min(G[..., 2]) > TOP + .001: nl.append(grid('n', G, coll, nail, wrap=True, cap=True))
         out['hand.' + n] = merge('obaachan_hand.' + n, [o] + nl, coll) if nl else o
     return out
@@ -780,7 +780,7 @@ def eyes(coll, m):
         x = EYE[0] + u
         r2 = np.maximum((RE + .0010) ** 2 - u ** 2 - z ** 2, 0)
         L = E + np.stack([s * x, EYE[1] - np.sqrt(r2) - .0003, z], 1)
-        lash = tube('obaachan_lash.' + n, L, np.interp(u, (-.0145, 0, .012, .0162), (.0005, .0019, .0021, .0005)), coll, m['lash'], 5)
+        lash = tube('obaachan_lash.' + n, L, np.interp(u, (-.0145, 0, .012, .0162), (.0006, .0024, .0025, .0006)), coll, m['lash'], 5)
         u = np.linspace(0, 1, 10)
         x, z = .0150 + .0400 * u, .0290 + .0062 * np.sin(u * 2.5) - .0085 * u ** 2
         P = lay(head, np.stack([s * x, np.full(10, -.02), E[2] + z], 1), np.tile(V(0, -1, 0), (10, 1)))
@@ -818,7 +818,7 @@ def build(collection=None, light=False):
           (.040, .350, .024, 2.2), (.180, .375, .021, .5), (.325, .385, .024, 1.3), (.455, .345, .021, 2.6), (.100, .470, .020, .1), (.265, .480, .022, .8), (.400, .475, .023, 1.9)]
     ft_ = [(x + .2, z - .75, R, t) for x, z, R, t in ((.056, 1.048, .0135, 1.0), (.030, 1.000, .0105, .5), (-.054, 1.022, .0140, 1.6), (-.030, .972, .0110, 2.2), (.060, .945, .0130, .1), (-.06, .86, .013, .4), (.05, .84, .013, .9))]
     m = dict(
-        skin=material('oba_skin', SKIN, tex_face(), rough=.62, spec=.22, sss=.05), nail=material('oba_nail', '#f2bda4', rough=.38), hand=material('oba_hand', SKIN, tex_hand(), rough=.62, spec=.22, sss=.05),
+        skin=material('oba_skin', SKIN, tex_face(), rough=.62, spec=.22, sss=.05), nail=material('oba_nail', '#edb99c', rough=.5), hand=material('oba_hand', SKIN, tex_hand(), rough=.62, spec=.22, sss=.05),
         hair=material('oba_hair', HAIR, hr, hr_n, rough=.62, spec=.28), brow=material('oba_brow', '#9d9294', rough=.85, spec=.1), eye=material('oba_eye', '#3a1d10', tex_eye(), rough=.12, spec=.6),
         lash=material('oba_lash', '#2b1a17', rough=.6), metal=material('oba_metal', '#94775a', rough=.38, metal=.8),
         lens=material('oba_lens', '#050505', rough=.05, spec=.5, alpha=.035),
@@ -828,19 +828,7 @@ def build(collection=None, light=False):
         tabi=material('oba_tabi', '#e4dcdc', rough=.85, spec=.15), zori=material('oba_zori', '#6b4025', rough=.7), strap=material('oba_strap', '#8e2a2e', rough=.7, sheen=.2),
         pin=material('oba_pinwood', '#4e2f1f', rough=.45), ball=material('oba_ball', RED, rough=.18, spec=.55, coat=.6),
         wood=material('oba_stool', '#6d432a', rough=.6), cushion=material('oba_cushion', '#5b3a4a', rough=.9, sheen=.2))
-    # (from the street an eye is one pixel: there it is plainly dark, as painted, with no light in it)
-    T_ = m['eye'].node_tree
-    b_, im = next(n for n in T_.nodes if n.type == 'BSDF_PRINCIPLED'), next(n for n in T_.nodes if n.type == 'TEX_IMAGE')
-    lp, mr, mx = T_.nodes.new('ShaderNodeLightPath'), T_.nodes.new('ShaderNodeMapRange'), T_.nodes.new('ShaderNodeMixRGB')
-    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = 4, 12
-    mx.inputs[2].default_value = (.010, .004, .002, 1)
-    T_.links.new(lp.outputs['Ray Length'], mr.inputs['Value']); T_.links.new(mr.outputs[0], mx.inputs[0]); T_.links.new(im.outputs['Color'], mx.inputs[1])
-    far = mx.outputs[0]
     arm = armature('obaachan', BONES, coll)
-    if not light:
-        T_.links.new(far, b_.inputs['Base Color'])
-        sp = T_.nodes.new('ShaderNodeMapRange'); sp.inputs['From Min'].default_value, sp.inputs['From Max'].default_value, sp.inputs['To Min'].default_value, sp.inputs['To Max'].default_value = 4, 12, .6, 0
-        T_.links.new(lp.outputs['Ray Length'], sp.inputs['Value']); T_.links.new(sp.outputs[0], b_.inputs['Specular IOR Level'])
     P = {}
     # her head
     hd = sculpt('obaachan_head', head, E + V(-.110, -.112, -.226), E + V(.110, .135, .125), .0014, 4400, coll, m['skin'],
@@ -944,7 +932,7 @@ def stage():
     for q0, q1 in ((177, 181), (220.5, 226)):
         g = kit.Build('stage_post', 1); g.box(X(q0, 11.0), X(q1, 11.0), 11.0, 11.05, .15, 2.4, navy, .004); g.done()
     lamp((AT[0] + .45, 14.0, 2.30), 84, '#ffe4c0', .16)
-    lamp((AT[0] + 1.3, 13.2, 1.55), 100, '#ffe6c4', .45)
+    lamp((AT[0] + 1.3, 13.2, 1.55), 125, '#ffe6c4', .45)
     lamp((AT[0] - .9, 15.6, 2.35), 70, '#ffd8a8', .12)
     kit.evening_light()
     return c
