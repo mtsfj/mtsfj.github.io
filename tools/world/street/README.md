@@ -61,6 +61,7 @@ B="blender -b --factory-startup -P"
 $B walk_plan.py                       # where one may walk, the ground's height, the places the eye may have
 $B walk_ground.py -- 32               # the ground (the assembly's street.py), seen from above; and from the painting's place
 $B walk_bake.py -- dojo               # one piece: see PIECES and PEOPLE there; a number after it: a quick look
+$B walk_near.py -- oden                # ichiraku too: the tableware within reach of the eye, in files of its own
 $B walk_trees.py -- cherry            # dojo, machines: the wood, and the leaves in clumps on small cut-out cards
 $B walk_skel.py -- cherry               # machines too: their branches, for the next line
 python3 walk_crowns.py dojo machines cherry   # the trees painted anew (after walk_trees.py, in its place; of the cherry, the wood alone)
@@ -72,6 +73,9 @@ python3 walk_finish.py                # all of it copied to the page, with its l
   (`viewer.sky`, `viewer.power`, `viewer.lamps`), then goes through the view with the table `view.bin` (`kit.view_table`).
 - A face is kept when one of 168 places sees it, and gets room in the picture by its distance to the nearest of them.
 - `ground_w.webp` says whose lamp lights each place of the ground: three tiles of three, in the order of `walk_ground.TILES`.
+- The tableware of the oden bar and of Ichiraku is set apart while they are built (`near.py`, called by `part.py`): objects `near_NAME`
+  and `near_NAME_detail` (labels, letters: in the picture only). `walk_bake.py` leaves them out, `walk_near.py` bakes them into `near_oden.glb`
+  and `near_ramen.glb`. A building baked before that still holds its own: lay the two files only beside one baked again.
 - The trees are read as the screen shows them: the sky's light only.
 
 ## Good to know

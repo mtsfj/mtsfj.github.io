@@ -6,8 +6,8 @@ from common import TOOLS, work
 
 PAGE = os.path.join(TOOLS, 'proofs', 'viewer_walk')
 # first what is seen from the painting's place, the nearest first; then the rest; then who can be moved
-NEAR = ['sol', 'ground', 'ichiraku', 'arcade', 'dagashiya', 'vending', 'dojo', 'kirua_house', 'tower', 'pole', 'tree_dojo', 'tree_dojo_wood', 'tree_machines', 'tree_machines_wood', 'halo']
-THEN = ['oden', 'building_b', 'center', 'end_houses', 'tree_cherry', 'tree_cherry_wood']
+NEAR = ['sol', 'ground', 'ichiraku', 'near_ramen', 'arcade', 'dagashiya', 'vending', 'dojo', 'kirua_house', 'tower', 'pole', 'tree_dojo', 'tree_dojo_wood', 'tree_machines', 'tree_machines_wood', 'halo']
+THEN = ['oden', 'near_oden', 'building_b', 'center', 'end_houses', 'tree_cherry', 'tree_cherry_wood']
 PEOPLE = ['char_obaachan', 'char_cat', 'char_coder']
 
 total, lists = 0, {}

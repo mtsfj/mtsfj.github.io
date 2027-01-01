@@ -10,10 +10,12 @@ _, commit, module = PARTS[name]
 sys.path.insert(0, source(commit))
 part = __import__(module)
 import kit  # noqa: E402
+import near  # noqa: E402
 
 sc = kit.new_scene()
 c = bpy.data.collections.new(name)
 sc.collection.children.link(c)
+near.watch(part, name)                                                         # (the tableware, in objects near_NAME of its own)
 part.build(c)
 bpy.context.view_layer.update()
 if name.startswith('char_') or any(o.modifiers or o.data.shape_keys for o in c.all_objects if o.type == 'MESH'):      # (the figures, as they are posed)

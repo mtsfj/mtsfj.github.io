@@ -102,7 +102,7 @@ if __name__ == '__main__':
                 o.hide_render = True
     plain_boards(name)
     size = int(args()[1]) if len(args()) > 1 else size
-    what = [o for p in parts for o in bpy.data.collections[p].all_objects if not o.name.startswith(('ichiraku_paving', 'oden_pavement'))]
+    what = [o for p in parts for o in bpy.data.collections[p].all_objects if not o.name.startswith(('ichiraku_paving', 'oden_pavement', 'near_'))]      # (near_*: walk_near.py's)
     if 'eye' in how:                                                       # (whole from all round it as well, and from above)
         V = [o.matrix_world @ Vector(c) for o in what if o.type == 'MESH' for c in o.bound_box]
         lo, hi = [min(v[i] for v in V) for i in range(3)], [max(v[i] for v in V) for i in range(3)]
