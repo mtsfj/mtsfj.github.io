@@ -1672,7 +1672,7 @@ def lights(col):
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
     for k, (p_, c_) in enumerate(GLOWS): A('scr%d' % (k + 1), 'POINT', p_, {'0': '#30e8e0', '1': '#ff50c0', '2': '#6080ff', '3': '#ff9a60', '4': '#80e0ff', '5': '#b070ff', '6': '#ff60d8', '7': '#30e8e0', '8': '#ff50c0'}[c_], .55, .06)
     A('office', 'AREA', (7.5, 4.95, 5.9), '#ffcf98', 22, 1.1); A('officeS', 'POINT', (7.5, 4.9, 5.33), '#ffc88a', 11, .06); A('kitchen', 'POINT', (9.62, 5.5, 5.05), '#ffd8a8', 15, .06); A('kitchenA', 'AREA', (9.35, 5.7, 5.9), '#ffe0b8', 14, 1.0); A('mats', 'POINT', (7.37, 6.55, 5.44), '#ffc890', 8, .19); A('matsA', 'AREA', (7.5, 6.6, 5.92), '#ffd8a8', 16, 1.1); A('solo_store', 'POINT', (5.4, 10.1, 2.55), '#ffd8a0', 30, .06); A('solo_store2', 'AREA', (5.35, 9.2, 3.1), '#ffe0b8', 16, .8)
-    A('vendin', 'AREA', (5.475, 3.58, SW + 1.7), '#f0f4ff', 9, .8, sy=.35); A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
+    A('vendin', 'AREA', (5.475, 3.58, SW + 1.7), '#f0f4ff', 9, .8, sy=.35); A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('solo_farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
 
 
 F = {}
@@ -1729,7 +1729,7 @@ def dusk(front):
     """The kit's evening; the painted view adds the last red on the big unit's edge and keeps the doorway's spill low."""
     kit.evening_light(.95, .25, 1.1) if front else kit.evening_light(1.5, 3.2, 2.9); c = bpy.context.scene.collection
     if not front:
-        for n, k in (('sign', 1.0), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 3.4), ('room1', 3.6), ('room2', 3.0), ('room3', 3.0), ('pool', 1.6), ('flank', 2), ('farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
+        for n, k in (('sign', 1.0), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 3.4), ('room1', 3.6), ('room2', 3.0), ('room3', 3.0), ('pool', 1.6), ('flank', 2), ('solo_farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
         o = lamp('low_sun', 'SUN', (0, 0, 9), '#ff7a4a', 3.2, .05, collection=c); o.rotation_euler = Vector((-.42, 1, .33)).to_track_quat('Z', 'Y').to_euler(); o.data.angle = .3      # the last sun down the street, where the painting has it
     if front:
         bpy.data.lights['arc_door'].energy *= .05; bpy.data.lights['arc_room0'].energy *= .3; bpy.data.lights['arc_room1'].energy *= .3; bpy.data.lights['arc_up1'].energy *= .2; bpy.data.lights['arc_room2'].energy *= .3; bpy.data.lights['arc_room3'].energy *= .45; bpy.data.lights['arc_cabfill'].energy *= .5; [setattr(bpy.data.lights['arc_scr%d' % k], 'energy', .2) for k in range(1, 8)]; l_ = lamp('cool', 'AREA', (1.6, 9.6, 2.6), '#5f84c8', 5, 1.2, collection=c); l_.rotation_euler = Vector((-3.0, 2.2, 1.0)).to_track_quat('Z', 'Y').to_euler(); bpy.data.lights['arc_sign'].energy *= .2; bpy.data.lights['arc_signup'].energy *= .22; lamp('low', 'AREA', (4.35, 6.3, 2.64), '#cfe8dc', .6, .06, rot=(0, -30, 0), sy=1.3, collection=c)
