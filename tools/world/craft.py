@@ -364,6 +364,9 @@ class Bench:
         pin = p - mit * bev
         t = self.tone(tint, spread)
         k = len(p)
+        if grain != 1:                                              # (the grain runs with the piece's longest edge)
+            g_ = e[np.argmax(np.linalg.norm(e, axis=1))]; g_ = g_ / np.linalg.norm(g_)
+            along = np.array([[-g_[1], g_[0]], [g_[0], g_[1]]])
         off = np.array([self.r.uniform(0, 5), self.r.uniform(0, 5)])
 
         def V3(q, w):
@@ -373,7 +376,7 @@ class Bench:
         for w, s in ((a, -1), (b, 1)):
             nn = np.zeros((k, 3)); nn[:, A[2]] = s
             f = tuple(range(k))
-            self.add(mat, V3(pin, w), [f if s * chir > 0 else f[::-1]], nn, (pin if grain else pin[:, ::-1]) + off, t)
+            self.add(mat, V3(pin, w), [f if s * chir > 0 else f[::-1]], nn, (pin if grain == 1 else pin @ along) + off, t)
         rings = [(pin, a, None), (p, a + bev, 1), (p, b - bev, 0), (pin, b, None)] if bev else [(p, a, 0), (p, b, 0)]
         for (q0, w0, _), (q1, w1, _) in zip(rings, rings[1:]):
             side = abs(w1 - w0) > bev * 1.01 or not bev
@@ -705,10 +708,11 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
         mp = n.new('Mapping', Vector=uv, Scale=(1, .22, 1))
         bend = noise(3.5, 1.1, 2, .5, 5.5)
         x_ = n.new('SeparateXYZ', Vector=mp.outputs[0]).outputs[0]
-        ph = n.math('ADD', n.math('MULTIPLY', x_, 310.0), n.math('MULTIPLY', bend, 9.0))
+        ph = n.math('ADD', n.math('MULTIPLY', x_, 310.0), n.math('MULTIPLY', bend, 17.0))
         ring = n.math('POWER', n.math('ADD', n.math('MULTIPLY', n.math('SINE', ph), .5), .5), 5.0)
         crack = n.rng(noise(150, .9, 2, .5, 9.9), .63, .70)
         ln = n.math('ADD', n.math('MULTIPLY', ring, n.rng(g2, .3, .7, .35, 1.0)), n.math('MULTIPLY', crack, 1.1), clamp=True)
+        ln = n.math('MULTIPLY', ln, n.rng(noise(1.1, .55, 2, .5, 14.0), .36, .62, .15, 1.15))      # (here plain, there figured)
         col = n.mix(col, n.mix(col, rgb(tuple(v * .55 for v in dark), k), .85), n.math('MULTIPLY', ln, lines))
         height = n.math('SUBTRACT', height, n.math('MULTIPLY', ln, .9))
     if weave:
@@ -749,9 +753,9 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
                 sv_ = noise(22, 100, 4, .6, 21.0)
                 low = n.math('ADD', n.rng(sp.outputs[1], .30, .0, .0, .50), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
                 e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.25, 0, .34))
-        # (real paper or cloth, `through`: most of its light is what the room's lamps send through it, with the shadows of what stands
-        # behind; its own glow is the little that is left. The glb, which has no such light, keeps the whole glow)
-        n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k * (.38 if through else 1))
+        # (real paper or cloth, `through`: no glow of its own, only what the room's lamps send through it, with the shadows of what
+        # stands behind; the glb, where light does not pass through a sheet, is given the glow it has then)
+        n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], 0.0 if through else emit_k)
     if trans:
         n.put(p.inputs['Transmission Weight'], trans); n.put(p.inputs['IOR'], 1.02 if trans == 1 else 1.45)
     if sheen:
@@ -1091,3 +1095,23 @@ def strip(paths, out):
     for q in paths:
         if q != out:
             os.remove(q)
+
+
+def plate_with_holes(b, mat, x0, x1, z0, z1, y, holes, n=28, tint=1.0):
+    """a plate facing -y with round holes (cx, cz, r), each open right through: every hole has its own column of the plate"""
+    hs = sorted(holes)
+    xs = [x0] + [(p[0] + q[0]) / 2 for p, q in zip(hs, hs[1:])] + [x1]
+    for (cx, cz, r), a, c in zip(hs, xs, xs[1:]):
+        V = []
+        for i in range(n):
+            t = 2 * math.pi * i / n
+            d = (math.cos(t), math.sin(t))
+            k = min(((c - cx) if d[0] > 0 else (a - cx)) / d[0] if abs(d[0]) > 1e-6 else 9, ((z1 - cz) if d[1] > 0 else (z0 - cz)) / d[1] if abs(d[1]) > 1e-6 else 9)
+            V += [(cx + r * d[0], y, cz + r * d[1]), (cx + k * d[0], y, cz + k * d[1])]
+        f = [(2 * i, 2 * i + 1, 2 * ((i + 1) % n) + 1, 2 * ((i + 1) % n)) for i in range(n)]
+        b.add(mat, V, f, [(0, -1, 0)] * len(V), [(v[0], v[2]) for v in V], NEUTRAL * tint)
+        for sx, sz in ((a, z0), (a, z1), (c, z0), (c, z1)):                       # (the corners the fan cuts)
+            t = math.atan2(sz - cz, sx - cx) % (2 * math.pi)
+            i = int(t / (2 * math.pi) * n) % n
+            tri = [V[2 * i + 1], (sx, y, sz), V[2 * ((i + 1) % n) + 1]]
+            b.add(mat, tri, [(0, 1, 2)] if np.cross(np.subtract(tri[1], tri[0]), np.subtract(tri[2], tri[0]))[1] < 0 else [(2, 1, 0)], [(0, -1, 0)] * 3, [(v[0], v[2]) for v in tri], NEUTRAL * tint)
