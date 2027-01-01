@@ -866,7 +866,7 @@ def roofs(c):
     b.done(coll=c)
 
     # ---- on the roofs: an aerial, a dish, two vents (kept off the boy's tiles, y 11.3 .. 12.6 along the street eave)
-    b = Build('roof_things', 15)
+    b = Build('wing_roof_things', 15)
     st = R['steel']
     ax, ay, az = xr + .0, 5.6, zr + .20
     b.cyl((ax, ay, az - .05), .016, 1.75, st, seg=10)
@@ -878,11 +878,13 @@ def roofs(c):
             b.tube([(ax - .05 - l, y, zz + .008), (ax - .05 + l, y, zz + .008)], .004, st, 6)
     for a in (20, 140, 260):
         b.tube([(ax, ay, az + 1.0), (ax + .9 * math.cos(math.radians(a)), ay + .9 * math.sin(math.radians(a)), az - .12 - .9 * abs(math.cos(math.radians(a))) * TAN)], .0022, st, 5)
-    for (x, y) in ((-9.2, 12.3), (-9.6, 6.7)):
+    b.done(coll=c)
+    for nm, x, y in (('roof_vent', -9.2, 12.3), ('wing_roof_vent', -9.6, 6.7)):
+        b = Build(nm, 15)
         zz = (ZG if y > YN else ZGW) + (x - (XB - .5)) * TAN + .05
         b.cyl((x, y, zz - .1), .055, .42, R['navy'], seg=16)
         b.lathe([(.10, 0), (.105, .01), (.02, .07), (0, .072)], R['navy'], 16, m=Matrix.Translation((x, y, zz + .33)))
-    b.done(coll=c)
+        b.done(coll=c)
 
 
 # =====================================================================================================================
@@ -940,8 +942,8 @@ def downpipes(c):
         strap(b, qx, qy, z, .032, R['dark'], (XW, qy, z + .012))
     b.done(coll=c)
     bpy.data.objects['pipe_far'].visible_shadow = False                       # (the painter's boards are lit right up to it)
-    b = Build('pipes_back', 23)
     for (x, y, zt, w_) in ((XB - .10, YF - .14, ZG - .07, 0), (XB - .10, YW0 + .14, ZGW - .07, 1)):
+        b = Build('wing_pipe_back' if w_ else 'pipe_back', 23)
         xo = XB - .55 + .06 if not w_ else XB - .50 + .06
         b.lathe([(.034, -.14), (.036, -.12), (.056, -.085), (.056, -.04), (.060, -.03)], R['pipe'], 16, m=Matrix.Translation((xo, y, zt + .03)))
         pipe(b, [(xo, y, zt - .08), (xo, y, zt - .16), (x, y, zt - .40), (x, y, .3), (x - .07, y, .2)], .032, R['pipe'], .06)
@@ -949,7 +951,7 @@ def downpipes(c):
         while z > .5:
             strap(b, x, y, z, .032, R['pipe'], (XB, y, z + .012))
             z -= 1.0
-    b.done(coll=c)
+        b.done(coll=c)
 
 
 # =====================================================================================================================
@@ -1498,6 +1500,7 @@ def small_rooms(c):
     b.done(coll=c)
     # ---- the wing's bedroom, at the near corner: a bookcase, a bed, a lamp
     b = Build('wing_bedroom', 53)
+    b.light((-8.85, YW0 + .30, 6.25), 9, (1.0, .66, .34), .10)
     x0, x1, y0, y1, z0, z1 = xo, -7.75, YW0 + .12, 7.2, 5.02, 6.95
     shell(b, x0, x1, y0, y1, z0, z1, kit.plaster('#b98a68', streaks=0, splash=0), R['oak'], R['ceil'], ('-x', '-y'))
     b.box(-7.98, -7.76, 4.3, 6.6, z0, z0 + 1.7, R['walnut'], .005)
@@ -1827,7 +1830,6 @@ def fittings(c):
     b = Build('window_lights', 76)
     b.light((-7.65, YF - .22, 5.75), 24, (1.0, .66, .34), .10)
     b.light((-9.45, YF - .30, 3.70), 26, (1.0, .66, .34), .10)
-    b.light((-8.85, YW0 + .30, 6.25), 9, (1.0, .66, .34), .10)
     b.box(-7.66, -7.64, YF - .225, YF - .223, 5.90, 5.902, R['cove'], 0)
     b.done(coll=c)
     kit.vent(.34, .30, at=(-8.05, YF + .026, 6.95), face='+Y', coll=c, name='vent_gable')
