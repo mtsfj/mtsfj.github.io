@@ -4508,7 +4508,7 @@ def _merged(objs, name):
     return ob
 
 
-def _seen_faces(ob, clear, rays=44, skip=None):
+def _seen_faces(ob, clear, rays=44, skip=None, eye=None, glass=None, fine=None):
     """which faces some eye outside (or behind a pane) can see: a ray leaves each towards the open. clear: faces that do not stop one"""
     from mathutils.bvhtree import BVHTree
     me = ob.data
@@ -4537,7 +4537,7 @@ def _seen_faces(ob, clear, rays=44, skip=None):
     order = np.argsort(-dots, 1)
     # the panes: what stands in a room is asked whether it sees the outside through one of them
     pane, got = [], set()
-    for f in np.where(clear)[0]:
+    for f in np.where(clear if glass is None else glass)[0]:
         q = co[list(polys[f])]
         if np.linalg.norm(np.cross(q[1] - q[0], q[2] - q[0])) > .012:
             for w in ((.5, .5), (.12, .15), (.88, .15), (.12, .85), (.88, .85), (.5, .15), (.5, .85), (.15, .5), (.85, .5)):
@@ -4548,6 +4548,79 @@ def _seen_faces(ob, clear, rays=44, skip=None):
                     pane.append(g_)
     pane = np.array(pane).reshape(-1, 3)
     ray = tree.ray_cast
+    if eye is not None:                                                  # (only what is seen from about there, and what touches it)
+        framed, cm = np.ones(nv, bool), bpy.context.scene.camera
+        if cm and cm.data.type == 'PERSP':                               # (and in its picture, or a little round it)
+            vf = np.array([tuple(v) for v in cm.data.view_frame(scene=bpy.context.scene)])
+            vf = vf[:, :2] / -vf[:, 2:]
+            M = np.array(cm.matrix_world.inverted())
+            pc = co @ M[:3, :3].T + M[:3, 3]
+            xy = pc[:, :2] / np.maximum(-pc[:, 2:], 1e-6)
+            a_, b_ = vf.min(0), vf.max(0)
+            framed = ((xy > a_ - .06) & (xy < b_ + .06)).all(1) & (pc[:, 2] < 0)
+        # a ray for every pixel of it, from where the eye may stand: what stops one is seen
+        back_, ids, turned = np.where(~np.asarray(clear))[0], np.zeros(nf, bool), np.zeros(nf, bool)
+        inside = framed if cm is not None else np.ones(nv, bool)
+        if cm is not None and inside.any():
+            a_, b_ = np.maximum(xy[inside].min(0), vf.min(0) - .06), np.minimum(xy[inside].max(0), vf.max(0) + .06)
+            px_ = float(np.ptp(vf, 0)[0]) / bpy.context.scene.render.resolution_x
+            R_ = np.array(cm.matrix_world)[:3, :3]
+            for i_, e_ in enumerate([Vector(eye) + Vector(q) for q in ((0, 0, 0), (-.12, 0, -.07), (.12, 0, -.07), (-.12, 0, .07), (.12, 0, .07))]):
+                st_ = px_ * (.8 if i_ == 0 else 1.7)
+                gx, gy = np.meshgrid(np.arange(a_[0] - .03, b_[0] + .03, st_), np.arange(a_[1] - .03, b_[1] + .03, st_))
+                d_ = np.stack([gx.ravel(), gy.ravel(), -np.ones(gx.size)], 1) @ R_.T
+                for v in d_.tolist():
+                    h = ray(e_, v)
+                    if h[2] is not None:
+                        ids[h[2]] = True
+                        if h[1][0] * v[0] + h[1][1] * v[1] + h[1][2] * v[2] > 0:
+                            turned[h[2]] = True
+        seen[back_[ids[:len(back_)]]] = True
+        t_ = np.zeros(nf, np.int32)
+        t_[back_[turned[:len(back_)]]] = 1                               # (a cloth, a tile's underside: seen from behind, it is that side which is baked)
+        me.attributes.new('kturn', 'INT', 'FACE').data.foreach_set('value', t_)
+        for f in np.where(clear)[0]:
+            seen[f] = framed[list(polys[f])].any()
+        # what is laid on something else, within 4 mm (letters, a picture in its frame), is baked onto it
+        on_, more, wide = np.asarray(clear).copy(), [], np.empty(nf, np.float32)
+        me.polygons.foreach_get('area', wide)                            # (not the glass round a neon's core: what is under must be larger)
+        for f in np.where(seen & ~on_ if fine is None else seen & ~on_ & ~fine)[0]:
+            n, q = Vector(nor[f].tolist()), co[list(polys[f])]
+            if n.length < .5:
+                continue
+            to_ = []
+            for p in [cen[f]] + [v * .85 + cen[f] * .15 for v in q[:4]]:
+                h = ray(Vector(p.tolist()) - n * .0002, -n, .0045)
+                if h[0] is None or h[1].dot(n) < .9 or back_[h[2]] == f or wide[back_[h[2]]] < wide[f]:
+                    break
+                to_.append(int(back_[h[2]]))
+            else:
+                on_[f] = True
+                more += to_
+        seen[on_ & ~np.asarray(clear)] = False
+        laid = on_ & ~np.asarray(clear)
+        seen[[f for f in more if not laid[f]]] = True
+        near = np.zeros(nv, bool)
+        for f in np.where(seen)[0]:
+            near[list(polys[f])] = True
+        for f in np.where(~seen & ~laid)[0]:
+            if near[list(polys[f])].any():
+                seen[f] = True
+        lit = np.zeros(nf, bool) if fine is None else np.asarray(fine) & ~np.asarray(clear)
+        if (lit & seen).any():                                           # (a neon or a lamp whole, where a part of it is seen: thin, a ray misses some)
+            from mathutils.kdtree import KDTree
+            at_ = np.where(lit & seen)[0]
+            kd = KDTree(len(at_))
+            for i, f in enumerate(at_):
+                kd.insert(cen[f].tolist(), i)
+            kd.balance()
+            to = np.array(eye) - cen
+            facing = (to * nor).sum(1) > -.25 * np.linalg.norm(to, axis=1)
+            for f in np.where(lit & ~seen & facing)[0]:
+                seen[f] = kd.find(cen[f].tolist())[2] < .03
+        if skip is not None:
+            seen &= ~np.asarray(skip)
+        return seen
     for f in range(nf):
         if skip is not None and skip[f]:
             continue
@@ -4583,15 +4656,15 @@ def _seen_faces(ob, clear, rays=44, skip=None):
     return seen
 
 
-def _room_for_letters(ob, pts, k=2.6):
-    """the islands of the unfolding which carry lettering (pts: its vertices) get k times more room in the picture"""
-    if not len(pts):
-        return np.zeros(len(ob.data.polygons), bool)
+def _room_in_picture(ob, pts, eye=None, clear=None, k=2.6):
+    """the islands of the unfolding sized for what they show: k times more room where there is lettering (pts: its
+    vertices); with an eye, as much as it sees of them (near ones more, what it never sees little)"""
     from mathutils.bvhtree import BVHTree
     me = ob.data
     nl, nf = len(me.loops), len(me.polygons)
     co, vi, uv = np.empty(len(me.vertices) * 3, np.float32), np.empty(nl, np.int32), np.empty(nl * 2, np.float32)
     me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
     me.loops.foreach_get('vertex_index', vi)
     L = me.uv_layers[0].data
     L.foreach_get('uv', uv)
@@ -4599,12 +4672,38 @@ def _room_for_letters(ob, pts, k=2.6):
     st, ct = np.empty(nf, np.int32), np.empty(nf, np.int32)
     me.polygons.foreach_get('loop_start', st)
     me.polygons.foreach_get('loop_total', ct)
-    tree = BVHTree.FromPolygons(co.reshape(-1, 3).tolist(), [vi[a:a + n].tolist() for a, n in zip(st, ct)])
-    hit = set()
-    for p in pts[::3].tolist():
-        q = tree.find_nearest(p, .02)
-        if q[2] is not None:
-            hit.add(q[2])
+    polys = [vi[a:a + n].tolist() for a, n in zip(st, ct)]
+    size = np.ones(nf)
+    if eye is not None:
+        clear = np.zeros(nf, bool) if clear is None else clear
+        tree = BVHTree.FromPolygons(co.tolist(), [p for p, c in zip(polys, clear) if not c])
+        E = [Vector(eye) + Vector(q) for q in ((0, 0, 0), (-.11, 0, .06), (.11, 0, .06), (-.11, 0, -.06), (.11, 0, -.06))]
+        for f in range(nf):
+            q = co[polys[f]]
+            c = q.mean(0)
+            d = float(np.linalg.norm(c - np.array(eye)))
+            ok = False
+            for p in [c] + [c + (v - c) * .8 for v in q[:4]]:
+                p = Vector(p.tolist())
+                for e_ in E:
+                    w = e_ - p
+                    L_ = w.length
+                    w /= L_
+                    if tree.ray_cast(p + w * .004, w, L_ - .01)[0] is None:
+                        ok = True
+                        break
+                if ok:
+                    break
+            size[f] = min(1.5, max(.45, 9.0 / d)) if ok else .24
+    if len(pts):
+        tree = BVHTree.FromPolygons(co.tolist(), polys)
+        hit = set()
+        for p in pts[::3].tolist():
+            q = tree.find_nearest(p, .02)
+            if q[2] is not None:
+                hit.add(q[2])
+        for f in hit:
+            size[f] *= k if size[f] > .3 or eye is None else 1.0
     par = list(range(nf))
 
     def find(i):
@@ -4619,27 +4718,133 @@ def _room_for_letters(ob, pts, k=2.6):
             j = at.setdefault(key, f)
             if j != f:
                 par[find(f)] = find(j)
-    root = np.array([find(f) for f in range(nf)])
+    _, root = np.unique(np.array([find(f) for f in range(nf)]), return_inverse=True)
+    n = root.max() + 1
+    big = np.zeros(n)
+    np.maximum.at(big, root, size)
     of = np.repeat(root, ct)
-    roots = {root[f] for f in hit}
-    for r in roots:
-        m = of == r
-        c = uv[m].mean(0)
-        uv[m] = c + (uv[m] - c) * k
-    L.foreach_set('uv', uv.ravel())
-    return np.isin(root, list(roots))
+    cnt = np.bincount(of, minlength=n)
+    c = np.stack([np.bincount(of, uv[:, i], n) / cnt for i in (0, 1)], 1)
+    uv = c[of] + (uv - c[of]) * big[of][:, None]
+    L.foreach_set('uv', uv.astype(np.float32).ravel())
 
 
-def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest=0.014, name=None, keep=False):
+def _only_vivid(objs):
+    """for a baking: every material shows only what the compositor would take off its pure colour, as a light. Returns what
+    puts them back, or None when there is nothing of the kind"""
+    use = {m for o in objs for m in o.data.materials if m}
+
+    def src(m):
+        for n in (m.node_tree.nodes if m.node_tree else ()):
+            if n.type == 'OUTPUT_AOV' and n.inputs[0].is_linked:
+                return n.inputs[0].links[0].from_socket
+    viv = {m for m in use if src(m)}
+    if not viv:
+        return None
+    new = {}
+    for m in use:
+        if m in viv:
+            q = m.copy()
+            col = src(q)
+            g = Nodes(q.node_tree)
+            col = g.v('SCALE', col, -1.0)
+        else:
+            if None not in new:
+                new[None] = bpy.data.materials.new('kit_black')
+                new[None].use_nodes = True
+            q, col = new[None], (0, 0, 0)
+            g = Nodes(q.node_tree)
+        if m in viv or not new[None].get('set'):
+            for o in [n for n in q.node_tree.nodes if n.type == 'OUTPUT_MATERIAL']:
+                q.node_tree.nodes.remove(o)
+            q.node_tree.links.new(g.n('ShaderNodeEmission', {'Color': col}).outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+            if m not in viv:
+                q['set'] = 1
+        new[m] = q
+    was = {}
+    for o in objs:
+        if o.data not in was:
+            was[o.data] = list(o.data.materials)
+            for i, m in enumerate(was[o.data]):
+                if m:
+                    o.data.materials[i] = new[m]
+
+    def back():
+        for d, ms in was.items():
+            for i, m in enumerate(ms):
+                d.materials[i] = m
+        for q in set(new.values()):
+            bpy.data.materials.remove(q)
+    return back
+
+
+def _nothing_else(objs):
+    """for a baking of what shines by itself: the rest of the scene out of it (quicker). Returns what brings it back"""
+    was = [(o, o.hide_render) for o in bpy.context.scene.objects if o not in objs and o.type in ('MESH', 'LIGHT', 'CURVE', 'FONT')]
+    for o, _ in was:
+        o.hide_render = True
+
+    def show():
+        for o, v in was:
+            o.hide_render = v
+    return show
+
+
+def _only_through(objs):
+    """for a baking: every material shows, as a light, what it lets through of the thing behind it. Returns what puts them back"""
+    new, was = {}, {}
+    for m in {m for o in objs for m in o.data.materials if m}:
+        q = new[m] = m.copy()
+        t = q.node_tree
+        for n in list(t.nodes):
+            kind = n.type
+            if not kind.startswith('BSDF') and kind not in ('EMISSION', 'SUBSURFACE_SCATTERING'):
+                continue
+            outs = [l.to_socket for l in n.outputs[0].links]
+            e = t.nodes.new('ShaderNodeEmission')
+            e.inputs['Color'].default_value = (0, 0, 0, 1)
+            if kind == 'BSDF_TRANSPARENT':
+                e.inputs['Color'].default_value = n.inputs['Color'].default_value
+                if n.inputs['Color'].is_linked:
+                    t.links.new(n.inputs['Color'].links[0].from_socket, e.inputs['Color'])
+            elif kind == 'BSDF_PRINCIPLED':
+                a = t.nodes.new('ShaderNodeMath')
+                a.operation = 'SUBTRACT'
+                a.inputs[0].default_value, a.inputs[1].default_value = 1.0, n.inputs['Alpha'].default_value
+                if n.inputs['Alpha'].is_linked:
+                    t.links.new(n.inputs['Alpha'].links[0].from_socket, a.inputs[1])
+                t.links.new(a.outputs[0], e.inputs['Color'])
+            t.nodes.remove(n)
+            for s in outs:
+                t.links.new(e.outputs[0], s)
+    for o in objs:
+        if o.data not in was:
+            was[o.data] = list(o.data.materials)
+            for i, m in enumerate(was[o.data]):
+                if m:
+                    o.data.materials[i] = new[m]
+
+    def back():
+        for d, ms in was.items():
+            for i, m in enumerate(ms):
+                d.materials[i] = m
+        for q in new.values():
+            bpy.data.materials.remove(q)
+    return back
+
+
+def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest=0.014, name=None, keep=False, eye=None):
     """a part (object, list or collection) as one light .glb for the browser: a single mesh of about `tris` triangles, and
     one picture (size x size, WebP) holding its colours AND the evening's light on them, already through AgX, so the page
     shows it as it is, without lamps nor shaders (unlit). What is hidden inside is taken out, what is under `smallest`
     metres too; the grain, the wear, the bevels' light are baked from the full part onto the light one.
     In the file: 'body', 'lit' (what shines: lamps, neons, lit paper; apart, for the page to make it bloom or go out) and
-    'glass' (clear panes); objects named screen_* and light_* are left out of the baking and kept apart, under their names, a
-    screen's picture coordinates going from 0 to 1 over its face; the lamps (place, colour, watts) are listed in the node's extras. Axes: y up, -z ahead.
+    'glass' (clear panes). A dark or tinted pane: m['kit_pane'] = (r, g, b, opacity), linear, beside kit_glass. m['kit_fine'] = True keeps every vertex of what is of it (a face). What is of a material with m['kit_film'] = True (a stain laid on a wall) is in the picture only. Objects named light_* are baked too but stay objects of their own, under their names (the page
+    dims them); those named screen_* keep their own picture, as it is at rest, on coordinates going from 0 to 1 over their face; the lamps (place, colour, watts) are listed in the node's extras. Axes: y up, -z ahead.
     The light baked is that of the scene as it stands: bake in the assembled street, so that neighbours shade each other.
     The folder's manifest.json (its list of .glb, read by tools/world/viewer) is brought up to date.
+    eye: (x, y, z), when the page looks from about one place only, as the painting does (0.15 m round it at most): the rest is
+    left out, near things get more of the picture, and all shines as seen from the scene's camera.
     Returns a dict (bytes, triangles, texture bytes). keep: leaves the light mesh in the scene, hidden."""
     import time
     T0, spent = [time.time()], {}
@@ -4651,17 +4856,38 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bpy.context.view_layer.update()
     objs = [o for o in dict.fromkeys(_objects(part)) if o.type == 'MESH']
     lamps = [o for o in dict.fromkeys(_objects(part)) if o.type == 'LIGHT']
-    alone = [o for o in objs if o.name.startswith(('screen_', 'light_'))]
+    alone = [o for o in objs if o.name.startswith('screen_')]
     objs = [o for o in objs if o not in alone]
     name = name or os.path.splitext(os.path.basename(path))[0]
-    hi = _merged(objs, name + '_full')
+    apart, twins = {}, []                                                # (light_*: their materials under names of their own, to be told from the rest)
+    for o in objs:
+        if o.name.startswith('light_'):
+            c = bpy.data.objects.new('kit_twin', o.data.copy())
+            sc.collection.objects.link(c)
+            c.matrix_world = o.matrix_world
+            for i, m in enumerate(c.data.materials):
+                if m:
+                    q = m.copy()
+                    apart[q] = o.name
+                    c.data.materials[i] = q
+            twins.append(c)
+    bpy.context.view_layer.update()
+    hi = _merged([o for o in objs if not o.name.startswith('light_')] + twins, name + '_full')
+    for c in twins:
+        d_ = c.data
+        bpy.data.objects.remove(c)
+        bpy.data.meshes.remove(d_)
     me = hi.data
     nf = len(me.polygons)
     mi = np.empty(nf, np.int32)
     me.polygons.foreach_get('material_index', mi)
     mats = list(me.materials)
     isglass = np.array([bool(m and m.get('kit_glass') == 'clear') for m in mats] or [False])
+    film = np.array([bool(m and m.get('kit_film')) for m in mats] or [False])      # (stains: on what is under them, in the picture only)
     islit = np.array([bool(m and m.get('kit_emit') is not None) for m in mats] or [False])
+    pane_ = lambda m: 'pane_' + '_'.join('%.4f' % v for v in m['kit_pane']) if m and m.get('kit_glass') == 'clear' and m.get('kit_pane') is not None else None
+    own = [apart.get(m) or pane_(m) for m in mats]
+    fine = islit | np.array([bool(n) for n in own] or [False]) | np.array([bool(m and m.get('kit_fine')) for m in mats] or [False]) | np.array([bool(m and m.node_tree and any(n.type == 'EMISSION' for n in m.node_tree.nodes)) for m in mats] or [False])   # (neons, lamps)
     clock('merge')
     # the kit's own boxes: 24 vertices and 26 faces each, in a row, their six sides first
     nvx = len(me.vertices)
@@ -4682,7 +4908,14 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bf, bv = bf.reshape(-1, 26), bv.reshape(-1, 24)
     skip = vflat[first] > .5
     skip[bf[:, 6:].ravel()] = True
-    seen = _seen_faces(hi, isglass[mi], skip=skip)
+    skip |= film[mi]
+    seen = _seen_faces(hi, isglass[mi] | film[mi], skip=skip, eye=eye, glass=isglass[mi], fine=fine[mi])
+    behind = None
+    if 'kturn' in me.attributes:                                         # (the places of the faces seen from behind: turned in what is baked as well)
+        t_, c_ = np.empty(nf, np.int32), np.empty(nf * 3, np.float32)
+        me.attributes['kturn'].data.foreach_get('value', t_)
+        me.polygons.foreach_get('center', c_)
+        behind = {tuple(r) for r in np.round(c_.reshape(-1, 3)[t_ > 0] * 2000).astype(int).tolist()}
     clock('seen')
     # the light mesh: the boxes with their bevels folded, as they are; the rest thinned to what is left of the budget
     corner, axis, faces, _ = _BOX
@@ -4731,8 +4964,20 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bm = bmesh.new()
     bm.from_mesh(lo.data)
     bm.faces.ensure_lookup_table()
+    lt_ = bm.faces.layers.int.get('kturn')
+    if lt_ is not None:
+        for f in bm.faces:
+            if f[lt_]:
+                f.normal_flip()
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not seen[f.index] or isbf[f.index] or skip[f.index]], context='FACES')
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.0004)
+    bare = {v for f in bm.faces if not fine[min(f.material_index, len(fine) - 1)] for v in f.verts}
+    if eye is not None:                                                  # (under half a pixel of the painting, edges fold and flat ground is one)
+        for a_, e_ in ((0, 8), (8, 14), (14, 1e9)):
+            vs = [v for v in bm.verts if v in bare and a_ <= (v.co - Vector(eye)).length < e_]
+            bmesh.ops.remove_doubles(bm, verts=vs, dist=.00025 * max(a_, 5.5))
+        fs = [f for f in bm.faces if not fine[min(f.material_index, len(fine) - 1)]]
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(2.5), verts=list({v for f in fs for v in f.verts}), edges=list({e for f in fs for e in f.edges}), delimit={'MATERIAL'})
     left, dead = set(bm.verts), []
     while left:
         st, isl = [left.pop()], []
@@ -4745,14 +4990,14 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
                     left.discard(w)
                     st.append(w)
         P = np.array([tuple(v.co) for v in isl])
-        if np.linalg.norm(np.ptp(P, 0)) < smallest:
+        if np.linalg.norm(np.ptp(P, 0)) < (smallest if eye is None else max(smallest * .7, .0012 * np.linalg.norm(P[0] - np.array(eye)))):
             dead += isl
     bmesh.ops.delete(bm, geom=dead, context='VERTS')
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(lo.data)
     n0 = len(bm.faces)
     bm.free()
-    for a in ('kc', 'ktone', 'kon', 'kedge', 'kflat', 'kbox', 'custom_normal'):
+    for a in ('kc', 'ktone', 'kon', 'kedge', 'kflat', 'kbox', 'kturn', 'custom_normal'):
         if a in lo.data.attributes:
             lo.data.attributes.remove(lo.data.attributes[a])
     bpy.ops.object.select_all(action='DESELECT')
@@ -4779,7 +5024,9 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, area_weight=.2, correct_aspect=False, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
-    _room_for_letters(lo, vco[vflat > 1.5])
+    lmi = np.empty(len(lo.data.polygons), np.int32)
+    lo.data.polygons.foreach_get('material_index', lmi)
+    _room_in_picture(lo, vco[vflat > 1.5], eye, isglass[lmi])
     w_ = np.zeros(len(lo.data.vertices), np.float32)
     if 'kkeep' in lo.data.attributes:
         lo.data.attributes['kkeep'].data.foreach_get('value', w_)
@@ -4803,24 +5050,85 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     lo.data.materials.clear()
     lo.data.materials.append(bmat)
     lo.data.polygons.foreach_set('material_index', np.zeros(len(lmi), np.int32))
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if isglass[f.material_index]], context='FACES')
-    bm.to_mesh(me)
-    bm.free()
-    old = {o: o.hide_render for o in objs}
-    for o in objs:                                                       # (the full merged copy stands for them; the panes too are out)
+    # what is baked: the parts joined, without their panes (those which some lamps light alone, or spare, by their own lot:
+    # a baking goes over the whole picture once for each object)
+    bpy.data.objects.remove(hi)
+    bpy.data.meshes.remove(me)
+    bound = {k for l in bpy.data.objects if l.type == 'LIGHT' for k in (l.light_linking.receiver_collection, l.light_linking.blocker_collection) if k}
+    lots = {}
+    for o in objs:
+        lots.setdefault(frozenset(k for k in bound if o.name in k.all_objects), []).append(o)
+    full, films, hidden, turned_ = [], [], [], []
+    for ks, os_ in lots.items():
+        q = _merged(os_, name + '_lot')
+        g_ = [bool(m and (m.get('kit_glass') == 'clear' or m.get('kit_film'))) for m in q.data.materials] or [False]
+        if any(m and m.get('kit_film') for m in q.data.materials):       # (the stains, on their own)
+            t = q.copy()
+            t.data = q.data.copy()
+            sc.collection.objects.link(t)
+            s_ = [bool(m and m.get('kit_film')) for m in t.data.materials]
+            bm = bmesh.new()
+            bm.from_mesh(t.data)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if not s_[min(f.material_index, len(s_) - 1)]], context='FACES')
+            bm.to_mesh(t.data)
+            bm.free()
+            t.hide_render = True
+            films.append(t)
+        bm = bmesh.new()
+        bm.from_mesh(q.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if g_[min(f.material_index, len(g_) - 1)]], context='FACES')
+        bm.to_mesh(q.data)
+        if behind:
+            bm.faces.ensure_lookup_table()
+            c_ = np.empty(len(q.data.polygons) * 3, np.float32)
+            q.data.polygons.foreach_get('center', c_)
+            back_ = [i for i, r in enumerate(np.round(c_.reshape(-1, 3) * 2000).astype(int).tolist()) if tuple(r) in behind]
+            if back_:                                                    # (on their own: a normal shared with the others would be neither's)
+                t = q.copy()
+                t.data = q.data.copy()
+                sc.collection.objects.link(t)
+                on_ = set(back_)
+                b2 = bmesh.new()
+                b2.from_mesh(t.data)
+                bmesh.ops.delete(b2, geom=[f for i, f in enumerate(b2.faces) if i not in on_], context='FACES')
+                bmesh.ops.reverse_faces(b2, faces=b2.faces[:])
+                for ed in b2.edges:
+                    ed.smooth = len(ed.link_faces) == 2 and ed.calc_face_angle(0) < .6
+                b2.to_mesh(t.data)
+                b2.free()
+                if 'custom_normal' in t.data.attributes:
+                    t.data.attributes.remove(t.data.attributes['custom_normal'])
+                bmesh.ops.delete(bm, geom=[bm.faces[i] for i in back_], context='FACES')
+                bm.to_mesh(q.data)
+                turned_.append((t, ks))
+        bm.free()
+        for o_ in [q] + [t for t, k_ in turned_ if k_ is ks]:
+            for k in ks:
+                k.objects.link(o_)
+                k.collection_objects[-1].light_linking.link_state = k.collection_objects[0].light_linking.link_state
+            full.append(o_)
+        hidden += [(o, o.hide_render) for o in os_]
+    for o, _ in hidden:
         o.hide_render = True
+
+    def choose(low, lots=full):
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in lots:
+            if len(o.data.polygons):
+                o.select_set(True)
+        low.select_set(True)
+        bpy.context.view_layer.objects.active = low
     eng = sc.render.engine
     quality_ = (sc.cycles.samples, sc.cycles.use_denoising)
     globals()['quality'](False, max(2, samples // 3))
-    bpy.ops.object.select_all(action='DESELECT')
-    hi.select_set(True)
-    lo.select_set(True)
-    bpy.context.view_layer.objects.active = lo
+    sc.render.use_persistent_data = False                                # (kept from one baking to the next, the street fills the memory)
+    choose(lo)
     bk = sc.render.bake
+    bk.view_from = 'ACTIVE_CAMERA' if eye is not None and sc.camera else 'ABOVE_SURFACE'
+    clock('joined')
+    out_, in_ = (.016, .05) if eye is None else (.008, .03)             # (with an eye the light mesh is within 2 mm of the full one)
     bk.use_pass_direct = bk.use_pass_indirect = bk.use_pass_diffuse = bk.use_pass_glossy = bk.use_pass_transmission = bk.use_pass_emit = True
-    bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=.016, max_ray_distance=.05, margin=6, margin_type='EXTEND', use_clear=True)
+    bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=in_, margin=6, margin_type='EXTEND', use_clear=True)
     lo2 = None
     if lettered.any():                                                   # (the letters stand 6 mm off a cloth that was simplified: reached from farther)
         me2 = lo.data.copy()
@@ -4836,54 +5144,68 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     def again(kind_):
         if lo2 is None:
             return
-        bpy.ops.object.select_all(action='DESELECT')
-        hi.select_set(True)
-        lo2.select_set(True)
-        bpy.context.view_layer.objects.active = lo2
+        choose(lo2)
         bpy.ops.object.bake(type=kind_, use_selected_to_active=True, cage_extrusion=.032, max_ray_distance=.08, margin=1, margin_type='EXTEND', use_clear=False)
-        bpy.ops.object.select_all(action='DESELECT')
-        hi.select_set(True)
-        lo.select_set(True)
-        bpy.context.view_layer.objects.active = lo
+        choose(lo)
     again('COMBINED')
+    clock('light')
     # the part of the pure colours that no light gives: baked apart (its opposite, as a light), then taken off
-    viv = [m for m in mats if m and any(n.type == 'OUTPUT_AOV' for n in m.node_tree.nodes)]
-    less = None
-    if viv:
-        black = bpy.data.materials.new('kit_black')
-        black.use_nodes = True
-        black.node_tree.nodes.clear()
-        g_ = Nodes(black.node_tree)
-        black.node_tree.links.new(g_.n('ShaderNodeEmission', {'Color': (0, 0, 0)}).outputs[0], g_.n('ShaderNodeOutputMaterial').inputs[0])
-        swap, img2 = [], bpy.data.images.new(name + '_less', big, big, float_buffer=True, is_data=True)
-        for i, m in enumerate(mats):
-            if m in viv:
-                q = m.copy()
-                g_ = Nodes(q.node_tree)
-                src = next(n for n in q.node_tree.nodes if n.type == 'OUTPUT_AOV').inputs[0].links[0].from_socket
-                end = next(n for n in q.node_tree.nodes if n.type == 'OUTPUT_MATERIAL')
-                q.node_tree.links.new(g_.n('ShaderNodeEmission', {'Color': g_.v('SCALE', src, -1.0)}).outputs[0], end.inputs[0])
-                swap.append(q)
-            hi.data.materials[i] = swap[-1] if m in viv else black
+    less, back = None, _only_vivid(full)
+    if back:
+        img2 = bpy.data.images.new(name + '_less', big, big, float_buffer=True, is_data=True)
         tn.image = img2
         sc.cycles.samples = 1
-        bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.016, max_ray_distance=.05, margin=6, margin_type='EXTEND', use_clear=True)
+        show = _nothing_else(full + [lo] + ([lo2] if lo2 else []))
+        bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=in_, margin=6, margin_type='EXTEND', use_clear=True)
         again('EMIT')
+        show()
         less = np.empty(big * big * 4, np.float32)
         img2.pixels.foreach_get(less)
         bpy.data.images.remove(img2)
-        for q in swap + [black]:
-            bpy.data.materials.remove(q)
+        back()
     if lo2 is not None:
         bpy.data.objects.remove(lo2)
         bpy.data.meshes.remove(me2)
-    for o, v in old.items():
+    clock('vivid')
+    # the stains: their own light, and how much they let through of what is under them
+    film_, through = None, None
+    if films:
+        for o in films:
+            o.hide_render = False
+        choose(lo, films)
+        img3 = bpy.data.images.new(name + '_film', big, big, float_buffer=True, is_data=True)
+        tn.image = img3
+        sc.cycles.samples = max(1, samples // 6)
+        bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=out_ + .005, margin=0, use_clear=True)
+        film_ = np.empty(big * big * 4, np.float32)
+        img3.pixels.foreach_get(film_)
+        back = _only_through(films)
+        sc.cycles.samples = 1
+        show = _nothing_else(films + [lo])
+        bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=out_, max_ray_distance=out_ + .005, margin=0, use_clear=True)
+        show()
+        through = np.empty(big * big * 4, np.float32)
+        img3.pixels.foreach_get(through)
+        back()
+        bpy.data.images.remove(img3)
+        film_, through = film_.reshape(-1, 4), through.reshape(-1, 4)
+    for o, v in hidden:
         o.hide_render = v
+    for o in full + films:
+        d_ = o.data
+        bpy.data.objects.remove(o)
+        bpy.data.meshes.remove(d_)
+    clock('stains')
+    stills = [_alone(o) for o in alone]
+    bk.view_from = 'ABOVE_SURFACE'
     clock('bake')
     px = np.empty(big * big * 4, np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(big, big, 4)
     rgb = np.maximum(px[..., :3].reshape(-1, 3), 0)
+    if film_ is not None:
+        on = through[:, 3] > .5
+        rgb[on] = rgb[on] * np.clip(through[on, :3], 0, 1) + np.maximum(film_[on, :3], 0)
     if less is not None:
         rgb = rgb - less.reshape(-1, 4)[:, :3]
     shown = np.clip(_view(rgb), 0, 1).reshape(size, 2, size, 2, 3)
@@ -4913,9 +5235,11 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     P = co.reshape(-1, 3)[vi[tl]][:, [0, 2, 1]] * (1, 1, -1)
     T = uv.reshape(-1, 2)[tl]
     T = np.stack([T[:, 0], 1 - T[:, 1]], 1)
-    kind = np.where(isglass[lmi], 2, np.where(islit[lmi], 1, 0))[tp]
+    names_ = sorted({n for n in own if n})
+    own_ = np.array([3 + names_.index(n) if n else -1 for n in own] or [-1])
+    kind = np.where(own_[lmi] >= 0, own_[lmi], np.where(isglass[lmi], 2, np.where(islit[lmi], 1, 0)))[tp]
     info = _write_glb(path, name, P, T, kind, tex, [dict(at=[round(v, 3) for v in (o.matrix_world.translation.x, o.matrix_world.translation.z, -o.matrix_world.translation.y)],
-                                                         colour=[round(v, 3) for v in o.data.color], watts=round(o.data.energy, 2), kind=o.data.type) for o in lamps], [_alone(o) for o in alone])
+                                                         colour=[round(v, 3) for v in o.data.color], watts=round(o.data.energy, 2), kind=o.data.type) for o in lamps], stills, names_)
     clock('file')
     # the folder's list, for the viewer
     import json
@@ -4923,8 +5247,8 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     with open(os.path.join(fd, 'manifest.json'), 'w') as fh:
         json.dump(dict(files=sorted(f for f in os.listdir(fd) if f.endswith('.glb'))), fh)
     info.update(counts, seconds=spent, faces_full=nf, faces_seen=int(seen.sum()))
-    bpy.data.objects.remove(hi)
-    bpy.data.meshes.remove(me)
+    for q in apart:
+        bpy.data.materials.remove(q)
     sc.render.engine = eng
     sc.cycles.samples, sc.cycles.use_denoising = quality_
     bpy.data.images.remove(out)
@@ -4955,7 +5279,7 @@ def _alone(o):
     if mt is not None:
         e = mt.get('kit_emit')
         c = tuple(u + v for u, v in zip(e, mt.get('kit_rest') or (0, 0, 0))) if e is not None else tuple(mt.get('kit_colour') or mt.diffuse_color[:3])
-    shown = srgb_to_lin(np.clip(_view(np.array(c, float))[0], 0, 1))
+    shown = srgb_to_lin(np.clip(_view(np.array(c, float))[0], 0, 1)).tolist() + ([.05] if mt is not None and mt.get('kit_glass') == 'clear' else [])      # (a pane with nothing on it: seen through)
     T = np.zeros((len(Q), 3, 2))
     if o.name.startswith('screen_'):
         n = nn[ar.argmax()] / max(ar.max(), 1e-12)
@@ -4967,11 +5291,75 @@ def _alone(o):
         up = np.cross(n, right)
         u, v = Q @ right, Q @ up
         T = np.stack([(u - u.min()) / max(np.ptp(u), 1e-6), 1 - (v - v.min()) / max(np.ptp(v), 1e-6)], -1)
+        if ar[keep].sum() / 2 > .98 * np.ptp(u) * np.ptp(v):             # (cut in small ones, flat and full: two triangles do)
+            at = float(np.mean(Q @ n))
+            c_ = [right * x + up * y + n * at for x, y in ((u.min(), v.min()), (u.max(), v.min()), (u.max(), v.max()), (u.min(), v.max()))]
+            Q = np.array([[c_[i] for i in t] for t in ((0, 1, 2), (0, 2, 3))])
+            t_ = ((0, 1), (1, 1), (1, 0), (0, 0))
+            T = np.array([[t_[i] for i in t] for t in ((0, 1, 2), (0, 2, 3))], float)
     o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
-    return o.name, Q.reshape(-1, 3)[:, [0, 2, 1]] * (1, 1, -1), T.reshape(-1, 2), [round(float(x), 4) for x in shown]
+    still = None
+    if o.name.startswith('screen_') and mt is not None and mt.node_tree and mt.get('kit_glass') != 'clear' and any(n.type in ('TEX_IMAGE', 'EMISSION') for n in mt.node_tree.nodes):
+        still = _still(o, Q, T)
+    return o.name, Q.reshape(-1, 3)[:, [0, 2, 1]] * (1, 1, -1), T.reshape(-1, 2), [round(float(x), 4) for x in shown], still
 
 
-def _write_glb(path, name, P, T, kind, tex, lamps, alone=()):
+def _still(o, Q, T, most=224):
+    """the picture a screen shows at rest, as a small WebP laid on the coordinates T of its triangles Q"""
+    sc = bpy.context.scene
+    du = np.linalg.norm(np.ptp(Q.reshape(-1, 3)[:, :2], 0))
+    dv = np.ptp(Q.reshape(-1, 3)[:, 2])
+    w, h = (most, max(16, int(most * dv / max(du, 1e-6)))) if du > dv else (max(16, int(most * du / max(dv, 1e-6))), most)
+    me = bpy.data.meshes.new('kit_still')
+    me.from_pydata(Q.reshape(-1, 3).tolist(), [], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(Q))])
+    t = T.reshape(-1, 2).copy()
+    t[:, 1] = 1 - t[:, 1]
+    me.uv_layers.new(name='UV').data.foreach_set('uv', t.astype(np.float32).ravel())
+    low = bpy.data.objects.new('kit_still', me)
+    sc.collection.objects.link(low)
+    m = bpy.data.materials.new('kit_still')
+    m.use_nodes = True
+    tn = m.node_tree.nodes.new('ShaderNodeTexImage')
+    m.node_tree.nodes.active = tn
+    me.materials.append(m)
+
+    def one():
+        im = bpy.data.images.new('kit_still', w, h, float_buffer=True, is_data=True)
+        tn.image = im
+        bpy.ops.object.select_all(action='DESELECT')
+        o.select_set(True)
+        low.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        sc.cycles.samples = 4
+        bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.004, max_ray_distance=.012, margin=4, margin_type='EXTEND', use_clear=True)
+        a = np.empty(w * h * 4, np.float32)
+        im.pixels.foreach_get(a)
+        bpy.data.images.remove(im)
+        return a.reshape(-1, 4)[:, :3]
+    show = _nothing_else([o, low])
+    rgb = one()
+    back = _only_vivid([o])
+    if back:
+        rgb = rgb - one()
+        back()
+    show()
+    a = np.clip(_view(rgb), 0, 1).reshape(h, w, 3)
+    im = bpy.data.images.new('kit_still', w, h)
+    im.pixels.foreach_set(np.concatenate([a, np.ones((h, w, 1), np.float32)], 2).astype(np.float32).ravel())
+    f = os.path.join(bpy.app.tempdir, 'kit_still.webp')
+    im.filepath_raw, im.file_format = f, 'WEBP'
+    im.save(quality=88)
+    with open(f, 'rb') as fh:
+        data = fh.read()
+    os.remove(f)
+    bpy.data.images.remove(im)
+    bpy.data.objects.remove(low)
+    bpy.data.meshes.remove(me)
+    bpy.data.materials.remove(m)
+    return data
+
+
+def _write_glb(path, name, P, T, kind, tex, lamps, alone=(), names=()):
     """a .glb by hand: 16-bit places and picture coordinates (KHR_mesh_quantization), unlit materials, one WebP"""
     import json
     lo, hi = P.min(0), P.max(0)
@@ -4986,8 +5374,8 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=()):
         views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(b), **({'target': target} if target else {}), **({'byteStride': stride} if stride else {})))
         blob += b
         return len(views) - 1
-    nt = 0
-    for i, nm in enumerate(('body', 'lit', 'glass')):
+    nt, own = 0, []
+    for i, nm in enumerate(('body', 'lit', 'glass', *names)):
         s = np.repeat(kind[::1] == i, 3)
         if not s.any():
             continue
@@ -5004,15 +5392,17 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=()):
         acc.append(dict(bufferView=view(q.tobytes(), 34962, 8), componentType=5122, count=len(u), type='VEC3', min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist()))
         at = dict(POSITION=a)
         m = dict(name=nm, doubleSided=True, extensions={'KHR_materials_unlit': {}}, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1))
-        if nm != 'glass':
+        if nm != 'glass' and not nm.startswith('pane_'):
             acc.append(dict(bufferView=view(u[:, 3:].tobytes(), 34962, 4), componentType=5123, normalized=True, count=len(u), type='VEC2'))
             at['TEXCOORD_0'] = len(acc) - 1
             m['pbrMetallicRoughness']['baseColorTexture'] = dict(index=0)
         else:
             m['alphaMode'] = 'BLEND'
-            m['pbrMetallicRoughness']['baseColorFactor'] = [.16, .10, .20, .13]
+            m['pbrMetallicRoughness']['baseColorFactor'] = [.16, .10, .20, .13] if nm == 'glass' else [float(v) for v in nm.split('_')[1:]]
         acc.append(dict(bufferView=view(ix.tobytes(), 34963), componentType=5125 if big else 5123, count=int(ix.size), type='SCALAR'))
-        prims.append(dict(attributes=at, indices=len(acc) - 1, material=len(mats)))
+        (prims if i < 3 else own).append(dict(attributes=at, indices=len(acc) - 1, material=len(mats)))
+        if i >= 3:
+            own[-1] = (nm, own[-1])
         mats.append(m)
     iv = view(tex)
     blob += b'\0' * (-len(blob) % 4)
@@ -5022,14 +5412,22 @@ def _write_glb(path, name, P, T, kind, tex, lamps, alone=()):
              images=[dict(mimeType='image/webp', bufferView=iv)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)],
              accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))],
              extensionsUsed=['KHR_materials_unlit', 'KHR_mesh_quantization', 'EXT_texture_webp'], extensionsRequired=['KHR_mesh_quantization', 'EXT_texture_webp'])
-    for nm, q_, t_, col in alone:
+    for nm, pr in own:                                                   # (light_*: in the same picture, each a node)
+        g['meshes'].append(dict(name=nm, primitives=[pr]))
+        g['nodes'].append(dict(name=nm, mesh=len(g['meshes']) - 1, translation=g['nodes'][0]['translation'], scale=[k] * 3))
+        g['scenes'][0]['nodes'].append(len(g['nodes']) - 1)
+    for nm, q_, t_, col, still in alone:
         a = len(acc)
         q_, t_ = q_.astype(np.float32), t_.astype(np.float32)
         o_ = q_.mean(0)
         q_ = q_ - o_
         acc.append(dict(bufferView=view(q_.tobytes(), 34962), componentType=5126, count=len(q_), type='VEC3', min=q_.min(0).tolist(), max=q_.max(0).tolist()))
         acc.append(dict(bufferView=view(t_.tobytes(), 34962), componentType=5126, count=len(t_), type='VEC2'))
-        mats.append(dict(name=nm, doubleSided=True, extensions={'KHR_materials_unlit': {}}, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorFactor=[*col, 1])))
+        mats.append(dict(name=nm, doubleSided=True, extensions={'KHR_materials_unlit': {}}, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1, baseColorFactor=[*col, 1][:4]), **({'alphaMode': 'BLEND'} if len(col) > 3 else {})))
+        if still:
+            g['images'].append(dict(mimeType='image/webp', bufferView=view(still)))
+            g['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(g['images']) - 1))))
+            mats[-1]['pbrMetallicRoughness'] = dict(metallicFactor=0, roughnessFactor=1, baseColorTexture=dict(index=len(g['textures']) - 1))
         g['meshes'].append(dict(name=nm, primitives=[dict(attributes=dict(POSITION=a, TEXCOORD_0=a + 1), material=len(mats) - 1)]))
         g['nodes'].append(dict(name=nm, mesh=len(g['meshes']) - 1, translation=[float(x) for x in o_]))
         g['scenes'][0]['nodes'].append(len(g['nodes']) - 1)
