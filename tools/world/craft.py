@@ -594,7 +594,7 @@ def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, 
                     b.push(o); b.M = b.M @ R.to_4x4()
                     for q_ in (-L / 2 + .03, L / 2 - .03):
                         b.chips('dirt', q_ - .004, q_ + .004, h * .18, h * .24, -th / 2 - .0013, 1, .008, False, 3.0)
-                    if b.r.random() < .55:
+                    if b.r.random() < .22:
                         b.chips('bare', -L / 2 + .01, L / 2 - .01, -h / 2 + .003, h / 2 - .01, -th / 2 - .0012, b.r.randint(1, 5), .011, True, 1.0, .8)
                     b.pop()
                 b.skin(mat, -L / 2 + .004, L / 2 - .004, -h / 2 + .004, h / 2 - .004, -th / 2 - .0006, .11, R, o, tt, h * .9)
@@ -661,7 +661,7 @@ def shine(c, k):
 
 
 def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, fine=0.0, rough=(0.55, 0.85), bump=0.3,
-             metal=0.0, spec=.5, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, coat=0.0,
+             metal=0.0, spec=.5, lines=0.0, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, sheen=0.0, coat=0.0,
              gain=1.0):
     """su, sv: the grain's scale across and along the piece (per metre); stain: a second colour in patches (rust, moss, worn
     paint); grad: (edge colour, centre) over a 0..1 pane, for lit paper; emit: its light's colour"""
@@ -683,6 +683,16 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
     col = n.mix(col, n.mix(col, rgb(dark, k), 0.85), n.rng(g2, 0.62, 0.38, 0.0, blotch))
     col = n.mix(col, n.mix(col, (1, 1, 1, 1), 0.10), n.rng(g3, 0.55, 0.75, 0.0, 0.25 + fine))
     height = n.math('ADD', g1, n.math('MULTIPLY', g3, 0.35))
+    if lines:                                                     # (the year rings cut by the saw: fine dark lines, bent, some open)
+        mp = n.new('Mapping', Vector=uv, Scale=(1, .22, 1))
+        bend = noise(3.5, 1.1, 2, .5, 5.5)
+        x_ = n.new('SeparateXYZ', Vector=mp.outputs[0]).outputs[0]
+        ph = n.math('ADD', n.math('MULTIPLY', x_, 75.0), n.math('MULTIPLY', bend, 26.0))
+        ring = n.math('POWER', n.math('ADD', n.math('MULTIPLY', n.math('SINE', ph), .5), .5), 5.0)
+        crack = n.rng(noise(95, 1.0, 2, .5, 9.9), .64, .72)
+        ln = n.math('ADD', n.math('MULTIPLY', ring, n.rng(g2, .3, .7, .35, 1.0)), n.math('MULTIPLY', crack, 1.1), clamp=True)
+        col = n.mix(col, n.mix(col, rgb(tuple(v * .55 for v in dark), k), .85), n.math('MULTIPLY', ln, lines))
+        height = n.math('SUBTRACT', height, n.math('MULTIPLY', ln, .9))
     if weave:
         mp = n.new('Mapping', Vector=uv, Scale=(weave, weave, 1))
         ck = n.new('TexWave', Vector=mp.outputs[0], Scale=1.0)
@@ -718,13 +728,20 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             fib = noise(30, 150, 2, .5, 1.0)
             e = n.mix(e, n.mix(e, (0, 0, 0, 1), .10), n.rng(fib, .55, .4))
             if len(grad) > 4:                                             # (old stains, in the foot of the pane and its outer edge)
-                sv_ = noise(11, 44, 5, .70, 21.0)
+                sv_ = noise(5, 24, 3, .55, 21.0)
                 low = n.math('ADD', n.rng(sp.outputs[1], .20, .0, .0, .42), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
-                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .72, 1.05, 0, .8))
+                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.15, 0, .75))
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
     if trans:
         n.put(p.inputs['Transmission Weight'], trans); n.put(p.inputs['IOR'], 1.02 if trans == 1 else 1.45)
-    if alpha is not None:
+    if sheen:
+        # (a pane's own glint: a thin veil of light, nothing else)
+        tr = n.new('BsdfTransparent').outputs[0]
+        em = n.new('Emission', Color=(.75, .85, 1, 1), Strength=.9).outputs[0]
+        mx = n.new('MixShader'); n.put(mx.inputs[0], sheen); n.put(mx.inputs[1], tr); n.put(mx.inputs[2], em)
+        out = n.new('OutputMaterial', Surface=mx.outputs[0])
+        m['glass'] = sheen
+    elif alpha is not None:
         # (thin glass: see-through straight on, a reflection at a glancing look; light passes as if it were not there)
         lw = n.math('ADD', n.math('MULTIPLY', n.math('POWER', n.new('LayerWeight', Blend=.5).outputs[1], 5.0), .55), .06)
         tr = n.new('BsdfTransparent', Color=(.93, .96, .97, 1)).outputs[0]
@@ -765,8 +782,14 @@ def export_glb(objs, path, size=512):
         o.select_set(False)
     pl.select_set(True); bpy.context.view_layer.objects.active = pl
     mats = {o.data.materials[0].name: o.data.materials[0] for o in objs}
+    area = {}
+    for o in objs:
+        k_ = o.data.materials[0].name
+        area[k_] = area.get(k_, 0) + sum(f.area for f in o.data.polygons)
     out = {}
+    big = size
     for name, m in mats.items():
+        size = big if area[name] > 4 or m['pane'] else big // 2 if area[name] > .5 else big // 4      # (small things, small pictures)
         t = m.node_tree
         pr = next(x for x in t.nodes if x.type == 'BSDF_PRINCIPLED')
         k = 1.0 if m['pane'] else 2.0
