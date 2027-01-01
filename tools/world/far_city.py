@@ -104,7 +104,7 @@ class Build:
         self.f += [tuple(j + i for j in f) for f in o.f]; self.m += o.m; self.c += o.c
 
 
-EDGE = lin((150, 92, 104)) * 0.75              # the last light along the eaves and the ridges
+EDGE = lin((196, 122, 124)) * 1.15              # the last light along the eaves and the ridges
 EDGE0 = EDGE
 
 
@@ -116,9 +116,9 @@ def slope(B, rng, e0, e1, r0, r1, col, ribs, thick=0.14):
         n = -n
     col = np.array(col)
     pts = [e0, e1, r1, r0] if np.linalg.norm(r1 - r0) > 0.05 else [e0, e1, r1]
-    B.face(pts, TILE, col * 0.80)
+    B.face(pts, TILE, col * (0.55 if ribs > 0 else .85))
     B.face([p - n * thick for p in pts[::-1]], WALL, col * 0.45)
-    B.beam(e0 - n * thick, e1 - n * thick, 0.10, thick * 1.5, WALL, col * 1.3 + EDGE, up=n)          # the eave's edge
+    B.beam(e0 - n * thick, e1 - n * thick, 0.10, thick * 1.3, WALL, col * 1.1 + EDGE * .8, up=n)          # the eave's edge
     if ribs <= 0:
         return
     L = np.linalg.norm(e1 - e0); u = (e1 - e0) / L; k = max(2, int(L / ribs)); base = r0 - e0
@@ -143,7 +143,7 @@ def slope(B, rng, e0, e1, r0, r1, col, ribs, thick=0.14):
         B.face([m + o + u * r * math.cos(t_) + n * r * math.sin(t_) for t_ in np.linspace(0, 2 * math.pi, 7)[:-1]], TILE, c * 1.5 + EDGE * .5)
 
 
-def cap(B, a, b, col, w=0.34, h=0.30, end=True):
+def cap(B, a, b, col, w=0.22, h=0.24, end=True):
     """a ridge's cap, with its end tiles"""
     B.beam(np.array(a) - (0, 0, 0.05), np.array(b) - (0, 0, 0.05), w, h, TILE, col)
     if end:
@@ -158,13 +158,13 @@ def roof(B, rng, x0, x1, y0, y1, z, kind, pitch, col, ribs, eave=0.75, over=0.5,
         b = Build(); roof(b, rng, y0, y1, -x1, -x0, 0, 'x', pitch, col, ribs, eave, over, wall)
         B.add(b, 0, 0, z, math.pi / 2); return
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; half = (y1 - y0) / 2 + eave; rise = half * pitch; zr = z + rise - eave * pitch; ze = z - eave * pitch
-    capc = np.array(col) * 1.35 + EDGE * 0.8
+    capc = np.array(col) * 1.2 + EDGE
     if kind == 'x':
         a, b = x0 - over, x1 + over
         for sy in (-1, 1):
             slope(B, rng, (a, cy + sy * half, ze), (b, cy + sy * half, ze), (a, cy, zr), (b, cy, zr), col, ribs)
             for x in (a, b):                                              # the verge's tiles
-                B.beam((x, cy + sy * half, ze), (x, cy, zr), 0.24, 0.16, TILE, capc * 0.95)
+                B.beam((x, cy + sy * half, ze), (x, cy, zr), 0.16, 0.16, TILE, capc * 1.1)
         cap(B, (a - 0.05, cy, zr), (b + 0.05, cy, zr), capc)
         g = ((y1 - y0) / 2) * pitch
         for x, s in ((x0, -1), (x1, 1)):                                  # the gables, their boards and vent
@@ -184,7 +184,7 @@ def roof(B, rng, x0, x1, y0, y1, z, kind, pitch, col, ribs, eave=0.75, over=0.5,
     ry = half - ins; c1 = [(cx - W + ins, cy - ry, zt), (cx + W - ins, cy - ry, zt), (cx + W - ins, cy + ry, zt), (cx - W + ins, cy + ry, zt)]
     for i in range(4):
         slope(B, rng, c0[i], c0[(i + 1) % 4], c1[i], c1[(i + 1) % 4], col, ribs)
-        B.beam(c0[i], c1[i], 0.28, 0.20, TILE, capc)
+        B.beam(c0[i], c1[i], 0.18, 0.18, TILE, capc)
     if t == 1.0:
         cap(B, (cx - W + ins, cy, zt), (cx + W - ins, cy, zt), capc)
     else:                                                                 # the small gable that finishes an irimoya
@@ -219,7 +219,7 @@ def window(B, rng, side, a, z, w, h, at_, lit, kind='two', fine=True):
     m = LIT if lit else WALL
     half = w / 2
     if lit and fine:                                                      # its warmth on the wall around it
-        for g_, k_ in ((.30, .020), (.14, .050)):
+        for g_, k_ in ((.10, .045),):
             pane(a - half - g_, a + half + g_, z - g_, z + h + g_, .012 + .05 * k_, LIT, c * k_ * np.array([1.0, .55, .60]))
     if kind == 'two' and lit and rng.random() < 0.35:                     # a curtain half drawn
         pane(a - half, a, z, z + h, 0.03, m, c); pane(a, a + half, z, z + h, 0.03, m, c * 0.55)
@@ -261,10 +261,10 @@ TILES = [(90, 66, 86), (80, 62, 84), (98, 68, 84), (76, 58, 78), (104, 70, 80), 
 def house(seed, W=9.0, L=7.5, floors=2, kind='x', pitch=0.52, fine=True, litp=0.45, skirt=None, wing=False, front='two'):
     """one house: its middle at the origin, its front towards -y, its ground at z = 0 (a stone footing goes down the slope)"""
     rng = np.random.default_rng(seed); B = Build()
-    wall = lin(WALLS[rng.integers(len(WALLS))]) * rng.uniform(1.3, 1.9) * (1 if fine else 1.25); tile = lin(TILES[rng.integers(len(TILES))]) * rng.uniform(1.5, 2.2)
+    wall = lin(WALLS[rng.integers(len(WALLS))]) * rng.uniform(1.3, 1.9) * (1 if fine else 1.25); tile = lin(TILES[rng.integers(len(TILES))]) * rng.uniform(1.0, 1.5)
     global EDGE
-    EDGE = EDGE0 * (1 if fine else 1.35); tile = tile * (1 if fine else 1.45)
-    wood = lin((74, 48, 58)); ribs = 0.31 if fine else 0
+    EDGE = EDGE0 * (1 if fine else .62); tile = tile * (1 if fine else 1.45)
+    wood = lin((74, 48, 58)); ribs = 0.52 if fine else 0
     x0, x1, y0, y1 = -W / 2, W / 2, -L / 2, L / 2; fl = 2.75
     stone = lin((92, 74, 92)) * rng.uniform(0.7, 1.0)
     B.box(x0 - 0.25, x1 + 0.25, y0 - 0.25, y1 + 0.25, -5.0, 0.28, WALL, stone, 'd')
@@ -676,14 +676,14 @@ def materials():
                 c = n.mix(1.0, c, n.ramp(g, [(0.3, (196, 186, 200)), (0.7, (255, 255, 255))]), 'MULTIPLY')
                 c = n.mix(1.0, c, n.comb(k, k, k), 'MULTIPLY'); rough = 0.85
             else:                                                         # the tiles' courses, a lichen here and there
-                course = n.math('FRACT', n.math('MULTIPLY', z, 6.4)); k = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.30, course), 0.62, 0.45)
+                course = n.math('FRACT', n.math('MULTIPLY', z, 3.6)); k = n.math('MULTIPLY_ADD', n.smooth(0.0, 0.25, course), 0.66, 0.42)
                 g = n.noise(p, 2.2, 4, 0.7); run = n.noise(n.vmath('MULTIPLY', p, (3.0, 3.0, 0.4)), 1.0, 4, 0.7); moss = n.smooth(0.60, 0.74, n.noise(p, 0.55, 5, 0.7)); c = n.mix(n.math('MULTIPLY', moss, 0.5), c, (*lin((92, 92, 92)), 1)); c = n.mix(1.0, c, n.ramp(run, [(0.34, (176, 166, 190)), (0.58, (255, 255, 255))]), 'MULTIPLY')
                 c = n.mix(1.0, c, n.comb(k, k, k), 'MULTIPLY')
                 c = n.mix(1.0, c, n.ramp(g, [(0.3, (190, 186, 206)), (0.7, (255, 250, 255))]), 'MULTIPLY'); rough = 0.60
             b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = rough
             b.inputs['Specular IOR Level'].default_value = 0.35
             lift = n.new('ShaderNodeAddShader'); n.t.links.new(b.outputs[0], lift.inputs[0])                       # the dusk's own mauve in every shadow
-            n.t.links.new(n.emit(n.mix(1.0, c, (0.62, 0.42, 0.66, 1), 'MULTIPLY'), 0.15), lift.inputs[1]); s = lift.outputs[0]
+            n.t.links.new(n.emit(n.mix(1.0, c, (0.62, 0.42, 0.66, 1), 'MULTIPLY'), 0.21), lift.inputs[1]); s = lift.outputs[0]
         n.out(town_haze(n, s, 1.5 if name == 'town_lit' else 1.0)); out.append(m)
     return out
 
@@ -770,11 +770,11 @@ HERO = [
     (676, 213, -7.0, 598.0, dict(seed=22, W=8.4, L=6.0, floors=2, kind='x', pitch=0.62, litp=0.55)),
     (655, 208, 0.0, 600.5, dict(seed=23, W=4.4, L=7.0, floors=2, kind='y', pitch=0.92, litp=0.75)),
     (617, 196, 8.0, 611.0, dict(seed=3, W=9.4, L=5.4, floors=1, kind='hip', pitch=0.55, litp=0.3)),
-    (627, 230, 0.0, 595.5, dict(seed=14, W=6.2, L=8.0, floors=2, kind='y', pitch=0.94, litp=0.9)),
-    (629, 214, 0.0, 600.5, dict(seed=5, W=4.6, L=4.4, floors=1, kind='x', pitch=0.62, litp=0.4)),
+    (628, 232, 0.0, 591.5, dict(seed=14, W=4.5, L=6.0, floors=2, kind='y', pitch=0.94, litp=0.9)),
+    (626, 213, 0.0, 600.5, dict(seed=5, W=6.4, L=4.4, floors=1, kind='hip', pitch=0.72, litp=0.4)),
     (609, 216, 0.0, 594.0, dict(seed=6, W=6.0, L=5.0, floors=2, kind='x', pitch=0.55, litp=0.6)),
-    (645, 254, 0.0, 581.5, dict(seed=16, W=5.4, L=8.0, floors=2, kind='y', pitch=0.72, litp=0.9)),
-    (681, 246, 10.0, 579.5, dict(seed=27, W=9.0, L=5.2, floors=2, kind='x', pitch=0.52, litp=0.95)),
+    (645, 254, 0.0, 581.5, dict(seed=16, W=4.8, L=6.0, floors=2, kind='y', pitch=0.72, litp=0.9)),
+    (681, 246, 10.0, 579.5, dict(seed=27, W=6.2, L=4.6, floors=2, kind='x', pitch=0.52, litp=0.95)),
     (660, 240, -14.0, 585.0, dict(seed=28, W=5.6, L=5.0, floors=2, kind='x', pitch=0.52, litp=0.95)),
     (690, 222, 9.0, 591.5, dict(seed=8, W=5.0, L=5.0, floors=2, kind='x', pitch=0.52, litp=0.95)),
     # right of the lane, turned to it: tall houses, their gables lit by the lamps
@@ -798,11 +798,11 @@ def catalogue(mats):
     kinds = ['x', 'hip', 'x', 'iri', 'x', 'hip', 'x', 'iri', 'y', 'x']
     for i in range(18):
         W = 5.6 + (i * 1.7) % 3.6; L = 5.2 + (i * 0.9) % 1.5
-        a = dict(W=W, L=L, floors=1 + i % 2, kind=kinds[i % 10], pitch=0.50 + 0.03 * (i % 5), litp=(0.75 if (i // 2) % 2 else 0.34), skirt=i % 3 == 1, wing=i % 6 == 2)
+        a = dict(W=W, L=L, floors=1 + i % 2, kind=kinds[i % 10], pitch=0.50 + 0.03 * (i % 5), litp=(0.85 if (i // 2) % 2 else 0.50), skirt=i % 3 == 1, wing=i % 6 == 2)
         near.append((to_mesh('house_%02d' % i, house(100 + i, **a), mats), W, L + (2 if a['wing'] else 0), to_mesh('yard_%02d' % i, yard(500 + i, W, L + (1.6 if a['wing'] else 0)), mats)))
     for i in range(30):
         W = 6.0 + (i * 1.9) % 4.6; L = 5.4 + (i * 0.7) % 1.6
-        a = dict(W=W, L=L, floors=1 + i % 2, kind=kinds[i % 10], pitch=0.50 + 0.03 * (i % 6), litp=(0.78 if (i // 2) % 2 else 0.42), skirt=i % 4 == 1, fine=False)
+        a = dict(W=W, L=L, floors=1 + i % 2, kind=kinds[i % 10], pitch=0.50 + 0.03 * (i % 6), litp=(0.85 if (i // 2) % 2 else 0.55), skirt=i % 4 == 1, fine=False)
         far.append((to_mesh('house_far_%02d' % i, house(300 + i, **a), mats), W, L, None))
     return near, far
 
@@ -810,7 +810,7 @@ def catalogue(mats):
 def build(collection):
     rng = np.random.default_rng(20260); col = collection; L = lanes(); mats = materials(); objs = []
     def put(name, me, x, y, z=None, yaw=0.0, s=1.0, sz=None):
-        o = bpy.data.objects.new(name, me); col.objects.link(o)
+        o = bpy.data.objects.new('%s.%05dx' % (name, len(objs)), me); col.objects.link(o)
         o.location = (x, y, float(hill(x, y)) if z is None else z); o.rotation_euler = (0, 0, yaw); o.scale = (s, s, sz or s)
         o['kind'] = 'solid'; objs.append(o); return o
     taken, trees, houses, shrubs = [], [], [], []
@@ -839,7 +839,7 @@ def build(collection):
                     for off in (0, 10, 20):
                         xx, yy = np.interp(t + off, s, P[:, 0]), np.interp(t + off, s, P[:, 1])
                         put('town_props', pr[rng.integers(8)], xx + nx * w_ * sd, yy + ny * w_ * sd, yaw=a_)
-            if y > 150:
+            if y > 150 and (j == 0 or abs(x) > 16 + .085 * y):                # (one lit lane in the painting's gap)
                 put('town_lamp', lp, x + nx * 2.0 * side, y + ny * 2.0 * side, yaw=math.atan2(-ny * side, -nx * side) + math.pi / 2)
                 if y < 520 and (k % 2 == 0 or y < 330) and y > 225:
                     lights.append((x + nx * 2.4 * side, y + ny * 2.4 * side, 5.0, 1.0))
@@ -908,10 +908,17 @@ def build(collection):
     # -- the houses dealt along the lanes across
     near, far = catalogue(mats); plots = [to_mesh('plot_%d' % i, plot(960 + i), mats) for i in range(6)]
     tr = [to_mesh('tree_%d' % i, tree(i, 'round' if i % 3 else 'cypress'), mats) for i in range(7)]
-    T = lambda x, y, r: any((x - a) ** 2 + (y - b) ** 2 < (r + c) ** 2 for a, b, c in taken)
+    cells, seen_n = {}, [0]                                               # what is taken, by squares of 8 m
+    def T(x, y, r):
+        for a, b, c in taken[seen_n[0]:]:
+            for i in range(int((a - c - 7) // 8), int((a + c + 7) // 8) + 1):
+                for j in range(int((b - c - 7) // 8), int((b + c + 7) // 8) + 1):
+                    cells.setdefault((i, j), []).append((a, b, c))
+        seen_n[0] = len(taken)
+        return any((x - a) ** 2 + (y - b) ** 2 < (r + c) ** 2 for a, b, c in (cells.get((int(x // 8), int(y // 8)), ()) if r <= 7 else taken))
     laneP = np.concatenate(L); count = 0
     clear = lambda x, y, r: np.min((laneP[:, 0] - x) ** 2 + (laneP[:, 1] - y) ** 2) > (r + 1.3) ** 2
-    rows = [(terrace(k), k) for k in range(92) if terrace(k) < 1285] + [(174.5, -5), (186.0, -1), (197.0, -6), (208.0, -2), (219.0, -3), (230.0, -4), (241.0, -7)] + [((terrace(k) + terrace(k + 1)) / 2, k) for k in range(8, 91) if terrace(k) < 1250 and k % 8 not in (5, 6)]
+    rows = [(terrace(k), k) for k in range(92) if terrace(k) < 1285] + [(174.5, -5), (186.0, -1), (197.0, -6), (208.0, -2), (219.0, -3), (230.0, -4), (241.0, -7)] + [((terrace(k) + terrace(k + 1)) / 2, k) for k in range(0, 91) if terrace(k) < 1250 and k % 8 not in (5, 6)]
     for D, k in rows:
         if k % 8 == 6:                                                    # a street runs here
             continue
@@ -921,7 +928,7 @@ def build(collection):
             blk = rng.random() < (0.006 if D < 700 else 0.014) and 330 < D < 960 and (D > 620 or not -0.13 < x / D < 0.09)
             if blk:
                 me, w, l = fl[rng.integers(4)]; yd = None
-            sc = float(np.interp(D, [238, 275, 420, 900], [0.76, 0.62, 0.59, 0.66])) * (1 if yd or not blk else 1.15); w, l = w * sc, l * sc
+            sc = float(np.interp(D, [186, 238, 275, 420, 900], [0.62, 0.54, 0.47, 0.47, 0.60])) * (1 if yd or not blk else 1.15); w, l = w * sc, l * sc
             cx = x + w / 2 + 0.4; cy = D + (wave(cx, k) if k >= 0 else 1.5 * math.sin(cx / 7)) + rng.normal() * (2.3 if k >= 0 else .6)
             q = abs(cx - MID(D)) / half
             if rng.random() < smooth(0.86, 1.30, q) * 0.72 or (k > 0 and noise2(cx / 38, D / 38, 91) > 0.87):      # gardens and fields between, and more of them outwards
@@ -995,6 +1002,8 @@ def build(collection):
         D = 1135 + rng.uniform(-8, 8); trees.append((P(c, D), D, fc.EYE - (row - fc.CY) * D / fc.F))
     for t in trees:
         x, y = t[:2]
+        if y < 540 and len(t) == 2 and not clear(x, y, 1.6):              # (no crown against a lamp)
+            continue
         s = rng.uniform(0.5, 0.8) if y < 330 else rng.uniform(0.6, 1.0) if y < 1200 else rng.uniform(0.9, 1.6)
         if len(t) == 3:
             for i in range(22):                                           # a clump, its top on the painted row
@@ -1011,11 +1020,11 @@ def build(collection):
         if k >= 0 and (k % 8 == 6 or k % 8 == 2):
             for x in np.arange(MID(D) - 105 - 0.11 * D, MID(D) + 105 + 0.11 * D, 21.0 if k % 8 == 6 else 60.0):
                 xx = x + rng.uniform(-3, 3); yy = D + (2.6 if k % 8 == 6 else 4.2) + wave(xx, k)
-                if not T(xx, yy, 0.3):
+                if not T(xx, yy, 0.3) and abs(xx) > 16 + .085 * yy:
                     put('town_lamp', lp, xx, yy)
     objs.append(ground(col, L, np.array([o.location[:2] for o in objs if o.name.startswith('town_lamp')])))
-    if not fc.PLAIN:
-        for o in [o for o in objs if o.name.startswith('town_lamp') and o.location.y < 640]:
+    if False:                                                             # (no glow in the air: the painter's lamps are points)
+        for o in []:
             halo(col, o.location.x + .67 * math.sin(o.rotation_euler.z), o.location.y - .67 * math.cos(o.rotation_euler.z), o.location.z + 5.3)
     print('houses', count + len(HERO), 'trees', len(trees), 'groves', groves, 'lamps lit', len(lights))
     # -- the light: the lamps on their lanes, the violet of the dusk from the left
@@ -1023,7 +1032,7 @@ def build(collection):
     for o in objs:
         only.objects.link(o)
     for i, (x, y, h, k) in enumerate(lights):
-        l = bpy.data.lights.new('town_lamp_light', 'POINT'); l.color = tuple(lin((255, 124, 88))); l.energy = 1500 * k * (1.7 if i < 2 else 1); l.shadow_soft_size = 0.35
+        l = bpy.data.lights.new('town_lamp_light', 'POINT'); l.color = tuple(lin((255, 124, 88))); l.energy = 1500 * k * (1.7 if i < 2 else 1 if y < 245 else .22); l.shadow_soft_size = 0.35
         o = bpy.data.objects.new('town_lamp_light', l); col.objects.link(o); o.location = (x, y, float(hill(x, y)) + h); o.light_linking.receiver_collection = only
     l = bpy.data.lights.new('town_dusk', 'SUN'); l.energy = 2.3; l.color = tuple(lin((255, 158, 160))); l.angle = 0.25
     o = bpy.data.objects.new('town_dusk', l); col.objects.link(o)

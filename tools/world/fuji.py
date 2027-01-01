@@ -147,6 +147,15 @@ STREAKS = [[(613, 274, 1.2), (609, 285, 2.6), (612, 295, 1.5), (615, 304, .3)], 
            [(630, 264, .8), (655, 285, 1.5), (675, 301, 2.0), (692, 317, 1.7), (707, 328, 1.0), (722, 340, 1.7), (738, 348, 1.9), (760, 361, 1.0), (778, 370, .8)],
            [(640, 272, .8), (652, 281, 1.6), (667, 293, 1.8), (676, 300, .5)]]
 CREAM = [[(611, 261, 6.5), (607, 270, 6.0), (603, 279, 4.6), (600, 284, 2.5)], [(602, 287, 2.3), (604, 297, 2.2), (606, 306, 2.0), (609, 313, 1.2)]]      # the summit's lit patch, its tongue
+# the lit face as he cut it: its lower edge (column, row), the rock that breaks through, the lilac streaks under it
+LOWER = [(462, 344), (466, 351), (470, 354), (480, 351), (481, 359), (486, 358), (492, 353), (500, 350), (508, 347), (512, 349), (518, 349), (522, 346), (527, 347), (532, 349), (538, 344), (545, 340), (552, 338),
+         (556, 339), (561, 335), (566, 333), (570, 333), (575, 330), (578, 325), (580, 317), (584, 312), (590, 305), (592, 300), (594, 296), (597, 291), (600, 286), (603, 281)]
+ROCKS = [[(581, 278, .3), (574, 281, .9), (567, 287, 1.3), (564, 293, .8), (560, 300, .7), (557, 306, 1.5), (551, 312, 1.6), (546, 318, 1.8), (541, 321, .4)], [(560, 294, .4), (555, 299, 1.1), (552, 306, .9)],
+         [(548, 300, .9), (545, 305, 1.8), (543, 311, .8), (544, 316, .5)], [(576, 306, 1.0), (574, 312, 1.5), (571, 320, 1.1)], [(569, 315, .5), (566, 322, .4)], [(533, 316, .5), (529, 321, 1.3), (526, 324, .5)],
+         [(523, 326, .4), (517, 332, 1.3), (509, 339, .6)], [(493, 342, .7), (487, 348, 1.4), (480, 351, .5)], [(528, 337, .5), (523, 341, .4)], [(536, 340, .6), (532, 344, .3)], [(565, 320, .2), (560, 329, .35), (554, 336, .2)], [(492, 350, .5), (486, 354, .5)]]
+LILAC = [[(463, 346, 1.5), (458, 352, 3.0), (455, 357, 2.0)], [(520, 349, 1.8), (505, 354, 2.1), (490, 361, 1.4), (470, 370, .5), (461, 374, .2)], [(535, 350, 1.4), (520, 358, 1.1), (500, 365, .9), (485, 370, .9), (470, 376, .5), (463, 379, .2)],
+         [(503, 352, 1.4), (487, 358, 1.1), (475, 363, .9), (461, 370, .4)], [(476, 353, 1.4), (465, 358, 1.4), (455, 363, .5), (447, 369, .2)], [(555, 340, 1.4), (553, 348, .9)], [(547, 341, 1.4), (535, 349, .9)],
+         [(558, 345, .3), (554, 355, .3), (552, 360, .2)], [(550, 362, .2), (546, 370, .2)]]
 NOTCH = [[(600, 260, 3.4), (599, 268, 2.4), (597, 278, .6)]]
 
 
@@ -162,7 +171,7 @@ def drawn(c, r, lines, rag=0.0):
 
 def mountain(col, na=2600, nr=900):
     prof = solve(profiles())
-    phi = np.linspace(-math.pi, math.pi, na, endpoint=False)
+    phi = np.linspace(-math.pi, math.pi, na, endpoint=False) if not fc.PLAIN else np.concatenate([np.linspace(-math.pi - .14, .1, na - 150, endpoint=False), np.linspace(.1, math.pi - .14, 150, endpoint=False)])      # (the page: fine where the street sees it)
     t = np.linspace(0, 1, nr)
     r = 30 + (R_MAX - 30) * (0.40 * t + 0.60 * t ** 2.6)
     P, R = np.meshgrid(phi, r, indexing='ij')
@@ -225,6 +234,11 @@ def mountain(col, na=2600, nr=900):
     field = smooth(2380, 2700, h + 700 * streak + 260 * patch) * smooth(6, -1, deg - arete(R) + 10 * streak) * smooth(150, 195, deg) * (1 - smooth(0.25, 0.55, islands(u, q, h, deg)))
     snow = np.maximum(snow, field); lit = np.maximum(lit, field * smooth(-0.40, -0.16, face + 0.2 * streak)) * (1 - .9 * notch_)
     lit = lit * (1 - 0.75 * pocket)
+    # towards the street nothing is left to chance: the face as painted
+    front = smooth(168, 180, deg) * (y < D0 + 260); lc = np.array(LOWER, float); cut = np.interp(c_, lc[:, 0], lc[:, 1]); rg_ = 3.0 * grain + 2.0 * streak
+    day = smooth(.5, -.5, r_ - cut + rg_) * smooth(461, 463, c_) * smooth(604, 602, c_) * (1 - drawn(c_, r_, ROCKS, .5 * rg_)) * (1 - notch_); day = np.maximum(day, tg)
+    vio = np.maximum(np.maximum(drawn(c_, r_, LILAC, .5 * rg_), drawn(c_, r_, STREAKS, .5 * rg_)), notch_)
+    snow = snow * (1 - front) + np.maximum(day, vio) * front; lit = lit * (1 - front) + day * front
     h = h + 15.0 * snow * smooth(200, 400, R)                              # its thickness: an edge that throws a shadow
     # cool shade along the drifts' edges; away from the painter's side the light is plainer
     k_ = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); k_ /= k_.sum(); bl = sum(w_ * np.roll(snow, i_ - 4, 0) for i_, w_ in enumerate(k_)); bl = sum(w_ * np.roll(bl, i_ - 4, 1) for i_, w_ in enumerate(k_))
@@ -319,7 +333,7 @@ def rock_material():
     chip = n.new('ShaderNodeTexVoronoi', feature='F1'); n.put(chip.inputs['Vector'], n.vmath('MULTIPLY', p, (1.0, 1.0, 1.6))); chip.inputs['Scale'].default_value = 1 / 26.0; stone = n.sep(chip.outputs['Color'])[0]
     crumb = n.math('MULTIPLY_ADD', spur, 0.54, n.math('MULTIPLY_ADD', rill, 0.34, n.math('MULTIPLY', stone, 0.12)))          # what only shows from near by
     fine = n.noise(p, 0.022, 6, 0.65); veins = n.noise(p, 0.006, 5, 0.6, 1.2)
-    broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62), n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.5), 0.75))))
+    broken = n.smooth(0.44, 0.56, n.math('MULTIPLY_ADD', n.math('SUBTRACT', fine, 0.5), 0.30, snow))
     soft = n.math('MULTIPLY_ADD', snow, 0.84, n.math('MULTIPLY_ADD', fine, 0.45, n.math('MULTIPLY_ADD', rill, -0.10, -0.075)))
     crisp = n.smooth(0.50, 0.545, soft); broken = n.math('ADD', n.math('MULTIPLY', broken, n.math('SUBTRACT', 1.0, near)), n.math('MULTIPLY', crisp, near))      # near by, a sharp edge of snow lying between the ribs
     c = n.mix(1.0, col, n.ramp(fine, [(0.25, (150, 150, 150)), (0.75, (255, 255, 255))]), 'MULTIPLY')
@@ -460,7 +474,7 @@ def clouds(col, prof):
         sm = tmp.modifiers.new('s', 'SMOOTH'); sm.factor = 0.5; sm.iterations = 6
         t1 = bpy.data.textures.new('puffs', 'VORONOI'); t1.noise_scale = 9.0; t3 = bpy.data.textures.new('puffs', 'VORONOI'); t3.noise_scale = 4.3; t4 = bpy.data.textures.new('puffs', 'VORONOI'); t4.noise_scale = 2.1
         t2 = bpy.data.textures.new('wisps', 'CLOUDS'); t2.noise_scale = 2.2; t2.noise_depth = 4
-        for t, s, mid in ((t1, -3.4, 0.42), (t3, -1.9, 0.45), (t4, -0.95, 0.48), (t2, 0.45, 0.5)):
+        for t, s, mid in ((t1, -3.4, 0.42), (t3, -1.5, 0.45), (t4, -0.45, 0.48), (t2, 0.18, 0.5)):
             dd = tmp.modifiers.new('d', 'DISPLACE'); dd.texture = t; dd.strength = s; dd.mid_level = mid
         dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
         bpy.data.objects.remove(tmp)
@@ -491,7 +505,7 @@ def clouds(col, prof):
 
 
 # more banks all around the flank, behind it from the painting's eye: (which one, angle about the summit, radius, height, scale, turn)
-CLOUD_RAMP = [(0.0, (70, 60, 88)), (0.28, (84, 67, 96)), (0.46, (118, 83, 110)), (0.64, (156, 99, 120)), (0.80, (204, 118, 126)), (1.0, (248, 158, 146))]
+CLOUD_RAMP = [(0.0, (76, 61, 88)), (0.28, (86, 67, 95)), (0.46, (106, 76, 103)), (0.64, (132, 86, 109)), (0.80, (174, 104, 117)), (1.0, (204, 120, 126))]
 
 
 def billow(col, name, seed, L=520.0, W=230.0, H=150.0, vox=5.0):
@@ -506,7 +520,7 @@ def billow(col, name, seed, L=520.0, W=230.0, H=150.0, vox=5.0):
     b = np.array(b); v, f = _ico(2); V = (v[None] * b[:, 3, None, None] + b[:, None, :3]).reshape(-1, 3); low = V[:, 2] < 0; V[low, 2] *= .22       # the flat base
     T = (f[None] + (np.arange(len(b)) * len(v))[:, None, None]).reshape(-1, 3); o = fc.mesh('tmp', V, T, col)
     m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; m = o.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 7
-    for kind, sc, st in (('CLOUDS', 130, 46), ('VORONOI', 74, -44), ('VORONOI', 36, -22), ('VORONOI', 17, -10), ('CLOUDS', 8, 5)):
+    for kind, sc, st in (('CLOUDS', 130, 46), ('VORONOI', 74, -44), ('VORONOI', 36, -17), ('VORONOI', 17, -5), ('CLOUDS', 8, 2)):
         t = bpy.data.textures.new('billow', kind); t.noise_scale = sc
         if kind == 'CLOUDS':
             t.noise_depth = 4
@@ -634,7 +648,7 @@ def sun(col, lit):
 
 
 def build(collection):
-    f, prof = mountain(collection, *((720, 260) if fc.PLAIN else (1400, 480) if __name__ != '__main__' else (2600, 900)))
+    f, prof = mountain(collection, *((950, 330) if fc.PLAIN else (1400, 480) if __name__ != '__main__' else (2600, 900)))
     cs = clouds(collection, prof)
     cs += around(collection, cs)
     sun(collection, [f] + cs)

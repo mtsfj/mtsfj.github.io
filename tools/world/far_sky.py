@@ -29,31 +29,25 @@ ZM = lambda row: fc.EYE + (fc.CY - row) * MX
 GLOW = em((117, 70, 104)) - em((103, 60, 96))    # what the crescent adds to the sky behind it
 
 
+SHADE = [(40, 566), (43, 562), (48, 557), (52, 553.5), (57, 549), (62, 546.8), (68, 546), (74, 545.5), (77, 546.5), (79, 551), (84, 552.5), (92, 553.5), (96, 556), (101, 558), (105, 563), (110, 566), (114, 565.5), (121, 564.5), (126, 567), (130, 570)]      # (row, column)
+
+
 def moon(col):
     """a whole sphere; only the crescent the painter left is lit"""
     c = Vector(fc.at(577.0, 87.0, 1.0)) - Vector((0, 0, fc.EYE)); c = c.normalized() * D_MOON
-    r = 44.0 / fc.F * c.y
-    bm_v, bm_f = sphere(96, 48); n = c.normalized()
+    r = 45.5 / fc.F * c.y                                                 # (a little over his circle, which trims it)
+    bm_v, bm_f = sphere(*((160, 80) if fc.PLAIN else (420, 210))); n = c.normalized(); m, q = fc.material('far_moon')
     ob = fc.mesh('far_moon', bm_v * r + np.array(c) + (0, 0, fc.EYE), bm_f, col)
-    side = Vector((1, 0, 0)); side = (side - n * side.dot(n)).normalized(); up = side.cross(n) * -1
-    if up.z < 0:
-        up = -up
-    a = math.radians(53); t = math.radians(2)                            # the light: from behind on the left
-    s = (-(side * math.cos(t) + up * math.sin(t)) * math.sin(a) + n * math.cos(a)).normalized()
-    m, q = fc.material('far_moon')
-    g = q.new('ShaderNodeNewGeometry'); nn = g.outputs['Normal']; p = q.vmath('SCALE', q.pos()); p.node.inputs[3].default_value = 1 / r
-    lit = q.vmath('DOT_PRODUCT', nn, tuple(s), out=1)
-    seas = q.noise(p, 2.6, 5, 0.6); rag = q.noise(p, 7.0, 4, 0.7); lit = q.math('MULTIPLY_ADD', q.math('SUBTRACT', seas, 0.5), 0.45, q.math('MULTIPLY_ADD', q.math('SUBTRACT', rag, 0.5), 0.38, lit))      # (craters along its edge of shade)
-    k = q.math('MULTIPLY', q.smooth(0.0, 0.16, lit), q.math('MULTIPLY_ADD', q.smooth(0.38, 0.62, seas), 0.45, 0.62))
-    k = q.math('MULTIPLY', k, q.math('SUBTRACT', 1.0, g.outputs['Backfacing']))
-    k = q.math('MULTIPLY', k, q.smooth(0.92, 0.45, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))
-    k = q.math('MULTIPLY', k, q.smooth(-0.99, -0.78, q.vmath('DOT_PRODUCT', nn, tuple(up), out=1)))       # the upper horn melts into the sky
+    # where his light stops, by row; its seas; its upper horn bluish and thin; the dark side barely guessed
+    co, ro = fc.seen(bm_v * r + np.array(c) + (0, 0, fc.EYE)); e = np.array(SHADE, float)
+    rag = 1.3 * (fbm2(co / 2.4, ro / 2.4, 5, 0, 3) - .5); k = smooth(1.3, -1.1, co - np.interp(ro, e[:, 0], e[:, 1]) + rag) * smooth(44.7, 43.5, np.hypot(co - 577, ro - 87)) * smooth(41, 47, ro) * smooth(131, 128.5, ro)
+    sea = sum(d_ * np.exp(-(((co - x) / a) ** 2 + ((ro - y) / b) ** 2)) for x, y, a, b, d_ in ((551, 89, 2.2, 3.4, .55), (546.5, 77, 1.8, 1.6, .7), (549, 97, 3.5, 5, .22), (543, 64, 2, 3, .25), (554, 104, 3, 3, .25), (541, 90, 2.5, 6, .16), (558, 117, 4, 2.6, .18)))
+    k = k * np.clip(1 - sea, .2, 1) * (.86 + .5 * (fbm2(co / 5, ro / 5, 6, 0, 4) - .5)); k = (.94 * k + .07) * (bm_v @ np.array(n) < 0)
+    tint = np.stack([np.interp(ro, [44, 62, 80, 128], v) for v in np.stack([em((105, 72, 115)) - em((92, 56, 98)), em((112, 74, 112)) - em((96, 57, 96)), GLOW, GLOW], 1)], 1) * k[:, None]
+    fc.set_value(ob, k, 'moon'); fc.set_colour(ob, tint if not fc.PLAIN else tint + fc.sky_colour(np.tile(np.array(c), (len(k), 1)) + bm_v * r))
     tr = q.new('ShaderNodeBsdfTransparent'); a = q.new('ShaderNodeAddShader')
-    q.t.links.new(tr.outputs[0], a.inputs[0]); q.t.links.new(q.emit((*GLOW, 1), k), a.inputs[1]); q.out(a.outputs[0])
-    ob.data.materials.append(m)
-    v = bm_v @ np.array(s); cc = smooth(0.0, 0.16, v)[:, None] * GLOW
-    fc.set_colour(ob, cc + fc.sky_colour(np.tile(np.array(c), (len(v), 1)) + bm_v * r))
-    ob['kind'] = 'backdrop'; quiet(ob)
+    q.t.links.new(tr.outputs[0], a.inputs[0]); q.t.links.new(q.emit(q.attr('Col'), 1.0), a.inputs[1]); q.out(a.outputs[0])
+    ob.data.materials.append(m); ob['kind'] = 'backdrop'; quiet(ob)
     return ob
 
 
@@ -120,7 +114,10 @@ def dissolve(n, s, z0, z1, tint, dusk, c):
     s = n.mixs(n.math('MULTIPLY', n.math('SUBTRACT', 1.0, here), n.math('MULTIPLY', n.smooth(450.0, 2900.0, d), 0.62)), s, n.emit(glow((142, 88, 104))))
     s = n.mixs(f, s, n.emit(veil))
     under = n.math('MULTIPLY', n.smooth(z0 + (z1 - z0) * 0.40, z0 + (z1 - z0) * 0.12, z), n.math('GREATER_THAN', far, 0.98))       # lost in the haze: what is behind shows (Fuji's ridge)
-    rim = n.attr('rim', 'Fac'); under = n.math('MAXIMUM', under, rim)                              # and the skirt's edge melts into the mist
+    if dusk[0] > 160:                                                     # the ruin's foot stops where Fuji's ridge passes before it
+        px, _, pz = n.sep(g.outputs['Position']); zr = n.math('MULTIPLY_ADD', n.math('SUBTRACT', px, (756 - fc.CX) * D_MONO / fc.F), -0.46, ZM(346.2))
+        under = n.math('MAXIMUM', under, n.math('MULTIPLY', n.smooth(5.0, -3.0, n.math('SUBTRACT', pz, zr)), n.math('GREATER_THAN', far, 0.98)))
+    rim = n.attr('rim', 'Fac'); under = n.math('MAXIMUM', n.math('MAXIMUM', under, n.smooth(0.62, 0.97, lost)), rim)                              # and the skirt's edge melts into the mist
     return n.mixs(under, s, n.new('ShaderNodeBsdfTransparent').outputs[0])
 
 
@@ -141,7 +138,7 @@ def materials(z0, z1, tint, name, dusk):
                 mo = n.math('SUBTRACT', n.math('MULTIPLY', n.noise(p, 0.05, 4, 0.7), 1.5), n.math('MULTIPLY', n.sep(w.outputs[1])[1], 0.22)); rain = n.noise(n.vmath('MULTIPLY', p, (0.55, 0.55, 0.05)), 1.0, 5, 0.7); c = n.mix(1.0, c, n.ramp(rain, [(0.30, (150, 138, 156)), (0.48, (226, 220, 226)), (0.66, (255, 255, 255))]), 'MULTIPLY'); c = n.mix(n.math('MULTIPLY', n.smooth(0.52, 0.74, mo), 0.45), c, rgba((112, 106, 96)))      # moss, tile by tile
             else:                                                         # the grain, streaks of weather
                 f = n.noise(n.vmath('MULTIPLY', p, (1.1, 1.1, 0.12)), 0.9, 5, 0.72); c = n.mix(1.0, c, n.ramp(f, [(0.30, (138, 126, 140)), (0.66, (255, 252, 250))]), 'MULTIPLY')
-            b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.36
+            b = n.new('ShaderNodeBsdfPrincipled'); n.put(b.inputs['Base Color'], c); b.inputs['Roughness'].default_value = 0.8 if k == 'wall' else 0.55
             u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = 0.5; u.inputs['Distance'].default_value = 1.2; n.put(u.inputs['Height'], g); n.put(b.inputs['Normal'], u.outputs[0])
             s = b.outputs[0]
         n.out(dissolve(n, s, z0, z1, tint, dusk, c)); out.append(m)
@@ -293,7 +290,7 @@ def pagoda(col):
                 pr(B, R, s * 6.4 - 0.7, s * 6.4 + 0.7, -h + 1, -h + 2.4, zb, zb + 2.6, st); pr(B, R, s * 6.4 - 0.9, s * 6.4 + 0.9, -h + 0.8, -h + 2.6, zb + 2.6, zb + 3.8, em((255, 160, 100)), LIT)
                 pr(B, R, s * 6.4 - 1.4, s * 6.4 + 1.4, -h + 0.3, -h + 3.1, zb + 3.8, zb + 4.5, st * 0.8)
         zb -= t
-    ob = finish(col, 'far_pagoda', B, materials(ZP(341), ZP(226), 0.72, 'pagoda', (134, 67, 88)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
+    ob = finish(col, 'far_pagoda', B, materials(ZP(346), ZP(228), 0.72, 'pagoda', (134, 67, 88)), (PAG_X, D_PAG, 0), math.pi / 4 - math.atan2(PAG_X, D_PAG))
     return [ob, crag(col, 'far_pagoda_crag', PAG_X, D_PAG, zb * S, 38 * S, 330, 5, ob.data.materials[0])]
 
 
@@ -486,7 +483,7 @@ def monolith(col):
             q(ox - ow * .8, ox + ow * .8, o1 - (o1 - o0) * .45, o1, f - s_ * 1.7, f - s_ * 1.9, em((232, 134, 92)) * .55 * k_, LIT); q(ox - ow * .5, ox + ow * .5, o1 - (o1 - o0) * .25, o1, f - s_ * 1.5, f - s_ * 1.7, em((246, 168, 112)) * .8 * k_, LIT)
     B.add(core)
     yaw = -math.atan2(MONO_X, D_MONO)
-    ob = finish(col, 'far_monolith', B, materials(ZM(351), ZM(303), 0.91, 'monolith', (184, 92, 98)), (MONO_X, D_MONO, 0), yaw)
+    ob = finish(col, 'far_monolith', B, materials(ZM(362), ZM(302), 0.91, 'monolith', (184, 92, 98)), (MONO_X, D_MONO, 0), yaw)
     print('monolith blocks', n)
     return [ob, crag(col, 'far_monolith_crag', MONO_X, D_MONO, ZM(389), 27 * S, 420, 15, ob.data.materials[0])]
 
@@ -514,7 +511,7 @@ def main():
     if '--glb' in a:
         objs = [o for o in objs if 'crag' not in o.name]                  # (the crags are wholly lost in the haze from the street)
         fc.write_glb(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb'), unlit=('lit', 'pagoda', 'dusk_sky', 'far_moon', 'far_stars', 'crag_mist'), smooth_=('crag_mist',),
-                     fade={'pagoda': (ZP(334), ZP(262)), 'monolith': (ZM(354), ZM(322))}); return
+                     fade={'pagoda': (ZP(345), ZP(276)), 'monolith': (ZM(359), ZM(318))}); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True); only = g('--only', 'front,close,a1,a2,a3,a4').split(',')
         if '--alone' not in a:                                            # the proofs show the land they rise from: Fuji and its foot
