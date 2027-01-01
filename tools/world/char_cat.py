@@ -108,7 +108,8 @@ def body(P):
     d = join(d, ellipsoid(P, (0, .030, .096), (.074, .084, .096), rot(x=-14)), .03)
     d = join(d, cone(P, (0, -.012, .205), (0, .066, .090), .045, .066), .04)                          # the slope of its back
     d = join(d, ellipsoid(P, (0, -.045, .172), (.056, .050, .066)), .035)                            # a full chest
-    d = join(d, cone(P, (0, -.026, .185), (0, -.030, .250), .058, .052), .035)                        # a short thick neck
+    d = join(d, cone(P, (0, -.026, .185), (0, -.030, .250), .057, .050), .035)
+    d = join(d, cone(P, (0, .022, .190), (0, -.010, .272), .050, .040), .03)                         # its nape                        # a short thick neck
     d = join(d, ellipsoid(q, (.036, .006, .168), (.018, .030, .042), rot(x=-22)), .022)              # its shoulder blades
     th = join(ellipsoid(q, (.060, .030, .068), (.036, .060, .060), rot(x=-18, z=10)), ellipsoid(q, (.069, -.012, .050), (.024, .034, .036)), .02)
     d = join(d, th, .004)                                                                            # its thighs, folded, their knees
@@ -140,12 +141,13 @@ def almond(q):
 def head(P):
     q = mirror(P)
     b = common(np.maximum(BASE[0](P), .245 - P[:, 2]), ellipsoid(P, (0, -.048, .275), (.078, .072, .060)), .01)
-    d = join(b, ellipsoid(P, (0, -.032, .286), (.0690, .064, .0530)), .02)                           # a round skull
-    d = join(d, ellipsoid(q, (.0430, -.058, .2570), (.0340, .034, .0290)), .024)                     # round cheeks
-    d = join(d, cone(P, (0, -.026, .262), (0, -.026, .200), .054, .042), .035)
-    d = join(d, cone(P, (0, -.080, .298), (0, -.1040, .2680), .0140, .0095), .018)                   # the nose
-    pad = join(ellipsoid(q, (.0130, -.1045, .2530), (.0150, .0165, .0125)), ellipsoid(q, (.0235, -.0955, .2515), (.0125, .0145, .0115)), .01)
-    m = join(pad, ellipsoid(P, (0, -.0985, .2400), (.0125, .0125, .0085)), .005)
+    d = join(b, ellipsoid(P, (0, -.040, .288), (.0670, .056, .0490)), .02)                           # a round skull
+    d = join(d, ellipsoid(q, (.0390, -.061, .2590), (.0320, .030, .0265)), .024)                     # round cheeks
+    d = join(d, cone(P, (0, -.026, .262), (0, -.022, .200), .050, .050), .035)
+    d = join(d, cone(P, (0, .020, .195), (0, -.010, .272), .047, .041), .03)
+    d = join(d, cone(P, (0, -.074, .300), (0, -.1085, .2690), .0160, .0108), .018)                   # the nose
+    pad = join(ellipsoid(q, (.0135, -.1050, .2540), (.0155, .0180, .0135)), ellipsoid(q, (.0240, -.0960, .2525), (.0135, .0160, .0125)), .01)
+    m = join(pad, ellipsoid(P, (0, -.1000, .2395), (.0125, .0140, .0090)), .005)
     d = join(d, m, .008)
     d = cut(d, cone(P, (0, -.1215, .2620), (0, -.1200, .2490), .0010, .0010), .004)
     d = cut(d, chain(q, MOUTH, (.0012, .0012, .0006)), .0035)
@@ -200,9 +202,11 @@ def tex_eye():
     r, t = np.hypot(X, Z), np.arctan2(Z, X)
     k = np.clip((r - .16) / .55, 0, 1)[..., None]
     fib = .90 + .12 * np.sin(t * 46 + 3 * np.sin(t * 5)) * np.clip(r * 1.6, 0, 1) + .05 * np.sin(t * 101)
-    a = (srgb('#cfc23a') * (1 - k) + srgb('#8fbf3c') * k) * fib[..., None]
+    a = (srgb('#cfc23a') * (1 - k) + srgb('#7fae34') * k) * fib[..., None]
     a = a * (1 - .80 * np.clip((r - .76) / .16, 0, 1))[..., None]
-    slit = np.clip((1 - np.sqrt((X / .15) ** 2 + (Z / .70) ** 2)) * 12 + .5, 0, 1)[..., None]
+    a = a * (1 - .55 * np.clip((Z - .08) / .42, 0, 1) ** 1.5)[..., None]                     # (the lid's shadow)
+    slit = np.clip((.145 * np.clip(1 - (Z / .66) ** 2, 0, 1) - np.abs(X)) / .02 + .5, 0, 1) * (np.abs(Z) < .66)
+    slit = np.clip(slit, 0, 1)[..., None]
     a = a * (1 - slit) + srgb('#040504') * slit
     g = np.clip((.10 - np.hypot(X + .26, Z - .27)) / .03 + .5, 0, 1)[..., None]
     return image('cat_eye', a * (1 - g) + g)
@@ -216,12 +220,12 @@ def comb(P, N, what):
     if what == 'tail':
         C = spline(TAIL, 60); i = np.argmin(length(P[:, None] - C[None]), 1)
         t = np.gradient(C, axis=0)[i]
-        l = .0085 + .003 * (i > 50)
+        l = .0075 + .003 * (i > 50)
     elif what == 'body':
         front = np.clip((-.01 - P[:, 1]) / .05, 0, 1)
         t = np.stack([P[:, 0] * 3, .55 - .95 * front, np.full(len(P), -1.0)], 1)
         l = .0075 + .0075 * front * np.clip((P[:, 2] - .10) / .05, 0, 1)
-        l = np.where(P[:, 2] < .045, .0012 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
+        l = np.where(P[:, 2] < .045, .0024 + .05 * np.clip(P[:, 2] - .02, 0, 1), l)
     else:
         t = P - NOSE
         t = t / length(t)[:, None] + V(0, .25, -.15)
@@ -255,10 +259,10 @@ def coat(name, ob, what, n, coll, mat, light, seed=1, lift=.38):
     if what == 'head':
         q = mirror(P)
         ok &= (almond(q) > .0016) | (P[:, 1] > EYE[1] + .01)
-        ok &= length((P - V(0, -.1175, .2655)) * V(1, 1, 1.4)) > .0088
+        ok &= length((P - V(0, -.1175, .2655)) * V(1, 1, 1.4)) > .0080
         ok &= (P[:, 2] > .212)
         ok &= np.minimum(chain(q, MOUTH, (0, 0, 0)), cone(P, (0, -.1215, .2620), (0, -.1200, .2490), 0, 0)) > .0021       # (the line of its mouth stays bare)
-    if what == 'body': ok &= P[:, 2] < .252
+    if what == 'body': ok &= P[:, 2] < .262
     P, N = P[ok], N[ok]
     t, l = comb(P, N, what)
     clump = np.sin(P[:, 0] * 420 + 9 * np.sin(P[:, 2] * 160)) * np.sin(P[:, 2] * 380 + 7 * np.sin(P[:, 1] * 190))
@@ -305,6 +309,7 @@ def hair_mat(name, col, rough=.42):
     t = m.node_tree; t.nodes.clear()
     h = t.nodes.new('ShaderNodeBsdfHairPrincipled'); o = t.nodes.new('ShaderNodeOutputMaterial')
     h.parametrization = 'COLOR'
+    h.inputs['IOR'].default_value = 1.34                                     # (a soft sheen: no grey veil)
     h.inputs['Color'].default_value = (*col, 1)
     h.inputs['Roughness'].default_value, h.inputs['Radial Roughness'].default_value, h.inputs['Random Roughness'].default_value = rough, .45, .3
     t.links.new(h.outputs[0], o.inputs[0])
@@ -330,7 +335,7 @@ def build(collection=None, light=False):
     hd = sculpt('cat_h', head, (-.12, -.14, .20), (.12, .06, .36), .0019, 7200, coll, m)
     for o in (bd, tl, hd): fur_uv(o)
     k = .10 if light else 1
-    fur_b = [coat('cat_coat_body', bd, 'body', int(70000 * k), coll, strand, light), coat('cat_coat_tail', tl, 'tail', int(22000 * k), coll, strand, light, 2, .5)]
+    fur_b = [coat('cat_coat_body', bd, 'body', int(70000 * k), coll, strand, light), coat('cat_coat_tail', tl, 'tail', int(30000 * k), coll, strand, light, 2, .36)]
     fur_h = [coat('cat_coat_head', hd, 'head', int(62000 * k), coll, strand, light, 3, .50)]
     bits = [hd]
     r = np.random.default_rng(6)
@@ -369,7 +374,7 @@ def build(collection=None, light=False):
         i = r.uniform(3, 9, cnt); p = np.stack([np.interp(i, np.arange(15), edge[:, c]) for c in range(3)], 1) + r.normal(0, .0012, (cnt, 3)) + V(s * .0035, .004, 0) * r.uniform(0, 3.2, cnt)[:, None]
         t = V(s * .55, .12, .8) + r.normal(0, .20, (cnt, 3)); t /= length(t)[:, None]
         fur_h.append(strands('cat_earhair', p, np.tile(V(0, -1.0, 0), (cnt, 1)), t, r.uniform(.012, .024, cnt), coll, pale, light, .18, .00010))
-    nz = sculpt('n', lambda P: cut(join(ellipsoid(mirror(P), (.0038, -.1170, .2675), (.0062, .0052, .0038)), ellipsoid(P, (0, -.1185, .2640), (.0036, .0046, .0046)), .004),
+    nz = sculpt('n', lambda P: cut(join(ellipsoid(mirror(P), (.0036, -.1165, .2680), (.0060, .0048, .0036)), ellipsoid(P, (0, -.1190, .2645), (.0034, .0042, .0044)), .004),
                                    ellipsoid(mirror(P), (.0055, -.1225, .2662), (.0016, .0026, .0011)), .0012), (-.012, -.129, .253), (.012, -.108, .276), .0008, 320, coll, nose)
     bits.append(nz)
     for s in (-1, 1):
@@ -391,12 +396,12 @@ def build(collection=None, light=False):
     b = next(n for n in em.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     t = next(n for n in em.node_tree.nodes if n.type == 'TEX_IMAGE')
     em.node_tree.links.new(t.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 7.0
-    b.inputs['Emission Strength'].default_value = 1.5
+    b.inputs['Emission Strength'].default_value = 1.3
     if not light:
         # (an eyeshine: soft from near, bright and paler from the street, where an eye is half a pixel; it lights nothing round it)
         T_ = em.node_tree
         lp = T_.nodes.new('ShaderNodeLightPath'); mr = T_.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = 3, 40
-        mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = 1.15, 5.6
+        mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = 1.0, 5.4
         mu = T_.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'
         T_.links.new(lp.outputs['Ray Length'], mr.inputs['Value']); T_.links.new(mr.outputs[0], mu.inputs[0]); T_.links.new(lp.outputs['Is Camera Ray'], mu.inputs[1]); T_.links.new(mu.outputs[0], b.inputs['Emission Strength'])
         pl = T_.nodes.new('ShaderNodeMapRange'); pl.inputs['From Min'].default_value, pl.inputs['From Max'].default_value = 3, 40; pl.inputs['To Max'].default_value = .85
@@ -498,7 +503,7 @@ def proofs(dir, only, preview):
         c = (0, -.005, .200)
         if 'close' in only: kit.shot(P('close.png'), kit.view_camera(*around(-24, 1.25, .20, c, 80)), (1200, 1100), k, samples=s)
         if 'face' in only: kit.shot(P('face.png'), kit.view_camera(*around(8, .75, .02, (0, -.05, .285), 90)), (1100, 1000), k, samples=s)
-        if 'views' in only: sheet(dir, 'views.png', [around(q, 1.3, u, c, 78) for q, u in ((0, .08), (-65, .12), (55, .30), (165, .22))], (800, 800), 2, k, s)
+        if 'views' in only: sheet(dir, 'views.png', [around(q, 1.3, u, c, 78) for q, u in zip(range(0, 360, 45), (.08, .14, .20, .26, .24, .24, .20, .14))], (800, 800), 4, k, s)
         if 'blink' in only:
             blink(1); kit.shot(P('blink.png'), kit.view_camera(*around(8, .75, .02, (0, -.05, .285), 90)), (1100, 1000), k, samples=s); blink(0)
         if 'orbit' in only: orbit(P('orbit.mp4'), Vector(AT) + Vector(c), 1.15, .20, a0=-90, lens=72, samples=16 if preview else 28)

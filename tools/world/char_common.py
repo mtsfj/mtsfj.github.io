@@ -534,7 +534,7 @@ def sheet(dir, name, shots, size=(960, 720), cols=2, scale=1.0, samples=48):
     """shots: (eye, target, lens) -> one picture of them all"""
     t = []
     for i, (e, q, l) in enumerate(shots):
-        p = os.path.join(dir, '_v%d.png' % i)
+        p = os.path.join(dir, '_%s%d.png' % (name[:-4], i))
         kit.shot(p, kit.view_camera(e, q, l), size, scale, samples=samples)
         t.append(kit.read_png(p)); os.remove(p)
     while len(t) % cols: t.append(np.zeros_like(t[0]))

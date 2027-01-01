@@ -35,8 +35,8 @@ NECK = to(TORSO, (0, .012, .530))
 HEADAT = NECK + V(-.064, .026, .130)
 HEAD = frame(HEADAT, 16, 5)
 # (his left is +X of his frame, the side we see)
-SHO = {'L': to(TORSO, (.164, -.030, .440)), 'R': to(TORSO, (-.164, -.030, .440))}
-WRI = {'L': V(-7.825, 49.005, DESK + .062), 'R': V(-7.705, 49.085, DESK + .062)}
+SHO = {'L': to(TORSO, (.168, -.026, .436)), 'R': to(TORSO, (-.168, -.026, .436))}
+WRI = {'L': V(-7.838, 49.032, DESK + .068), 'R': V(-7.735, 49.100, DESK + .068)}
 TIP = {'L': V(-.42, .90, -.10), 'R': V(-.86, .50, -.10)}
 UP, FO = .315, .285
 
@@ -74,7 +74,7 @@ def tex_hair():
     n = 256
     r = value_noise(n, 48, 2)[0] * .5 + value_noise(n, 90, 5)[0] * .5
     H = np.array([np.roll(r, int(4 * math.sin(i / n * 2 * math.pi))) for i in range(n)])
-    return image('coder_hair', srgb(HAIR) * (.66 + .46 * H)[..., None]), image('coder_hair_n', normal_map(H, .0016, (.12, .12)), True)
+    return image('coder_hair', srgb(HAIR) * (.84 + .24 * H)[..., None]), image('coder_hair_n', normal_map(H, .0010, (.12, .12)), True)
 
 
 def tex_face():
@@ -127,19 +127,18 @@ def hair(P):
     p = local(HEAD, P)
     q = np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)
     b = skull(p)
-    th = .0100 + .0150 * np.clip((p[:, 2] - .035) / .07, 0, 1) + .0050 * np.clip((p[:, 1] - .03) / .05, 0, 1)
+    th = .0105 + .0125 * np.clip((p[:, 2] - .035) / .07, 0, 1) + .0050 * np.clip((p[:, 1] - .03) / .05, 0, 1)
     # locks: they run back from the brow, fall at the sides
     ph = np.arctan2(p[:, 0], p[:, 2] - .010)
-    w = np.sin(ph * 9 + 1.5 * np.sin(p[:, 1] * 38) + .8) * .5 + np.sin(ph * 17 - p[:, 1] * 30 + 1.1 * np.sin(p[:, 2] * 60)) * .35
-    d = b - th - .0062 * w * np.clip((p[:, 2] + .06) / .08, .3, 1)
+    w = np.sin(ph * 7 + 2.2 * np.sin(p[:, 1] * 24) + .8) * .7 + np.sin(ph * 12 - p[:, 1] * 26) * .3
+    d = b - th - .0050 * w * np.clip((p[:, 2] + .06) / .08, .3, 1)
     # where it grows: over the brow's line, round the ears, to the nape
     y = p[:, 1]
     line = np.interp(y, (-.10, -.075, -.050, -.034, -.022, -.008, .018, .034, .050, .100), (.074, .070, .058, .030, -.022, .020, .030, -.030, -.082, -.094))
     d = -join(-d, -(line + .004 * np.sin(ph * 14) - p[:, 2]), .010)
-    for i, (a, c, r0, r1) in enumerate((((-.045, -.050, .082), (-.030, -.092, .094), .013, .0055), ((-.018, -.060, .096), (.006, -.101, .100), .014, .0055), ((.016, -.056, .098), (.036, -.094, .088), .013, .0055),
+    for i, (a, c, r0, r1) in enumerate((((-.045, -.050, .080), (-.034, -.088, .084), .015, .007), ((-.018, -.060, .092), (.004, -.097, .088), .016, .007), ((.016, -.056, .094), (.036, -.089, .078), .015, .007),
                                         ((.044, -.040, .084), (.062, -.072, .064), .012, .003), ((-.058, -.030, .070), (-.066, -.064, .050), .010, .003),
-                                        ((.0, .010, .122), (.020, .060, .128), .012, .003), ((-.030, .030, .112), (-.034, .082, .108), .012, .003), ((.040, .040, .100), (.052, .088, .084), .012, .003),
-                                        ((.030, .080, -.040), (.032, .088, -.080), .012, .006), ((-.030, .080, -.040), (-.032, .088, -.080), .012, .006), ((.0, .088, -.040), (.002, .094, -.084), .013, .006))):
+                                        ((.0, .010, .122), (.020, .060, .128), .012, .003), ((-.030, .030, .112), (-.034, .082, .108), .012, .003), ((.040, .040, .100), (.052, .088, .084), .012, .003))):
         m = (np.array(a) + np.array(c)) / 2 + V(0, -.004 if c[1] < 0 else .006, .008 if a[2] > 0 else 0)
         d = join(d, chain(p, [a, m, c], (r0, (r0 + r1) * .55, r1)), .009)
     return d
@@ -147,7 +146,7 @@ def hair(P):
 
 # ================================================================ his hoodie
 Z_ = (-.06, .0, .05, .14, .26, .36, .44, .49, .53, .57)
-TA = (.172, .188, .196, .182, .174, .184, .178, .146, .104, .084)
+TA = (.172, .188, .196, .182, .174, .184, .182, .156, .112, .086)
 TB = (.134, .148, .154, .138, .124, .124, .114, .100, .088, .076)
 TY = (.000, .000, .004, .016, .026, .024, .016, .012, .010, .008)
 
@@ -160,32 +159,43 @@ def torso(P):
     k0, k1 = np.sqrt((x / a) ** 2 + (y / b) ** 2), np.sqrt((x / a ** 2) ** 2 + (y / b ** 2) ** 2)
     d = k0 * (k0 - 1) / np.maximum(k1, 1e-6) * .85
     q = np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)
-    d = join(d, sphere(q, (.156, -.026, .428), .060), .06)
+    for s_ in 'LR':                                                                                   # its sleeves, down to the elbows
+        ar, _ = sleeve(P, s_)
+        n = bend(s_)
+        d = join(d, np.maximum(ar, (P - ELB[s_]) @ n - .03), .055)
     # its folds: across the belly, where he bends; down from the shoulders
     fr = np.clip(-p[:, 1] / .08, 0, 1)
     d = d - .0095 * np.sin(p[:, 2] * 58 + 30 * np.abs(p[:, 0])) * np.exp(-((p[:, 2] - .15) / .09) ** 2) * (.35 + .65 * fr)
     d = d - .0065 * np.sin(np.abs(p[:, 0]) * 46 + p[:, 2] * 34 + 1.0) * np.exp(-((p[:, 2] - .27) / .13) ** 2)
     # the hood, folded on his back; its opening's edge round the neck
-    h = chain(q, [(.052, -.088, .470), (.090, -.050, .510), (.104, .010, .532), (.082, .070, .525), (.0, .102, .512)], (.020, .028, .034, .038, .040), .01)
-    sack = ellipsoid(p, (0, .116, .428), (.112, .046, .100), rot(x=-12))
-    sack = cut(sack, ellipsoid(p, (0, .136, .540), (.082, .030, .052)), .010)
-    d = join(d, sack, .012)
-    d = join(d, h, .008)
+    h = chain(q, [(.052, -.088, .470), (.090, -.050, .510), (.104, .010, .532), (.082, .070, .525), (.0, .100, .508)], (.019, .026, .030, .031, .030), .01)
+    sack = ellipsoid(p, (0, .128, .408), (.104, .050, .112), rot(x=-10))
+    sack = cut(sack, ellipsoid(p, (0, .138, .520), (.076, .028, .062)), .006)
+    sack = sack + .0045 * np.exp(-(p[:, 0] / .007) ** 2)                                            # (its middle seam)
+    d = join(d, sack, .005)
+    d = join(d, h, .006)
     # its pocket
     po = np.maximum(rbox(p, (0, -.128, .085), (.105, .030, .062), .012), np.abs(p[:, 0]) + (p[:, 2] - .085) * .5 - .100)
     d = join(d, po, .010)
     d = common(d, p[:, 2] - .540 + .35 * np.clip(-p[:, 1], 0, .1), .012)
     d = cut(d, ellipsoid(p, (0, .004, .580), (.066, .062, .085)), .012)                              # the collar's hole
+    for s_ in 'LR': d = np.maximum(d, np.where(length(P - ELB[s_]) < .15, (P - ELB[s_]) @ bend(s_) - .004, -1))
     return np.maximum(d, -.030 - .40 * p[:, 1] - p[:, 2])
+
+
+def bend(s):
+    """the plane where a sleeve turns"""
+    n = (WRI[s] - ELB[s]) / length(WRI[s] - ELB[s]) + (ELB[s] - SHO[s]) / length(ELB[s] - SHO[s])
+    return n / length(n)
 
 
 def sleeve(P, s):
     a, e, w = SHO[s], ELB[s], WRI[s]
     c = w + (e - w) / length(e - w) * .030
-    d = join(cone(P, a, e, .066, .055), cone(P, e, c, .054, .041), .03)
+    d = join(cone(P, a, e, .064, .053), cone(P, e, c, .052, .040), .03)
     ab = e - a; t = (P - a) @ ab / (ab @ ab); bc = c - e; t2 = (P - e) @ bc / (bc @ bc)
     n = (P @ V(.5, .6, .62))
-    d = d - .0050 * np.sin(t * 24 + n * 30) * np.exp(-((t - .95) / .35) ** 2) * (t < 1.4) - .0045 * np.sin(t2 * 26 + n * 26) * np.exp(-((t2 - .85) / .30) ** 2)
+    d = d - .0040 * np.sin(t * 18 + n * 24) * np.exp(-((t - .85) / .35) ** 2) * (t < 1.4) - .0045 * np.sin(t2 * 26 + n * 26) * np.exp(-((t2 - .85) / .30) ** 2)
     return d, t
 
 
@@ -199,12 +209,12 @@ def hand(P, s):
     M = np.stack([f, x, z], 1)
     p = (P - WRI[s]) @ M
     d = cone(p, (-.030, 0, 0), (.010, 0, 0), .026, .025)
-    d = join(d, cone(P, WRI[s], WRI[s] + (ELB[s] - WRI[s]) * .25, .025, .028), .02)
+    d = join(d, cone(P, WRI[s], WRI[s] + (ELB[s] - WRI[s]) * .25, .024, .024), .02)
     palm = join(cone(p, (.018, .018, .002), (.078, .026, .003), .016, .014), cone(p, (.018, -.016, 0), (.072, -.026, .001), .016, .013), .03)
     d = join(d, palm, .02)
-    for y, l, r in ((.030, .070, .0092), (.010, .078, .0094), (-.010, .072, .0090), (-.028, .056, .0082)):
+    for y, l, r in ((.031, .074, .0094), (.0105, .082, .0096), (-.0105, .076, .0092), (-.030, .060, .0086)):
         a = V(.076, y, .002)
-        d = join(d, chain(p, [a, a + V(l * .45, y * .10, .003), a + V(l * .80, y * .14, -.012), a + V(l * .92, y * .14, -.027)], (r, r, r * .92, r * .8)), .004)
+        d = join(d, chain(p, [a, a + V(l * .45, y * .10, .003), a + V(l * .78, y * .14, -.008), a + V(l * 1.0, y * .14, -.022)], (r, r, r * .96, r * .88)), .0025)
     return join(d, chain(p, [(.020, .026, -.004), (.050, .046, -.010), (.082, .046, -.018)], (.014, .011, .009)), .008)
 
 
@@ -215,7 +225,7 @@ def leg(P, s):
     d = join(d, cone(P, a + V(.02, 0, -.004), a + (k - a) * .35, .080, .076), .03)
     t = (P - h) @ (k - h) / ((k - h) @ (k - h))
     n = P @ V(.3, .5, .8)
-    d = d - .0032 * np.sin(t * 16 + n * 10) * (np.exp(-((t - .12) / .20) ** 2) + np.exp(-((t - 1.0) / .18) ** 2))
+    d = d - .0055 * np.sin(t * 19 + n * 12) * (np.exp(-((t - .12) / .20) ** 2) + np.exp(-((t - 1.0) / .18) ** 2))
     return np.maximum(d, SEAT - .004 - P[:, 2] - np.clip((-7.62 - P[:, 0]) * 1.0, 0, .2))            # (flat on the seat)
 
 
@@ -248,7 +258,7 @@ def build(collection=None):
     coll = bpy.data.collections.new('char_coder')
     (collection or bpy.context.scene.collection).children.link(coll)
     j, jn = tex_jersey('coder_jersey', HOODIE); rb, rbn = tex_jersey('coder_rib', HOODIE, True); tr, trn = tex_jersey('coder_twill', TROUSERS); hr, hrn = tex_hair()
-    m = dict(jersey=material('coder_hoodie', HOODIE, j, jn, rough=.9, spec=.15, sheen=.25), rib=material('coder_ribbing', HOODIE, rb, rbn, rough=.9, spec=.15, sheen=.25),
+    m = dict(jersey=material('coder_hoodie', HOODIE, j, jn, rough=.9, spec=.15, sheen=.06), rib=material('coder_ribbing', HOODIE, rb, rbn, rough=.9, spec=.15, sheen=.06),
              twill=material('coder_trousers', TROUSERS, tr, trn, rough=.88, spec=.15), skin=material('coder_skin', SKIN, tex_face(), rough=.55, spec=.3, sss=.04),
              hair=material('coder_hair', HAIR, hr, hrn, rough=.82, spec=.10), shoe=material('coder_shoe', SHOE, rough=.75), sole=material('coder_sole', '#8d9096', rough=.7),
              black=material('coder_phones', PHONES, rough=.38, spec=.5), pad=material('coder_pads', '#26272d', rough=.85), cord=material('coder_cord', '#a9b4b8', rough=.8), metal=material('coder_metal', '#6d7178', rough=.3, metal=.9))
@@ -269,8 +279,8 @@ def build(collection=None):
         map_uv(ob, lambda P, fi, ls: np.stack([.02 + .9 * np.max(np.stack([k * np.exp(-(length(P - c) / r) ** 2) for c, r, k in spots], 1), 1), np.full(len(P), .5)], 1))
 
     # ---- the torso, its hem, his headphones
-    c = np.stack([to(TORSO, (x, y, z)) for x in (-.25, .25) for y in (-.18, .20) for z in (-.05, .60)])
-    t = sculpt('t', torso, *bb(c, 0), .0055, 900, coll, m['jersey'])
+    c = np.stack([to(TORSO, (x, y, z)) for x in (-.25, .25) for y in (-.18, .22) for z in (-.09, .60)] + [ELB['L'], ELB['R']])
+    t = sculpt('t', torso, *bb(c, .08), .0050, 1330, coll, m['jersey'])
     wrap_uv(t, to(TORSO, (0, .01, 0)), to(TORSO, (0, .01, .5)), .06, 18)
     a = np.arange(22) * 2 * math.pi / 22
     hem = np.stack([np.stack([to(TORSO, (r * (.184 + g) * math.cos(q), r * (.146 + g) * math.sin(q) + .001, z - .40 * (.146 + g) * math.sin(q))) for q in a]) for z, g, r in ((.014, .004, 1), (.006, .012, 1), (-.034, .012, 1), (-.044, -.002, 1))])
@@ -296,23 +306,21 @@ def build(collection=None):
     put('coder_torso', parts, HIP, None)
     # ---- the head
     c = np.stack([HEADAT - .135, HEADAT + .135, NECK - V(.09, .09, .07), NECK + .09])
-    h = sculpt('h', head, *bb(c, 0), .0030, 640, coll, m['skin'], drop=lambda P: (skull(local(HEAD, P)) > -.02) & (hair(P) < -.006))
+    h = sculpt('h', head, *bb(c, 0), .0030, 600, coll, m['skin'], drop=lambda P: (skull(local(HEAD, P)) > -.02) & (hair(P) < -.006))
     hp = lambda *p: to(HEAD, p)
     ramp(h, [(hp(s * .046, -.066, -.022), .024, .32) for s in (-1, 1)] + [(hp(0, -.108, -.026), .014, .45)] + [(hp(s * .078, .01, .0), .022, .5) for s in (-1, 1)])
-    hs = sculpt('h', hair, HEADAT - .15, HEADAT + .15, .0034, 850, coll, m['hair'], drop=lambda P: skull(local(HEAD, P)) < -.002)
+    hs = sculpt('h', hair, HEADAT - .15, HEADAT + .15, .0032, 880, coll, m['hair'], drop=lambda P: skull(local(HEAD, P)) < -.002)
     wrap_uv(hs, hp(.006, .045, .16), hp(.006, .012, -.1), .12, 4)
     put('coder_head', [h, hs], NECK, 'coder_torso')
     # ---- the arms
     for s in 'LR':
         pts = np.stack([SHO[s], ELB[s], WRI[s]])
-        for nm, side, org, par in (('coder_upper_arm.', -1, SHO[s], 'coder_torso'), ('coder_forearm.', 1, ELB[s], 'coder_upper_arm.' + s)):
-            n = (WRI[s] - ELB[s]) / length(WRI[s] - ELB[s]) + (ELB[s] - SHO[s]) / length(ELB[s] - SHO[s]); n /= length(n)
-            def f(P, side=side, n=n):
-                d, h_ = sleeve(P, s)[0], (P - ELB[s]) @ n
-                if side < 0: return common(d, h_ - .034, .006)
-                return np.maximum(d + .0050 * np.clip((.046 - h_) / .014, 0, 1), -h_ - .020)
-            o = sculpt('a', f, *bb(pts, .09), .0045, 240 if side < 0 else 180, coll, m['jersey'])
-            wrap_uv(o, *((SHO[s], ELB[s]) if side < 0 else (ELB[s], WRI[s])), .06, 6)
+        nm, side, org, par = 'coder_forearm.', 1, ELB[s], 'coder_torso'
+        if True:
+            n = bend(s)
+            f = lambda P, n=n: np.maximum(sleeve(P, s)[0] + .0012 * np.clip((.012 - (P - ELB[s]) @ n) / .006, 0, 1), -((P - ELB[s]) @ n) - .022)
+            o = sculpt('a', f, *bb(np.stack([ELB[s], WRI[s]]), .09), .0042, 230, coll, m['jersey'])
+            wrap_uv(o, ELB[s], WRI[s], .06, 6)
             obs = [o]
             if side > 0:
                 w, e = WRI[s], ELB[s]
@@ -320,7 +328,7 @@ def build(collection=None):
                 C = np.stack([w + T * l for l in (-.056, -.050, -.006, .006, .004)])
                 cf = tube('a', C, (.0380, .0455, .0425, .0385, .0260), coll, m['rib'], 12, cap=False)
                 map_uv(cf, lambda P, fi, ls: np.stack([(lambda u: (u - np.round(u - u[ls[fi]])) * 4)(np.arctan2((P - w) @ np.cross(T, V(0, 0, 1)), (P - w) @ np.cross(np.cross(T, V(0, 0, 1)), T)) / (2 * math.pi)), (P - w) @ T / .06], 1))
-                hd = sculpt('a', lambda P: hand(P, s), w - .17, w + .17, .0030, 280, coll, m['skin'], drop=lambda P: (P - w) @ T < -.030)
+                hd = sculpt('a', lambda P: hand(P, s), w - .17, w + .17, .0027, 310, coll, m['skin'], drop=lambda P: (P - w) @ T < -.022)
                 ramp(hd, [(w + TIP[s] / length(TIP[s]) * .08, .03, .30)])
                 obs += [cf, hd]
             put(nm + s, obs, org, par)
@@ -432,7 +440,7 @@ def proofs(dir, only, preview):
     P = lambda n: os.path.join(dir, n)
     if only & {'views', 'face', 'hands', 'orbit'}:
         L = studio()
-        if 'views' in only: sheet(dir, 'views.png', [eye(q, 3.0, u, MID, 62) for q, u in ((0, .15), (-55, .35), (60, .35), (150, .5))], (900, 900), 2, k, s)
+        if 'views' in only: sheet(dir, 'views.png', [eye(q, 3.0, u, MID, 66) for q, u in zip(range(0, 360, 45), (.15, .30, .35, .45, .50, .45, .35, .30))], (800, 800), 4, k, s)
         if 'face' in only: sheet(dir, 'face.png', [eye(q, 1.05, .05, tuple(HEADAT + V(0, 0, -.03)), 80) for q in (0, -50)], (760, 760), 2, k, s)
         if 'hands' in only: kit.shot(P('hands.png'), kit.view_camera(*eye(-20, 1.1, .45, (-7.80, 49.0, 5.22), 70)), (1100, 760), k, samples=s)
         if 'orbit' in only: orbit(P('orbit.mp4'), MID, 2.5, .35, a0=-90, lens=58, samples=16 if preview else 28)
