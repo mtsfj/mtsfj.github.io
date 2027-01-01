@@ -124,12 +124,12 @@ def light_leaf(name, mat, L=.055, w=.029, seed=0):
 def caps(name, items, mat, coll, seed=0, thick=.03, reach=1.0, off=.04):
     """snow: on each (centre, radii, axis, relief of the ground below) one smooth, thick cap, its edge scalloped and dripping"""
     Vs, Qs, base = [], [], 0
-    nr, ns = 11, 44
+    nr, ns = 9, 84
     for m, (c, r, ax, relief) in enumerate(items):
         ph = np.linspace(0, 2 * np.pi, ns, endpoint=False)
         ring = np.c_[np.cos(ph), np.sin(ph), ph * 0]
-        e = reach * (.98 + .30 * C.gnoise(ring * 1.3 + m * 3.1, seed) + .20 * C.gnoise(ring * 3.6 + m * 1.7, seed + 1))
-        e = np.clip(e, .55 * reach, 1.16 * reach)
+        e = reach * (.98 + .30 * C.gnoise(ring * 1.3 + m * 3.1, seed) + .18 * C.gnoise(ring * 3.6 + m * 1.7, seed + 1) + .24 * C.gnoise(ring * 11 + m * 2.3, seed + 2))
+        e = np.clip(e, .45 * reach, 1.25 * reach)
         x = C.unit(np.cross(ax, [.1, 1, .2]))
         y = np.cross(ax, x)
         for k in range(nr):
@@ -353,6 +353,8 @@ def dojo_tree(seed=3, log=True):
     mine = np.array(mine_)[ci]
     seen = (pu > -6) & (pv > 0)
     back = seen & (c[:, 1] < 7.3) & (~mine | (np.linalg.norm(own, axis=1) > 1.28))
+    tone = np.minimum(tone, .88)
+    back &= ~(pv < 130)
     tone = np.where(back, tone * np.interp(c[:, 1], [6.75, 7.0], [.74, .90]), tone)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 8) + .5) / 8, 0, 1)
     lm = leaf_mat('dojo_leaf', LEAF_TONES, emit=.50, scale=1.2, tint=(.82, 1.06, 1.16), part=.50, rough=.30, thin=.35)
@@ -366,8 +368,8 @@ def dojo_tree(seed=3, log=True):
     sel = np.array([may(np.array([c_ + [0, 0, r_[2]], c_ + [r_[0] * .8, 0, r_[2] * .5]]), C.dilate(near, 1)).all() for c_, r_ in pads])
     top = np.array([c_ + [0, 0, r_[2] * 1.15] for c_, r_ in pads])
     cover = C.sunlight(np.vstack([top, c]), [((0, 0, 1), 1)], cell=.12, reach=6, dens=.8)[:len(top)]
-    k = np.where(sel & (cover > .20))[0]
-    snow.append(caps('dojo_snow_caps', [(pads[i][0], pads[i][1], np.array([0, 0, 1.0]), lambda n_, c_: .24 * C.gnoise(n_ * 2.0 + c_ * 3, 7)) for i in k], sn, coll, seed, .060, .95, .17))
+    k = np.where(sel & (cover > .07))[0]
+    snow.append(caps('dojo_snow_caps', [(pads[i][0], pads[i][1], np.array([0, 0, 1.0]), lambda n_, c_: .24 * C.gnoise(n_ * 2.0 + c_ * 3, 7)) for i in k], sn, coll, seed, .034, 1.0, .14))
     for q in snow:
         q.hide_render = q.hide_viewport = True
     if log:
@@ -397,18 +399,19 @@ def dome(name, mat, twig, seed, R=.34, L=.118, w=.044):
     next like tiles"""
     r = np.random.default_rng(seed)
     Vs, Ts, Ks, base = [], [], [], 0
-    for k, n in enumerate((9, 14, 19, 24, 28, 31, 33, 34, 34, 30)):
-        th = .10 + .205 * k
+    for k, n in enumerate((9, 14, 19, 24, 28, 30, 30, 0, 30, 34)):
+        th = .10 + .205 * k if k < 7 else (.55, 1.0, 1.45)[k - 7]
+        inn = 1.0 if k < 7 else .60                                              # (the last rings fill its heart)
         for i in range(n):
             a = 2 * np.pi * (i + .5 * (k % 2)) / n + r.normal(0, .08)
             t = th + r.normal(0, .05)
             o = np.array([math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t)])
             e = np.array([math.cos(t) * math.cos(a), math.cos(t) * math.sin(a), -math.sin(t)])
             V, T = blade(L * r.uniform(.8, 1.2), w * r.uniform(.85, 1.15), r.uniform(.15, .45), r.uniform(.10, .38), 4, .85)
-            V = turn_to(V, e + o * r.uniform(.15, .5), o + r.normal(0, .12, 3)) + o * R * [1, 1, .72] - [0, 0, R * .55]
+            V = turn_to(V, e + o * (r.uniform(.15, .5) + .11 * min(k, 6)), o + r.normal(0, .2, 3)) + o * R * inn * r.uniform(.90, 1.06) * [1, 1, .72] - [0, 0, R * .55 * inn]
             Vs.append(V)
             Ts.append(T + base)
-            Ks.append(shades(len(V), 4, .05, r.uniform(.70, 1.0), .20))           # (dark where it goes under the ring above, pale at its tip)
+            Ks.append(shades(len(V), 4, .05, r.uniform(.60, 1.0) * (1 if k < 7 else .35), .20))  # (dark where it goes under the ring above, pale at its tip)
             base += len(V)
     return C.mesh(name, np.vstack(Vs), [np.vstack(Ts)], [mat], {'kp': np.concatenate(Ks)}, smooth=False)
 
@@ -655,7 +658,7 @@ def machines_tree(seed=5, log=True):
     cover = C.sunlight(np.vstack([top, Fc + [0, 0, .1]]), [((0, 0, 1), 1)], cell=.16, reach=6, dens=.8)[:len(top)]
     k = np.where(((cover > .50) | ((np.arange(len(Fc)) < painted_) & (Fl > .4))) & C.look(C.dilate(near, 2), Fc + [0, 0, .30] * Fr[:, None], True) & C.look(near, Fc + [.26, 0, .1] * Fr[:, None], True))[0]
     snow.append(caps('rhodo_snow_caps', [(Fc[i] - Fd[i] * .187 * Fr[i], np.array([.375, .375, .31]) * Fr[i], C.unit([0, .30, 1.0] + .25 * Fd[i]), lambda n_, c_: .05 * C.gnoise(n_ * 2.5 + c_ * 3, 7)) for i in k],
-                     sn, coll, seed, .045, .80))
+                     sn, coll, seed, .028, .80))
     for w in snow:
         w.hide_render = w.hide_viewport = True
     if log:
@@ -705,7 +708,7 @@ def foot(coll, G, rng, lm, bark, u_, seed, w=1.15, name='dojo', petals=None, woo
         a, d = rng.uniform(0, 2 * np.pi, 130), .25 + 1.7 * rng.beta(1.3, 2.2, 130)
         p = G[:2] + np.c_[np.cos(a) * d, np.sin(a) * d]
         inp = np.abs(p - G[:2]).max(1)
-        C.scatter(name + '_petals', np.c_[p, np.where(inp < h, zf(p), np.where(inp < h + .1, z + .062, z + .004)) + .012], C.unit(rng.normal(size=(130, 3)) * [1, 1, .4] + [0, 0, .2]), rng.uniform(.7, 1, 130),
+        C.scatter(name + '_petals', np.c_[p, np.where(inp < h, zf(p), np.where(inp < h + .1, z + .062, z + .004)) + .012], C.unit(rng.normal(size=(130, 3)) * [.28, .28, 0] + np.c_[np.zeros((130, 2)), rng.choice([-1, 1], 130)]), rng.uniform(.7, 1, 130),
                   rng.uniform(.3, .85, 130), rng.integers(0, 2, 130), [truss(name + 'q%d' % i, petals, None, 60 + i, 1, .0) for i in range(2)], coll)
 
 
