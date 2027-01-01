@@ -97,7 +97,8 @@
     base.x += (x - base.x) * 0.004; base.y += (y - base.y) * 0.004;                 // (the rest position follows the hand, slowly)
     aim.x = clamp((x - base.x) / 20) * MX;
     aim.y = clamp((base.y - y) / 20) * MY;
-    if (!tilted) { tilted = true; tilt.hidden = true; if (api.ready) tell('Inclinez le téléphone ; glissez pour longer la rue', 5000); }
+    tilt.hidden = true;
+    if (!tilted) { tilted = true; if (api.ready) tell('Inclinez le téléphone ; glissez pour longer la rue', 5000); }
   }
   function follow() { addEventListener('deviceorientation', turned); }
   tilt.onclick = function () {
@@ -106,8 +107,8 @@
     else { follow(); setTimeout(function () { if (!tilted) no(); }, 1200); }
   };
   if (touch && window.DeviceOrientationEvent) {
-    if (DeviceOrientationEvent.requestPermission || calm) tilt.hidden = false;      // (an iPhone asks, and only after a touch; no motion wanted: on request only)
-    else { follow(); setTimeout(function () { if (!tilted) tilt.hidden = false; }, 2500); }
+    if (calm) tilt.hidden = false;                                                 // (no motion wanted: on request only)
+    else { follow(); setTimeout(function () { if (!tilted) tilt.hidden = false; }, 1500); }    // (nothing comes before a touch on an iPhone, and where the browser asks)
   }
 
   // ---- the files
