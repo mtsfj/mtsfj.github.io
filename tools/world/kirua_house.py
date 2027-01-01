@@ -84,9 +84,9 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         spk = g.noise(p, 75, 3, 0.75)
         cloud = g.noise(g.v('MULTIPLY', p, (1.0, 2.2, 2.2)), 2.2, 4, 0.6)
         # (as painted: a mottle of small strokes along the board, no long streaks; each board its age, some faded, some newer)
-        mot = g.noise(g.v('MULTIPLY', p, (14, 90, 90)), 1.0, 4, 0.7, 0.3)
-        k = g.m('ADD', g.m('MULTIPLY', g.step(mot, 0.32, 0.68), 0.26), g.m('MULTIPLY', g.step(spk, 0.36, 0.64), 0.20))
-        k = g.m('ADD', k, g.m('MULTIPLY', g.step(fib, 0.34, 0.66), 0.22))
+        mot = g.noise(g.v('MULTIPLY', p, (26, 48, 48)), 1.0, 4, 0.75, 0.2)
+        k = g.m('ADD', g.m('MULTIPLY', g.step(mot, 0.32, 0.68), 0.28), g.m('MULTIPLY', g.step(spk, 0.36, 0.64), 0.28))
+        k = g.m('ADD', k, g.m('MULTIPLY', g.step(fib, 0.34, 0.66), 0.09))
         k = g.m('ADD', k, g.m('MULTIPLY', g.step(cloud, 0.3, 0.7), 0.04 + .14 * age))
         k = g.m('ADD', k, g.m('MULTIPLY', g.m('SUBTRACT', tn, .5), patch * 1.25))
         c = g.v('SCALE', c, g.m('ADD', 0.545, k))
@@ -692,7 +692,7 @@ def roofs(c):
 
     hp = Build('roof_hip_return', 17)
     for k in range(n + 1):
-        ya, yb = ynear - .015 + k * L / n - (.030 if k else 0), ynear - .015 + (k + 1) * L / n
+        ya, yb = (ynear - .015, ynear + .16) if k == 0 else (ynear + .075 + (k - 1) * L / n, ynear + .105 + k * L / n)
         for x0_, x1_ in zip(joints_, joints_[1:]):
             if k == 0:                                                        # the front course: flat, its edge straight
                 V = [(x0_ + .0015, ya, hz(ya)), (x1_ - .0015, ya, hz(ya)), (x1_ - .0015, yb, hz(yb)), (x0_ + .0015, yb, hz(yb))]
@@ -715,8 +715,11 @@ def roofs(c):
     for s_ in (-1, 1):                                                        # the mortar bed under the caps
         o_ = .030 * s_
         b.tube([(xe - .05 + o_, ynear + .05 + o_, zh(.05) - .030), (xe - d1 - .10 + o_, ynear + d1 + .10 + o_, zh(d1 + .10) - .020)], .040, kit.concrete('#2c3448', streaks=0), 10)
-    b.prism([(u * .80, v * .72) for u, v in [(-.075, 0), (.075, 0), (.076, .030), (.070, .058), (.055, .082), (.030, .098), (0, .104), (-.030, .098), (-.055, .082), (-.070, .058), (-.076, .030)]], .045, R['under'], .006,
-            m=Matrix.Translation((xe - .052, ynear + .026, 6.492)) @ Matrix.Rotation(math.radians(45), 4, 'Z'))
+    tri = [(xe - .15, ynear - .014), (xe + .003, ynear - .014), (xe + .003, ynear + .15)]                  # the corner, solid under the last cap
+    V = [(x, y, 6.488) for x, y in tri] + [(x, y, 6.560) for x, y in tri]
+    b.add(V, [[2, 1, 0], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], R['tile'])
+    b.lathe([(0, 0), (.040, 0), (.046, .006), (.046, .018), (.036, .026), (.018, .022), (0, .030)], R['tile'], 20,
+            m=Matrix.Translation((xe - .016, ynear + .016, zh(.022) + .006)) @ Matrix.Rotation(math.radians(45), 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X'))
     ridge(b, xr, zr + .050, YN + .03, yfar - .02, (False, True))
     for s, x0 in ((1, xe), (-1, xbk)):                                        # the far verge: cover tiles, a barge board
         run_of_caps(b, (x0 - s * .05, yfar - .03, ze + .05 * TAN + .055), (xr, yfar - .03, zr + .062), .062, TL)
@@ -874,12 +877,13 @@ def roofs(c):
 def eave_light(c):
     """the painter lights the boards right up to the eave: a soft glow from the street, linked to the two walls' boards only"""
     for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 10.5, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.9, 6.45, 5.8, 17, (-1, 0, .28)),
+                                           ('helper_sky', ('wall_back', 'wing_wall_back', 'roof', 'wing_roof', 'wing_wall_near', 'wall_far'), -17.0, 9.0, 8.5, 9.0, 95, (1, 0, -.45)),
                                            ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 7, (-.45, 1, .12)),
                                            ('helper_return', ('eaves', 'roof', 'roof_hip_return'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 7, (-.35, 0, 1)),
                                            ('helper_back', ('roof', 'wing_roof'), -10.5, 21.0, 9.2, 4.0, 420, (.12, -1, -.16))):
         ld = bpy.data.lights.new(nm, 'AREA')
-        ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 1.6 if nm == 'helper_strip' else .5
-        ld.energy, ld.color, ld.spread = w, (.30, .50, 1.0) if nm in ('helper_return', 'helper_soffit', 'helper_back') else (1.0, .66, .64), math.radians(150)
+        ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 5.0 if nm == 'helper_sky' else 1.6 if nm == 'helper_strip' else .5
+        ld.energy, ld.color, ld.spread = w, (.30, .50, 1.0) if nm in ('helper_return', 'helper_soffit', 'helper_back', 'helper_sky') else (1.0, .66, .64), math.radians(150)
         ob = bpy.data.objects.new(nm, ld)
         c.objects.link(ob)
         ob.location = (x, y, z)
@@ -1015,7 +1019,7 @@ def picture_mountain(w=132, h=112):
         x = r.uniform(.02, .44) if k < 30 else r.uniform(.70, .96) if k < 48 else r.uniform(.4, .75)
         top_ = .80 - .34 * np.exp(-((x - .13) / .16) ** 2) if x < .45 else .70 if x > .70 else .86
         y = r.uniform(top_ + .03, .97)
-        a[((X - x) / r.uniform(.03, .06)) ** 2 + ((Y - y) / r.uniform(.025, .05)) ** 2 < 1] = [(44, 33, 31), (50, 38, 33), (40, 30, 32)][k % 3]
+        a[((X - x) / r.uniform(.04, .085)) ** 2 + ((Y - y) / r.uniform(.035, .07)) ** 2 < 1] = [(44, 33, 31), (50, 38, 33), (40, 30, 32)][k % 3]
     for k in range(26):                                                              # (the tall one: a dark plume)
         y = .50 + k * .018
         a[((X - .86 - .012 * np.sin(k * 1.9)) / (.034 + .0028 * k)) ** 2 + ((Y - y) / .030) ** 2 < 1] = (44, 34, 34) if k % 4 else (52, 40, 36)
@@ -1033,17 +1037,14 @@ def picture_pc(w=160, h=100):
     edge = .36 - .10 * np.exp(-((X - .28) / .10) ** 2) - .14 * np.exp(-((X - .12) / .16) ** 2)
     a[Y > np.round(edge * h) / h] = (206, 70, 255)
     a[Y > .74] = (214, 92, 255)
-    r = np.random.default_rng(3)
-    x = 0
-    while x < w:
-        d, u = int(r.integers(7, 14)), x / w
-        ht = r.uniform(.04, .09) + .62 * np.exp(-((u - .80) / .085) ** 2) * r.uniform(.45, 1) + .40 * np.exp(-((u - .93) / .05) ** 2) * r.uniform(.6, 1)
-        a[int(h * (1 - ht)):, x:x + d] = (116, 60, 226) if r.random() < .6 else (104, 54, 206)
-        if d > 4 and ht > .18:
-            for yy in range(int(h * (1 - ht)) + 4, h - 2, 5):
-                if r.random() < .12:
-                    a[yy, x + 2] = (232, 170, 255)
-        x += d
+    # the town: low roofs, then stepped towers with their spires, a shade apart
+    near, far = (112, 54, 224), (134, 62, 236)
+    for x0, x1, ht, col in ((.00, .09, .07, near), (.09, .17, .11, near), (.17, .22, .08, near), (.22, .31, .05, near), (.31, .40, .08, near), (.40, .47, .12, near), (.47, .55, .09, near),
+                            (.60, .67, .24, far), (.71, .76, .40, far), (.82, .88, .36, far), (.55, .61, .15, near), (.61, .66, .21, near), (.66, .70, .29, near), (.70, .745, .25, near),
+                            (.745, .80, .37, near), (.765, .78, .46, near), (.80, .845, .30, near), (.845, .90, .34, near), (.865, .877, .41, near), (.90, .95, .22, near), (.95, 1.0, .15, near)):
+        a[(X >= x0) & (X < x1) & (Y > 1 - ht)] = col
+    for x0, y0 in ((.77, .70), (.77, .78), (.68, .80), (.86, .74), (.82, .82), (.63, .88)):
+        a[(np.abs(X - x0) < .004) & (np.abs(Y - y0) < .006)] = (226, 160, 250)
     a[Y > .955] = (58, 30, 120)
     return a
 
@@ -1198,7 +1199,7 @@ def furniture(c):
     b.lathe([(0, 0), (.065, 0), (.065, .012), (.012, .02), (0, .02)], dk, 20, m=Matrix.Translation((lx, 13.36, zt)))
     b.tube([(lx, 13.36, zt), (lx, 13.38, zt + .24), (lx + .05, 13.28, zt + .40)], .007, dk, 8)
     b.lathe([(.055, -.05), (.060, -.05), (.030, .03), (.012, .045), (0, .045)], dk, 20, m=Matrix.Translation((lx + .06, 13.26, zt + .40)))
-    b.light((lx + .08, 13.27, zt + .33), 20, (1.0, .52, .19), .04)
+    b.light((lx + .08, 13.27, zt + .33), 26, (1.0, .52, .20), .04)
     b.light((a1.x - .55, 13.20, zt + .10), 1.3, (1.0, .50, .16), .10)                             # (the bounce of the desk's top)
     b.done(coll=c)
     s0, s1 = bz + .0005, bz * 1.2
@@ -1669,7 +1670,7 @@ def fittings(c):
     def hang(y, w_, h_, col, kind):
         ph = r.uniform(0, 6)
         f1, f2, f3 = r.uniform(5, 8), r.uniform(13, 18), r.uniform(25, 33)
-        sway = lambda u, v: (.034 * np.maximum(0, np.sin(u * f2 * .9 + ph)) ** 2 * (.3 + .7 * v) + .050 * np.sin(u * f1 + ph + v * 1.7) * v + .026 * np.sin(u * f2 + ph * 2 + .9 * np.sin(v * 2.4)) * (.35 + .65 * v) + .010 * np.sin(u * f3 + v * 2.2 + ph)
+        sway = lambda u, v: (.030 * np.cos(u * 4 * np.pi) * np.exp(-v * 2.2) * (v > .03) + .018 * np.sin((u - .5) * 20 * (1 - .5 * v)) * np.exp(-((v - .3) / .35) ** 2) + .034 * np.maximum(0, np.sin(u * f2 * .9 + ph)) ** 2 * (.3 + .7 * v) + .050 * np.sin(u * f1 + ph + v * 1.7) * v + .026 * np.sin(u * f2 + ph * 2 + .9 * np.sin(v * 2.4)) * (.35 + .65 * v) + .010 * np.sin(u * f3 + v * 2.2 + ph)
                              + .006 * np.sin(v * 19 + u * 11 + ph))
         hem = lambda u, v: v * h_ * (1 + .030 * np.sin(u * 4.1 + ph) + .016 * np.sin(u * 11 + ph)) + .030 * np.sin(np.pi * np.clip((u - .15) / .7, 0, 1)) * (1 - .5 * v)
         if kind == 'shirt':
@@ -1755,10 +1756,10 @@ def fittings(c):
     w, h, y, z = W_(BACK['door'])
     kit.wooden_door(w, h, mat='#31506a', style='half', lit=None, at=(XB, y, z), face='-X', coll=c, name='wing_back_door')
     kit.awning(1.35, .75, .22, '#7a3a3c', stripes='#c8b090', at=(XB - .03, y, z + h + .36), valance=.10, face='-X', coll=c, name='wing_back_awning')
-    kit.wall_lamp('cone', watts=26, at=(XB - .026, 7.62, 4.62), face='-X', coll=c, name='wing_back_lamp')
+    kit.wall_lamp('cone', watts=20, at=(XB - .026, 7.62, 4.62), face='-X', coll=c, name='wing_back_lamp')
     kit.wall_lamp('bell', watts=24, at=(XB - .026, 12.62, 5.95), face='-X', coll=c, name='balcony_lamp')
-    kit.wall_lamp('bell', watts=30, at=(XB - .026, 5.75, 4.86), face='-X', coll=c, name='wing_back_lamp2')
-    kit.wall_lamp('bell', watts=22, at=(XB - .026, 6.90, 6.72), face='-X', coll=c, name='wing_back_lamp3')
+    kit.wall_lamp('bell', watts=20, at=(XB - .026, 5.75, 4.86), face='-X', coll=c, name='wing_back_lamp2')
+    kit.wall_lamp('bell', watts=16, at=(XB - .026, 6.90, 6.72), face='-X', coll=c, name='wing_back_lamp3')
     kit.wall_lamp('cone', watts=40, at=(XB - .02, 12.20, 2.52), face='-X', coll=c, name='yard_lamp')
     kit.electric_meter(at=(XB - .026, 9.16, 3.70), conduit=.75, face='-X', coll=c, name='wing_meter')
     # ---- the air conditioner between the floors, the water heater, the gas bottles on the ground, the hood, the conduits
