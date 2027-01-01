@@ -1,5 +1,5 @@
 """Kirua's red wooden house on the left of the street, in 3D: the whole building (both of its parts, all sides, the
-roofs, the rooms), built with the street's kit (tools/world/kit.py, copied as it is from claude/world-kit).
+roofs, the rooms), built with the street's kit (tools/world/kit.py, copied as it is from claude/world-kit at 05815ca).
 
     blender -b --factory-startup -P tools/world/kirua_house.py -- [--out DIR] [--preview] [--only front,close,...]
 
