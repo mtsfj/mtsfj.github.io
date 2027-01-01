@@ -86,7 +86,7 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
         # (as painted: a mottle of small strokes along the board, no long streaks; each board its age, some faded, some newer)
         mot = g.noise(g.v('MULTIPLY', p, (26, 48, 48)), 1.0, 4, 0.75, 0.2)
         k = g.m('ADD', g.m('MULTIPLY', g.step(mot, 0.32, 0.68), 0.28), g.m('MULTIPLY', g.step(spk, 0.36, 0.64), 0.28))
-        k = g.m('ADD', k, g.m('MULTIPLY', g.step(fib, 0.34, 0.66), 0.09))
+        k = g.m('ADD', k, g.m('MULTIPLY', g.step(fib, 0.34, 0.66), 0.16))
         k = g.m('ADD', k, g.m('MULTIPLY', g.step(cloud, 0.3, 0.7), 0.04 + .14 * age))
         k = g.m('ADD', k, g.m('MULTIPLY', g.m('SUBTRACT', tn, .5), patch * 1.25))
         c = g.v('SCALE', c, g.m('ADD', 0.545, k))
@@ -231,7 +231,7 @@ def mats():
     R.update(
         hopper=kit.painted_metal('#b8a0cc', wear=.15, rough=.5, coat=0),
         siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.14, 1.42, 1.29), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3)), 'y', .07, 1.10, .02, .12),
-        siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.70, 1.06, .90), (4.9, 6.5, 1.25), (), 'y', .10, .95, .02, .3),
+        siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.62, 1.00, .80), (4.9, 6.5, 1.15), (), 'y', .10, .95, .02, .3),
         siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3), ((9.85, 10.45, 2.95, .45), (11.75, 13.15, 2.80, .3), (9.5, 10.0, 4.6, .9))),
         siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.27, .50, .48), (5.6, 7.6, .42), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
@@ -711,15 +711,22 @@ def roofs(c):
     b.box(XWING - .01, XRET + .012, YN + .006, YH + .02, 6.60, 6.785, R['tile'], .004)                # (the slot against the wing, closed)
     zh = lambda d: ze + d * TAN + .004
     d1 = xe - XRET - .02
-    run_of_caps(b, (xe - .022, ynear + .022, zh(.022) - .008), (xe - d1 - .12, ynear + d1 + .12, zh(d1 + .12) + .012), .062, .17)        # (no higher: the painter would see it)
+    # the hip's caps grow as they climb: each as high as it can be and still hide behind the eave from the painter's eye
+    ds = [.028, .15, .29, .44, .60]
+    top_ = lambda d: 6.566 + d * .566
+    for k, (d0, d2) in enumerate(zip(ds, ds[1:])):
+        r0, r1 = .040 + .07 * d0, .040 + .07 * d2
+        p0, p1 = Vector((xe - d0, ynear + d0, top_(d0) - r0)), Vector((xe - d2 - .02, ynear + d2 + .02, top_(d2 + .02) - r1 - .006))
+        m = Matrix.Translation(p0) @ (p1 - p0).to_track_quat('Y', 'Z').to_matrix().to_4x4()
+        l = (p1 - p0).length
+        b.lathe([(0, 0), (r0 - .012, 0), (r0 - .010, .004), (r0 - .002, .004), (r0, .008), (r0, .030), (r0 - .006, .036), (r1 - .008, l), (0, l)], R['tile'], 28, 'Y', m=m)
     for s_ in (-1, 1):                                                        # the mortar bed under the caps
         o_ = .030 * s_
         b.tube([(xe - .05 + o_, ynear + .05 + o_, zh(.05) - .030), (xe - d1 - .10 + o_, ynear + d1 + .10 + o_, zh(d1 + .10) - .020)], .040, kit.concrete('#2c3448', streaks=0), 10)
     tri = [(xe - .15, ynear - .014), (xe + .003, ynear - .014), (xe + .003, ynear + .15)]                  # the corner, solid under the last cap
     V = [(x, y, 6.488) for x, y in tri] + [(x, y, 6.560) for x, y in tri]
     b.add(V, [[2, 1, 0], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], R['tile'])
-    b.lathe([(0, 0), (.040, 0), (.046, .006), (.046, .018), (.036, .026), (.018, .022), (0, .030)], R['tile'], 20,
-            m=Matrix.Translation((xe - .016, ynear + .016, zh(.022) + .006)) @ Matrix.Rotation(math.radians(45), 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    b.box(xe - .15, xe + .034, ynear + .020, ynear + .15, 6.486, 6.493, R['under'], .002)        # (the gutter's corner, covered)
     ridge(b, xr, zr + .050, YN + .03, yfar - .02, (False, True))
     for s, x0 in ((1, xe), (-1, xbk)):                                        # the far verge: cover tiles, a barge board
         run_of_caps(b, (x0 - s * .05, yfar - .03, ze + .05 * TAN + .055), (xr, yfar - .03, zr + .062), .062, TL)
@@ -877,10 +884,10 @@ def roofs(c):
 def eave_light(c):
     """the painter lights the boards right up to the eave: a soft glow from the street, linked to the two walls' boards only"""
     for nm, walls_, x, y, z, ly, w, to in (('helper_eave', ('wall_street',), -4.55, MID, 6.08, 4.2, 10.5, (-1, 0, .28)), ('helper_eave_wing', ('wing_wall_street',), -4.75, 6.9, 6.45, 5.8, 17, (-1, 0, .28)),
-                                           ('helper_sky', ('wall_back', 'wing_wall_back', 'roof', 'wing_roof', 'wing_wall_near', 'wall_far'), -17.0, 9.0, 8.5, 9.0, 95, (1, 0, -.45)),
+                                           ('helper_sky', ('wall_back', 'wing_wall_back', 'wing_wall_near', 'wall_far'), -17.0, 9.0, 8.5, 9.0, 95, (1, 0, -.45)),
                                            ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 7, (-.45, 1, .12)),
                                            ('helper_return', ('eaves', 'roof', 'roof_hip_return'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 7, (-.35, 0, 1)),
-                                           ('helper_back', ('roof', 'wing_roof'), -10.5, 21.0, 9.2, 4.0, 420, (.12, -1, -.16))):
+                                           ('helper_back', ('roof', 'wing_roof'), -10.5, 21.0, 9.0, 4.0, 1700, (.12, -1, -.15))):
         ld = bpy.data.lights.new(nm, 'AREA')
         ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 5.0 if nm == 'helper_sky' else 1.6 if nm == 'helper_strip' else .5
         ld.energy, ld.color, ld.spread = w, (.30, .50, 1.0) if nm in ('helper_return', 'helper_soffit', 'helper_back', 'helper_sky') else (1.0, .66, .64), math.radians(150)
@@ -1126,7 +1133,7 @@ def furniture(c):
     LC = (1.0, .61, .30)
     b.light((lx, ly, ZC - .07), 5, LC, .05, 'SPOT', (0, .22, -1), 125)
     b.light((lx - .02, ly - .03, ZC - .045), 1.1, (1.0, .50, .12), .03)
-    b.light((-6.9, 12.0, 4.75), 4, (1.0, .66, .44), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
+    b.light((-6.9, 12.0, 4.75), 7, (1.0, .62, .34), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
     b.light((-6.5, 11.9, 5.25), 9, (1.0, .62, .33), (1.0, .9), 'AREA', (-.05, 1, -.05))              # (and the near walls', on the far one)
     b.light((-5.95, 10.95, 5.5), 17, (1.0, .72, .47), .15)                                           # (behind the curtain)
     for (x, y, w) in ((-7.5, 12.7, 120), (-7.5, 10.9, 150), (-6.15, 10.9, 60)):
@@ -1177,7 +1184,7 @@ def furniture(c):
     b.box(xm - .10, xm + .10, ym + .03, ym + .055, a0.z + .10, a1.z - .08, dk, .01)
     b.box(xm - .03, xm + .03, ym + .03, ym + .06, zt, a0.z + .12, dk, .005)
     b.box(xm - .12, xm + .12, ym - .05, ym + .12, zt, zt + .012, dk, .005)
-    b.light((xm + .05, ym - .10, (a0.z + a1.z) / 2), 7, (.55, .20, 1.0), (.5, .28), 'AREA', (0, -1, 0))
+    b.light((xm + .05, ym - .10, (a0.z + a1.z) / 2), 3.2, (.55, .20, 1.0), (.5, .28), 'AREA', (0, -1, 0))
     # the speaker, its two cones; its twin beyond the screen
     for sx in (on_depth(277.8, 340, 13.11).x, a0.x - .09):
         b.box(sx - .036, sx + .036, 13.08, 13.16, zt, on_depth(278, 338.3, 13.08).z, dk, .007)
@@ -1834,6 +1841,9 @@ def build(coll=None):
     small_rooms(c)
     big_screen(c)
     fittings(c)
+    for o in c.all_objects:
+        if o.type == 'LIGHT' and o.name.startswith('window_lights'):
+            o.visible_glossy = False
     for o in c.all_objects:                                                   # (one sees the lamps, not the points that light for them)
         if o.type == 'LIGHT':
             o.visible_camera = False
