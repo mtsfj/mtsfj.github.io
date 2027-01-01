@@ -17,7 +17,7 @@ FOR THE OLD LADY, who is made elsewhere. The painting's shop, read at life size,
     from her own file     every point p of hers goes to (0, 0, 1.41) + 0.863 (p - (0, 0, 1.41)): her (-7.896, 15.30, 0) then
                           stands at (-6.814, 13.204), her floor 0.15 on the platform, her folded hands on the counter
 
-WHAT THE PAINTING SHOWS THROUGH THE DOOR (columns, rows) and what it is here: see GOODS and the functions named after them.
+WHAT THE PAINTING SHOWS THROUGH THE DOOR, its columns and rows: JARS and the functions named after each thing.
 """
 import math
 import os
