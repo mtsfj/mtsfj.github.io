@@ -13,12 +13,14 @@ Where it stands (the painting's camera; Blender axes: x right of the eye's line,
 - its front on the right fronts' plane x = 4.62, from its near corner on the alley (21.4 m deep, column 907) to its far
   corner on the cross street (26.1 m, column 870); its side, face on to the eye, is the alley's far wall (y = 21.4); 10 m
   deep into the block (x = 14.6);
-- its heights read on the painting at those depths: the dark stone base to 0.55 m, the clad wall to 4.42 m, the red band
-  to 4.87, the parapet to 5.29; the glazed door from 22.5 to 25.3 m deep (columns 897..875) up to 3.10 m, its dark transom
+- its heights read on the painting at those depths: the dark stone base to 0.55 m, the clad wall to 4.36 m, the red band
+  to 5.02 (the painter's band is not in strict perspective: 4.42 to 4.87 on the side, up to 1 m tall deeper along the
+  front; this is between), the parapet to 5.29; the glazed door from 22.5 to 25.3 m deep (columns 897..875) up to 3.10 m, its dark transom
   band at 2.20..2.55 (rows 563..577); the red awning over it from the wall at 3.90 m out 0.9 m to its lip at 3.30 (the lip's
   far end at column 843, row 550); the round Poke Ball sign at 23.1 m, 4.09 m right of the eye's line (column 870), its
   middle 4.90 m up (row 470), 0.96 m across; the wall lamps either side of the door (columns 900 and 871); the grey box on
-  the far corner (columns 865..870, rows 603..625); the green exit sign and the steel door in the alley (column 937).
+  the far corner (columns 865..870, rows 603..625); the green exit sign in the alley (column 937), its door deeper in
+  the alley (5.55 to 6.40 m: the painting shows plain cladding under the sign, B's corner hides the door).
 - the hall as the door shows it (columns 876..897, rows 543..655): warm peach light above the transom and through the
   panes; just behind the glass a blue screen (rows 600..610, columns 876..889: 1.54 to 1.80 m up), under it a red rail
   (rows 611..617), a grey glass-fronted case (rows 617..632, columns 880..893) with a small white card on it (column 888,
@@ -42,12 +44,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 X0, YN, YF, XB = kit.XR, 21.4, 26.1, 14.6
 YM = (YN + YF) / 2
 T = 0.30                                         # the walls' thickness
-Z_BASE, Z_BAND0, Z_BAND1, Z_TOP, Z_ROOF, Z_CEIL = 0.55, 4.42, 4.87, 5.29, 4.95, 4.0
+Z_BASE, Z_BAND0, Z_BAND1, Z_TOP, Z_ROOF, Z_CEIL = 0.55, 4.36, 5.02, 5.29, 4.95, 4.0
 DOOR = (22.5, 25.3, 3.10)
 TRANSOM = (2.20, 2.55)
 AWN = dict(y0=21.75, y1=25.4, z_wall=3.95, z_lip=3.28, out=0.95, valance=0.15)
 BALL = dict(c=(4.09, 23.1, 4.90), r=0.48, half=0.13)
-EXIT = (5.10, 5.95, 2.20)
+EXIT = (5.55, 6.40, 2.20)                         # (deep enough in the alley for B's corner to hide it)
 FAR_WINS = [(6.1, 7.7), (8.3, 9.9)]
 ALLEY_WINS = [(7.0, 8.2), (8.8, 10.0), (12.0, 13.2)]
 BACK_DOOR = (22.2, 23.1, 2.15)
@@ -282,8 +284,17 @@ def ball_sign(c):
 
 
 def lamps(c):
-    for y, z in ((22.03, 2.65), (25.95, 2.68)):
-        kit.wall_lamp('bell', watts=7.0, glow_='#fff0d8', at=(X0, y, z), face='-X', coll=c, name='center_wall_lamp')
+    """the two lamps by the door, as the painting draws them: small black boxes on short arms, a warm lens underneath"""
+    m = M()
+    b = kit.Build('center_door_lamps')
+    black = kit.painted_metal('#16161c', wear=.2)
+    for y, z in ((22.03, 2.62), (25.95, 2.66)):
+        b.box(X0 - .012, X0, y - .05, y + .05, z - .04, z + .16, black, .003)                  # the wall plate
+        b.box(X0 - .16, X0 - .012, y - .018, y + .018, z + .08, z + .11, black, .003)          # the arm
+        b.box(X0 - .26, X0 - .12, y - .07, y + .07, z - .02, z + .12, black, .008)             # the box
+        b.box(X0 - .25, X0 - .13, y - .06, y + .06, z - .03, z - .02, kit.emissive('#ffe4c0', 5.0), .002)
+        b.light((X0 - .19, y, z - .06), 14.0, (1.0, .72, .5), (.1, .1), 'AREA', to=(0, 0, -1))
+    b.done(coll=c)
 
 
 # ---------------------------------------------------------------- the hall, as the door shows it
@@ -302,8 +313,8 @@ def interior(c):
         for x in (5.6, 7.4, 9.2):
             b.box(x, x + 1.2, y - .3, y + .3, Z_CEIL - .02, Z_CEIL, panel, .003)
     for x in (6.2, 9.6):
-        b.light((x, YM, Z_CEIL - .1), 380.0, (1.0, .5, .3), (2.4, 3.0), 'AREA')
-    b.light((5.8, 23.9, 2.3), 220.0, (1.0, .62, .42), .3, 'AREA', to=(1, .2, -.2))
+        b.light((x, YM, Z_CEIL - .1), 560.0, (1.0, .5, .3), (2.4, 3.0), 'AREA')
+    b.light((5.8, 23.9, 2.3), 330.0, (1.0, .6, .4), .3, 'AREA', to=(1, .2, -.2))
     b.light((6.0, 24.9, 3.0), 150.0, (1.0, .62, .42), .3)
     # the walls' inner skins: warm peach over a red dado, a white rail; open at the openings
 
@@ -444,15 +455,15 @@ def sides(c):
     kit.wooden_door(EXIT[1] - EXIT[0], EXIT[2] - .15, mat=kit.painted_metal(kit.albedo(P_SIDE, .6), wear=.4), style='boards',
                     at=((EXIT[0] + EXIT[1]) / 2, YN, .15), face='-Y', coll=c, name='center_exit_door')
     kit.step(EXIT[1] - EXIT[0] + .2, .34, .15, mat=m['base'], at=((EXIT[0] + EXIT[1]) / 2, YN, 0), face='-Y', coll=c)
-    kit.sign_box(.32, .14, .07, face_mat=kit.emissive('#3fd89a', 3.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
+    kit.sign_box(.32, .14, .07, face_mat=kit.emissive(P_EXIT, 1.0), text_='非常口', text_mat='#f0fff4', text_h=.07,
                  at=(5.29, YN, 2.37), face='-Y', coll=c, name='center_exit_sign')
     b = kit.Build('center_exit_glow')
-    b.light((5.29, YN - .25, 2.37), 6.0, (.25, 1.0, .55), (.35, .2), 'AREA', to=(0, -1, -.6))
+    b.light((5.29, YN - .25, 2.37), 10.0, (.25, 1.0, .55), (.35, .2), 'AREA', to=(0, -1, -.6))
     b.light((5.29, YN - .06, 2.2), 3.0, (.25, 1.0, .55), .05)
     b.box(5.1, 5.48, YN - .01, YN, 2.27, 2.47, m['steel'], .002)                                  # its wall plate
     b.done(coll=c)
     for i, (a, b_) in enumerate(ALLEY_WINS):
-        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'], curtain='#d8b8a0',
+        kit.window(b_ - a, .7, 2, 1, frame=m['alu'], glass_mat=m['frost'],
                    at=((a + b_) / 2, YN, 2.7), face='-Y', coll=c, name='center_alley_window_%d' % i)
     kit.ac_unit(at=(12.6, YN, 1.5), face='-Y', coll=c)
     kit.electric_meter(at=(10.7, YN, 1.5), face='-Y', coll=c)
