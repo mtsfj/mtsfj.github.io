@@ -570,7 +570,7 @@ def planks(fr, a0, a1, b0, b1, holes, mat, w=0.15, c0=0.0, c1=0.028, t=1.0, var=
                 t_ = np.linspace(0, 1, nz + 1)[:, None] ** 1.25
                 B_ = r[2] + .004 + (e - .006 + sh * (A - (r[0] + r[1]) / 2) - r[2]) * t_
                 C = weather(fr, A, B_) * tt
-                C[:, [0, 4]] *= (1.05 + 1.9 * vnoise(A[:, [0, 4]] * 40, B_[:, [0, 4]] * 6) ** 2 * (.6 if fr is FRONT else 1))[..., None]
+                C[:, [0, 4]] *= (1.05 + 1.9 * vnoise(A[:, [0, 4]] * 40, B_[:, [0, 4]] * 6) ** 2 * (.16 if fr is FRONT else .8))[..., None]
                 grid(fr, np.stack([A, B_, np.full_like(A, c1 + z + .0008) - .002 * np.isin(np.arange(5), (0, 4))], -1), mat, 1, 0, C=C,
                      uv=np.stack([B_ * us + R.uniform(0, 40), A * us + R.uniform(0, 40)], -1))
                 if mat != 'door_d' and r[1] - r[0] > .05:       # its nails, two at each rail, a run of rust under some
@@ -625,7 +625,7 @@ MATS = {
     # wood: the painted dark purple boards, the redder doors, light wood inside
     'board': ('wood', '#303850', .72, {}), 'board_d': ('wood', '#2c3044', .74, {}), 'board_b': ('wood', '#6a5b52', .8, {}), 'board_g': ('wood', '#45434c', .76, {}), 'timber': ('wood', '#483c46', .68, {}),
     'casing': ('pmetal', '#6a6080', .45, {'rust': .64}), 'plum': ('wood', '#7c5668', .8, {'emit': .035}), 'post': ('wood', '#302c48', .8, {}), 'black': ('pmetal', '#101018', .7, {'rust': .72}), 'rackb': ('wood', '#8c4a26', .6, {}), 'tpaper': ('paper', '#ffffff', .85, {}), 'tceram': ('plain', '#ffffff', .22, {}), 'tcloth': ('cloth', '#ffffff', .9, {}), 'mauve': ('plain', '#8a7a90', .8, {}), 'header': ('cloth', '#643438', .9, {'emit': .06}),
-    'door': ('wood', '#623f40', .60, {}), 'door_d': ('wood', '#503437', .62, {}), 'edge': ('pmetal', '#35305a', .6, {'rust': .74}), 'verge': ('wood', '#4c4658', .7, {}), 'eave': ('wood', '#434a78', .66, {}),
+    'door': ('wood', '#553e4c', .60, {}), 'door_d': ('wood', '#3f2f3c', .62, {}), 'edge': ('pmetal', '#35305a', .6, {'rust': .74}), 'verge': ('wood', '#4c4658', .7, {}), 'eave': ('wood', '#434a78', .66, {}),
     'soffit': ('wood', '#5a4a58', .72, {}), 'bench': ('wood', '#68432f', .55, {}), 'plank_in': ('wood', '#7a5236', .55, {}),
     'counter': ('wood', '#a4683a', .26, {}), 'pale': ('wood', '#c9975c', .5, {}), 'dark_in': ('wood', '#4a2c1e', .5, {}),
     'crate': ('wood', '#a0774c', .7, {}),
@@ -652,7 +652,7 @@ MATS = {
     'glass': ('glass', '#dfe8ff', .05, {}),
     'broth': ('plain', '#c07a2a', .10, {}), 'soup': ('liquid', '#8a460e', .03, {}), 'potbed': ('metal', '#6a3d1e', .4, {}), 'daikon': ('plain', '#dcb870', .2, {}), 'egg': ('plain', '#c0803e', .18, {}),
     'chikuwa': ('plain', '#c98a4a', .5, {}), 'hanpen': ('plain', '#ecdcb8', .3, {}), 'konnyaku': ('plain', '#6f5f54', .16, {}),
-    'kombu': ('plain', '#2c3a22', .3, {}), 'ganmo': ('plain', '#a5682c', .6, {}),
+    'kombu': ('plain', '#3a4a2a', .2, {}), 'yolk': ('plain', '#e08a1e', .35, {}), 'ganmo': ('plain', '#a5682c', .6, {}),
     'paper': ('paper', '#e8c894', .85, {}), 'paper_w': ('paper', '#eadfca', .85, {}), 'paper_r': ('paper', '#c23a2a', .85, {}),
     'paper_o': ('paper', '#e58a3c', .85, {}),
     'lit': ('glow', '#a0a0a0', .7, {'emit': 1.0}),               # (its colour is the tint: lt('#rrggbb') looks so on the screen)
@@ -1088,19 +1088,19 @@ def roof():
                 a, b = s0 + i * w, j * e - .03
                 dz, dy, tl = R.gauss(0, .0024), R.gauss(0, .0048), R.gauss(0, .0070)
                 if R.random() < .07:
-                    dy, tl = dy - R.uniform(.018, .070), tl + R.choice((-.018, .018))
+                    dy, tl = dy - R.uniform(.018, .075), tl + R.choice((-.022, .022))
                 L = e + .05
                 xs = a + tz * (w + .012)
                 q = lambda yy, lift, k=0: np.stack([xs, np.full(11, yy), hp + lift + dz + tl * (tz - .5) - k], 1)
                 top = [q(b + dy, .034), q(b + dy + .010, .040), q(b + L * .5, .028), q(b + L, .012)]
-                tn = tone((1, 1, 1), .10) * (.46 + .74 * vnoise(a * .38 + (9 if f is bs else 0), b * .55) + .34 * vnoise(a * 1.1 + 4, b * .9 + (5 if f is bs else 0))) * R.choice([(1, 1, 1)] * 34 + [(1.12, 1.0, .88), (.72, .76, .84), (.80, .82, .88), (1.5, 1.38, 1.2), (1.25, 1.02, .84)])
+                tn = tone((1, 1, 1), .10) * (.46 + .74 * vnoise(a * .38 + (9 if f is bs else 0), b * .55) + .34 * vnoise(a * 1.1 + 4, b * .9 + (5 if f is bs else 0))) * R.choice([(1, 1, 1)] * 24 + [(1.12, 1.0, .88), (.72, .76, .84), (.80, .82, .88), (1.5, 1.38, 1.2), (1.25, 1.02, .84)])
                 tn = tn * (1 - .34 * np.clip(vnoise(a * 4.3, 2.2) * 2 - 1, 0, 1) * np.clip((b - SL * .45) / (SL * .55), 0, 1))       # (runs under the ridge)
-                soot = math.exp(-((a + 20.0) / .30) ** 2) * (b / SL < .50) * .62 if f is bs else .5 * sum(math.exp(-((a - q_) / .07) ** 2) for q_ in (20.84, 21.96, 23.08)) * (b < .9)     # (under the flue)
+                soot = math.exp(-((a + 20.0) / .30) ** 2) * (b / SL < .50) * .62 if f is bs else .5 * sum(math.exp(-((a - q_) / .07) ** 2) for q_ in (20.84, 21.96, 23.08)) * (b < 1.5)     # (under the flue)
                 edge = np.ones((4, 11, 3)) * tn * (1 - soot) * (1 - .28 * math.exp(-b / .22))
                 edge[0] *= 1.3
                 edge[3] *= .62
                 ch = np.clip(-hp / .03, 0, 1)                   # (dirt and moss gather in the channels, more toward the eave)
-                g_ = ch * np.clip(vnoise(a * 1.3 + (7 if f is bs else 0), b * 1.6) * 1.6 - .36 + .46 * (1 - b / SL) ** 2 + .10 * (b > SL * .90), 0, 1)
+                g_ = ch * np.clip(vnoise(a * 1.3 + (7 if f is bs else 0), b * 1.6) * 1.7 - .30 + .62 * (1 - b / SL) ** 2 + .10 * (b > SL * .90), 0, 1)
                 edge = edge * (1 - .40 * ch[None, :, None]) * (1 - g_[None, :, None]) + np.array([.80, 1.02, .46]) * (g_ * R.uniform(.7, 1.1))[None, :, None]
                 if False:
                     ball(f, (a + w * .34, b + .02, .040), R.uniform(.018, .034), 'moss', 8, .45, var=.3, sx=1.5)
@@ -1341,7 +1341,7 @@ def room_by_the_street():
         q = R.uniform(.008, .022)
         k = E.at((x0 + x1) / 2, z1, c, R.uniform(-5, 5), 0, R.uniform(-1.5, 1.5))
         fo = lambda b: .004 * math.sin(b * 23) + q * (b / h) ** 2
-        grid(k, np.stack([A, B, .004 * np.sin(B * 23) + q * (B / h) ** 2], -1), 'tpaper', al(col, .50), .06, two=.0012)
+        grid(k, np.stack([A, B, .004 * np.sin(B * 23) + q * (B / h) ** 2], -1), 'tpaper', al(col, .78), .05, two=.0012)
         n = len(tx)
         for i, ch in enumerate(tx):
             b = -h * (.10 + .84 * (i + .5) / n)
@@ -1374,7 +1374,7 @@ def room_by_the_street():
         q = (0, .13, 0)[i]
         box(E, X0 + .05, X1 - .05, z - .036, z - .022, -.034 - q, -.012 - q, 'pcream', .002)
         box(E, X0 + .06, X1 - .06, z - .040, z - .036, -.030 - q, -.016 - q, 'tube_w', .001, (.9, .62, .34), 0)
-        light('oden_l_strip%d' % i, 'AREA', ((X0 + X1) / 2, D0 + (.022, .150, .022)[i], z - .044), (3.5, 1.1, 1.9)[i], (1, .64, .28), .72, .015, aim=((X0 + X1) / 2, D0 + .09, z - .4))
+        light('oden_l_strip%d' % i, 'AREA', ((X0 + X1) / 2, D0 + (.022, .150, .022)[i], z - .044), (4.6, 1.5, 2.6)[i], (1, .58, .22), .72, .015, aim=((X0 + X1) / 2, D0 + .09, z - .4))
     u = lambda x: px(x, D0 + .08)
     zA, zB, zC = zs[2], zs[3], zs[4]
     gb = lambda x0, x1, z, h, m, c=-.075, **k: bottle(E, (u(x0) + u(x1)) / 2, z, c, m, h, (u(x1) - u(x0)) / 2, **k)
@@ -1445,7 +1445,7 @@ def room_by_the_street():
         x = X0 + .045
         while x < X1 - .10:
             w_, h = R.uniform(.055, .115), top_ * R.uniform(.55, 1.0)
-            t_ = al(R.choice(['#d88a34', '#e0a450', '#c8622a', '#e8c080', '#b84a22', '#d89a48']), .8)
+            t_ = al(R.choice(['#e8862a', '#f09a38', '#e06a24', '#f0b058', '#d2501e', '#ee9030']), 1.25)
             box(E, x, x + w_, z, z + h, -.276, -.236, 'tpaper', .004, t_, .06)
             box(E, x + w_ * .22, x + w_ * .78, z + h * .30, z + h * .74, -.2362, -.2345, 'tpaper', .001, al(R.choice(['#f0dcb4', '#8a2418', '#f0dcb4', '#3a2a40']), .8))
             x += w_ + R.uniform(.004, .016)
@@ -1457,7 +1457,7 @@ def room_by_the_street():
     k = Fr((-5.60, 19.72, 2.86), (1, 0, 0), (0, 0, 1))
     lathe(k.at(0, -.05, 0, 0, -50), (0, 0, 0), [(.05, -.10), (.052, -.095), (.048, .0), (.02, .03), (0, .032)], 'black', 'v', 20, 1.6)
     ball(k.at(0, -.05, 0, 0, -50), (0, -.07, 0), .034, 'bulb', 12, t=.7)
-    light('oden_l_rack', 'SPOT', (-5.60, 19.80, 2.74), 6, (1, .62, .34), .05, aim=(-5.60, 20.5, 1.62), spot=92, blend=.9)
+    light('oden_l_rack', 'SPOT', (-5.60, 19.80, 2.74), 17, (1, .58, .25), .05, aim=(-5.60, 20.5, 1.62), spot=92, blend=.9)
 
     # ------------------------------------------------ the far wall's corner
     group('oden_corner')
@@ -1629,7 +1629,7 @@ def painted_side():
         for z0, z1 in ((zb, zb + .13), (zl - .05, zl + .035), (zt - .07, zt)):
             box(f, l0 + .075, l1 - .075, z0, z1, c + .002, c + .037, 'door', .006, 1.05, .06)
         x0, x1 = l0 + .075, l1 - .075
-        planks(f, x0, x1, zb + .13, zl - .05, [], 'door_d', .105, c + .008, c + .0205, 1.15, .32, gap=.004, foot=(.4, .75))
+        planks(f, x0, x1, zb + .13, zl - .05, [], 'door_d', .105, c + .008, c + .0205, 1.10, .17, gap=.004, foot=(.4, .75))
         box(f, x0, x1, zb + .13, zb + .185, c + .018, c + .031, 'door', .005, .92, .06)                          # (the kick rail)
         screws(f, [(x_, zb + .158) for x_ in np.linspace(x0 + .05, x1 - .05, 6)], c + .031, .005, 'brass')
         m = (x0 + x1) / 2
@@ -1669,19 +1669,19 @@ def painted_side():
         t = np.clip((zt - b) / (zt - zb), 0, 1.05)
         i = min(NP - 1, max(0, int((a - n0) / pw)))
         q = (a - n0 - i * pw) / pw
-        return c0 + (.010 * math.sin((a - n0) * 15.5 + 1.2 * t) + .004 * math.sin((a - n0) * 41)) * (.45 + .55 * t) + .010 * t * math.sin(i * 2.1 + .5)
+        return c0 + (.0105 * math.sin((a - n0) * 15.5 + 1.2 * t) + .0042 * math.sin((a - n0) * 41 + .8 * t)) * (.45 + .55 * t) + .010 * t * math.sin(i * 2.1 + .5)
     sq = lambda b: 1 - .085 * np.clip((b - zb) / (zt - zb), 0, 1) ** .8                                     # (the cloth is gathered at the top)
     nar = lambda a, b: (n0 + n1) / 2 + .01 + (a - (n0 + n1) / 2) * sq(b)
     onto = lambda a, b: surf((n0 + n1) / 2 + (a - .01 - (n0 + n1) / 2) / sq(b), b)
     for i in range(NP):
         aa = np.linspace(n0 + i * pw + .0015, n0 + (i + 1) * pw - .0015, 26)
         bb = np.linspace(zb + .020 * math.sin(i * 2.3 + .6), zt - .055, 16)
-        P = np.array([[(nar(a, b) + (.5 - (a - aa[0]) / pw) * .020 * ((zt - b) / (zt - zb)) ** 2, b - (.008 * math.sin((a - aa[0]) / pw * math.pi) + .016 * math.sin((a - n0) * 17.5 + 1.2)) * (zt - b) / (zt - zb), surf(a, b)) for a in aa] for b in bb])
+        P = np.array([[(nar(a, b) + (.5 - (a - aa[0]) / pw) * .020 * ((zt - b) / (zt - zb)) ** 2, b - (.018 * math.sin((a - aa[0]) / pw * math.pi) * (.5 + (i * 37 % 5) / 4) + .020 * math.sin((a - n0) * 17.5 + 1.2)) * (zt - b) / (zt - zb), surf(a, b)) for a in aa] for b in bb])
         C = np.ones((16, 26, 3))
         for r_ in range(16):
             for q in range(26):
-                fold = (surf(aa[q], bb[r_]) - c0) / .02
-                C[r_, q] = np.array([1.0, .95, .95]) * (.86 + .62 * fold) * (.18 + 2.1 * math.exp(-(((aa[q] - 18.50) / .44) ** 2 + ((bb[r_] - 2.66) / .46) ** 2)))
+                fold = (surf(aa[q], bb[r_]) - c0) / .021
+                C[r_, q] = np.array([1.0, .95, .95]) * (.86 + .66 * fold) * (.30 + 2.5 * math.exp(-(((aa[q] - 18.50) / .44) ** 2 + ((bb[r_] - 2.66) / .46) ** 2)))
                 if r_ in (0, 1) or q in (0, 1, 24, 25):         # (hems: the cloth is double there)
                     C[r_, q] *= .66
         grid(f, P, 'noren', 1, 0, two=.003, C=C)
@@ -1723,9 +1723,9 @@ def painted_side():
         tube(f, [(x, 2.80, .06), (x, 2.945, .155)], .006, 'black', 6)
     light('oden_l_noren', 'SPOT', tuple(f.w((18.31, 2.97, .27))), .5, (1, .55, .32), .05, aim=tuple(f.w((18.6, 2.2, .10))), spot=130, blend=.9)
 
-    for y, e_ in ((17.66, .35), (19.74, .5)):                       # (its red on the boards and posts beside it)
+    for y, e_ in ((17.66, .7), (19.74, .9)):                       # (its red on the boards and posts beside it)
         light('oden_l_noren_e%d' % int(y * 10), 'AREA', tuple(f.w((y, 2.50, .16))), e_, (1, .16, .09), .25, .8, aim=tuple(f.w((y + (-.25 if y < 18 else .25), 2.45, -.05))))
-    light('oden_l_noren_t', 'AREA', tuple(f.w((18.65, 2.80, .22))), 1.2, (1, .18, .10), 1.6, .1, aim=tuple(f.w((18.65, 3.1, .05))))
+    light('oden_l_noren_t', 'AREA', tuple(f.w((18.65, 2.80, .22))), 2.0, (1, .15, .08), 1.6, .1, aim=tuple(f.w((18.65, 3.1, .05))))
     light('oden_l_noren_s', 'AREA', tuple(f.w((18.7, 2.45, .24))), 6, (1, .32, .30), 1.9, .6, aim=tuple(f.w((18.7, 1.6, 1.6))))       # (the lit cloth on all that is near it)
     light('oden_l_noren_w', 'AREA', tuple(f.w((18.7, 2.08, .14))), 7, (1, .22, .12), 2.0, .12, aim=tuple(f.w((18.7, .3, .20))))
     for y, w_ in ((19.0, 2.6), (22.3, 2.4)):                     # what the panes throw on the pavement
@@ -2336,9 +2336,14 @@ def sides():
     box(G, -23.55, -22.65, -.02, .06, .06, .50, 'concrete', .01, 1.2)
     for i in range(2):
         a = -23.32 + i * .42
-        lathe(G, (a, .06, .28), [(0, 0), (.15, 0), (.165, .02), (.165, .06), (.18, .08), (.18, .92), (.15, 1.02), (.06, 1.07), (.05, 1.12), (0, 1.12)], 'pcream', 'v', 26, .95, tz=[np.array(q) for q in [(.5, .34, .25)] * 4 + [(.62, .45, .34), (1, .98, .95), (.95, .85, .75), (.6, .42, .3), (.6, .42, .3), (.6, .42, .3)]])
+        lathe(G, (a, .06, .28), [(0, 0), (.150, 0), (.155, .005), (.155, .07), (.150, .075), (.160, .085), (.176, .11), (.18, .15), (.18, .50), (.1825, .505), (.1825, .517), (.18, .522), (.18, .86), (.172, .93), (.145, .985), (.10, 1.015), (.05, 1.03), (0, 1.03)], 'pgrey', 'v', 32, (1.45, 1.47, 1.5), .03,
+              tz=[np.array(q) for q in [(.62, .50, .42)] * 4 + [(.5, .42, .38), (.72, .64, .58), (.86, .82, .78), (.95, .94, .92)] + [(1, 1, 1), (.9, .86, .82), (.9, .86, .82)] + [(1, 1, 1)] * 2 + [(1.04, 1.04, 1.04)] * 2 + [(.95, .95, .95), (.7, .66, .62), (.7, .66, .62)]])
+        for q in (0, 1):                                        # (the valve: body, wheel, outlet and its cap)
+            lathe(G, (a, 1.09, .28), [(.030, 0), (.030, .03), (.020, .035), (.020, .09), (.010, .095), (.010, .125)][:6 - 2 * q], 'brass', 'v', 14)
+        lathe(G, (a, 1.215, .28), [(0, 0), (.032, 0), (.038, .006), (.038, .014), (.030, .019), (0, .019)], 'pl_red', 'v', 12, .9)
+        tube(G, [(a, 1.155, .28), (a, 1.155, .335)], .012, 'brass', 8)
         lathe(G, (a, .06, .28), [(.182, .52), (.182, .62)], 'pgreen', 'v', 26, 1)
-        lathe(G, (a, .06, .28), [(.10, 1.02), (.105, 1.03), (.105, 1.17), (.095, 1.17), (.09, 1.03)], 'pcream', 'v', 22, .8)
+        lathe(G, (a, .06, .28), [(.10, 1.02), (.105, 1.03), (.105, 1.17), (.095, 1.17), (.09, 1.03)], 'pgrey', 'v', 26, 1.3)
         cyl(G, (a, .06, .28), .022, 1.10, 1.20, 'brass', 'v', 10)
         text(G, 'LPガス', a, .42, .462, .075, 'pl_red', 1, .012, .001)
         tube(G, [(a, 1.24, .28), (a + .05, 1.36, .22), (-23.11, 1.42, .08)], .008, 'rubber', 7, smooth=5)
@@ -2469,12 +2474,12 @@ def oden_pot(p, a, b, c):
     zs = h - .034                                               # the broth's face; the pieces two thirds under it
     A, B_ = np.meshgrid(np.linspace(-w + .011, w - .011, 40), np.linspace(d - .011, -d + .011, 22))
     grid(k, np.stack([A, np.full_like(A, zs) + .0012 * vnoise(A * 50, B_ * 50), B_], -1), 'soup', 1, 0)
-    for _ in range(90):                                         # beads of fat, crumbs, rings of scallion
+    for _ in range(170):                                        # beads of fat, crumbs, rings of scallion
         x, y = R.uniform(-w + .02, w - .02), R.uniform(-d + .02, d - .02)
         q_ = R.uniform(.003, .010)
         lathe(k, (x, zs + .0016, y), [(q_, 0), (q_ * .86, .0009), (q_ * .74, .0003)] if q_ > .005 else [(q_, 0), (0, .001)], R.choice(['egg', 'pale', 'egg', 'leaf']), 'v', 12, 1.3, .2)
     z = zs - .003
-    kinds = ['daikon', 'egg', 'chikuwa', 'hanpen', 'konnyaku', 'ganmo']
+    kinds = ['daikon', 'egg', 'chikuwa', 'hanpen', 'konnyaku', 'ganmo', 'kombu', 'tsukune']
     R.shuffle(kinds)
     for i in range(3):
         for j in range(2):
@@ -2484,16 +2489,32 @@ def oden_pot(p, a, b, c):
                 u, v = x + ((n % 4) - 1.5) * .066 + R.uniform(-.011, .011), y + (n // 4 - 1) * .070 + R.uniform(-.010, .010)
                 u, v = min(max(u, x - .105), x + .105), min(max(v, y - .075), y + .075)
                 e = k.at(u, z + R.uniform(-.014, .004) - .004 * (n > 5), v, R.uniform(0, 180), R.uniform(-16, 16), R.uniform(-16, 16))
-                e.M = e.M * R.uniform(.68, .80)                 # (bite-sized)
+                e.M = e.M * R.uniform(.62, .90)                 # (bite-sized)
                 if q == 'daikon':
                     lathe(e, (0, 0, 0), [(0, -.02), (.036, -.02), (.043, -.012), (.043, .012), (.036, .020), (.020, .021), (0, .020)], q, 'v', 20, (1, .86, .62), .2, tz=[1, 1, .8, .72, .8, 1.05, 1.1])
+                elif q == 'egg' and n % 4 == 1:                 # (one cut in two, its yolk)
+                    e = k.at(u, zs + .002, v, R.uniform(0, 360), R.uniform(-14, 14), R.uniform(-8, 8))
+                    lathe(e, (0, 0, 0), [(0, -.022), (.014, -.018), (.022, -.008), (.0235, 0), (.021, .003), (0, .003)], 'hanpen', 'v', 20, 1, .06, sx=1.3)
+                    lathe(e, (.002, .003, 0), [(.0125, 0), (.011, .0035), (0, .005)], 'yolk', 'v', 16, 1, .08)
+                elif q == 'kombu':                              # (kelp tied in a knot)
+                    t_ = np.linspace(0, 2 * math.pi, 17)
+                    tube(e, [(.030 * math.sin(a) + .016 * math.sin(2 * a), .010 * math.sin(3 * a), .022 * math.cos(a) - .012 * math.cos(2 * a)) for a in t_], .0085, 'kombu', 7, 1.5, .2)
+                    for d_ in (-1, 1):
+                        tube(e, [(0, .004, 0), (d_ * .030, .008, .018), (d_ * .052, .002, .030)], .0075, 'kombu', 6, 1.7)
+                elif q == 'tsukune':                            # (three balls on a stick)
+                    if n % 2:
+                        continue
+                    e = k.at(u, z + .006, v, R.uniform(-28, 28) + 90 * (n % 4 == 0), R.uniform(-6, 6), R.uniform(-4, 4))
+                    tube(e, [(-.052, 0, 0), (.095, .018, 0)], .0026, 'pale', 5)
+                    for d_ in (-.034, 0, .034):
+                        ball(e, (d_, .004, 0), R.uniform(.0165, .020), 'ganmo', 12, R.uniform(.75, 1.1), var=.25)
                 elif q == 'egg':
                     lathe(e, (0, 0, 0), [(0, -.037), (.013, -.033), (.024, -.020), (.029, -.003), (.027, .012), (.019, .027), (.009, .035), (0, .037)], q, 'u', 18, 1, .25, tz=[.8, .85, 1, 1.05, 1.15, 1.1, 1, .9], sharp=179)
                 elif q == 'chikuwa':
                     lathe(e, (0, 0, 0), [(.010, -.05), (.024, -.05), (.026, -.04), (.026, .04), (.024, .05), (.010, .05), (.010, -.05)], q, 'u', 14, 1, .2,
                           tz=[.9, 1.4, 1.2, 1.2, 1.4, .9, .5])
                 elif q in ('hanpen', 'konnyaku'):
-                    wedge(e, .052, .036, q, (1, .90, .74) if q == 'hanpen' else (1.25, 1.15, 1.0))
+                    wedge(e, .052 * R.uniform(.82, 1.12), .036 * R.uniform(.7, 1.25), q, (1, .90, .74) if q == 'hanpen' else (1.25, 1.15, 1.0))
                 else:
                     ball(e, (0, 0, 0), .036, q, 12, .6, var=.25)
                 if q in ('konnyaku', 'chikuwa') and n % 2:
@@ -2772,6 +2793,33 @@ def interior():
     for y in (21.02, 22.10):
         for q_ in (0, .012):
             tube(p, [(y + q_, t + .006, c_ - .10), (y + q_ * 1.6, t + .006, c_ + .09)], .0035, 'dark_in', 5, 1.5)
+    k = Fr((XF - .078, 0, 0), (0, -1, 0), (0, 0, 1))             # over the way out: a shelf of plates on show, its lamp, notices, a row of pegs
+    box(k, -20.25, -17.50, 2.455, 2.485, 0, .17, 'plank_in', .006, 1.3)
+    for a in (-20.1, -19.3, -18.5, -17.65):
+        tube(k, [(a, 2.31, .012), (a, 2.45, .14)], .009, 'iron', 6)
+    for i, a in enumerate(np.linspace(-20.05, -17.75, 9)):
+        q = k.at(a, 2.486, .085, 0, -13)
+        if i % 3 == 2:
+            jar(k, a, 2.486, .085, .15 + .03 * (i % 2), .055, ['cer_red', 'cer_dark', 'cer_blue'][i // 3])
+            continue
+        r = (.115, .095, .125)[i % 3]
+        m = ['cer_blue', 'ceramic', 'cer_red', 'ceramic', 'cer_blue'][i % 5]
+        lathe(q, (0, r, 0), [(0, -.012), (r * .55, -.010), (r * .97, .010), (r, .014), (r * .58, -.002), (0, -.004)], m, 'n', 30)
+        lathe(q, (0, r, .0), [(r * .50, -.001), (r * .42, .001), (r * .36, -.001)], 'white' if m != 'ceramic' else 'cer_blue', 'n', 30)
+    for a, tx, m in ((-17.10, '毎度あり', 'paper_o'), (-16.78, '禁煙', 'paper_w')):
+        strip(k, a, 1.86, .012, tx, .13, .52 if len(tx) > 2 else .34, m)
+    box(k, -17.30, -16.50, 1.50, 1.56, 0, .022, 'dark_in', .005, 1.3)
+    for i in range(5):
+        tube(k, [(-17.22 + i * .16, 1.53, .02), (-17.22 + i * .16, 1.525, .07), (-17.22 + i * .16, 1.555, .085)], .008, 'brass', 7)
+    A, B = np.meshgrid(np.linspace(-.13, .13, 15), np.linspace(-.52, 0, 12))           # (an apron, a towel left on them)
+    for a, m, w_ in ((-17.06, 'noren_in', 1.0), (-16.74, 'cloth', .6)):
+        sp = .30 + .70 * np.clip(-B / .30, 0, 1) ** .6
+        grid(k, np.stack([a + A * w_ * sp, 1.535 + B * (1 if w_ == 1 else .8), .070 + .016 * np.sin(A * 62 + B * 2) * sp + .012 * np.cos(A * 20)], -1), m, 1, .05, two=.003)
+    for a in (-19.6, -18.1):
+        light('oden_l_exit%d' % int(-a), 'SPOT', (XF - .62, -a, 2.86), 20, (1, .62, .32), .05, aim=(XF - .05, -a, 1.9), spot=95, blend=.9)
+        q = Fr((XF - .64, -a, 2.90), (0, -1, 0), (0, 0, 1))
+        lathe(q, (0, 0, 0), [(0, .05), (.030, .048), (.040, .02), (.044, -.02)], 'black', 'v', 18, 1.6)
+        ball(q, (0, -.005, 0), .026, 'bulb', 10, t=.6)
     k = Fr((-6.1, Y1 - .125, zf), (1, 0, 0), (0, 0, 1))
     k = Fr((-7.45, Y0 + .13, 0), (-1, 0, 0), (0, 0, 1))
     box(k, -.10, .34, 1.45, 2.05, 0, .02, 'dark_in', .004, 1.2)
