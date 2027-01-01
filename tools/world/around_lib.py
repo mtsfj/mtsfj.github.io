@@ -44,6 +44,12 @@ def mat(k):
     """the palette, each material made once: k a key of PAL"""
     if k not in _M or _M[k].name not in bpy.data.materials:
         _M[k] = PAL[k]()
+        if k in ('washi', 'glow', 'lamp_glow'):                                  # (found by the rays that meet them: no sample taken from the street's lamps)
+            _M[k] = _M[k].copy()
+            _M[k].cycles.emission_sampling = 'NONE'
+        if k in STROKES and not _M[k].get('brushed'):
+            _M[k] = brushed(_M[k].copy(), *STROKES[k])
+            _M[k]['brushed'], _M[k].name = True, 'around_' + k
     return _M[k]
 
 
@@ -53,6 +59,40 @@ def _wood(c, **kw):
 
 def _paint(c, **kw):
     return lambda: kit.painted_wood(c, **kw)
+
+
+STROKES = {                                          # (how strong the brush shows, its stroke's length over its width)
+    **{k: (1.0, 7) for k in ('cream', 'white', 'ochre', 'rose', 'mist', 'earth', 'concrete', 'block', 'paper')},
+    **{k: (.85, 4) for k in ('base', 'stone', 'stone_dark', 'granite', 'paver', 'gravel', 'soil', 'moss')},
+    **{k: (.75, 9) for k in ('tin', 'tin_red', 'tin_green', 'shutter', 'shutter_b', 'shutter_g', 'white_metal', 'steel', 'rail_white', 'pvc', 'glass_dark')},
+    **{k: (.55, 5) for k in ('tile', 'tile_blue', 'tile_brown', 'navy', 'rust', 'green_wood', 'grey', 'brown', 'smoke', 'post', 'beam', 'pale', 'curtain', 'curtain_b', 'curtain_r', 'linen', 'indigo')},
+}
+
+
+def brushed(m, strength, long):
+    """the accepted oden front's hand laid over a material of the kit: broad patches, a middle mottling and long soft strokes, all
+    multiplied in its colour (never a noise at the grain of a photograph), a little of the evening's mauve in the darker patches"""
+    nt = m.node_tree
+    b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    if b is None or not b.inputs['Base Color'].links:
+        return m
+    g = kit.Nodes(nt)
+    src = b.inputs['Base Color'].links[0].from_socket
+    p = g.n('ShaderNodeNewGeometry').outputs['Position']
+    warp = g.n('ShaderNodeTexNoise', {'Vector': p, 'Scale': 1.3, 'Detail': 2.0}).outputs[1]
+    q = g.v('ADD', p, g.v('SCALE', warp, .35))
+    span = lambda x, lo, hi: g.step(x, .30, .70, 1 + (lo - 1) * strength, 1 + (hi - 1) * strength)
+    big = g.noise(q, 1.1, 4, .6)
+    mid = g.noise(q, 4.5, 4, .6)
+    w = 26.0
+    lie = g.noise(g.v('MULTIPLY', q, (w / long, w / long, w)), 1.0, 3, .55)
+    up = g.noise(g.v('MULTIPLY', q, (w, w, w / long)), 1.0, 3, .55)
+    stroke = g.mix(g.step(g.noise(q, .8, 2), .42, .58), lie, up)
+    k = g.m('MULTIPLY', g.m('MULTIPLY', span(big, .70, 1.20), span(mid, .84, 1.14)), span(g.sep(stroke)[0], .80, 1.16))
+    c = g.v('SCALE', src, k)
+    c = g.mix(g.step(big, .55, .25, 0.0, .30 * strength), c, g.v('MULTIPLY', c, (.86, .80, 1.22)))
+    nt.links.new(c, b.inputs['Base Color'])
+    return m
 
 
 def veiled(m, far=116.0, k=(.5, .62)):
