@@ -269,10 +269,17 @@ def rock_material():
     m, n = fc.material('fuji_rock_snow')
     col, snow = n.attr('Col'), n.attr('snow', 'Fac')
     p = n.pos()
-    near = n.smooth(7000.0, 3200.0, fc.distance(n)); rb = n.new('ShaderNodeTexNoise', noise_type='RIDGED_MULTIFRACTAL'); n.put(rb.inputs['Vector'], n.vmath('MULTIPLY', p, (1.0, 1.0, 0.55))); rb.inputs['Scale'].default_value = 0.016; rb.inputs['Detail'].default_value = 7; rb.inputs['Roughness'].default_value = 0.62; crumb = n.math('MULTIPLY', rb.outputs[0], 0.55, clamp=True)          # its sharp ribs, which only show from near by
+    near = n.smooth(7000.0, 3200.0, fc.distance(n)); px, py, pz = n.sep(p); ox, oy = n.math('SUBTRACT', px, X0), n.math('SUBTRACT', py, D0); rr = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', ox, ox), n.math('MULTIPLY', oy, oy)))
+    wob = n.math('MULTIPLY', n.math('SUBTRACT', n.noise(p, 0.0045, 4, 0.6), 0.5), 0.10)
+    def down(k, kz, det):                                                 # spurs and gullies that run down from the summit, whatever the side
+        t = n.new('ShaderNodeTexNoise', noise_type='RIDGED_MULTIFRACTAL'); t.inputs['Scale'].default_value = 1.0; t.inputs['Detail'].default_value = det; t.inputs['Roughness'].default_value = 0.55; t.inputs['Offset'].default_value = 1.0
+        n.put(t.inputs['Vector'], n.comb(n.math('MULTIPLY', n.math('ADD', n.math('DIVIDE', ox, rr), wob), k), n.math('MULTIPLY', n.math('ADD', n.math('DIVIDE', oy, rr), wob), k), n.math('MULTIPLY', pz, kz))); return n.math('MULTIPLY_ADD', t.outputs[0], 0.69, -0.2, clamp=True)
+    spur, rill = down(9.0, 0.0016, 5), down(34.0, 0.0050, 4)
+    chip = n.new('ShaderNodeTexVoronoi', feature='F1'); n.put(chip.inputs['Vector'], n.vmath('MULTIPLY', p, (1.0, 1.0, 1.6))); chip.inputs['Scale'].default_value = 1 / 26.0; stone = n.sep(chip.outputs['Color'])[0]
+    crumb = n.math('MULTIPLY_ADD', spur, 0.54, n.math('MULTIPLY_ADD', rill, 0.34, n.math('MULTIPLY', stone, 0.12)))          # what only shows from near by
     fine = n.noise(p, 0.022, 6, 0.65); veins = n.noise(p, 0.006, 5, 0.6, 1.2)
     broken = n.smooth(0.30, 0.70, n.math('ADD', n.math('MULTIPLY_ADD', snow, 0.72, -0.08), n.math('ADD', n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.32), 0.62), n.math('MULTIPLY', n.math('SUBTRACT', fine, 0.5), 0.75))))
-    soft = n.math('MULTIPLY_ADD', snow, 0.84, n.math('MULTIPLY_ADD', fine, 0.95, n.math('MULTIPLY_ADD', rb.outputs[0], -0.06, -0.66)))
+    soft = n.math('MULTIPLY_ADD', snow, 0.84, n.math('MULTIPLY_ADD', fine, 0.95, n.math('MULTIPLY_ADD', rill, -0.16, -0.58)))
     crisp = n.smooth(0.50, 0.545, soft); broken = n.math('ADD', n.math('MULTIPLY', broken, n.math('SUBTRACT', 1.0, near)), n.math('MULTIPLY', crisp, near))      # near by, a sharp edge of snow lying between the ribs
     c = n.mix(1.0, col, n.ramp(fine, [(0.25, (150, 150, 150)), (0.75, (255, 255, 255))]), 'MULTIPLY')
     c = n.mix(n.math('MULTIPLY', n.smooth(0.55, 0.7, veins), n.math('SUBTRACT', 0.5, n.math('MULTIPLY', snow, 0.45))), c, rgba((150, 104, 104)))
@@ -284,8 +291,8 @@ def rock_material():
     c = n.mix(1.0, c, n.comb(sk, sk, sk), 'MULTIPLY')                       # beds of lava, one on another
     b = n.new('ShaderNodeBump'); n.put(b.inputs['Strength'], n.math('MULTIPLY_ADD', near, 0.25, 0.75)); b.inputs['Distance'].default_value = 26.0
     n.put(b.inputs['Height'], n.math('ADD', n.math('ADD', fine, n.math('MULTIPLY_ADD', broken, 0.25, n.math('MULTIPLY', n.math('MULTIPLY', st, bare), -0.30))), n.math('MULTIPLY', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 3.2)), 0.045, 4, 0.7, 0.8), 0.55)))
-    hh = b.inputs['Height'].links[0].from_socket; n.put(b.inputs['Height'], n.math('MULTIPLY_ADD', n.math('MULTIPLY', n.math('MULTIPLY', crumb, near), n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.82))), 0.95, hh))
-    face = n.ramp(crumb, [(0.30, (110, 100, 122)), (0.50, (214, 200, 206)), (0.70, (255, 250, 244))]); c = n.mix(n.math('MULTIPLY', near, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.75))), c, n.mix(1.0, n.mix(0.4, c, rgba((150, 118, 128))), face, 'MULTIPLY'))
+    hh = b.inputs['Height'].links[0].from_socket; n.put(b.inputs['Height'], n.math('MULTIPLY_ADD', n.math('MULTIPLY', n.math('MULTIPLY', crumb, near), n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.85))), 2.6, hh))
+    face = n.ramp(crumb, [(0.26, (132, 120, 150)), (0.42, (178, 164, 182)), (0.58, (220, 208, 214)), (0.76, (255, 250, 244))]); c = n.mix(n.math('MULTIPLY', near, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', broken, 0.75))), c, n.mix(1.0, n.mix(0.4, c, rgba((150, 118, 128))), face, 'MULTIPLY'))
     s = n.new('ShaderNodeBsdfPrincipled')
     n.put(s.inputs['Base Color'], c); n.put(s.inputs['Normal'], b.outputs[0])
     n.put(s.inputs['Roughness'], n.math('SUBTRACT', 0.95, n.math('MULTIPLY', broken, 0.35)))
@@ -296,7 +303,7 @@ def rock_material():
     g = n.mix(1.0, g, n.ramp(n.math('MULTIPLY_ADD', n.noise(n.vmath('MULTIPLY', p, (1.0, 1.0, 0.25)), 0.012, 5, 0.7), 0.6, n.math('MULTIPLY', fine, 0.4)), [(0.36, (188, 150, 172)), (0.50, (246, 236, 236)), (0.66, (255, 255, 255))]), 'MULTIPLY')
     a = n.new('ShaderNodeAddShader'); n.t.links.new(s.outputs[0], a.inputs[0])
     n.t.links.new(n.emit(g, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.attr('lit', 'Fac'), broken), lit), 1.16)), a.inputs[1])
-    dusk = n.emit(n.mix(1.0, n.mix(n.smooth(0.35, 0.68, veins), glow((104, 74, 104)), glow((146, 96, 110))), face, 'MULTIPLY'), n.math('MULTIPLY', n.math('MULTIPLY', near, 1.15), n.math('SUBTRACT', 1.0, broken)))
+    dusk = n.emit(n.mix(1.0, n.mix(n.smooth(0.36, 0.72, crumb), glow((74, 54, 84)), glow((122, 82, 96))), face, 'MULTIPLY'), n.math('MULTIPLY', n.math('MULTIPLY', near, 0.75), n.math('SUBTRACT', 1.0, broken)))
     a2 = n.new('ShaderNodeAddShader'); n.t.links.new(a.outputs[0], a2.inputs[0]); n.t.links.new(dusk, a2.inputs[1]); a = a2      # the whole sky lights the rock
     # the lakes keep the sky's last colour; windows along their shores
     sky = fc.sky_of(n, n.vmath('REFLECT', fc.view_dir(n), (0.0, 0.0, 1.0)))
@@ -617,7 +624,7 @@ def main():
             p = math.radians(deg); fc.look(free, (X0 + R * math.cos(p), D0 + R * math.sin(p), z), target, lens)
             fc.shoot(free, j(name), size)
         if 'close' in only:
-            fc.look(free, (X0 - 1900, D0 - 3700, 2050), (X0 - 260, D0, 2560), 31); fc.shoot(free, j('close'), (1280, 720))
+            fc.look(free, (X0 - 1900, D0 - 3700, 2050), (X0 - 260, D0, 2560), 31); fc.shoot(free, j('close'), (1280, 720), samples=40)
         for n_, deg, R, z in (('a1', -52, 12600, 4900), ('a2', 20, 12800, 5000), ('a3', 115, 12800, 5200), ('a4', 205, 12400, 4700)):
             if n_ in only:
                 orbit(n_, deg, R, z)
