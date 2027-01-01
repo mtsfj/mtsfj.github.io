@@ -572,13 +572,7 @@ def proofs(t, out, only, preview):
     x0, y0, x1, y1 = t['box']
     sc = bpy.context.scene
     sc.cycles.filter_width = 1.0
-    R = sc.render
-
-    def framed(path, samples):
-        m = 2
-        R.use_border, R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = True, max(0, x0 - m) / kit.W, (x1 + m) / kit.W, 1 - (y1 + m) / kit.H, 1 - max(0, y0 - m) / kit.H
-        kit.shot(path, kit.painting_camera(), preview=preview, samples=samples)
-        R.use_border = False
+    frame = (max(0, x0 - 2), max(0, y0 - 2), x1 + 2, y1 + 2)
     if {'quick', 'front'} & set(only):
         cut = C.tree_alpha(o('_a'), 110 if 'front' in only else 40, True)        # (the tree alone, without any sky behind it)
         a = cut[..., 3]
@@ -594,9 +588,9 @@ def proofs(t, out, only, preview):
         kit.render_proofs(t['coll'], out, t['box'], preview=preview, only=std)
     if {'quick', 'front'} & set(only):
         if 'front' not in only:
-            framed(o('front'), 70)
+            C.fine(o('front'), 90, frame)
         else:
-            kit.shot(o('front'), kit.painting_camera(), samples=110)
+            C.fine(o('front'))
         im, po = kit.read_png(o('front')), kit.poster()
         q = v & m
         for nm, p in (('render', im[q]), ('poster', po[q])):
@@ -623,7 +617,7 @@ def proofs(t, out, only, preview):
         for q in t['snow']:
             q.hide_render = q.hide_viewport = False
         if 'snow' in only:
-            framed(o('_s'), 60)
+            C.fine(o('_s'), 90 if preview else 160, frame)
             im, po = kit.read_png(o('_s')), C.snow_poster()
             os.remove(o('_s'))
             b = (slice(y0, y1), slice(x0, x1))

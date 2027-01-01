@@ -598,8 +598,23 @@ def write_glb(path, parts, colours):
             mid[k] = len(mats) - 1
         return mid[k]
 
+    shared = {}
+
+    def slim(ob):
+        """a heavy wood made lighter: fewer faces, no more than the web can see"""
+        n = len(ob.data.polygons)
+        if n < 30000:
+            return ob.data, None
+        m = ob.modifiers.new('slim', 'DECIMATE')
+        m.ratio = max(.16, 30000 / n) if 'trunk' in ob.name else .22
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        ob.modifiers.remove(m)
+        return me, me
+
     def prims(ob, tone=None):
-        me = ob.data
+        if ob.name in shared:                                                # (a flower's shape is written once, for all its tones)
+            return [dict(q, material=material(nm, tone)) for q, nm in shared[ob.name]]
+        me, tmp = slim(ob)
         me.calc_loop_triangles()
         nv, nt = len(me.vertices), len(me.loop_triangles)
         co, no = np.empty(nv * 3, np.float32), np.empty(nv * 3, np.float32)
@@ -620,8 +635,11 @@ def write_glb(path, parts, colours):
             t = tri[mi == k].ravel()
             ia = acc(t.astype(np.uint16 if nv < 65536 else np.uint32), 5123 if nv < 65536 else 5125, 'SCALAR', 34963)
             m = me.materials[k] if k < len(me.materials) else None
-            out.append({'attributes': at, 'indices': ia, 'material': material(m.name if m else '-', tone)})
-        return out
+            out.append(({'attributes': at, 'indices': ia}, m.name if m else '-'))
+        shared[ob.name] = out
+        if tmp:
+            bpy.data.meshes.remove(tmp)
+        return prims(ob, tone)
     ext = False
     for ob in parts:
         if 'instanced' not in ob:
@@ -680,6 +698,25 @@ def quality(preview=False, samples=None):
 kit.quality = quality
 
 
+def fine(path, samples=220, border=None):
+    """the painting's view for crowns whose touches are two pixels wide: many samples and no denoiser, which would smear them"""
+    keep = kit.quality
+
+    def q(preview=False, n=None):
+        keep(False, samples)
+        c = bpy.context.scene.cycles
+        c.use_denoising, c.adaptive_threshold = False, .02
+    R = bpy.context.scene.render
+    if border:
+        x0, y0, x1, y1 = border
+        R.use_border, R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = True, x0 / kit.W, x1 / kit.W, 1 - y1 / kit.H, 1 - y0 / kit.H
+    kit.quality = q
+    try:
+        kit.shot(path, kit.painting_camera())
+    finally:
+        kit.quality, R.use_border = keep, False
+
+
 def pair(front, box, out, k=2, over=(), alpha=None):
     """a crop of a render beside the poster's, enlarged"""
     x0, y0, x1, y1 = box
@@ -693,7 +730,7 @@ def tree_alpha(path, samples=6, rgba=False):
     ng, sc.compositing_node_group = sc.compositing_node_group, None
     sc.render.film_transparent = True
     sc.render.image_settings.color_mode = 'RGBA'
-    kit.shot(path, kit.painting_camera(), samples=samples, preview=True)
+    fine(path, samples) if rgba else kit.shot(path, kit.painting_camera(), samples=samples, preview=True)
     img = bpy.data.images.load(os.path.abspath(path), check_existing=False)
     a = np.empty(kit.W * kit.H * 4, np.float32)
     img.pixels.foreach_get(a)
@@ -1016,8 +1053,8 @@ def snow_mat(name):
     f = g.noise(p, 9, 5, .7)
     nz = g.sep(g.n('ShaderNodeNewGeometry').outputs['Normal'])[2]
     up = g.step(g.m('ADD', nz, g.m('MULTIPLY', g.m('SUBTRACT', f, .5), .5)), -.05, .60)         # (rose where it looks at the sky, lavender in its own shade)
-    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.46, .36, .58), (.99, .80, .80)), 'Roughness': .62, 'Subsurface Weight': .25,
-                                         'Subsurface Radius': (.06, .05, .05), 'Emission Color': g.mix(up, kit.hexcol('#7c6494'), kit.hexcol('#f0acb0')), 'Emission Strength': .34})
+    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.mix(up, (.52, .36, .52), (1.0, .66, .62)), 'Roughness': .62, 'Subsurface Weight': .25,
+                                         'Subsurface Radius': (.06, .05, .05), 'Emission Color': g.mix(up, kit.hexcol('#7c6494'), kit.hexcol('#ffb4b0')), 'Emission Strength': .52})
     g.set(b.inputs['Normal'], g.n('ShaderNodeBump', {'Strength': .3, 'Distance': .02, 'Height': f}).outputs[0])
     m.cycles.emission_sampling = 'NONE'
     g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
@@ -1086,7 +1123,7 @@ def drawn(rng, vis):
         w = np.minimum(1, np.arange(len(L)) / 5)
         L[:, 0] += 1.8 * gnoise(L * [.11, .11, 0] + n * 5.3, 51) * w
         L[:, 1] += (3.0 * gnoise(L * [.075, .075, 0] + n * 3.1, 52) + 1.5 * gnoise(L * [.21, .21, 0] + n, 53)) * w
-        a, b = a * 1.25, b * 1.15
+        a, b = a * 1.08, b * 1.05
         ij = np.clip(np.round(L[:, 1::-1]).astype(int), 0, [kit.H - 1, kit.W - 1])
         inn = dilate(vis, 1)[ij[:, 0], ij[:, 1]] | (L[:, 0] > 940)
         last = len(L) if inn.all() else max(6, int(inn.argmin()))               # (its gnarls do not take it out of the crown)
@@ -1198,9 +1235,9 @@ def build(seed=4, density=1.55, log=True):
     A = crown(rng, may, sk, ids, lead, tops, strokes)
     gx, gy = np.meshgrid(np.arange(770, 1010, 8), np.arange(70, 480, 8))           # (a far side to it, so that no sky comes through its heart)
     g = np.c_[gx.ravel(), gy.ravel()]
-    heart = ~dilate(~(vis | hid), 11)
+    heart = ~dilate(~(vis | hid), 7)
     g = g[heart[g[:, 1], g[:, 0]]]
-    A = np.vstack([A] + [np.array([kit.on_depth(x, y, d) for (x, y), d in zip(g + rng.uniform(-4, 4, g.shape), rng.uniform(52, 61, len(g)))]) for _ in range(4)])
+    A = np.vstack([A] + [np.array([kit.on_depth(x, y, d) for (x, y), d in zip(g + rng.uniform(-4, 4, g.shape), rng.uniform(52, 61, len(g)))]) for _ in range(6)])
     fixed = len(sk.p)
     opt = dict(step=.42, gnarl=.42, pull=(0, 0, .02), scale=.9, allowed=lambda p: look(may_p, p, True))
     sk.grow(A, kill=.60, reach=6.5, **opt)
@@ -1249,6 +1286,7 @@ def build(seed=4, density=1.55, log=True):
     tips = np.array([i for i in thin if not sk.kids[i]])                          # every twig ends in flowers
     base, ax = np.vstack([base, sk.P[tips]]), np.vstack([ax, sk.dir[tips]])
     scl = rng.uniform(.78, 1.42, len(base))
+    scl = np.where(base[:, 1] > 53, scl * 1.3, scl)                             # (the far side closes the crown)
     c = base + ax * .09 * scl[:, None]
     ok = look(may, c, True)
     base, ax, scl, c = base[ok], ax[ok], scl[ok], c[ok]
@@ -1263,8 +1301,8 @@ def build(seed=4, density=1.55, log=True):
     ok = ~hide | (rng.uniform(size=len(c)) < .12)
     base, ax, scl, c = base[ok], ax[ok], scl[ok], c[ok]
     # tufts: the sprays gather in puffs two hands wide, each with its lit cap and its plum underside, gaps between them
-    T, ti = tufts(c, .40, seed)
-    own = (c - T[ti]) / .25
+    T, ti = tufts(c, .345, seed)
+    own = (c - T[ti]) / .215
     far = np.linalg.norm(own, axis=1)
     ok = (far < 1.05 + .25 * gnoise(c * 3.0, 12)) | (rng.uniform(size=len(c)) < .10)
     base, ax, scl, c, ti, own = base[ok], ax[ok], scl[ok], c[ok], ti[ok], own[ok]
@@ -1301,11 +1339,11 @@ def build(seed=4, density=1.55, log=True):
     sn = snow_mat('cherry_snow')
     snow = [snow_on_wood(sk, 'cherry_snow_wood', sn, coll, .028, seed)]
     sky = sunlight(np.vstack([T, c]), [((0, 0, 1), 1), ((-.3, -.5, .8), .6)], cell=.5, reach=5, dens=.7)[:len(T)][ti]
-    k = np.where((own[:, 2] > .30) & (sky > np.quantile(sky, .35)) & (rng.uniform(size=len(c)) < .9))[0]
+    k = np.where((own[:, 2] > .16) & (sky > np.quantile(sky, .16)) & (rng.uniform(size=len(c)) < .95))[0]
     top = c[k] + np.c_[rng.normal(0, .03, (len(k), 2)), .015 + .045 * scl[k]]
     top, k = top[look(dilate(may, 1), top, True)], k[look(dilate(may, 1), top, True)]
     snow.append(scatter('cherry_snow_blossom', top, np.c_[rng.normal(0, .25, (len(k), 2)), np.ones(len(k))], rng.uniform(.55, 1.25, len(k)) * np.clip(sky[k] * 1.4, .6, 1.1),
-                        sky[k], rng.integers(0, 5, len(k)), [clump('c%d' % i, sn, i, .072, .62) for i in range(5)], coll))
+                        sky[k], rng.integers(0, 5, len(k)), [clump('c%d' % i, sn, i, .080, .62) for i in range(5)], coll))
     snow.append(bed('cherry_snow_ground', ROOT, 6.5, zf, sn, coll, lift=.13, inner=1.5))
     for q in snow:
         q.hide_render = q.hide_viewport = True
@@ -1328,11 +1366,7 @@ def proofs(t, out, only, preview):
         iou = (m & t['vis']).sum() / (m | (t['vis'] & seen)).sum()
         print('overlap with the painted crown (where the street does not hide it): %.3f' % iou)
     if 'quick' in only:                                                         # (a draft: the painted box alone)
-        sc = bpy.context.scene
-        R = sc.render
-        R.use_border, R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = True, 740 / kit.W, 1060 / kit.W, 1 - 500 / kit.H, 1 - 40 / kit.H
-        kit.shot(o('front'), kit.painting_camera(), preview=preview, samples=90)
-        R.use_border = False
+        fine(o('front'), 90, (740, 40, 1060, 500))
     q = kit.Build('ground')                                                     # (a plain damp yard under it, for the proofs)
     q.sheet(lambda u, v: (16 + (u - .5) * 420, 55 + (v - .5) * 420, 0 * u - .015), 1, 1, kit.asphalt(wet=0, puddles=0, fade=(16, 55, 34, 110)), edge=False)
     tmp = q.done((0, 0, 0))
@@ -1340,7 +1374,7 @@ def proofs(t, out, only, preview):
     if std:
         kit.render_proofs(C, out, BOX, preview=preview, only=std, dist=80)
     if 'front' in only:                                                         # (finer than the kit's: its touches are two pixels wide)
-        kit.shot(o('front'), kit.painting_camera(), samples=110)
+        fine(o('front'))
         pair(o('front'), BOX, o('compare'))
     if {'quick', 'front'} & set(only):
         p0, p1 = kit.read_png(o('front'))[t['vis'] & (a > .5)], kit.poster()[t['vis'] & (a > .5)]
@@ -1370,11 +1404,7 @@ def proofs(t, out, only, preview):
             q.hide_render = q.hide_viewport = False
         bpy.data.objects['cherry_petals'].hide_render = bpy.data.objects['cherry_grass'].hide_render = True
         if 'snow' in only:
-            sc = bpy.context.scene
-            R = sc.render
-            R.use_border, R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = True, 740 / kit.W, 1060 / kit.W, 1 - 500 / kit.H, 1 - 40 / kit.H
-            kit.shot(o('_s'), kit.painting_camera(), preview=preview)
-            R.use_border = False
+            fine(o('_s'), 90 if preview else 160, (740, 40, 1060, 500))
             im, po = kit.read_png(o('_s')), snow_poster()
             os.remove(o('_s'))
             al = load('layer_city_off.webp')
