@@ -233,7 +233,7 @@ def mats():
         siding=siding_mat('siding', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.14, 1.42, 1.29), (5.6, 6.6, 1.0), ((WIN[0], WIN[1], WIN[2] - .03, .85), (SCR['y0'], SCR['y1'], SCR['z0'], .3)), 'y', .11, 1.10, .02, .16),
         siding_strip=siding_mat('siding_strip', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.62, 1.00, .80), (4.9, 6.5, 1.15), (), 'y', .10, .95, .02, .3),
         siding_back=siding_mat('siding_back', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (1.0, 1.25, .74), (5.6, 6.6, 1.3), ((9.85, 10.45, 2.95, .45), (11.75, 13.15, 2.80, .3), (9.5, 10.0, 4.6, .9))),
-        siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.27, .50, .48), (5.6, 7.6, .42), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
+        siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.27, .50, .48), (5.6, 7.6, .42), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9), (-10.9, -5.4, 4.18, .55), (-9.6, -9.1, 7.0, 1.4), (-6.3, -5.9, 6.6, 1.5)), 'x', .55),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
         wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
         siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (.98, 1.04, .92), (5.9, 6.9, .80), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .20, .40, .40, .75, True),
@@ -894,7 +894,7 @@ def eave_light(c):
                                            ('helper_sky', ('wall_back', 'wing_wall_back', 'wing_wall_near', 'wall_far'), -17.0, 9.0, 8.5, 9.0, 95, (1, 0, -.45)),
                                            ('helper_strip', ('wall_strip',), -4.9, 8.2, 5.8, .8, 7, (-.45, 1, .12)),
                                            ('helper_return', ('eaves', 'roof', 'roof_hip_return'), -4.95, 7.5, 5.9, 1.0, 1.7, (0, 1, .32)), ('helper_soffit', ('eaves',), -4.3, 11.4, 4.2, 4.2, 7, (-.35, 0, 1)),
-                                           ('helper_back', ('roof_back', 'wing_roof_back'), -10.5, 21.0, 9.0, 4.0, 1700, (.12, -1, -.15))):
+                                           ('helper_back', ('roof_back', 'wing_roof_back'), -10.5, 21.0, 9.0, 4.0, 650, (.12, -1, -.15))):
         ld = bpy.data.lights.new(nm, 'AREA')
         ld.shape, ld.size, ld.size_y = 'RECTANGLE', ly, 5.0 if nm == 'helper_sky' else 1.6 if nm == 'helper_strip' else .5
         ld.energy, ld.color, ld.spread = w, (.30, .50, 1.0) if nm in ('helper_return', 'helper_soffit', 'helper_back', 'helper_sky') else (1.0, .66, .64), math.radians(150)
@@ -933,7 +933,9 @@ def downpipes(c):
     qx, qy = XW + .082, YF - .075
     b.box(-5.145, -5.052, qy, qy + .075, 6.290, 6.385, R['hopper'], .010)
     b.box(-5.152, -5.045, qy - .006, qy + .081, 6.372, 6.394, R['hopper'], .004)
-    pipe(b, [(-5.10, qy + .035, 6.28), (-5.14, qy + .02, 6.235), (qx, qy, 6.16), (qx, qy, 5.9), (qx, qy, Z1 + .1), (qx, qy, .30), (qx + .08, qy, .18)], .026, R['pipe_far'], .05)
+    pipe(b, [(-5.10, qy + .035, 6.300), (-5.10, qy + .035, 6.262), (qx, qy, 6.165), (qx, qy, 6.08)], .034, R['hopper'], .018)
+    b.lathe([(.027, 0), (.039, .003), (.039, .030), (.027, .033)], R['hopper'], 16, m=Matrix.Translation((qx, qy, 6.060)))
+    pipe(b, [(qx, qy, 6.09), (qx, qy, Z1 + .1), (qx, qy, .30), (qx + .08, qy, .18)], .026, R['pipe_far'], .05)
     for z in (5.85, 5.33, 4.30, 3.20, 2.20):
         strap(b, qx, qy, z, .032, R['dark'], (XW, qy, z + .012))
     b.done(coll=c)
@@ -1663,7 +1665,7 @@ def fittings(c):
     for z in np.arange(z0 + .145, z1 - .02, .145):
         b.box(X - .026, X - .016, yp, y1, z - .006, z + .006, kit.varnished_wood('#c08a72', coat=0), .002)
     b.box(X - .035, X + .012, 8.335, 8.360, z0, z1, dw, .003)
-    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#d0907a', 1.30, (.03, .9)))
+    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#c88a74', 1.10, (.03, .85)))
     b.light((X + .10, 8.15, 5.75), 1.2, (1.0, .52, .22), .10)
     b.done(coll=c)
     # ---- the balcony: its sliding doors, its deck on brackets, its rail, the washing, the air conditioner
@@ -1821,10 +1823,10 @@ def fittings(c):
     b.box(-6.09, -5.91, Y - .085, Y, 4.55, 4.82, R['grey'], .01)
     b.done(coll=c)
     kit.vent(.34, .30, at=(-8.20, YW0 - .026, 7.15), face='-Y', coll=c, name='wing_vent_gable')
-    kit.wall_lamp('bell', watts=34, at=(-8.45, YF + .026, 4.05), face='+Y', coll=c, name='far_lamp')
+    kit.wall_lamp('bell', watts=46, at=(-8.45, YF + .026, 4.05), face='+Y', coll=c, name='far_lamp')
     b = Build('window_lights', 76)
-    b.light((-7.65, YF - .22, 5.75), 9, (1.0, .66, .34), .10)
-    b.light((-9.45, YF - .30, 3.70), 11, (1.0, .66, .34), .10)
+    b.light((-7.65, YF - .22, 5.75), 24, (1.0, .66, .34), .10)
+    b.light((-9.45, YF - .30, 3.70), 26, (1.0, .66, .34), .10)
     b.light((-8.85, YW0 + .30, 6.25), 9, (1.0, .66, .34), .10)
     b.box(-7.66, -7.64, YF - .225, YF - .223, 5.90, 5.902, R['cove'], 0)
     b.done(coll=c)
