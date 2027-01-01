@@ -1,0 +1,1080 @@
+{
+ "about": "Every animated screen, sign and light of the street, flat, for its 3D world. Written by tools/world/screens_export.py.",
+ "language": "en",
+ "cells": "a sheet: cols x rows cells of cell = [w, h] px, left to right then down; a quad shows one cell, its UV 0..1 from the bottom left",
+ "hours": {
+  "always": [0, 24],
+  "screen": [8.5, 25],
+  "arcade": [8.5, 25],
+  "dagashi": [8.5, 21.5],
+  "ramen": [8.5, 26],
+  "oden": [8.5, 25],
+  "study": [7.5, 27],
+  "lantern9": [8.5, 24.5],
+  "farSigns": [8.5, 25],
+  "tvB": [20.1, 25.25],
+  "naruto": [17.5, 26],
+  "centerNight": [1, 6]
+ },
+ "screens": [
+  {
+   "match": "screen_giant",
+   "picture": "giant",
+   "fill": true
+  },
+  {
+   "match": "screen_vending_red",
+   "picture": "vending_ad",
+   "forward": 0.014
+  },
+  {
+   "match": "screen_study",
+   "picture": "study"
+  },
+  {
+   "match": "screen_kirua_pc",
+   "picture": "kirua_pc"
+  },
+  {
+   "match": "screen_center",
+   "picture": "center_pc"
+  },
+  {
+   "match": "screen_arcade_1",
+   "picture": "hoshikuzu"
+  },
+  {
+   "match": "screen_arcade_2",
+   "picture": "yuhi_drive"
+  },
+  {
+   "match": "screen_arcade_(3|5|7|8|10|12|15)",
+   "picture": "hoshikuzu",
+   "start": "random"
+  },
+  {
+   "match": "screen_arcade_(4|6|9|11|13|14|16)",
+   "picture": "yuhi_drive",
+   "start": "random"
+  },
+  {
+   "match": "screen_(arcade_)?claw\\w*|screen_arcade_wall_\\w+",
+   "picture": "kuma_sukui",
+   "start": "random"
+  },
+  {
+   "match": "screen_(arcade_)?fuse\\w*",
+   "picture": "fuse"
+  },
+  {
+   "match": "screen_arcade_office",
+   "picture": null
+  },
+  {
+   "match": "screen_arcade_\\d+",
+   "pictures": [
+    "hoshikuzu",
+    "yuhi_drive"
+   ],
+   "start": "random"
+  }
+ ],
+ "expected": [
+  "screen_giant",
+  "screen_vending_red",
+  "screen_study",
+  "screen_kirua_pc",
+  "screen_center",
+  "screen_arcade_1",
+  "screen_arcade_2",
+  "screen_arcade_3",
+  "light_vending_logo",
+  "light_vending_1",
+  "light_vending_2",
+  "light_vending_3",
+  "light_game_bulbs_a",
+  "light_game_bulbs_b"
+ ],
+ "pictures": {
+  "giant": {
+   "cell": [480, 160],
+   "sheets": {
+    "naruto": {
+     "file": "screen_giant_naruto.webp",
+     "cols": 5,
+     "rows": 3
+    },
+    "luffy": {
+     "file": "screen_giant_luffy.webp",
+     "cols": 5,
+     "rows": 5
+    },
+    "killua": {
+     "file": "screen_giant_killua.webp",
+     "cols": 5,
+     "rows": 3
+    },
+    "pika": {
+     "file": "screen_giant_pika.webp",
+     "cols": 5,
+     "rows": 3
+    },
+    "levi": {
+     "file": "screen_giant_levi.webp",
+     "cols": 5,
+     "rows": 3
+    },
+    "goku": {
+     "file": "screen_giant_goku.webp",
+     "cols": 5,
+     "rows": 3
+    },
+    "static": {
+     "file": "screen_giant_static.webp",
+     "cols": 4,
+     "rows": 1
+    }
+   },
+   "clips": {
+    "naruto": {
+     "sheet": "naruto",
+     "first": 0,
+     "count": 23,
+     "seq": [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14],
+     "fps": 10,
+     "loops": 2
+    },
+    "luffy": {
+     "sheet": "luffy",
+     "first": 0,
+     "count": 35,
+     "seq": [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14, 15, 16, 16, 17, 18, 18, 19, 20, 20, 21, 22, 22],
+     "fps": 10,
+     "loops": 2
+    },
+    "killua": {
+     "sheet": "killua",
+     "first": 0,
+     "count": 23,
+     "seq": [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14],
+     "fps": 10,
+     "loops": 2
+    },
+    "pika": {
+     "sheet": "pika",
+     "first": 0,
+     "count": 23,
+     "seq": [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14],
+     "fps": 10,
+     "loops": 2
+    },
+    "levi": {
+     "sheet": "levi",
+     "first": 0,
+     "count": 23,
+     "seq": [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14],
+     "fps": 10,
+     "loops": 2
+    },
+    "goku": {
+     "sheet": "goku",
+     "first": 0,
+     "count": 23,
+     "seq": [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14],
+     "fps": 10,
+     "loops": 2
+    },
+    "static": {
+     "sheet": "static",
+     "first": 0,
+     "count": 3,
+     "fps": 12,
+     "loops": 1
+    },
+    "off": {
+     "sheet": "static",
+     "first": 3,
+     "count": 1,
+     "fps": 0,
+     "loops": 0
+    }
+   },
+   "hours": "screen",
+   "off": "off",
+   "around": {
+    "above": {"line":[["#0c0f16",480]]},
+    "below": {"line":[["#0c0f16",480]]}
+   },
+   "play": {
+    "rule": "shuffle",
+    "clips": [
+     "naruto",
+     "luffy",
+     "killua",
+     "pika",
+     "levi",
+     "goku"
+    ],
+    "between": "static",
+    "note": "the first cut at random, then each time one of the five others, never the same twice running; each cut plays its loops, then the static once"
+   }
+  },
+  "vending_ad": {
+   "cell": [51, 126],
+   "around": {
+    "above": {"line":[["#0b0809",51]]},
+    "below": {"line":[["#0b0809",51]]},
+    "left": {"line":[["#0b0809",126]]},
+    "right": {"line":[["#0b0809",126]]}
+   },
+   "sheets": {
+    "main": {
+     "file": "screen_vending_red.webp",
+     "cols": 16,
+     "rows": 3
+    }
+   },
+   "clips": {
+    "jugg": {
+     "first": 0,
+     "count": 16,
+     "fps": 8,
+     "loops": 1
+    },
+    "speed": {
+     "first": 16,
+     "count": 16,
+     "fps": 8,
+     "loops": 1
+    },
+    "tap": {
+     "first": 32,
+     "count": 16,
+     "fps": 8,
+     "loops": 1
+    }
+   },
+   "hours": "always",
+   "play": {
+    "rule": "sequence",
+    "clips": [
+     "jugg",
+     "speed",
+     "tap"
+    ],
+    "note": "for ever, in this order"
+   }
+  },
+  "study": {
+   "cell": [17, 11],
+   "sheets": {
+    "main": {
+     "file": "screen_study.webp",
+     "cols": 128,
+     "rows": 29
+    }
+   },
+   "clips": {
+    "code": {
+     "first": 0,
+     "count": 1800,
+     "fps": 15,
+     "loops": 0,
+     "around": {
+      "above": {"edge":[0,1]},
+      "below": {"edge":[2,1]},
+      "left": {"line":[["#0d151e",11]]},
+      "right": {"edge":[0,1]}
+     }
+    },
+    "paper": {
+     "first": 1800,
+     "count": 900,
+     "fps": 15,
+     "loops": 0,
+     "around": {
+      "above": {"edge":[0,1]},
+      "below": {"edge":[8,1]},
+      "left": {"edge":[0,1]},
+      "right": {"edge":[0,1]}
+     }
+    },
+    "game": {
+     "first": 2700,
+     "count": 900,
+     "fps": 15,
+     "loops": 0
+    },
+    "asleep": {
+     "first": 3600,
+     "count": 1,
+     "fps": 0,
+     "loops": 0
+    }
+   },
+   "hours": "study",
+   "off": "asleep",
+   "start": "random",
+   "play": {
+    "rule": "by_hour",
+    "hours": [
+     [
+      22.5,
+      24.5,
+      "paper"
+     ],
+     [
+      0.5,
+      3,
+      "game"
+     ],
+     [
+      3,
+      22.5,
+      "code"
+     ]
+    ],
+    "seated": {
+     "at_load": 0.55,
+     "first": [25, 95],
+     "stay": [45, 125],
+     "away": [25, 70]
+    },
+    "away": "asleep",
+    "note": "shown while he sits at his desk; away: asleep. From midnight to 3 h he stays"
+   },
+   "level": [
+    {
+     "kind": "blink",
+     "low": 0.846,
+     "every": [0.5, 2.0],
+     "last": [0.07, 0.17],
+     "up": 6,
+     "down": 8
+    }
+   ]
+  },
+  "kirua_pc": {
+   "cell": [147, 74],
+   "sheets": {
+    "main": {
+     "file": "screen_kirua_pc.webp",
+     "cols": 1,
+     "rows": 1
+    }
+   },
+   "clips": {
+    "still": {
+     "first": 0,
+     "count": 1,
+     "fps": 0,
+     "loops": 0
+    }
+   },
+   "hours": "always",
+   "play": {
+    "rule": "still",
+    "clip": "still"
+   },
+   "level": [
+    {
+     "kind": "film",
+     "share": 0.35,
+     "calm": {
+      "level": [0.04, 0.12],
+      "every": [12, 52],
+      "ease": 3,
+      "life": {
+       "seed": 6.1,
+       "a": 0.2
+      }
+     },
+     "film": {
+      "level": [0.02, 0.32],
+      "every": [0.5, 3.5],
+      "ease": 12,
+      "cool": 0.4,
+      "tint": [0.8, 0.9, 1]
+     },
+     "note": "the picture x (1 + f x tint), f drawn again every so often; a film evening 35 times in 100: its light jumps from shot to shot"
+    }
+   ]
+  },
+  "center_pc": {
+   "cell": [256, 192],
+   "sheets": {
+    "main": {
+     "file": "screen_center.webp",
+     "cols": 16,
+     "rows": 3
+    }
+   },
+   "clips": {
+    "menu": {
+     "first": 33,
+     "count": 1,
+     "fps": 0,
+     "loops": 0
+    },
+    "boot": {
+     "first": 0,
+     "count": 33,
+     "fps": 24,
+     "loops": 1
+    }
+   },
+   "around": {
+    "above": {"edge":[0,2]},
+    "below": {"edge":[48,2]},
+    "left": {"line":[["#a6dcfa",1],["#9dd3f3",1],["#a6dcfa",1],["#9dd3f3",1],["#a5dbfa",1],["#9cd2f3",1],["#a5dbfa",1],["#9cd2f3",1],["#a4dbf9",1],["#9cd2f2",1],["#a4dbf9",1],["#9cd2f2",1],["#a3daf9",1],["#9bd1f2",1],["#a3daf9",1],["#9bd1f2",1],["#a3d9f9",1],["#9bd0f2",1],["#a3d9f9",1],["#9bd0f2",1],["#a2d9f9",1],["#9ad0f2",1],["#a2d9f9",1],["#9ad0f2",1],["#a1d8f8",1],["#99cff1",1],["#a1d8f8",1],["#99cff1",1],["#a0d8f8",1],["#98cff1",1],["#a0d8f8",1],["#98cff1",1],["#9fd7f8",1],["#97cef1",1],["#9fd7f8",1],["#97cef1",1],["#9ed6f7",1],["#96cef0",1],["#9ed6f7",1],["#96cef0",1],["#9ed6f7",1],["#96cef0",1],["#9ed6f7",1],["#96cef0",1],["#9dd5f7",1],["#95cdf0",1],["#9dd5f7",1],["#95cdf0",1],["#9cd4f6",1],["#94ccef",1],["#9cd4f6",1],["#94ccef",1],["#9bd4f6",1],["#93ccef",1],["#9bd4f6",1],["#93ccef",1],["#9ad3f6",1],["#92cbef",1],["#9ad3f6",1],["#92cbef",1],["#99d3f6",1],["#91cbef",1],["#99d3f6",1],["#91cbef",1],["#99d2f5",1],["#91caee",1],["#99d2f5",1],["#91caee",1],["#98d1f5",1],["#90c9ee",1],["#98d1f5",1],["#90c9ee",1],["#97d1f5",1],["#8fc9ee",1],["#97d1f5",1],["#8fc9ee",1],["#96d0f4",1],["#8ec8ed",1],["#96d0f4",1],["#8ec8ed",1],["#95cff4",1],["#8dc7ed",1],["#95cff4",1],["#8dc7ed",1],["#94cff4",1],["#8cc7ed",1],["#94cff4",1],["#8cc7ed",1],["#94cef4",1],["#8cc6ed",1],["#94cef4",1],["#8cc6ed",1],["#93cef3",1],["#8cc6ec",1],["#93cef3",1],["#8cc6ec",1],["#92cdf3",1],["#8bc5ec",1],["#92cdf3",1],["#8bc5ec",1],["#91ccf3",1],["#8ac4ec",1],["#91ccf3",1],["#8ac4ec",1],["#90ccf2",1],["#89c4eb",1],["#90ccf2",1],["#89c4eb",1],["#8fcbf2",1],["#88c3eb",1],["#8fcbf2",1],["#88c3eb",1],["#8fcaf2",1],["#88c2eb",1],["#8fcaf2",1],["#88c2eb",1],["#8ecaf1",1],["#87c2ea",1],["#8ecaf1",1],["#87c2ea",1],["#8dc9f1",1],["#86c1ea",1],["#8dc9f1",1],["#86c1ea",1],["#8cc9f1",1],["#85c1ea",1],["#8cc9f1",1],["#85c1ea",1],["#8bc8f1",1],["#84c0ea",1],["#8bc8f1",1],["#84c0ea",1],["#8ac7f0",1],["#83bfea",1],["#8ac7f0",1],["#83bfea",1],["#8ac7f0",1],["#83bfea",1],["#8ac7f0",1],["#83bfea",1],["#89c6f0",1],["#82beea",1],["#89c6f0",1],["#82beea",1],["#88c5ef",1],["#81bee9",1],["#88c5ef",1],["#81bee9",1],["#87c5ef",1],["#80bee9",1],["#87c5ef",1],["#80bee9",1],["#86c4ef",1],["#7fbde9",1],["#86c4ef",1],["#7fbde9",1],["#85c3ef",1],["#7ebce9",1],["#85c3ef",1],["#7ebce9",1],["#84c3ee",1],["#7dbce8",1],["#84c3ee",1],["#7dbce8",1],["#84c2ee",1],["#7dbbe8",1],["#84c2ee",1],["#7dbbe8",1],["#83c2ee",1],["#7cbbe8",1],["#83c2ee",1],["#7cbbe8",1],["#82c1ed",1],["#7cbae7",1],["#82c1ed",1],["#7cbae7",1],["#81c0ed",1],["#7bb9e7",1],["#81c0ed",1],["#7bb9e7",1],["#80c0ed",1],["#7ab9e7",1],["#80c0ed",1],["#7ab9e7",1],["#7fbfed",1],["#79b8e7",1],["#7fbfed",1],["#79b8e7",1],["#7fbeec",1],["#79b7e6",1],["#7fbeec",1],["#79b7e6",1]]},
+    "right": {"line":[["#a6dcfa",1],["#9dd3f3",1],["#a6dcfa",1],["#9dd3f3",1],["#a5dbfa",1],["#9cd2f3",1],["#a5dbfa",1],["#9cd2f3",1],["#a4dbf9",1],["#9cd2f2",1],["#a4dbf9",1],["#9cd2f2",1],["#a3daf9",1],["#9bd1f2",1],["#a3daf9",1],["#9bd1f2",1],["#a3d9f9",1],["#9bd0f2",1],["#a3d9f9",1],["#9bd0f2",1],["#a2d9f9",1],["#9ad0f2",1],["#a2d9f9",1],["#9ad0f2",1],["#a1d8f8",1],["#99cff1",1],["#a1d8f8",1],["#99cff1",1],["#a0d8f8",1],["#98cff1",1],["#a0d8f8",1],["#98cff1",1],["#9fd7f8",1],["#97cef1",1],["#9fd7f8",1],["#97cef1",1],["#9ed6f7",1],["#96cef0",1],["#9ed6f7",1],["#96cef0",1],["#9ed6f7",1],["#96cef0",1],["#9ed6f7",1],["#96cef0",1],["#9dd5f7",1],["#95cdf0",1],["#9dd5f7",1],["#95cdf0",1],["#9cd4f6",1],["#94ccef",1],["#9cd4f6",1],["#94ccef",1],["#9bd4f6",1],["#93ccef",1],["#9bd4f6",1],["#93ccef",1],["#9ad3f6",1],["#92cbef",1],["#9ad3f6",1],["#92cbef",1],["#99d3f6",1],["#91cbef",1],["#99d3f6",1],["#91cbef",1],["#99d2f5",1],["#91caee",1],["#99d2f5",1],["#91caee",1],["#98d1f5",1],["#90c9ee",1],["#98d1f5",1],["#90c9ee",1],["#97d1f5",1],["#8fc9ee",1],["#97d1f5",1],["#8fc9ee",1],["#96d0f4",1],["#8ec8ed",1],["#96d0f4",1],["#8ec8ed",1],["#95cff4",1],["#8dc7ed",1],["#95cff4",1],["#8dc7ed",1],["#94cff4",1],["#8cc7ed",1],["#94cff4",1],["#8cc7ed",1],["#94cef4",1],["#8cc6ed",1],["#94cef4",1],["#8cc6ed",1],["#93cef3",1],["#8cc6ec",1],["#93cef3",1],["#8cc6ec",1],["#92cdf3",1],["#8bc5ec",1],["#92cdf3",1],["#8bc5ec",1],["#91ccf3",1],["#8ac4ec",1],["#91ccf3",1],["#8ac4ec",1],["#90ccf2",1],["#89c4eb",1],["#90ccf2",1],["#89c4eb",1],["#8fcbf2",1],["#88c3eb",1],["#8fcbf2",1],["#88c3eb",1],["#8fcaf2",1],["#88c2eb",1],["#8fcaf2",1],["#88c2eb",1],["#8ecaf1",1],["#87c2ea",1],["#8ecaf1",1],["#87c2ea",1],["#8dc9f1",1],["#86c1ea",1],["#8dc9f1",1],["#86c1ea",1],["#8cc9f1",1],["#85c1ea",1],["#8cc9f1",1],["#85c1ea",1],["#8bc8f1",1],["#84c0ea",1],["#8bc8f1",1],["#84c0ea",1],["#8ac7f0",1],["#83bfea",1],["#8ac7f0",1],["#83bfea",1],["#8ac7f0",1],["#83bfea",1],["#8ac7f0",1],["#83bfea",1],["#89c6f0",1],["#82beea",1],["#89c6f0",1],["#82beea",1],["#88c5ef",1],["#81bee9",1],["#88c5ef",1],["#81bee9",1],["#87c5ef",1],["#80bee9",1],["#87c5ef",1],["#80bee9",1],["#86c4ef",1],["#7fbde9",1],["#86c4ef",1],["#7fbde9",1],["#85c3ef",1],["#7ebce9",1],["#85c3ef",1],["#7ebce9",1],["#84c3ee",1],["#7dbce8",1],["#84c3ee",1],["#7dbce8",1],["#84c2ee",1],["#7dbbe8",1],["#84c2ee",1],["#7dbbe8",1],["#83c2ee",1],["#7cbbe8",1],["#83c2ee",1],["#7cbbe8",1],["#82c1ed",1],["#7cbae7",1],["#82c1ed",1],["#7cbae7",1],["#81c0ed",1],["#7bb9e7",1],["#81c0ed",1],["#7bb9e7",1],["#80c0ed",1],["#7ab9e7",1],["#80c0ed",1],["#7ab9e7",1],["#7fbfed",1],["#79b8e7",1],["#7fbfed",1],["#79b8e7",1],["#7fbeec",1],["#79b7e6",1],["#7fbeec",1],["#79b7e6",1]]}
+   },
+   "street": {
+    "cell": [12, 9],
+    "file": "screen_center_street.webp",
+    "cols": 1,
+    "rows": 1
+   },
+   "hours": "always",
+   "play": {
+    "rule": "still",
+    "clip": "menu"
+   },
+   "level": [
+    {
+     "kind": "life",
+     "seed": 7.7,
+     "a": 0.07
+    },
+    {
+     "kind": "dips",
+     "every": [6, 20],
+     "step": 0.06,
+     "steps": [0.62, 0.92, 0.74, 0.96]
+    }
+   ],
+   "note": "the street paints this very screen 12 x 9 pixels small ('street'); here it is at its own size, as a click opens it; 'boot': it comes on"
+  },
+  "hoshikuzu": {
+   "cell": [128, 124],
+   "around": {
+    "above": {"line":[["#0592ad",128]]},
+    "below": {"line":[["#0592ad",128]]},
+    "left": {"line":[["#0592ad",113],["#04718a",1],["#0592ad",10]]},
+    "right": {"line":[["#0592ad",113],["#04718a",1],["#0592ad",10]]}
+   },
+   "sheets": {
+    "main": {
+     "file": "arcade_hoshikuzu.webp",
+     "cols": 32,
+     "rows": 16
+    }
+   },
+   "clips": {
+    "title": {
+     "first": 0,
+     "count": 216,
+     "fps": 24,
+     "loops": 1
+    },
+    "scores": {
+     "first": 216,
+     "count": 145,
+     "fps": 24,
+     "loops": 1
+    },
+    "how_to": {
+     "first": 361,
+     "count": 144,
+     "fps": 24,
+     "loops": 1
+    }
+   },
+   "hours": "always",
+   "play": {
+    "rule": "sequence",
+    "clips": [
+     "title",
+     "scores",
+     "how_to"
+    ]
+   }
+  },
+  "yuhi_drive": {
+   "cell": [128, 124],
+   "around": {
+    "above": {"line":[["#d01e9e",128]]},
+    "below": {"cell":[128,32],"file":"arcade_yuhi_drive_below.webp","cols":32,"rows":16},
+    "left": {"cell":[48,124],"file":"arcade_yuhi_drive_left.webp","cols":85,"rows":6},
+    "right": {"cell":[48,124],"file":"arcade_yuhi_drive_right.webp","cols":85,"rows":6}
+   },
+   "sheets": {
+    "main": {
+     "file": "arcade_yuhi_drive.webp",
+     "cols": 32,
+     "rows": 16
+    }
+   },
+   "clips": {
+    "title": {
+     "first": 0,
+     "count": 216,
+     "fps": 24,
+     "loops": 1
+    },
+    "scores": {
+     "first": 216,
+     "count": 145,
+     "fps": 24,
+     "loops": 1
+    },
+    "how_to": {
+     "first": 361,
+     "count": 144,
+     "fps": 24,
+     "loops": 1
+    }
+   },
+   "hours": "always",
+   "play": {
+    "rule": "sequence",
+    "clips": [
+     "title",
+     "scores",
+     "how_to"
+    ]
+   }
+  },
+  "kuma_sukui": {
+   "cell": [104, 144],
+   "around": {
+    "above": {"line":[["#ee86bc",104]]},
+    "below": {"line":[["#2a0c3a",104]]},
+    "left": {"line":[["#fff0f8",2],["#ffe2ee",1],["#ee86bc",116],["#e45aa4",2],["#c83898",7],["#2a0c3a",16]]},
+    "right": {"line":[["#fff0f8",2],["#ffe2ee",1],["#ee86bc",116],["#e45aa4",2],["#c83898",7],["#2a0c3a",16]]}
+   },
+   "sheets": {
+    "main": {
+     "file": "arcade_kuma_sukui.webp",
+     "cols": 39,
+     "rows": 13
+    }
+   },
+   "clips": {
+    "title": {
+     "first": 0,
+     "count": 216,
+     "fps": 24,
+     "loops": 1
+    },
+    "scores": {
+     "first": 216,
+     "count": 145,
+     "fps": 24,
+     "loops": 1
+    },
+    "how_to": {
+     "first": 361,
+     "count": 144,
+     "fps": 24,
+     "loops": 1
+    }
+   },
+   "hours": "arcade",
+   "shut": 0.38,
+   "play": {
+    "rule": "sequence",
+    "clips": [
+     "title",
+     "scores",
+     "how_to"
+    ]
+   }
+  },
+  "fuse": {
+   "cell": [12, 8],
+   "sheets": {
+    "main": {
+     "file": "screen_fuse.webp",
+     "cols": 32,
+     "rows": 4
+    }
+   },
+   "clips": {
+    "dead": {
+     "first": 0,
+     "count": 47,
+     "fps": 15,
+     "loops": 0,
+     "around": {
+      "above": {"line":[["#201920",1],["#201a21",1],["#201921",1],["#211a21",1],["#201920",1],["#201a21",1],["#201921",1],["#211a21",1],["#201920",1],["#201a21",1],["#201921",1],["#211a21",1]]},
+      "below": {"line":[["#140f12",12]]},
+      "left": {"line":[["#201920",1],["#1e181f",1],["#1c161c",1],["#1b151b",1],["#191318",1],["#171216",1],["#151014",1],["#140f12",1]]},
+      "right": {"line":[["#211a21",1],["#1e181f",1],["#1d171d",1],["#1b151a",1],["#1a1419",1],["#171216",1],["#161115",1],["#140f12",1]]}
+     }
+    },
+    "live": {
+     "first": 47,
+     "count": 80,
+     "fps": 8,
+     "loops": 0,
+     "around": {
+      "above": {"line":[["#18213a",12]]},
+      "below": {"line":[["#18213a",12]]},
+      "left": {"line":[["#18213a",8]]},
+      "right": {"line":[["#18213a",8]]}
+     }
+    }
+   },
+   "hours": "always",
+   "play": {
+    "rule": "still",
+    "clip": "dead",
+    "note": "'live' once the fuse box is solved"
+   }
+  }
+ },
+ "lights": [
+  {
+   "id": "game_sign",
+   "match": "(light|neon)_game_(letters|band|kana|face|sign)\\w*|sign_game(_\\w+)?",
+   "hours": "arcade",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": 5.3,
+     "a": 0.03
+    }
+   ]
+  },
+  {
+   "id": "game_claw",
+   "match": "light_game_claw\\w*",
+   "hours": "arcade",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": 5.3,
+     "a": 0.03
+    },
+    {
+     "kind": "stutter",
+     "first": [20, 60],
+     "every": [30, 90],
+     "last": [0.4, 1.2],
+     "slot": 0.05,
+     "p": 0.55,
+     "low": 0.25,
+     "seed": 5.3
+    }
+   ]
+  },
+  {
+   "id": "game_bulbs",
+   "match": "light_game_bulbs_(?P<i>[a-z])",
+   "hours": "arcade",
+   "curve": [
+    {
+     "kind": "chase",
+     "step": 0.16667,
+     "low": 0.33
+    }
+   ]
+  },
+  {
+   "id": "arcade_pink_sign",
+   "match": "light_blade_\\w+|(light|neon|sign)_arcade_(neon|kana|wall|sign)\\w*",
+   "hours": "arcade",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": 8.8,
+     "a": 0.0175
+    },
+    {
+     "kind": "stutter",
+     "first": [5, 15],
+     "every": [25, 70],
+     "last": [0.25, 0.65],
+     "slot": 0.045,
+     "p": 0.5,
+     "low": 0.65,
+     "seed": 8.8
+    },
+    {
+     "kind": "steps",
+     "levels": [1.0, 1.05, 1.0, 1.08],
+     "first": 3,
+     "hold0": [0, 3],
+     "hold": [0.6, 3.6]
+    }
+   ]
+  },
+  {
+   "id": "arcade_spill",
+   "match": "light_arcade_spill\\w*",
+   "hours": "arcade",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": 8.8,
+     "a": 0.0287
+    },
+    {
+     "kind": "stutter",
+     "first": [5, 15],
+     "every": [25, 70],
+     "last": [0.25, 0.65],
+     "slot": 0.045,
+     "p": 0.5,
+     "low": 0.426,
+     "seed": 8.8
+    }
+   ]
+  },
+  {
+   "id": "arcade_claw",
+   "match": "light_claw_\\w+",
+   "hours": "arcade",
+   "curve": [
+    {
+     "kind": "steps",
+     "levels": [1.0, 1.05, 1.0, 1.08],
+     "first": 0,
+     "hold0": [0, 3],
+     "hold": [0.6, 3.6]
+    }
+   ]
+  },
+  {
+   "id": "arcade_tubes",
+   "match": "light_neon_\\w+",
+   "hours": "arcade",
+   "curve": []
+  },
+  {
+   "id": "vending_2",
+   "match": "light_vending_2",
+   "hours": "always",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": "vending",
+     "a": 0.05
+    },
+    {
+     "kind": "stutter",
+     "first": [20, 70],
+     "every": [50, 150],
+     "last": [0.35, 0.9],
+     "slot": 0.09,
+     "p": 0.55,
+     "low": 0.58,
+     "seed": "vending"
+    }
+   ]
+  },
+  {
+   "id": "vending",
+   "match": "light_vend(ing)?(_\\w+)?",
+   "hours": "always",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": "vending",
+     "a": 0.05
+    }
+   ]
+  },
+  {
+   "id": "center_emblem",
+   "match": "(light|sign|neon)_(center_|pokemon_)?(emblem|pokeball|ball)\\w*|(center|pokemon)_(emblem|sign|logo)\\w*|(light|sign|neon)_center(_sign|_logo)?",
+   "hours": "always",
+   "night": {
+    "hours": "centerNight",
+    "level": 0.4
+   },
+   "curve": [
+    {
+     "kind": "life",
+     "seed": "emblem",
+     "a": 0.04
+    },
+    {
+     "kind": "stutter",
+     "first": [3, 11],
+     "every": [40, 120],
+     "last": [0.25, 0.75],
+     "slot": 0.07,
+     "p": 0.45,
+     "low": 0.15,
+     "seed": "emblem"
+    }
+   ]
+  },
+  {
+   "id": "center_pc",
+   "match": "light_center_(pc|screen)",
+   "hours": "always",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": 7.7,
+     "a": 0.07
+    },
+    {
+     "kind": "dips",
+     "every": [6, 20],
+     "step": 0.06,
+     "steps": [0.62, 0.92, 0.74, 0.96]
+    }
+   ]
+  },
+  {
+   "id": "center_heal",
+   "match": "light_center_heal\\w*?_?(?P<i>[1-6])",
+   "hours": "centerNight",
+   "curve": [
+    {
+     "kind": "heal",
+     "step": 0.35,
+     "first": [30, 90],
+     "every": [40, 100]
+    }
+   ]
+  },
+  {
+   "id": "exit_sign",
+   "match": "((light|sign|neon)_)?(center_|roji_)?exit(_sign|_box)?|(light|sign|neon)_roji\\w*",
+   "hours": "always",
+   "curve": []
+  },
+  {
+   "id": "ramen_neon",
+   "match": "sign_neon|(light|sign|neon)_(ichiraku|ramen)(_(neon|sign|board|emblem|kana)\\w*)?|ichiraku_(sign_)?neon\\w*",
+   "hours": "ramen",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": 11.3,
+     "a": 0.035
+    }
+   ]
+  },
+  {
+   "id": "ramen_lamps",
+   "match": "(light_)?(ichiraku|ramen)_(wall_)?lamp_?(?P<i>[12])?\\w*",
+   "hours": "ramen",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": [5.9, 7.2],
+     "a": 0.06
+    }
+   ]
+  },
+  {
+   "id": "oden_sign",
+   "match": "(light|sign|neon)_oden(_(sign|box|kana|board)\\w*)?|oden_(sign|light)(_box|_face)?",
+   "hours": "oden",
+   "curve": [
+    {
+     "kind": "tube",
+     "first": [45, 120],
+     "every": [45, 120],
+     "last": [0.35, 1.25],
+     "hold": [0.05, 0.18],
+     "back": 0.35,
+     "low": [0.45, 0.7]
+    }
+   ]
+  },
+  {
+   "id": "oden_lantern",
+   "match": "(light_)?(oden_lantern|lantern_oden)\\w*",
+   "hours": "oden",
+   "curve": []
+  },
+  {
+   "id": "dagashi_sign",
+   "match": "(light|sign|neon)_dagashi(ya)?(_(sign|box|kana|board)\\w*)?|dagashi(ya)?_sign\\w*",
+   "hours": "dagashi",
+   "curve": [
+    {
+     "kind": "life",
+     "seed": "dagashi",
+     "a": 0.05
+    }
+   ]
+  },
+  {
+   "id": "end_lantern",
+   "match": "(light_)?(end|endhouse|house9|far_house)_lantern\\w*",
+   "hours": "lantern9",
+   "curve": [
+    {
+     "kind": "breath",
+     "w": [1, 1.6],
+     "seed": "lantern9"
+    }
+   ]
+  },
+  {
+   "id": "tv_balcony",
+   "match": "light_(tv_balcony|balcony_tv|b_tv|tv_b)\\w*",
+   "hours": "tvB",
+   "curve": [
+    {
+     "kind": "tv",
+     "shot": [0.6, 4],
+     "dark": {
+      "p": 0.22,
+      "level": [0.32, 0.48]
+     },
+     "level": [0.62, 1],
+     "ease": 14,
+     "tones": [
+      [
+       0.3,
+       [0.82, 0.92, 1]
+      ],
+      [
+       0.55,
+       [1, 1, 1]
+      ],
+      [
+       0.15,
+       [1.22, 1.04, 0.8]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tv_naruto",
+   "match": "light_(tv_naruto|naruto_tv)\\w*",
+   "hours": "naruto",
+   "curve": [
+    {
+     "kind": "tv",
+     "shot": [0.6, 4],
+     "level": [0.45, 0.85],
+     "ease": 14,
+     "tones": [
+      [
+       0.7,
+       [0.5, 0.68, 1]
+      ],
+      [
+       0.3,
+       [0.8, 0.85, 1]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kirua_pc",
+   "match": "light_kirua_(pc|screen|monitor)\\w*",
+   "hours": "always",
+   "curve": [
+    "picture:kirua_pc"
+   ]
+  },
+  {
+   "id": "study_pc",
+   "match": "light_study_(pc|screen|monitor)\\w*",
+   "hours": "study",
+   "curve": [
+    "picture:study"
+   ]
+  },
+  {
+   "id": "far_sign",
+   "match": "(light|sign|neon)_far_sign\\w*",
+   "hours": "farSigns",
+   "off": 0.42,
+   "curve": [
+    {
+     "kind": "stutter",
+     "first": [6, 26],
+     "every": [9, 37],
+     "last": [0.2, 0.7],
+     "slot": 0.08,
+     "p": 0.45,
+     "low": 0.35,
+     "seed": "far"
+    }
+   ]
+  },
+  {
+   "id": "far_lanterns",
+   "match": "light_far_lantern_?(?P<i>\\d)?\\w*",
+   "hours": "farSigns",
+   "off": 0.42,
+   "curve": [
+    {
+     "kind": "breath",
+     "w": [1.1, 2],
+     "seed": "far"
+    }
+   ]
+  },
+  {
+   "id": "far_beacons",
+   "match": "light_far_beacon_?(?P<i>\\d)?\\w*",
+   "hours": "always",
+   "curve": [
+    {
+     "kind": "beacon",
+     "period": 2,
+     "rise": 0.06,
+     "hold": 0.44,
+     "out": 0.56,
+     "phase": [0, 0.7, 1.3],
+     "peak": 0.95
+    }
+   ]
+  },
+  {
+   "id": "camera_led",
+   "match": "light_(wall_)?camera(_led)?",
+   "hours": "always",
+   "curve": [
+    {
+     "kind": "beat",
+     "period": 2,
+     "on": 0.14,
+     "low": 0.45
+    }
+   ]
+  }
+ ],
+ "curves": {
+  "life": "1 - a (0.5 + 0.3 sin(t r1 + 7.13 s) + 0.2 sin(t r2 + 3.71 s)), r1 = 0.23 + 0.41 frac(0.618 s), r2 = 0.97 + 0.83 frac(0.382 s); s: seed, a name = one random number 0..100 shared by all who name it",
+  "stutter": "every so often (first, then every: seconds drawn between the two) for 'last' seconds: in each slot, low with probability p (frac(sin(12.9898 s + 78.233 floor(t / slot)) 43758.5453) < p), else as it was",
+  "dips": "every so often, one step after the other",
+  "steps": "one of the levels at random, held so long",
+  "blink": "low for a moment, eased (up, down: shares a second)",
+  "chase": "floor(t / step) mod n = its letter: lit, else low (n: how many letters the scene has)",
+  "tube": "for a moment: down to one of low, back to 1, every hold",
+  "breath": "0.955 + 0.045 sin(w t + s) (0.7 + 0.3 sin(0.37 t + 2 s))",
+  "tv": "a level and a tone a shot, x (0.965 + 0.035 sin(29 t + s) sin(7.3 t)), eased",
+  "film": "f eased to its target; the picture x (1 + f x tint)",
+  "heal": "the six come on one by one, then blink three times together",
+  "beacon": "a slow beat: smooth rise, hold, smooth fall (shares of the period)",
+  "beat": "1 for so long at each period, else low"
+ },
+ "web": [
+  "Same sheets, same rules. Who shows what: the first entry whose 'match' is the object's whole name (Python's regular expressions: (?P<i> is (?<i> in JavaScript).",
+  "THREE.TextureLoader -> t.colorSpace = SRGBColorSpace (the site's r128: t.encoding = sRGBEncoding and renderer.outputEncoding = sRGBEncoding; without either, leave both out); t.magFilter = t.minFilter = NearestFilter; t.generateMipmaps = false;",
+  "t.repeat.set(1 / cols, 1 / rows); mesh.material = new MeshBasicMaterial({ map: t, toneMapped: false }) (toneMapped false: the sheets are the colours to show, no correction to make).",
+  "A clip at time q (seconds since it began): k = floor(q * fps) % count (fps 0: 0); cell = seq ? seq[k] : first + k; t.offset.set((cell % cols) / cols, 1 - (floor(cell / cols) + 1) / rows). One clone of the texture a screen.",
+  "Play: 'sequence' the clips one after the other, each count * loops / fps seconds, round again; 'shuffle' see giant.play.note: load only the cut that plays and the next one (a sheet each), as the street does; 'still' one clip; 'by_hour' the clip of the visitor's hour (hours past midnight as 24 +).",
+  "Shape: a screen's own width over its height, measured on its quad in metres, against its cell's w / h. Within 3 %: the cell fills it. Else never stretched, never cut: the whole cell, its pixels square, in the middle, and its own background carried on over the two sides left, pixel for pixel. The easy way: a CanvasTexture of the quad's shape (w x round(w / shape) px when it is taller, round(h * shape) x h when it is wider), its two sides then its cell drawn in it each time the cell changes (drawImage, imageSmoothingEnabled = false); the sheets then need not go to the graphics card.",
+  "What a side is, in the clip's 'around', else the picture's ('above', 'below', 'left', 'right'); i = 1, 2, 3... pixels out of the cell, its line j = the j-th in from that edge, 0 the edge: {edge: [c, n]} line c + ((-i % n + n) % n); {line: [[colour, pixels], ...]} that one line, from the left or from the top, the same at each i; {file, cell, cols, rows} a strip of its own for each frame, the cell of the same number, its near edge against the picture (past its depth, its last line again); {mirror: c}, or nothing said (c = 0): line 2 c + i.",
+  "Level: material.color.setScalar(level) for a screen; for a sign or a light, multiply the emissive intensity (or the light's) by level ** 2.2. The curves are street.js's own (lightLife, stutOn, stepBay, stepPkpc, stepOdenBox): take them from there, or from tools/world/screens.py, which has every kind below.",
+  "Hours: open(h) = smoothstep over 0.1 h after opening and before closing (openK in street.js), h and h + 24 both tried; shut: a screen shows its 'off' clip (the claw machine, without one, dims to 'shut'), a light goes to 'off' (else 0).",
+  "The arcade's games can also run live: load assets/arcade.js and use ARCADE.machine(i).cv as a CanvasTexture; the sheets are lighter."
+ ]
+}
