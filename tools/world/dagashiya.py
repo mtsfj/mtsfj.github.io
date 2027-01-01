@@ -160,7 +160,7 @@ def pane():
         w = g.m('ADD', g.m('MULTIPLY', q[1], 1.0), g.m('MULTIPLY', q[2], .55))
         band = g.m('ADD', g.m('MULTIPLY', g.step(w, 10.38, 10.48), g.step(w, 10.62, 10.52)), g.m('MULTIPLY', g.step(w, 10.62, 10.66), g.step(w, 10.72, 10.68)))
         em = g.n('ShaderNodeEmission', {'Color': (.45, .50, .80), 'Strength': .30}).outputs[0]
-        s = g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', band, .030), 1: s, 2: em}).outputs[0]        # (two slant gleams of the evening)
+        s = g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', band, .007), 1: s, 2: em}).outputs[0]        # (two slant gleams of the evening)
         g.nt.links.new(s, g.n('ShaderNodeOutputMaterial').inputs[0])
         mt.diffuse_color = (.95, .95, 1, .2)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_glass'] = (.95, .95, 1), .05, 0.0, 'clear'
@@ -215,7 +215,7 @@ def mats():
         red2=kit.aged_boards('#6a4f4c', streaks=.8, splash=.8),
         shelf=wood('#7c4c30', vary=.35), shelf2=wood('#5e331b', vary=.4), dark=wood('#24110a', vary=.4, coat=.1, rough=.75),
         slat=wood('#5f3120', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#ad7450', vary=.3),
-        floor=wood('#956047', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.45, wear=.30, wear_width=.002, wear_col=(.17, .080, .045), grime=.6), floor2=wood('#704632', vary=.42, tone=.5, coat=.4, coat_rough=.3, rough=.5, rough_var=.4, wear=.3, wear_width=.002, grime=.8), sill=wood('#2c190d', vary=.4), dusk1=wood('#33190d', vary=.4, coat=.1, rough=.75), dusk2=wood('#45230f', vary=.4, coat=.1, rough=.7), backs=wood('#2e160b', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
+        floor=wood('#956047', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.45, flakes=.10, wear=.30, wear_width=.002, wear_col=(.30, .155, .092), grime=.6), floor2=wood('#704632', vary=.42, tone=.5, coat=.4, coat_rough=.3, rough=.5, rough_var=.4, wear=.3, wear_width=.002, grime=.8), sill=wood('#22130a', vary=.4), dusk1=wood('#33190d', vary=.4, coat=.1, rough=.75), dusk2=wood('#45230f', vary=.4, coat=.1, rough=.7), backs=wood('#2e160b', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
         beam=wood('#33200f', rough=.6, coat=.2), ceil=wood('#20160f', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#7c4b2e', vary=.35, wear=.8), wall=wood('#6c452f', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
         oldwood=kit.aged_boards('#6a5142', streaks=.4, splash=.9, grime=.9), crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.35, vary=.15, grime=.8, flakes=.10, wear_col=(.22, .15, .09)), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
         brass=kit.bare_metal('#b88a48'), steel=kit.bare_metal('#c6c2ba', rough=.26), iron=kit.painted_metal('#2b2725', grime=.4),
@@ -615,7 +615,7 @@ def jar_shelves(b, M, x0, x1, z, y, rnd, kinds=None, hmax=.205):
     x = x0 + .008
     while x < x1 - .11:
         r = rnd.uniform(.050, .073)
-        if rnd.random() < .04:
+        if rnd.random() < 0:
             x += .10
             continue
         k = rnd.choice(K)
@@ -939,7 +939,7 @@ def hangings(c, M):
     # the cord and its cards
     y = 12.95
     cord = lambda x: Z(558.2, y) - .075 * (1 - ((x + 7.1) / 1.45) ** 2)
-    b.tube([(x, y, cord(x)) for x in np.linspace(-8.6, -5.56, 40)], .0026, M['cord'], 6)
+    b.tube([(x, y, cord(x)) for x in np.linspace(-8.6, -5.56, 40)], .0022, sweet('#7a5634', .9, 0), 6)
     cards = ((146.2, 155.8, 560.6, 571.0, PLANE), (159.0, 169.8, 561.4, 576.0, ROBOT), (172.9, 183.0, 562.4, 575.4, TOP), (196.8, 207.9, 563.6, 576.0, FROG), (211.8, 222.6, 562.2, 574.4, YOYO),
              (134.0, 143.5, 560.0, 573.0, SUMO), (122.0, 131.0, 559.0, 571.5, MENKO), (110.0, 119.0, 557.0, 570.5, GOLDFISH), (97.0, 107.0, 555.0, 569.0, KITE), (235.0, 245.0, 560.5, 574.0, FUJI), (249.0, 259.5, 558.5, 573.0, TRAIN), (264.0, 274.0, 557.0, 570.0, KITE))
     for i, (c0, c1, r0, r1, art) in enumerate(cards):
@@ -988,12 +988,12 @@ def lamp(c, M):
         q.visible_camera = q.visible_glossy = False
     ob.children[fill]['fill'] = 1
     h = kit.Build(PART + '_lamp_halo', 4)                                       # the dusty air glowing round the bulb (a volume, for the stills)
-    R0 = .245
+    R0 = .225
 
     def air(mt, g):
         d = g.v('LENGTH', g.v('SUBTRACT', g.n('ShaderNodeNewGeometry').outputs['Position'], (x, d0, zr - .03)))
         k = g.m('POWER', g.step(d, R0, .0), 2.2)
-        em = g.n('ShaderNodeEmission', {'Color': (1.0, .38, .05), 'Strength': g.m('MULTIPLY', k, 6.0)}).outputs[0]
+        em = g.n('ShaderNodeEmission', {'Color': (1.0, .46, .11), 'Strength': g.m('MULTIPLY', k, 5.0)}).outputs[0]
         g.nt.links.new(em, g.n('ShaderNodeOutputMaterial').inputs['Volume'])
     d0 = d
     am = kit._cached('lamp_air', 1, air)
@@ -1399,6 +1399,10 @@ def back_room(c, M):
         paint(b, lambda u, v: ((u - .5) * .50 + wob(v, u), (v - .5) * .50 + wob(u, v), .032 + .066 * puff(u, v)), 90, 90, [fa, fb2, fc], weave, mm)
         paint(b, lambda u, v: ((.5 - u) * .50 - wob(v, 1 - u), (v - .5) * .50 + wob(1 - u, v), .030 - .026 * puff(u, v)), 20, 20, [fa], lambda u, v: 0 * u, mm)
         b.tube([tuple((mm @ Vector((qx * .25 + wob(.5, .5), qy * .25, .031)))) for qx, qy in [(1, t) for t in np.linspace(-1, 1, 9)] + [(t, 1) for t in np.linspace(.8, -1, 9)] + [(-1, t) for t in np.linspace(.8, -1, 9)] + [(t, -1) for t in np.linspace(-.8, .8, 8)]], .0055, fa, 6, closed=True)
+    for p0, p1 in (((x0 + .045, 11.80, 1.985), (x0 + .045, 13.08, 1.985)), ((-10.42, y1 - .045, 2.035), (-9.54, y1 - .045, 2.035))):   # the curtains' rods
+        b.tube([p0, p1], .009, M['brass'], 10)
+        for q in (p0, p1):
+            strew(b, BALL, [T(q) @ S(.017)], [M['brass']])
     # by the walls: the calendar, a shelf and its radio, a work coat on its peg, the papers on the mat
     b.box(x0 + 1.30, x0 + 1.62, y1 - .008, y1, 1.30, 1.76, M['paper'], .001)
     flat(b, [(c0, [(px, .42 + pz * .56) for px, pz in q]) for c0, q in FUJI] + [('#4a3a30', rc(.08 + .125 * (i % 7), .33 - .07 * (i // 7), .13 + .125 * (i % 7), .36 - .07 * (i // 7))) for i in range(30)], .32, .46, T((x0 + 1.46, y1 - .008, 1.30)))
@@ -1545,7 +1549,7 @@ def front(c, M):
     for a in ((s0 + w - .002, s0 + w + .007, z0 + w, z1 - w), (s1 - w - .007, s1 - w + .002, z0 + w, z1 - w), (s0 + w, s1 - w, z0 + w - .002, z0 + w + .007), (s0 + w, s1 - w, z1 - w - .007, z1 - w + .002)):
         b.box(sx - .004, sx + .004, *a, M['black'], .001)
     b.box(sx - .008, sx - .002, s0 + w, s1 - w, z0 + w, z1 - w, sign_face(), 0)
-    b.light((sx + .02, (s0 + s1) / 2, (z0 + z1) / 2), 12.0, (1.0, .52, .28), (1.4, .30), 'AREA', to=(1, 0, -.9))
+    b.light((sx + .02, (s0 + s1) / 2, (z0 + z1) / 2), 20.0, (1.0, .52, .28), (1.4, .30), 'AREA', to=(1, 0, -.9))
     b.light((xo + .02, 10.42, 1.45), 32, (1.0, .60, .30), (.75, 1.2), 'AREA', to=(.8, .0, -1.0), spread=130)
     b.light((xo + .34, 10.05, 2.66), 5.5, (1.0, .50, .34), (1.3, .10), 'AREA', to=(-.55, 0, 1.0))      # its glow on the boards above
     ob = b.done(coll=c)
