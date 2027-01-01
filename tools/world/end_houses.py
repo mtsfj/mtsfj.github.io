@@ -383,13 +383,13 @@ def boards(T, u0, u1, v0, v1, holes, tint, h=.185, n=0.0, clip=None, mat='wood',
             z_ = v1 if not clip else min(v1, next((v0 + i * .05 for i in range(200) if not clip(v0 + i * .05)[0] + .1 < u < clip(v0 + i * .05)[1] - .1), v1)); sp = [(v0, z_)]
             for o in holes:
                 if o[0] - .03 < u < o[1] + .03: sp = [w for a, c in sp for w in ((a, min(c, o[2])), (max(a, o[3]), c)) if w[1] - w[0] > .08]
-            for a, c in sp: box('wood', u - .017, u + .017, a, c, n + .012, n + .058, tuple(q * .8 for q in tint), .005, .15, T=T)
+            for a, c in sp: box('wood', u - .017, u + .017, a, c, n + .012, n + .082, tuple(q * .8 for q in tint), .005, .15, T=T)
             u += du
 
 
 C = {k: lin(v) for k, v in dict(
     conc='#585e8c', conc2='#5b6088', concd='#424c76', cap='#3b3850', frame='#2e2a3d', alu='#8e8fa8', shut='#7c8a96', shutd='#46505e',
-    door='#8a3a2a', doord='#4a1a18', navy='#5e586c', navyd='#453a42', navyl='#525a7c', post='#62463c', tile='#646872', tiled='#484c56',
+    door='#8a3a2a', doord='#4a1a18', navy='#5e586c', navyd='#453a42', navyl='#525a7c', post='#4c3e48', tile='#646872', tiled='#484c56',
     plas='#a29478', plasd='#877a64', oak='#94603c', oakd='#663e2a', floor='#805c42', teal='#23606a', teald='#17424a', ink='#1b1c26',
     white='#d9d4d2', paper='#e8ded0', steel='#8c90a4', galv='#9a9fb2', green='#4c6a3c', greend='#33503a', red='#a02c34', stone='#7c7c90',
     soil='#3a2c28', terra='#96583c', brass='#a9874a', rust='#7c4a34', rail='#fbf6fc', tatami='#9a9460', ply='#a87c50', black='#14141c').items()}
@@ -764,7 +764,7 @@ def roof_garden():
         bush(a + .03, b_ - .03, y - .22, y + .25, zt - .10, Z(451.6 + rng.uniform(-1.3, 1.2), y), int(2600 * (b_ - a)), gr, .066)
     # the red maple in the last planter
     bx = X(576.5, y); zt = Z(451, y); tz = lambda r: Z(r, y)
-    red = [lin('#c8364a'), lin('#a82a44'), lin('#dc5048'), lin('#b8323c'), lin('#8c2844')]
+    red = [lin('#b02c40'), lin('#90243c'), lin('#c4443e'), lin('#a02a36'), lin('#74223a')]
     root = Vector((bx + .05, y, zt - .3)); fork = Vector((bx - .02, y, tz(447)))
     tube('bark', [root, root + Vector((-.03, 0, .2)), fork], [.034, .028, .022], C['oakd'], 8)
     for (cx, rw, dy, r) in ((565.5, 440, .05, .32), (571, 436.5, -.05, .36), (579.5, 436.5, .06, .40), (586, 438.5, -.08, .30), (576, 442, .14, .24), (561.5, 437, 0, .20), (569, 443, -.12, .22), (583, 442, .1, .24)):
@@ -1217,8 +1217,8 @@ def dark_house():
     for i in range(4): a_ = math.pi / 4 + i * math.pi / 2; tube('metal', [(lx + q * math.cos(a_), YF - ln + q * math.sin(a_), z_) for q, z_ in ((.10, lz1 + .02), (.15, lz1 - .02), (.15, lz0 + .02), (.10, lz0 - .02))], .008, C['ink'], 6)
     for z_ in (lz0 + .02, lz1 - .02): lathe('metal', Matrix.Translation((lx, YF - ln, z_ - .008)), [(.143, 0), (.156, .002), (.156, .014), (.143, .016)], C['ink'], 20, caps=False)
     tube('cloth', [(lx, YF - ln, lz0 - .03), (lx, YF - ln, lz0 - .14)], [.004, .013], C['red'], 6)
-    lamp('lantern', (lx, YF - ln - .30, (lz0 + lz1) / 2 - .10), 64, '#ff7430', .13)
-    lamp('spill_window', ((X(775) + X(803)) / 2, YF - .22, 2.3), 45, '#ff6a60', .2, 'AREA', (1.2, 1.0), (0, -1, -.7)); lamp('spill_doors', (X(834), YF - .30, 2.2), 75, '#ff6a60', .2, 'AREA', (2.4, 1.2), (0, -1, -.8)); lamp('spill_curtain', (X(832), YF - .20, 6.55), 60, '#ff6670', .2, 'AREA', (2.3, .5), (0, .25, -1)); lamp('spill_curtain2', (X(832), YF - .16, 6.2), 40, '#ff6670', .2, 'AREA', (2.3, 1.2), (0, -1, -.4))
+    lamp('lantern', (lx, YF - ln - .30, (lz0 + lz1) / 2 - .10), 40, '#ff7430', .13)
+    lamp('spill_window', ((X(775) + X(803)) / 2, YF - .22, 2.3), 45, '#ff6a60', .2, 'AREA', (1.2, 1.0), (0, -1, -.7)); lamp('spill_doors', (X(834), YF - .30, 2.2), 55, '#ff6a60', .2, 'AREA', (2.4, 1.2), (0, -1, -.8)); lamp('spill_curtain', (X(832), YF - .20, 6.55), 60, '#ff6670', .2, 'AREA', (2.3, .5), (0, .25, -1)); lamp('spill_curtain2', (X(832), YF - .16, 6.2), 40, '#ff6670', .2, 'AREA', (2.3, 1.2), (0, -1, -.4))
     # the step, the stones, pots by the unseen end
     for a, b_ in ((772, 803), (803, 834), (834, 866)): box('stone', X(a) + .004, X(b_) - .004, YF - .52, YF - .03, PAVE - .05, Z(636.2), C['stone'], .022, .16)
     lamp('banner', (X(782), YF - 2.0, 4.9), 9, '#c8b8ff', .3)
@@ -1371,7 +1371,7 @@ def dark_roof():
         prof = [(.00, .020), (.08, .000), (.24, -.018), (.42, -.020), (.55, -.006), (.64, .032), (.73, .070), (.83, .086), (.93, .068), (1.0, .032), (1.04, .008)]
         for j in range(nc):
             for i in range(nu):
-                u, v = .05 + i * tw, j * tl; q = rng.uniform(-.004, .004) + (.018 if rng.random() < .01 else 0); r = rng.uniform(-.004, .004); ts = C['tile'] if noise.noise(Vector((u * .9, v * .9, sd))) < .26 - .10 * (v < 1) or rng.random() < .35 else tuple(x * y_ for x, y_ in zip(C['tile'], (.72, .84, .58)))
+                u, v = .05 + i * tw, j * tl; q = rng.uniform(-.004, .004) + (.018 if rng.random() < .01 else 0); r = rng.uniform(-.004, .004); ts = C['tile'] if noise.noise(Vector((u * .9, v * .9, sd))) < .34 - .16 * (v < 1.2) or rng.random() < .5 else tuple(x * y_ for x, y_ in zip(C['tile'], (.74, .82, .64)))
                 V = []; 
                 for t, h in prof:
                     uu = u + t * tw
@@ -1602,7 +1602,7 @@ def make_materials():
         out[kind] = m
     for kind, k in (('glow', 1.0), ('screen', 1.0), ('shade', 1.35)):
         m, t = nodes('eh_' + kind); o = _node(t, 'ShaderNodeOutputMaterial'); e = _node(t, 'ShaderNodeEmission'); ti = _node(t, 'ShaderNodeVertexColor', layer_name='Tint'); t.links.new(ti.outputs[0], e.inputs[0]); nz = _node(t, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 38; nz.inputs['Detail'].default_value = 5; g_ = _node(t, 'ShaderNodeNewGeometry'); t.links.new(g_.outputs['Position'], nz.inputs['Vector']); mr = _node(t, 'ShaderNodeMapRange'); mr.inputs[1].default_value = .3; mr.inputs[2].default_value = .7; mr.inputs[3].default_value = k * (.86 if kind == 'glow' else 1); mr.inputs[4].default_value = k * (1.12 if kind == 'glow' else 1); t.links.new(nz.outputs['Fac'], mr.inputs[0]); t.links.new(mr.outputs[0], e.inputs[1]); t.links.new(e.outputs[0], o.inputs[0]); out[kind] = m
-    m, t = nodes('eh_glass'); o = _node(t, 'ShaderNodeOutputMaterial'); mx = _node(t, 'ShaderNodeMixShader'); tr = _node(t, 'ShaderNodeBsdfTransparent'); gl = _node(t, 'ShaderNodeBsdfGlossy'); lw = _node(t, 'ShaderNodeFresnel'); lw.inputs[0].default_value = 1.5
+    m, t = nodes('eh_glass'); o = _node(t, 'ShaderNodeOutputMaterial'); mx = _node(t, 'ShaderNodeMixShader'); tr = _node(t, 'ShaderNodeBsdfTransparent'); gl = _node(t, 'ShaderNodeBsdfGlossy'); lw = _node(t, 'ShaderNodeFresnel'); lw.inputs[0].default_value = 1.3
     tr.inputs[0].default_value = (.93, .95, .97, 1); gl.inputs['Roughness'].default_value = .04
     lp = _node(t, 'ShaderNodeLightPath'); mm = _node(t, 'ShaderNodeMath', operation='MULTIPLY'); gg = _node(t, 'ShaderNodeNewGeometry'); mb = _node(t, 'ShaderNodeMath', operation='SUBTRACT'); t.links.new(lp.outputs['Is Camera Ray'], mb.inputs[0]); t.links.new(gg.outputs['Backfacing'], mb.inputs[1]); mb.use_clamp = True
     t.links.new(lw.outputs[0], mm.inputs[0]); t.links.new(mb.outputs[0], mm.inputs[1])
@@ -1714,7 +1714,8 @@ VIEWS = dict(
     study=((-7.3, 41.9, 5.2), (-7.1, 48.5, 5.65), 46), door=((4.6, 41.3, 2.0), (5.6, 46.5, 2.25), 36),
     left34=((2.8, 33.0, 6.5), (-7.4, 49.0, 4.3), 45), right34=((-6.5, 34.5, 7.5), (6.4, 49.0, 4.6), 44),
     backs=((-1.0, 71.5, 12.0), (-.4, 50.0, 3.6), 40), top=((-16.5, 34, 19), (-1.5, 49.5, 3.6), 42), backleft=((-15.5, 62.5, 8.5), (-7.4, 50, 4.2), 44), backright=((14.5, 63.5, 9.0), (6.3, 50, 4.4), 44))
-SIZES = dict(study=(1280, 860), door=(1280, 960)); FINE = ('study', 'door')      # (close-ups: always whole, twice the samples)
+VIEWS.update(close=VIEWS['door'], back=VIEWS['backs'])
+SIZES = dict(close=(1280, 960), study=(1280, 860), door=(1280, 960)); FINE = ('study', 'door', 'close')      # (close-ups: always whole, twice the samples)
 
 
 def render(d, names, q=1.0, samples=64):
@@ -1844,7 +1845,7 @@ def main():
     if '--render' in a or '--orbit' in a:
         s = bpy.data.collections.new('stage'); bpy.context.scene.collection.children.link(s); stage(s); dusk()
         if '--orbit' in a: orbit(opt(a, '--orbit'), int(opt(a, '--frames', '240')), int(opt(a, '--from', '0')), int(opt(a, '--to', '9999'))); return
-        render(opt(a, '--render'), opt(a, '--views', 'front,study,door,left34,right34,backs,top').split(','), float(opt(a, '--quality', '1')), int(opt(a, '--samples', '64')))
+        render(opt(a, '--render'), opt(a, '--views', 'front,close,study,left34,right34,back,top').split(','), float(opt(a, '--quality', '1')), int(opt(a, '--samples', '64')))
 
 
 if __name__ == '__main__': main()
