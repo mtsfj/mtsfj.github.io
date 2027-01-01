@@ -1,6 +1,6 @@
 """What stands behind the two rows of fronts and round the whole quarter: the small yards between the houses' backs and the
 back lanes (X +-15.25 to 17.75), their fences, sheds and washing, the neighbours on the lanes' other side, the second row of
-roofs, the planted slope under the belvedere, and the wood that closes the world on every side.
+roofs, the planted slope under the belvedere, and single trees at the quarter's edge, the far town (far_ring.py) seen between.
 
     blender -b --factory-startup -P tools/world/backyards.py -- [--glb] [--render DIR [--views a,b] [--samples N]]
 """
@@ -101,7 +101,7 @@ def fences(col):
             for e in (-.46, .46):
                 b.slab(g + e - .05, g + e + .05, -.05, .06, -.1, 1.7, 'post', F, along=2)
             yard(b, s, y0, y1, i + (s > 0) * 2)
-    # the lanes' own ends, towards the shrine's wood
+    # the lanes' own ends, towards the belvedere
     for s in (-1, 1):
         al.garden_wall(b, -1.4, 1.4, 1.9, 'board', T_((s * 16.5, -27.6, GL)) @ Rz(180))
     b.done(coll=col)
@@ -186,69 +186,28 @@ def slope_and_wood(col):
                 continue
             al.far_tree(b, (x, y + q.uniform(-1.5, 1.5), at(x, y)), hh, 1.7 + hh * .17, 300 + k, ('green', 'bushy', 'green', 'maple', 'cedar')[k % 5], 40)
             k += 1
-    r = lambda x, y: 1.5 * np.abs(np.sin(x * .52 + 1.3 * np.sin(y * .31)) * np.sin(y * .47 + .9 * np.sin(x * .23)))
-
-    def canopy(u, v):                                                            # (lower down, the tree tops run together and go into the mist)
-        x = -84 + 168 * u
-        y = 69 + 44 * v + 2.5 * np.sin(x * .17)
-        return x, y, -6.2 - 9 * v - 5 * np.maximum(0, v - .8) / .2 + 2.1 * r(x, y) - 4 * (v < .01) - 3.2 * np.exp(-((x - 1) / 13) ** 2)
-    b.sheet(canopy, 66, 11, mat('dark_leaf'), edge=False, tone=.6)
-    n = 110
-    u, v = q.random(n), q.random(n) ** 1.3
-    b.leaves(np.stack(canopy(u, v), 1) + (0, 0, .25), 2.0, 'bushy', .4, tone=.3 + .5 * (1 - v))
     b.done(coll=col)
     b = B('wood', 5)
     k = 0
-    P = []
-    for s in (-1, 1):
-        P += [(s * (65 + 3 * (i % 2)), -45 + i * 6.6, 0) for i in range(11)]
-        P += [(s * x, -33.5 - 5.5 * (i % 2), 0) for i, x in enumerate((17, 23, 29, 35, 41, 47, 53, 59))]
-        P += [(s * x, 47.5, 0) for x in (47.5, 53, 62, 70)] + [(s * x, 21.5 + 2 * (i % 2), 0) for i, x in enumerate((48.5, 53.5, 58.5))]
-    P += [(x, -49.5, 1) for x in (-58, -47, -36, -25, 25, 36, 47, 58)]
-    for x, y, far in P:
-        x, y = x + q.uniform(-1.2, 1.2), y + q.uniform(-1.0, 1.0)
-        al.far_tree(b, (x, y, GL), (q.uniform(8.0, 10.5) if far else q.uniform(6.0, 8.5)), q.uniform(2.6, 3.3), 400 + k, ('green', 'cedar', 'bushy', 'green', 'maple', 'bushy', 'blossom')[k % 7], *((130, .52) if y > 18 and not far else (30,)))
-        k += 1
-    for s in (-1, 1):                                                            # the undergrowth: all round, and behind the two bends
-        for i, (x0, x1, y0, y1, n) in enumerate(((61.5, 63.3, -47, 28.0, 84), (74.2, 76.0, 28.0, 52, 56), (58.2, 74, 42.9, 44.6, 50), (57.5, 74, 26.6, 28.4, 56), (18.5, 62, -35.6, -33.8, 50), (43.5, 74, 50.0, 51.6, 40))):
-            al.thicket(b, *sorted((s * x0, s * x1)), y0, y1, GL, 2.1, n, ('bushy', 'green')[i % 2], 700 + i + (s > 0) * 10)
-    b.done(coll=col)
-
-
-def hills(col):
-    """the low wooded hills round the quarter on its three closed sides, their crest at 12 to 17 m, 95 to 125 m from the middle: from a
-    roof as from the street, the land goes on to them and the sky begins behind"""
-    b = B('hills', 6)
-    q = np.random.default_rng(31)
-    a0, a1, n = math.radians(150), math.radians(390), 84                         # (from the belvedere's left end round by the back)
-    crest = lambda a: 13.2 + 2.3 * np.sin(a * 5 + .7) + 1.4 * np.sin(a * 11.0)
-    edge = lambda a: 1 / np.maximum(np.abs(np.cos(a)) / 79.0, np.abs(np.sin(a)) / 50.0)     # (the ground's own rectangle)
-
-    def fn(u, v):
-        a = a0 + (a1 - a0) * u
-        r0 = np.minimum(edge(a), 92)
-        r = r0 + (40 + 6 * np.sin(a * 7)) * v
-        up = np.where(v < .72, np.sin(np.clip(v / .72, 0, 1) * np.pi / 2) ** 1.3, 1 - .55 * (v - .72) / .28)
-        fade = np.clip(np.minimum(u, 1 - u) / .045, 0, 1) ** .6
-        lump = 1.1 * np.sin(a * 41 + v * 9) * np.sin(v * 17 + a * 23)
-        return r * np.cos(a), r * np.sin(a) * 1.0 + 0.0, -.4 + up * (crest(a) * fade + lump * (v > .1) * (v < .9))
-    b.sheet(fn, n, 7, mat('hill'), edge=False, tone=.6)
-    for i in range(34):                                                          # the crowns that break its line
-        u, v = (i + q.uniform(.1, .9)) / 34, q.uniform(.38, .78)
-        x, y, z = (float(w) for w in fn(np.float64(u), np.float64(v)))
-        r = q.uniform(3.0, 4.6)
-        al.bush(b, (x, y, z + .5), (r, r, r * .85), 15, ('hill_green', 'hill', 'hill_green', 'hill_green', 'hill_red')[i % 5], 2.2, sides_=5, heart='hill')
+    P = [(x, 47.5) for x in (47.5, 54, 63)] + [(48.5, 21.5), (54.5, 23.5), (62, 20), (70, 12), (68, -4), (70, -20), (62, -33), (47, -36), (33, -35), (24, -39)]
+    for s in (-1, 1):                                                            # (single trees: between them one sees the town)
+        for x, y in P:
+            al.far_tree(b, (s * x + q.uniform(-2, 2), y + q.uniform(-1.5, 1.5), GL), q.uniform(5.5, 8.0), q.uniform(2.3, 3.1), 400 + k, ('green', 'bushy', 'maple', 'green', 'blossom')[k % 5], 112, .52)
+            k += 1
+        # a low hedge along the quarter's edge, and the fence at the back of the last gardens
+        al.thicket(b, *sorted((s * 77.5, s * 79.0)), -48, 50, GL, 1.1, 90, 'bushy', 700 + (s > 0))
+        al.thicket(b, *sorted((s * 22.0, s * 78)), -49.4, -48.2, GL, 1.1, 60, 'green', 710 + (s > 0))
     b.done(coll=col)
 
 
 def build(collection):
     al.LIGHT[0] = True
-    for f in (fences, lane_houses, second_row, slope_and_wood, hills):
+    for f in (fences, lane_houses, second_row, slope_and_wood):
         f(collection)
     al.LIGHT[0] = False
     for o in collection.all_objects:
         o['kind'] = 'solid'
-        if o.name in ('hills', 'wood', 'second_row'):                            # (so far off, they take no sky from the painted street)
+        if o.name in ('wood', 'second_row'):                            # (so far off, they take no sky from the painted street)
             o.visible_diffuse = o.visible_glossy = False
     return list(collection.all_objects)
 
