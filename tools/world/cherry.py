@@ -403,7 +403,7 @@ def scatter(name, P, axis, scale, tone, pick, kinds, coll, spin=None, extra=None
     me.attributes.new('pick', 'INT', 'POINT').data.foreach_set('value', np.asarray(pick, np.int32))
     ob = bpy.data.objects.new(name, me)
     coll.objects.link(ob)
-    store = bpy.data.collections.get(name + '_kinds') or bpy.data.collections.new(name + '_kinds')
+    store = bpy.data.collections.new(name + '_kinds')
     for i, k in enumerate(kinds):
         for u in list(k.users_collection):
             u.objects.unlink(k)
@@ -1267,10 +1267,18 @@ def crown(rng, may, sk, trunk_ids, lead, tops, strokes):
     return A, pads
 
 
-def build(seed=4, density=3.3, log=True):
+def target(collection, name):
+    """the collection to build in: the one given, or a new one in the scene"""
+    if collection is None:
+        collection = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(collection)
+    return collection
+
+
+def build(collection=None, seed=4, density=3.3, log=True):
+    """the street's contract: the tree and its hidden *_snow_* objects, put in `collection` and nowhere else"""
     rng = np.random.default_rng(seed)
-    coll = bpy.data.collections.new('cherry')
-    bpy.context.scene.collection.children.link(coll)
+    coll = target(collection, 'cherry')
     vis, hid = painted()
     may = carve(vis, hid)
     tight = may.copy()

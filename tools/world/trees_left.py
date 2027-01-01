@@ -162,15 +162,16 @@ def sprout(sk, rng, rmax, per, tip=True):
 # =====================================================================================================================
 # 1. the big dark tree before the dojo
 # =====================================================================================================================
-DOJO_ROOT = np.array([-4.42, 4.55, WALK])
+DOJO_ROOT = np.array([-4.15, 4.70, WALK])
 DOJO_BOX = (0, 0, 250, 490)
 # the painted cushions of leaves: column, row, half width, half height in pixels; metres ahead
 CUSHIONS = [(28, 66, 40, 30, 6.0), (101, 94, 31, 25, 6.6), (62, 112, 28, 17, 6.5), (24, 132, 38, 17, 5.9), (36, 170, 47, 28, 6.0), (114, 172, 32, 27, 6.5), (150, 180, 31, 27, 6.7), (92, 204, 28, 20, 6.4),
             (186, 218, 26, 28, 7.0), (26, 246, 40, 28, 5.8), (74, 244, 36, 30, 6.05), (142, 262, 36, 30, 6.5), (207, 262, 24, 30, 7.0), (168, 304, 36, 30, 6.7), (212, 306, 20, 26, 7.0), (36, 326, 40, 29, 5.6), (76, 344, 38, 31, 5.85),
             (128, 358, 38, 28, 6.2), (203, 366, 29, 32, 6.8), (170, 396, 34, 24, 6.5), (86, 420, 36, 29, 5.8), (126, 428, 38, 29, 6.05), (28, 412, 38, 28, 5.5), (200, 424, 26, 26, 6.6), (158, 446, 34, 16, 6.3), (40, 452, 44, 17, 5.6)]
 LEAF_TONES = [(0.0, '#03050a'), (.26, '#070a14'), (.42, '#0e1122'), (.58, '#1b1b38'), (.74, '#2d2850'), (.86, '#40325e'), (.94, '#5f4066'), (1.0, '#8a5a78')]
-LEADERS = [[(-4.35, 5.5, 2.8), (-4.62, 6.5, 3.5), (-4.72, 7.1, 4.6)], [(-4.6, 5.0, 3.0), (-4.95, 5.2, 4.2), (-4.7, 5.5, 5.8)],
-           [(-4.0, 4.2, 2.8), (-3.5, 4.0, 3.6), (-3.3, 4.2, 4.6)], [(-4.7, 3.9, 2.9), (-5.0, 3.2, 3.9), (-5.2, 3.0, 5.0)]]
+LEADERS = [[(-4.25, 5.6, 2.9), (-4.50, 6.5, 3.6), (-4.60, 7.0, 4.7)], [(-4.40, 5.0, 3.1), (-4.75, 5.1, 4.3), (-4.60, 5.1, 5.7)],
+           [(-3.90, 4.2, 2.9), (-3.45, 3.7, 3.7), (-3.30, 3.6, 4.7)], [(-4.55, 4.0, 3.0), (-5.00, 3.2, 3.8), (-5.20, 2.9, 4.8)]]
+DOJO_C, DOJO_R = np.array([-4.25, 4.90, 4.20]), np.array([1.75, 2.40, 2.05])      # the crown's middle and reach, round the trunk
 
 
 def dojo_mask():
@@ -189,17 +190,16 @@ def dojo_hits(P):
     return (P[:, 0] < -5.42) & (P[:, 1] > 3.7) & (P[:, 2] < 7.1)
 
 
-def dojo_tree(seed=3, log=True):
+def dojo_tree(seed=3, log=True, collection=None):
     rng = np.random.default_rng(seed)
-    coll = bpy.data.collections.new('tree_dojo')
-    bpy.context.scene.collection.children.link(coll)
+    coll = C.target(collection, 'tree_dojo')
     vis = dojo_mask()
     near = C.dilate(vis, 1)
 
     def may(P, m=near):
         u, v = C.project(P)
         inside = (u >= -1) & (u < kit.W) & (v >= 0) & (v < kit.H)
-        above = (v < 12) & ((u > 34 - .42 * np.maximum(0, -v) - np.clip(-v / 60, 0, 1) * (45 + 95 * C.gnoise(P * 1.5, 88))))                    # (over the frame the painted outline goes on, leaning left: one dome)
+        above = (v < 0) & ((u > 34 + .30 * np.maximum(0, -v)) | (v > -8) & (u > 34) | ((((P - DOJO_C) / DOJO_R) ** 2).sum(1) > 1.35))   # (over the frame: the crown's own dome)
         return (~inside | C.look(m, P, True)) & ~above & ~dojo_hits(P)
     u_ = 4.5
     sk = C.Skeleton()
@@ -217,30 +217,37 @@ def dojo_tree(seed=3, log=True):
     for x, y, rx, ry, D in CUSHIONS:
         c = np.array(kit.on_depth(x, y, D))
         pads.append((c, np.array([rx, rx * .95, ry]) * D / F * 1.12))
-    # the rest of the crown: cushions over an ellipsoid that the frame and the dojo cut
-    n, tries = 0, 0
-    c0, rr = np.array([-4.20, 5.15, 4.30]), np.array([2.0, 2.75, 1.95])
-    while n < 170 and tries < 9000:
-        tries += 1
-        d = C.unit(rng.normal(size=3))
-        if d[2] < -.80:
-            continue
-        c = c0 + d * rr * (rng.uniform(.12, .62) if n % 3 == 0 else rng.uniform(.68, 1.0)) * (1 + .15 * C.gnoise(d * 1.7, 8))
-        pu, pv = C.project(c[None])
-        w = rng.choice([.72, .52, .38, .26], p=[.2, .3, .3, .2]) * rng.uniform(.88, 1.12)
-        if (pu[0] + 1.25 * w * F / c[1] > 0 and pv[0] > -60 and c[1] < 7.2) or c[2] < 2.75 or (c[2] < 3.45 and np.linalg.norm(c[:2] - DOJO_ROOT[:2]) < .95) or c[1] > 7.75 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .30 + .30 * w:
-            continue
-        pads.append((c, np.array([w, w, w * rng.uniform(.62, .88)])))
-        n += 1
+    # the rest of the crown, round its trunk: shelves of cushions, as in the painting, a gap of sky under each
+    c0 = DOJO_C
+    for z in (2.95, 3.55, 4.15, 4.75, 5.35, 5.90):
+        s_ = math.sqrt(max(.06, 1 - ((z - c0[2]) / DOJO_R[2] * (.80 if z < c0[2] else 1)) ** 2))
+        for lay, far in ((1.0, .88), (.50, .46)):
+            n = max(3, int(round(2 * np.pi * 2.05 * s_ * lay / .70)))
+            a0 = rng.uniform(0, 6.28)
+            for i in range(n):
+                if rng.uniform() < .12:                                         # (a bough missing here and there)
+                    continue
+                a = a0 + 2 * np.pi * (i + rng.uniform(-.25, .25)) / n
+                w = rng.choice([.38, .50, .64], p=[.3, .4, .3]) * rng.uniform(.9, 1.1)
+                c = np.r_[c0[:2] + DOJO_R[:2] * [math.cos(a), math.sin(a)] * s_ * far * rng.uniform(.84, 1.10), z + rng.normal(0, .17) - (.10 if lay == 1 else 0)]
+                pu, pv = C.project(c[None])
+                if (pu[0] + 1.25 * w * F / c[1] > 0 and pv[0] > -60 and c[1] < 7.2) or c[1] > 7.75 or not may(c[None])[0] or (z < 3.3 and np.linalg.norm(c[:2] - DOJO_ROOT[:2]) < .85):
+                    continue
+                pads.append((c, np.array([w, w, w * rng.uniform(.50, .74)])))
+    for Y in np.arange(4.3, 7.4, .46):                                           # (the seam along the frame's edge: one crown, not two)
+        for Z in np.arange(2.95, 6.3, .50):
+            if ((Y - 5.7) / 1.9) ** 2 + ((Z - 4.35) / 1.9) ** 2 < 1:
+                w = rng.uniform(.30, .44)
+                c = np.array([-CX / F * Y - 1.12 * w - rng.uniform(.0, .12), Y + rng.normal(0, .12), Z + rng.normal(0, .14)])
+                if c[0] > -5.35 and not (Z < 3.3 and np.linalg.norm(c[:2] - DOJO_ROOT[:2]) < .7):
+                    pads.append((c, np.array([w, w, w * rng.uniform(.52, .72)])))
+    for x in range(12, 226, 30):                                                 # (the back of the painted cushions, full too: the eye does not see it)
+        for y in range(75, 455, 38):
+            c = np.array(kit.on_depth(x + rng.uniform(-8, 8), y + rng.uniform(-8, 8), rng.uniform(7.15, 7.75)))
+            w = rng.uniform(.30, .44)
+            if C.look(~C.dilate(~vis, 22), c[None], False)[0] and not dojo_hits(c[None])[0]:
+                pads.append((c, np.array([w, w, w * rng.uniform(.55, .75)])))
     A = []
-    for Y in np.arange(4.6, 7.5, .36):                                           # (the seam along the frame's edge: one crown, not two)
-        for Z in np.arange(2.95, 6.3, .42):
-            e = ((Y - 5.9) / 1.75) ** 2 + ((Z - 4.55) / 1.85) ** 2
-            if e < 1 + .2 * C.gnoise(np.array([[Y * 1.3, Z * 1.3, 0]]), 6)[0]:
-                w = rng.uniform(.27, .36)
-                c = np.array([-CX / F * Y - 1.12 * w - rng.uniform(.02, .12), Y + rng.normal(0, .08), Z + rng.normal(0, .08)])
-                if c[0] > -5.35 or c[1] < 3.7:
-                    pads.append((c, np.array([w, w, w * .66])))
     for L in LEADERS:                                                            # (no limb bare beyond the fork)
         for q in C.spline(L, .5)[2:]:
             c = np.array(q) + rng.normal(0, .16, 3) + [0, 0, .12]
@@ -267,9 +274,11 @@ def dojo_tree(seed=3, log=True):
     for x in range(4, 226, 17):                                                 # (behind the painted cushions, so that no sky comes through)
         for y in range(60, 462, 17):
             A.append(np.array([kit.on_depth(x + rng.uniform(-9, 9), y + rng.uniform(-9, 9), rng.uniform(6.7, 7.35)) for _ in range(12)]))
+    other, own_ = rng, np.random.default_rng(99)                                # (the painted cushions have their own chance: what changes elsewhere leaves them)
     lumps, mine_ = [], []                                                       # (a cushion is a handful of clumps that overlap, of one scale all round)
     for c, r in pads:
         d_ = tuple(c) in drawn
+        rng = own_ if d_ else other
         k = 0 if r[0] < .17 else 4 if r[0] < .21 else 6 if r[0] < .34 else 9 if r[0] < .52 else 14
         for i in range(k):
             a = 2 * np.pi * (i + rng.uniform(-.25, .25)) / k
@@ -285,7 +294,7 @@ def dojo_tree(seed=3, log=True):
             mine_.append(d_)
         lumps.append((c - [0, 0, r[2] * .1], r * (.74 if k else 1)))
         mine_.append(d_)
-    pads = lumps
+    pads, rng = lumps, other
     A = np.vstack(A)
     A = A[may(A)]
     fixed = len(sk.p)
@@ -501,10 +510,9 @@ def machines_mask():
     return m & (~edge | (lum < .34))
 
 
-def machines_tree(seed=5, log=True):
+def machines_tree(seed=5, log=True, collection=None):
     rng = np.random.default_rng(seed)
-    coll = bpy.data.collections.new('tree_machines')
-    bpy.context.scene.collection.children.link(coll)
+    coll = C.target(collection, 'tree_machines')
     vis = machines_mask()
     yy, xx = np.mgrid[0:kit.H, 0:kit.W]
     hid = (xx < 331) | (yy > 556) | ((yy > 486) & ~vis)                          # (the red house, the machines' roof, the oden's, before it)
@@ -579,7 +587,7 @@ def machines_tree(seed=5, log=True):
             if d[2] < -.74 + .45 * C.gnoise(d[None] * 2.3, 9)[0]:                # (its underside is uneven)
                 continue
             ra = ra_ * rng.uniform(.88, 1.12)
-            q = MACH_C + d * MACH_R * (.90 + (.11 if d[1] < -.2 else .24) * C.gnoise(d[None] * 1.5, 4)[0] + rng.uniform(-.05, .05)) - d * (ra - .36) * .6
+            q = MACH_C + d * MACH_R * (.90 + (.11 if d[1] < -.2 else .42) * C.gnoise(d[None] * 1.5, 4)[0] + rng.uniform(-.05, .05)) - d * (ra - .36) * .6
             if min(np.linalg.norm(q - c) / (ra + .36 * rr) for c, rr in zip(Fc, Fr)) < .56 or not fits(q, ra * .58):
                 continue
             Fc.append(q)
@@ -587,11 +595,39 @@ def machines_tree(seed=5, log=True):
             Fr.append(ra / .36)
             Ff.append(rng.uniform(.6, 1) if rng.uniform() < (.78 if ra > .25 else .35) else 0)
             Fl.append(np.clip(.50 + .40 * d[2] + .22 * d[0], .10, 1))
+    ball = len(Fc)
+    # ---- the low boughs: stems of their own from the foot, each with its handful of fans, at every height, where the street hides them
+    rb = np.random.default_rng(12)
+    for j, (a, z, R_) in enumerate(((.3, 2.05, 1.45), (1.05, 1.25, 1.10), (1.75, 1.80, 1.50), (2.6, 1.05, .95), (3.35, 1.95, 1.50), (4.2, 1.30, 1.15), (4.85, 1.95, 1.35), (5.6, 1.00, .90), (5.95, 1.60, 1.25))):
+        e = np.array([math.cos(a), math.sin(a), 0])
+        R_ *= 1.06
+        tip = G + e * R_ + [0, 0, z]
+        m = C.spline([G + e * .05 + [0, 0, .10], G + e * .24 * R_ + [0, 0, .36 * z], G + e * .62 * R_ + [0, 0, .80 * z], tip], .07)
+        m[2:] += .05 * C.noise3(m[2:] * 2.2, 60 + j) + .018 * C.noise3(m[2:] * 7, 70 + j)
+        sk.chain(m[1:], ids[1], (rb.uniform(.036, .052), .014))
+        for q, ra in ((tip, .36), (tip + e * .22 + [0, 0, -.20], .28), (tip - e * .30 + [0, 0, .26], .32)):   # (each ends in its own fans)
+            if fits(q, ra * .8):
+                Fc.append(q), Fd.append(C.unit(e + [0, 0, .5])), Fr.append(ra / .36), Ff.append(rb.choice([0, .8])), Fl.append(.30 + .12 * z)
+    for _ in range(5200):                                                       # one uneven skirt of fans from the crown down to the knees, open here and there on the stems
+        a, z = rb.uniform(0, 2 * np.pi), rb.uniform(.62, 2.75)
+        e = np.array([math.cos(a), math.sin(a), 0])
+        lob = C.gnoise(np.array([[math.cos(a) * 1.5, math.sin(a) * 1.5, z * .55]]), 31)[0]
+        if lob < .10 - .26 * (z - 1.5):                                        # (the lower, the more open)
+            continue
+        q = G * [1, 1, 0] + e * np.interp(z, [.6, 1.1, 1.8, 2.7], [1.05, 1.28, 1.42, 1.46]) * (.84 + .55 * lob) + [0, 0, z + WALK]
+        ra = rb.choice([.24, .32, .42], p=[.35, .4, .25]) * rb.uniform(.9, 1.1)
+        if not fits(q, ra * .8) or min(np.linalg.norm(q - c) / (ra + .36 * rr) for c, rr in zip(Fc, Fr)) < .60:
+            continue
+        Fc.append(q)
+        Fd.append(C.unit(e + [0, 0, rb.uniform(.2, .8)] + rb.normal(0, .18, 3)))
+        Fr.append(ra / .36)
+        Ff.append(rb.uniform(.6, 1) if rb.uniform() < .55 else 0)
+        Fl.append(np.clip(.30 + .12 * z + .2 * math.cos(a) * .8, .15, .75))
     Fc, Fd, Fr, Ff, Fl = (np.array(q) for q in (Fc, Fd, Fr, Ff, Fl))
-    m = (np.linalg.norm((Fc - MACH_C) / MACH_R, axis=1) < 1.06) | (np.arange(len(Fc)) < painted_)
+    m = (np.linalg.norm((Fc - MACH_C) / MACH_R, axis=1) < 1.06) | (np.arange(len(Fc)) < painted_) | (np.arange(len(Fc)) >= ball)
     Fc, Fd, Fr, Ff, Fl = Fc[m], Fd[m], Fr[m], Ff[m], Fl[m]
     fu, fv = C.project(Fc)
-    low = np.clip((fv - 455) / 80, 0, 1) * np.clip((450 - fu) / 60, 0, 1) * (Fc[:, 1] < MACH_C[1])
+    low = (fv < 560) * np.clip((fv - 455) / 80, 0, 1) * np.clip((450 - fu) / 60, 0, 1) * (Fc[:, 1] < MACH_C[1])
     Fl = Fl * (1 - .75 * low)                                                    # (the painting sinks in the dark towards its lower left)
     # ---- small stars between and behind them, in the dark
     S, D_ = [], []
@@ -626,7 +662,7 @@ def machines_tree(seed=5, log=True):
     k = np.repeat(np.arange(len(Fc)), 4)                                         # (and under every fan, so that none is hollow)
     S = np.vstack([S, Fc[k] - Fd[k] * (.13 * Fr[k])[:, None] + rng.normal(0, .085, (len(k), 3)) * Fr[k][:, None]])
     D_ = np.vstack([D_, C.unit(Fd[k] + rng.normal(0, .55, (len(k), 3)))])
-    m = C.look(near, S + D_ * .06, True) & (np.array([(((s_ - MACH_C) / MACH_R) ** 2).sum() for s_ in S]) < .80)
+    m = C.look(near, S + D_ * .06, True) & ((np.array([(((s_ - MACH_C) / MACH_R) ** 2).sum() for s_ in S]) < .80) | (S[:, 2] < 2.3))
     S, D_ = S[m], D_[m]
     D_ = C.unit(D_ * .6 + [0, 0, .5])
     C.scatter('rhodo_leaves', S, C.unit(D_ + [0, 0, .2] + rng.normal(0, .15, D_.shape)), rng.uniform(.85, 1.2, len(S)), np.clip(rng.uniform(.10, .30, len(S)) + .14 * D_[:, 2], .04, .5), rng.integers(0, 5, len(S)),
@@ -775,6 +811,11 @@ def proofs(t, out, only, preview):
             q.hide_render = q.hide_viewport = True
     for q in extra:
         bpy.data.objects.remove(q)
+
+
+def build(collection=None):
+    """the street's contract: the two trees and their hidden *_snow_* objects, put in `collection` and nowhere else"""
+    return [dojo_tree(collection=collection), machines_tree(collection=collection)]
 
 
 def dojo_stage():
