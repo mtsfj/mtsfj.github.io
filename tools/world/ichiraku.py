@@ -95,7 +95,7 @@ def build():
     f = dict(coll=c, face='-X')
     P = lambda uu, z, out=0.0: (XR - out, YC - uu, WALK + z)              # on the front: u, z over the walk, out to the road
 
-    cedar = kit.aged_boards('#2a2a36', grime=.9, streaks=.8, splash=.9, wear=.8)
+    cedar = kit.aged_boards('#262a3a', grime=.9, streaks=.8, splash=.9, wear=.8, tone=.9, vary=.7)
     cedar_lit = kit.varnished_wood((1226, 600, 1234, 720))
     dark_wood = kit.varnished_wood('#2a1810')
     iron = kit.painted_metal('#1e2024')
@@ -208,10 +208,10 @@ def build():
 
     # the noren on its rod (x 1150..1224, rows 508..595): three panels, slits from rows 540..546, 一 and 楽
     xn = XR - 0.06
-    nd0, nd1 = dcol(1224, xn), dcol(1150, xn)
+    nd0, nd1 = dcol(1226, xn), dcol(1156, xn)
     n_top = H(1187, 508, xn)
     kit.noren(nd1 - nd0, n_top - H(1187, 595, xn), panels=3, colour='#b0102a', text_=' 一楽', text_colour='#fff6ec',
-              text_h=0.20, slit=0.6, folds=0.03, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
+              text_h=0.20, slit=0.6, folds=0.015, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
 
     # the sign: a straight lacquered box 0.27 m deep parallel to the front, its face on the painted corners (top-left
     # (1113, 392), bottom-left (1116, 442)), its near end by Ichiraku's corner; its emblem at (1129, 411); the neon from
@@ -367,6 +367,18 @@ def build():
     px0 = (1205 - CX) * 10.35 / F
     it.box(px0, px0 + .16, 10.3, 10.45, COUNTER['top'], COUNTER['top'] + .16, kit.painted_metal('#4a5a6a'), .012)
     it.box(px0 + .02, px0 + .2, 10.24, 10.25, COUNTER['top'] + .14, COUNTER['top'] + .18, kit.bare_metal('#c0c8d0'), .002)
+    # the cook's corner (x 1208..1224, rows 600..640): pale grey-green tiles behind the range and a tall stock pot
+    tx0 = (1207 - CX) * 10.45 / F
+    tile = kit.ceramic('#9aa490')
+    for j in range(6):
+        for k in range(4):
+            it.box(tx0 + k * .06 + .003, tx0 + (k + 1) * .06 - .003, dfw - .012, dfw - .004, 1.17 + j * .075 + .003,
+                   1.17 + (j + 1) * .075 - .003, tile, .002)
+    it.box(tx0, tx0 + .24, dfw - .004, dfw, 1.17, 1.62, kit.plaster('#d0d0c0', grime=.5), 0)
+    kx = (1217 - CX) * 10.3 / F
+    it.lathe([(0, 0), (.1, 0), (.11, .01), (.11, .26), (.12, .27), (0, .27)], kit.bare_metal('#b8bcb8'), 28, m=kit.xform((kx, 10.32, COUNTER['top'])))
+    it.box(kx - .16, kx - .11, 10.3, 10.34, COUNTER['top'] + .2, COUNTER['top'] + .22, kit.bare_metal('#b8bcb8'), .005)
+    it.light((kx - .1, 10.0, 1.75), 6, (1.0, .9, .8), .004)
     # the customer's bowl on the counter before his stool (column 1196)
     kit.bowl(food='ramen', chopsticks=True, at=((1196 - CX) * 9.98 / F, 9.98, COUNTER['top']), coll=c, seed=40,
              name='customer_bowl')
@@ -420,8 +432,8 @@ def build():
         it.lathe([(0, 0), (.15, 0), (.16, .02), (.16, .34), (.17, .35), (0, .35)], kit.bare_metal('#a8a8ac'), 28,
                  m=kit.xform((x, 10.37, .9)))
     it.box(5.65, xe, 10.25, dfw, 2.05, 2.4, kit.bare_metal('#7a7a80'), .012)
-    it.light((5.1, 9.2, CEIL - .1), 70, (1.0, .6, .3), .9, 'AREA', to=(0, 0, -1))
-    it.light((5.0, 9.7, CEIL - .1), 30, (1.0, .56, .26), .5, 'AREA', to=(0, .6, -1))
+    it.light((5.1, 9.2, CEIL - .1), 65, (1.0, .74, .52), .9, 'AREA', to=(0, 0, -1))
+    it.light((5.0, 9.7, CEIL - .1), 28, (1.0, .72, .5), .5, 'AREA', to=(0, .6, -1))
     it.light((4.95, 9.6, 1.55), 5, (1.0, .78, .55), .004)                       # (on the white stack)
     it.light((5.3, 9.6, .8), 6, (1.0, .55, .25), .3, 'AREA', to=(0, 1, 0))   # (on the counter's front)
     it.light((4.95, 8.4, 2.3), 20, (1.0, .6, .3), .02)
