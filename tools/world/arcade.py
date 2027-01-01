@@ -10,16 +10,18 @@ Every picture in here (screens, posters, signs) is drawn below, pixel by pixel; 
 
 THE NAMES TO ANIMATE (each its own object; a screen is one flat quad, UV 0..1 from its bottom left, facing its player, nothing before it):
   screen_arcade_1 .. 7     the painted row, left to right as painted (1 to 3 are the ones seen through the door)
-  screen_arcade_8 .. 12    the uprights along the right-hand wall, left to right as one faces them
-  screen_arcade_13, 14     the white cabinets facing the door (far, near)     15, 16   the two behind them
-  screen_arcade_17         the racing seat                                    18       the office's monitor, upstairs
+  screen_arcade_8 .. 11    the uprights along the right-hand wall, left to right as one faces them
+  screen_arcade_12, 13     the white cabinets facing the door (far, near)     14, 15   the two behind them
+  screen_arcade_16         the racing seat                                    17       the office's monitor, upstairs
   (no screen hangs on a wall, in the painting or here: no screen_arcade_wall_*)
   light_game_bulbs_a, _b, _c   the sign's bulbs, every third one, in the order of the chase (a is the lit one at rest)
   light_game_letters, light_game_claw, light_game_band   the sign's golden letters, pink panel, cyan band
   light_neon_painted       the pink tube seen through the door
   light_neon_wall_violet, light_neon_wall_pink, light_neon_back, light_neon_ceiling_1 .. 4   the room's other tubes
   light_blade_frame, light_blade_kana   the upright sign by the door
-  light_claw_1, light_claw_2   the claw machines' lit parts
+  light_claw_1, light_claw_2   the claw machines' lit parts (1: the painted one)
+  arcade_solo_*            what the big building and the ramen shop hide (the store behind the slanting partition): only when the
+                           arcade is shown alone; lights named arc_solo_* go with them
 """
 import bpy, math, os, random, sys
 import numpy as np
@@ -33,18 +35,30 @@ EX, EY, EZ = 0.0, 0.0, 1.41    # the eye
 FL, SILL, SW = 0.17, 0.19, 0.15   # arcade floor, stone sill, sidewalk
 CEIL = 3.2
 Y0, Y1, Y2 = 4.0, 7.35, 11.4   # front block near end, far end, rear wing's far end
+WX, WY = 6.2, 9.1               # the room's left side: a partition slanting along the painter's own sight line, from the pier to here
 XB, XU = 10.2, 6.4             # back wall, the upper storey's street wall
 R = random.Random(7)
 
 
 def roof_h(x):                 # crest line of the lean-to's tiles, read off its painted far edge
     t = x - 4.2
-    return 3.165 + .545 * t - .045 * t * t
+    return 3.165 + .50 * t
 
 
 # ------------------------------------------------------------------ geometry
 def T(x=0, y=0, z=0, rz=0, s=1.0):
     return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Scale(s, 4)
+
+
+def solo(ob, name):
+    """Cuts what stands left of the room's partition (x < WX, past the front block) out of ob, into an object of its own."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data); far = lambda f: min(v.co.y for v in f.verts) > Y1 - .03 and f.calc_center_median().y > Y1 + .004
+    fs = [f for f in bm.faces if far(f) and min(v.co.x for v in f.verts) < WX - 1e-4 < WX + 1e-4 < max(v.co.x for v in f.verts)]
+    bmesh.ops.bisect_plane(bm, geom=list({*fs, *(e for f in fs for e in f.edges), *(v for f in fs for v in f.verts)}), dist=1e-5, plane_co=(WX, 0, 0), plane_no=(1, 0, 0))
+    b2 = bm.copy(); hid = lambda f: far(f) and f.calc_center_median().x < WX
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if hid(f)], context='FACES'); bmesh.ops.delete(b2, geom=[f for f in b2.faces if not hid(f)], context='FACES')
+    me = ob.data.copy(); b2.to_mesh(me); bm.to_mesh(ob.data); o2 = bpy.data.objects.new(name, me); me.name = name; [c.objects.link(o2) for c in ob.users_collection]; return o2
 
 
 class Geo:
@@ -233,7 +247,7 @@ class Geo:
         ob = bpy.data.objects.new(self.name, me); col.objects.link(ob); return ob
 
 
-PARTS, SCREENS = {}, []
+PARTS, SCREENS, GLOWS = {}, [], []
 def part(name, g):
     """The same place as g, but gathered in an object of its own, under a name that an animation can find."""
     q = PARTS.setdefault(name, Geo(name)); q.M = g.M.copy(); return q
@@ -241,6 +255,7 @@ def part(name, g):
 
 def screen_quad(g, m, *c):
     SCREENS.append('screen_arcade_%d' % (len(SCREENS) + 1)); part(SCREENS[-1], g).pic(m, *c)
+    q = [g.M @ Vector(v) for v in c]; n = (q[1] - q[2]).cross(q[3] - q[2]).normalized(); GLOWS.append(((q[0] + q[1] + q[2] + q[3]) / 4 + n * .13 - Vector((0, 0, .05)), m.name[-1]))
 
 
 # ------------------------------------------------------------------ materials
@@ -321,16 +336,50 @@ def pm(name, col, rough=.6, metal=0, col2=None, var=.35, wear=None, weark=.7, gr
 
 _SHOW = {}
 def show(c):
-    """What must be emitted for the kit's view to show the drawn colour (0..1, sRGB); whites are held back."""
+    """What must be emitted for the kit's view to show the drawn colour (0..1, sRGB). The view pales whatever is vivid: the answer
+    may ask for LESS than no light in a channel. The renderer keeps such light but its denoiser does not, so the part below zero
+    travels in a pass of its own ('vivid', see vivid_pass) and is added back before the view."""
     c = tuple(round(float(v), 2) for v in c)
-    if c not in _SHOW: _SHOW[c] = tuple(min(v, 1.7) for v in kit.display_to_scene(c))
+    if c not in _SHOW:
+        want = np.clip(np.array(c), .01, .97); B = np.eye(3) * 1.35 - np.outer(np.ones(3), (.21, .72, .07)) * .8; want = B @ want       # (the hue before the lightness)
+        f = lambda q: B @ np.asarray(kit._view(q.astype(np.float32))[0], float); best = (9., None); base = np.array(lin(c)[:3])
+        for e in (np.array(kit.display_to_scene(c)), base, base * 2 - .1, base * 4 - .3, base * 7 - .6):
+            lam = 1e-2; e = np.clip(e, -1.4, 7); cur = f(e)
+            for _ in range(70):
+                J = np.stack([(f(e + d) - f(e - d)) / .02 for d in np.eye(3) * .01], 1); st = np.linalg.solve(J.T @ J + lam * np.diag(np.diag(J.T @ J) + 1e-6), J.T @ (want - cur)); ne = np.clip(e + np.clip(st, -.5, .5), -1.4, 7); n = f(ne)
+                if ((want - n) ** 2).sum() < ((want - cur) ** 2).sum(): e, cur, lam = ne, n, max(lam * .3, 1e-7)
+                else: lam *= 6
+                if lam > 1e6: break
+            err = float(((want - cur) ** 2).sum()) + 2e-5 * float(np.abs(e).sum())
+            if err < best[0]: best = (err, e)
+            if best[0] < 2e-4: break
+        _SHOW[c] = tuple(float(v) for v in best[1])
     return _SHOW[c]
+
+
+def vivid_node(m, src, k=1.0):
+    """The part below zero, to the 'vivid' pass: a colour, or the picture that holds it."""
+    nt = m.node_tree; a = nt.nodes.new('ShaderNodeOutputAOV'); a.aov_name = 'vivid'; v = nt.nodes.new('ShaderNodeVectorMath'); v.operation = 'SCALE'; v.inputs['Scale'].default_value = k
+    if isinstance(src, tuple): v.inputs[0].default_value = src
+    else: nt.links.new(src, v.inputs[0])
+    nt.links.new(v.outputs[0], a.inputs['Color'])
+
+
+def vivid_pass():
+    """Adds the 'vivid' pass to the picture, between the kit's bloom and its view (call it after kit.evening_light())."""
+    vl = bpy.context.scene.view_layers[0]
+    if 'vivid' not in [a.name for a in vl.aovs]: a = vl.aovs.add(); a.name = 'vivid'; a.type = 'COLOR'
+    ng = bpy.context.scene.compositing_node_group
+    if not ng: return
+    rl = next(n for n in ng.nodes if n.bl_idname == 'CompositorNodeRLayers'); x = ng.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'ADD'; x.clamp_result = False; x.inputs[0].default_value = 1
+    sk = next(n for n in ng.nodes if n.bl_idname == 'NodeGroupOutput').inputs[0]; src = sk.links[0].from_socket; ng.links.remove(sk.links[0])      # (after the bloom, which drops what is under zero)
+    ng.links.new(src, x.inputs[6]); ng.links.new(rl.outputs['vivid'], x.inputs[7]); ng.links.new(x.outputs[2], sk)
 
 
 def glow(name, col, k):
     if name in _M: return _M[name]
     m = _M[name] = bpy.data.materials.new('arc_' + name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
-    e = show([int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]); t = max(1e-3, *e); b.inputs['Base Color'].default_value = tuple(v * .12 for v in lin(col)[:3]) + (1,); b.inputs['Emission Color'].default_value = tuple(v / t for v in e) + (1,); b.inputs['Emission Strength'].default_value = k * t; b.inputs['Specular IOR Level'].default_value = .08; m['hex'] = col; m['k'] = k
+    e = show([int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]); vivid_node(m, tuple(min(0., v) for v in e), k); e = [max(0., v) for v in e]; t = max(1e-3, *e); b.inputs['Base Color'].default_value = tuple(v * .12 for v in lin(col)[:3]) + (1,); b.inputs['Emission Color'].default_value = tuple(v / t for v in e) + (1,); b.inputs['Emission Strength'].default_value = k * t; b.inputs['Specular IOR Level'].default_value = .08; m['hex'] = col; m['k'] = k
     m['kind'] = 'glow'; return m
 
 
@@ -342,16 +391,16 @@ def glass(name, tint='#9fb4c8', rough=.03, alpha=.18):
     m['kind'] = 'glass'; return m
 
 
-def picture(name, img, emit=0.0, rough=.35, dim=1.0):
+def picture(name, img, emit=0.0, rough=.35, dim=1.0, smooth=False):
     if name in _M: return _M[name]
     h, w, _ = img.shape; im = bpy.data.images.new('arc_' + name, w, h, alpha=False)
     px = np.ones((h, w, 4), np.float32); px[..., :3] = img[::-1]; im.pixels.foreach_set(px.ravel()); im.update(); im.pack()
     m = _M[name] = bpy.data.materials.new('arc_' + name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Closest'
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Linear' if smooth else 'Closest'
     b.inputs['Roughness'].default_value = rough
     if emit:
         q = np.round(img, 2).reshape(-1, 3); u, ix = np.unique(q, axis=0, return_inverse=True); fl = np.array([show(c) for c in u], np.float32)[ix.ravel()].reshape(h, w, 3)
-        i2 = bpy.data.images.new('arc_f_' + name, w, h, alpha=False, float_buffer=True); i2.colorspace_settings.name = 'Non-Color'; px[..., :3] = fl[::-1]; i2.pixels.foreach_set(px.ravel()); i2.update(); i2.pack(); t.image = i2; m['src'] = im.name; b.inputs['Specular IOR Level'].default_value = .15
+        i2 = bpy.data.images.new('arc_f_' + name, w, h, alpha=False, float_buffer=True); i2.colorspace_settings.name = 'Non-Color'; px[..., :3] = np.maximum(fl, 0)[::-1]; i2.pixels.foreach_set(px.ravel()); i2.update(); i2.pack(); t.image = i2; m['src'] = im.name; px[..., :3] = np.minimum(fl, 0)[::-1]; i3 = bpy.data.images.new('arc_n_' + name, w, h, alpha=False, float_buffer=True); i3.colorspace_settings.name = 'Non-Color'; i3.pixels.foreach_set(px.ravel()); i3.update(); i3.pack(); t3 = nt.nodes.new('ShaderNodeTexImage'); t3.name = 'below'; t3.image = i3; t3.interpolation = t.interpolation; vivid_node(m, t3.outputs[0], emit); b.inputs['Specular IOR Level'].default_value = .15
         nt.links.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = emit; b.inputs['Base Color'].default_value = (.01, .01, .015, 1)
     else: nt.links.new(t.outputs[0], b.inputs['Base Color'])
     m['kind'] = 'pic'; m['emit'] = emit; return m
@@ -463,15 +512,32 @@ SHIP = ['....#....', '....#....', '...###...', '...#o#...', '..##o##..', '..####
 CAT = ['##........##', '###......###', '############', '############', '##o####o####', '############', '#####nn#####', '###n####n###', '.####nn####.', '..########..']
 
 
+def backroom(i):
+    """A small lit room as seen through a pane: wall, lamp, shelf, a calendar, a doorway."""
+    w, h = 96, 72; a, b, c = (('#ffdca0', '#c8843c', '#5a3416'), ('#ffe6c0', '#d09a5c', '#4a3020'), ('#cfe0ff', '#7c94c4', '#26324e'), ('#ffc87c', '#a85c24', '#3c1e10'))[i]; p = Px(w, h, b); Y, X = p.grid(); lx, ly = (30, 62, 48, 70)[i], 12
+    g = np.exp(-(((X - lx) / 34) ** 2 + ((Y - ly) / 30) ** 2))[..., None]; p.a = (Px.c(b) * (.62 - .25 * Y[..., None] / h) * (1 - g) + Px.c(a) * g).astype(np.float32); r = random.Random(i + 3)
+    p.rect((66, 8, 74, 10)[i], 24, 18, 48, c); p.rect(0, 62, w, 10, c); sx = (6, 42, 8, 44)[i]
+    for y in (34, 50):
+        p.rect(sx, y, 42, 2, c); x = sx + 1
+        while x < sx + 39: t = r.randrange(3, 7); q = r.randrange(5, 12); p.rect(x, y - q, t, q, r.choice(('#8a3c2c', '#3c5a7c', '#c8a050', '#4a6a4a', '#d8c8a8', '#6a4a6a'))); x += t + 1
+    p.rect(sx + 14, 10, 9, 12, '#f0e4cc').rect(sx + 14, 10, 9, 3, '#b83c34'); p.rect(lx - 1, 0, 2, ly - 5, c).poly([(lx - 7, ly), (lx - 3, ly - 6), (lx + 3, ly - 6), (lx + 7, ly)], c).rect(lx - 5, ly, 10, 2, '#fff6e0'); return p.a
+
+
+def ramp(cols, at, n=32):
+    a = np.zeros((n, 4, 3), np.float32); C = np.array([Px.c(c) for c in cols])
+    for i in range(n): a[i] = [np.interp(1 - i / (n - 1), at, C[:, k]) for k in range(3)]
+    return a
+
+
 def screen(i):
     p = Px(44, 58, '#061226')
     if i == 0:
-        p = Px(23, 31, '#00a2a4'); L = '#86ffe2'; p.sprite(8, 2, ['#....#', '.####.', '######', '#.##.#', '######', '.#..#.'], {'#': L})
+        p = Px(23, 31, '#10b0b4'); L = '#62ffe0'; p.sprite(9, 2, ['.#.#..', '.####.', '######', '######', '######', '.##.#.'], {'#': L})
         for r in range(2):
-            for c in range(4): p.sprite(2 + c * 5, 11 + r * 6, ['.##.', '####', '####', '.#.#'], {'#': L})
-        p.sprite(8, 25, ['..##..', '.####.', '######', '##..##'], {'#': L}); p.frame('#027a80'); return p.a
+            for c in range(4): p.sprite(2 + c * 5 + (c > 2), 11 + r * 6, ['.##.', '####', '####', '.##.'], {'#': L})
+        p.sprite(9, 25, ['..#...', '.####.', '#####.', '.####.'], {'#': L}); p.frame('#2a9aa0'); return p.a
     elif i == 1:
-        p = Px(22, 30, '#6a22c8').grad(0, 14, '#d010a0', '#ff48b0', 6); p.disc(11, 8, 4.6, '#ff9cc8'); [p.rect(5, y, 12, 1, '#f050a8') for y in (8, 10, 12)]; p.rect(2, 3, 3, 1, '#ff8ccc').rect(16, 2, 4, 1, '#ff8ccc')
+        p = Px(22, 30, '#6a22c8').grad(0, 14, '#f03ab4', '#ff4cb4', 4); p.disc(11, 8.5, 2.6, '#ffa0c0', 5); [p.rect(8, y, 6, 1, '#ff7ab8') for y in (7, 10, 12)]; p.rect(2, 3, 3, 1, '#ff8ccc').rect(16, 2, 4, 1, '#ff8ccc')
         [p.rect(x, 14 - h, 2, h, '#7a1a9c') for x, h in zip(range(0, 22, 2), (3, 5, 2, 4, 3, 1, 2, 4, 3, 5, 4))]; p.rect(0, 14, 22, 1, '#ff6ad0').rect(0, 15, 22, 15, '#5a1cc0'); [p.rect(0, y, 22, 1, '#8a34e0') for y in (17, 20, 24)]
         p.poly([(9, 15), (13, 15), (20, 30), (2, 30)], '#7a2ad0'); [p.rect(9 - k * .5, 15 + k, 1, 1, '#ff6ad0').rect(12 + k * .5, 15 + k, 1, 1, '#ff6ad0') for k in range(15)]; p.rect(8, 20, 6, 3, '#ff4fb0').rect(7, 22, 8, 2, '#c81e8c').rect(7, 24, 2, 1, '#200830').rect(13, 24, 2, 1, '#200830').rect(8, 22, 1, 1, '#ffe08a').rect(13, 22, 1, 1, '#ffe08a'); return p.a
     elif i == 2:
@@ -502,6 +568,13 @@ def screen(i):
 
 
 def marquee(i):
+    if i < 2:                   # the two painted ones, stripe by stripe (26 x 11)
+        p = Px(26, 11, '#1c2c94'); st = lambda x, w, c: p.poly([(x, 0), (x + w, 0), (x + w - 6.5, 11), (x - 6.5, 11)], c)
+        if i == 0: [st(x, w, c) for x, w, c in ((-3, 4.6, '#d0509c'), (1.6, 3.6, '#3c4ea4'), (5.2, 1.6, '#7c86b4'), (6.8, 3, '#cf98ac'), (9.8, 1.6, '#8c94c0'), (11.4, 1.6, '#5a3f92'), (13, 3.2, '#d83a92'), (16.2, 1.6, '#6a2c84'), (17.8, 1.4, '#26307e'), (19.2, 4.2, '#1888b6'), (23.4, 1.6, '#1f62ae'), (25, 12, '#1c2c94'))]
+        else:
+            p = Px(26, 11, '#5c1a5e'); rr = random.Random(5); [p.rect(rr.randrange(8), rr.randrange(11), 1 + rr.randrange(2), 1, rr.choice(('#d84a9c', '#b83a94', '#8a2a84', '#c65cae'))) for _ in range(60)]
+            [st(x, w, c) for x, w, c in ((7.6, 4, '#e24a98'), (11.6, 1.2, '#b03a90'), (12.8, 3.4, '#22207a'), (16.2, 2.4, '#4a1a6a'), (18.6, 3.6, '#e04a84'), (22.2, 1.4, '#7a1c60'))]; [p.rect(20 + rr.randrange(6), rr.randrange(11), 1, 1 + rr.randrange(2), rr.choice(('#9a4a98', '#3a1048', '#3a1048', '#7c2c78'))) for _ in range(26)]
+        return p.a
     p = Px(64, 24, '#202a66')
     if i % 2 == 0:
         for k, c in enumerate(['#5b6fd0', '#e8b9c0', '#e2457f', '#3757c8', '#48b7e8', '#6b2f8e', '#e8b9c0', '#e2457f']): p.poly([(k * 9 + 4, 0), (k * 9 + 11, 0), (k * 9 - 9, 24), (k * 9 - 16, 24)], c)
@@ -517,7 +590,8 @@ def marquee(i):
 
 def poster(i):
     if i == 0:   # a round cyan visitor, framed in neon
-        p = Px(18, 27, '#241a50'); p.sprite(4, 6, ['..#....#..', '..#....#..', '...#..#...', '.########.', '.########.', '##.####.##', '##.####.##', '##########', '##########', '#.######.#', '#.#....#.#', '#.#....#.#', '...#..#...', '..##..##..'], {'#': '#2ff0f0'}); [p.rect(x, y, 1, 1, '#7a4ab0') for x, y in ((2, 3), (14, 2), (15, 23), (3, 22))]
+        p = Px(16, 24, '#6a34a8'); p.grad(0, 24, '#5c3098', '#6c2ca0', 5); p.rect(3, 4, 11, 16, '#5f3cae'); B = [['.#......#.', '.#......#.', '.##....##.', '.########.', '##########', '##########', '##o####o##', '##########', '##########', '##mmmmmm##', '##.mmmm.##', '##......##', '.#..##..#.']][0]
+        p.sprite(3, 5, B, {'#': '#44e0f8', 'o': '#107890', 'm': '#2a8ca8'}); p.sprite(3, 5, B[:3], {'#': '#a0a8ff'}); p.rect(5, 9, 5, 6, '#34f4f4').rect(5, 11, 1, 1, '#107890').rect(10, 11, 1, 1, '#107890')
     elif i == 1:   # a horned cat with a bell
         p = Px(30, 50, '#4a1a4e'); p.poly([(0, 34), (30, 26), (30, 50), (0, 50)], '#632660'); p.sprite(5, 10, ['##................##', '###..............###', '####............####', '#####..........#####', '.##################.', '.##################.', '####################', '####################', '###o####################'[:20], '####oo######oo######', '####oo######oo######', '####################', '#########nn#########', '.#####n##nn##n#####.', '.######nnnnnn######.', '..################..', '....############....'], {'#': '#c0507e', 'o': '#4a1a4e', 'n': '#4a1a4e'})
         p.poly([(7, 28), (23, 28), (27, 50), (3, 50)], '#a0406e').rect(9, 28, 12, 2, '#5a2060').disc(15, 32, 2.4, '#e8b85a'); [p.rect(x, y, 1, 2, '#8a3a72') for x, y in ((2, 4), (26, 3), (14, 5), (4, 20), (26, 24))]
@@ -576,15 +650,18 @@ def palette():
     s('steel', '#3a4358', .5, .55, col2='#2e3548', var=.2, grime=.4, wear='#a9b0bd', weark=.9)
     s('stand', '#6a748c', .5, .4, col2='#5a647c', var=.1, grime=.3, wear='#a9b0bd')
     s('alu', '#9aa3b2', .36, .85, col2='#848d9e', var=.15, grime=.3, wear='#dfe4ea', stretch=(1, 1, 12))
-    s('gutter', '#3f475b', .7, 0, col2='#414a5e', var=.12, grime=.45, streak=.3, wear='#8089a0')
+    s('gutter', '#8f8fae', .55, 0, col2='#414a5e', var=.12, grime=.45, streak=.3, wear='#8089a0')
     s('kawara', '#5f6d8d', .55, col2='#55627f', var=.6, grime=.12, ao=.07, wear='#8893ae', scale=12, coat=0, bump=.25)
     s('conc', '#85878f', .9, col2='#73757f', var=.12, grime=.3, ao=.2, streak=.4, scale=7, bump=.5, wear='#a5a9b2', dirt=.5)
+    s('sillm', '#4c3c58', .4, col2='#423450', var=.05, grime=.3, wear='#9a80b0', coat=.2, scale=20, bump=.2); s('rimm', '#6a4a86', .5, var=.02, grime=.1, emit=.12)
     s('stone', '#5c5a66', .6, col2='#4a4854', var=.3, grime=.4, scale=22, wear='#b8b5be', bump=.3)
     s('rust', '#7a4a34', .85, .2, col2='#5a3628', var=.3, bump=.6)
     s('wood', '#5a4034', .65, ao=.1, col2='#452f28', var=.5, grime=.4, stretch=(9, 1.2, 9), wear='#92705a')
     s('metalroof', '#66779a', .55, .15, col2='#586888', var=.2, grime=.5, streak=.3, wear='#8f9bb0')
     s('acwhite', '#6f7388', .5, col2='#646880', var=.1, grime=.35, streak=.3, wear='#e8ecf2')
+    s('achero', '#565a86', .55, col2='#4c5078', var=.05, grime=.3, streak=.25, wear='#8a8fb4'); s('acguard', '#8c90b0', .5, .2, col2='#7c80a2', var=.05, grime=.2); s('hubpk', '#b8889c', .5, var=.03, grime=.15)
     s('acdark', '#2c3244', .55, .3, var=.2)
+    s('jambn', '#10182a', .6, col2='#0c1322', var=.02, grime=.2, wear='#3a4460')
     s('pipe', '#6a7692', .6, col2='#5c6882', var=.1, grime=.3, streak=.3, wear='#a0aac0')
     s('tank', '#9ea2a8', .6, col2='#8b9098', var=.05, grime=.45, streak=.65, scale=6, ao=.1)
     s('gas', '#a4a8b0', .5, .1, col2='#8f949e', var=.12, grime=.3, streak=.45, scale=14, wear='#7a4a34', dirt=.4)
@@ -598,43 +675,39 @@ def palette():
     s('vred', '#a62c3a', .38, col2='#962634', var=.05, grime=.2, wear='#e8b8b0', coat=.3, dirt=.55, ao=.06); s('red', '#c02f3c', .3, dirt=.3, var=.15, coat=.5, grime=.15, wear='#f0a0a0')
     s('yellow', '#d8aa30', .36, dirt=.3, var=.1, coat=.5, grime=.15); s('blue', '#2f64b8', .36, dirt=.3, var=.1, coat=.5, grime=.15)
     s('green', '#2f9a62', .32, var=.1, coat=.5, grime=.2); s('white', '#dcdce6', .4, col2='#cbccd8', var=.08, grime=.2, wear='#ffffff')
-    s('plushA', '#f5683c', .95, emit=.12, var=.3, bump=.6, scale=30, grime=0); s('plushB', '#8ac8e0', .95, var=.4, bump=.6, scale=30, grime=0)
-    s('plushC', '#ff8a7a', .95, emit=.12, var=.3, bump=.6, scale=30, grime=0); s('plushD', '#c49ae0', .95, var=.4, bump=.6, scale=30, grime=0)
+    s('orange2', '#f08030', .7, var=.1); s('plushE', '#f4dcc8', .95, var=.1, bump=.6, scale=30, grime=0, emit=.1); s('plushA', '#ffa27c', .95, emit=.12, var=.12, bump=.6, scale=30, grime=0); s('plushB', '#f0a0c0', .95, emit=.1, var=.12, bump=.6, scale=30, grime=0)
+    s('plushC', '#ff7a6c', .95, emit=.12, var=.12, bump=.6, scale=30, grime=0); s('plushD', '#b894e0', .95, emit=.1, var=.12, bump=.6, scale=30, grime=0)
     s('roomwall', '#6e6c98', .8, col2='#66648e', var=.1, grime=.12, streak=.1, scale=26, bump=.6, ao=.3, dirt=.35)
     s('wainscot', '#33285c', .5, col2='#2a204e', var=.25, grime=.3, wear='#7a68a8', dirt=.3)
     s('ceil', '#5a4680', .85, col2='#4e3c70', var=.15, grime=.4, scale=5)
     s('duct', '#744c8c', .42, .4, col2='#643f7a', var=.15, grime=.35, wear='#c8b4e0')
-    s('floor', '#3c1a28', .2, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.1, dust=0, bump=0, scale=16)
-    s('floor2', '#321622', .2, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.1, dust=0, bump=0, scale=16)
+    s('floor', '#3c1a28', .36, col2='#42253f', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, dust=0, bump=0, scale=16)
+    s('floor2', '#321622', .36, col2='#371f39', var=.12, grime=.15, wear='#9a80b8', coat=0, spec=.05, dust=0, bump=0, scale=16)
     s('cab', '#28357a', .42, col2='#222d68', var=.15, grime=.25, wear='#6f7ec0', scale=12, dirt=.15, coat=.2)
     s('cab2', '#5a2a80', .42, col2='#4c226e', var=.15, grime=.25, wear='#a070c8', scale=12, dirt=.15, coat=.2)
     s('cabin', '#12142a', .55, var=.2, grime=.2, wear='#4a4d78')
     s('panelpk', '#8a3aa0', .35, col2='#78308e', var=.12, grime=.2, wear='#d890e0', coat=.3)
     s('clawb', '#983072', .45, var=.1, col2='#842660', grime=.25, wear='#f0a0d0', coat=.2, emit=.2)
-    s('cabn', '#1e3054', .5, col2='#1a2a4a', var=.1, grime=.15, scale=12, coat=.1, emit=.05, wear='#6f7ec0', dirt=.12); s('bandp', '#7a2c8c', .5, col2='#6c267e', var=.08, grime=.15, coat=.1, emit=.1, wear='#c080d8'); s('deckn', '#161c3a', .5, var=.1, grime=.15, wear='#4a4d78', emit=.12)
+    s('cabn', '#1b3560', .6, col2='#172e54', var=.1, grime=.15, scale=12, coat=.1, emit=.05, wear='#6f7ec0', dirt=.12); s('bandp', '#7a2c8c', .5, col2='#6c267e', var=.08, grime=.15, coat=.1, emit=.1, wear='#c080d8'); s('deckn', '#161c3a', .5, var=.1, grime=.15, wear='#4a4d78', emit=.12)
     s('framel', '#a06aae', .5, var=.05, grime=.1, emit=.25); s('trimdk', '#a8487e', .4, var=.1, grime=.1, coat=.2, emit=.08)
     s('trimpk', '#e0559a', .35, var=.1, grime=.1, coat=.4, emit=.35)
     s('candy', '#cfcfd8', .34, col2='#c2c2ce', var=.08, grime=.2, ao=.07, dirt=.5, wear='#f4f6ff', coat=.5)
     s('leather', '#8a2440', .5, col2='#701c34', var=.15, grime=.25, wear='#c06078')
     s('paper', '#e8e0cc', .9, var=.2, grime=.2, bump=.1); s('soil', '#3a2a22', .95, bump=.6); s('leaf', '#3f7a4a', .6, col2='#2f5f3c', var=.6)
     s('curtain', '#c89a6a', .9, col2='#b88a5c', var=.1, bump=.3, emit=.25); s('yaki', '#60483a', .68, ao=.06, col2='#3e2f2a', var=.6, grime=.3, stretch=(9, 9, 1), wear='#94765e', bump=.4, dirt=.35); s('clothw', '#c8ccd8', .9, var=.1, bump=.3, grime=.1); s('curt2', '#8a9ab0', .9, col2='#7a8aa2', var=.1, bump=.3, emit=.12); s('curt3', '#b06a5a', .9, col2='#9c5a4c', var=.1, bump=.3, emit=.15); s('awn', '#2c4f8a', .85, var=.25, bump=.3, grime=.3); s('cloth', '#b8c4dc', .9, var=.4, bump=.3, grime=.1)
-    s('signframe', '#54505c', .55, .4, var=.15, grime=.4, wear='#a09a98')
-    s('claw', '#a89cc0', .3, .4, var=.1, grime=0, emit=.4)
-    P['glass'] = glass('glass', alpha=.1); P['glassc'] = glass('glassc', '#ffb0d0', .05, .03); P['frost'] = glass('frost', '#cfe0ee', .5, .72); P['lens'] = glass('lens', '#182030', .05, .85)
-    for n, c, k in (('npink', '#ff3f9e', 1.8), ('core', '#ff8cc8', 1.7), ('npinkb', '#ff1f8c', 1.15), ('nviolet', '#a04cff', 2.2), ('ncyan', '#30ccf0', 1.8), ('warm', '#ffb765', 3.2), ('warm2', '#ff9a4a', 1.5), ('warm3', '#ffd9a0', 2.4), ('cool2', '#9ab8ff', .9), ('bulb', '#fff8ea', 6), ('bulbdim', '#8a7560', .35),
-                    ('ledr', '#ff3548', 6), ('ledg', '#46ff8a', 4), ('white_l', '#ffe8f6', 2.2), ('kana', '#eaffff', 1), ('navy', '#2a1f68', .9), ('clawback', '#ff2f88', 1.1), ('headl', '#ffb8d8', 1.3), ('hotp', '#f0307c', .8), ('clawside', '#ff86bc', 1.2), ('pinkpanel', '#ee2f80', 1), ('cyanpanel', '#16b4e0', 1.1), ('orange', '#e8641c', .8), ('strip', '#ff7ac8', 2.2), ('coins', '#ff3a6a', 1.3), ('coinr', '#ff2f50', 2), ('vendl', '#cfe0ff', .55), ('cream', '#fff3d6', 1.5)):
+    s('signframe', '#4c443e', .7, .1, col2='#3c3631', var=.05, grime=.3, scale=40, wear='#8a8078', emit=.12)
+    s('clawx', '#4a1428', .4, .2, var=.1, grime=0, emit=.15)
+    P['glass'] = glass('glass', alpha=.1); P['glassc'] = glass('glassc', '#ffb0d0', .05, .03); P['frost'] = glass('frost', '#cfe0ee', .5, .28); P['lens'] = glass('lens', '#182030', .05, .85)
+    for n, c, k in (('npink', '#ff4fa8', 1.15), ('npinkb', '#ff4fa8', 1.0), ('nviolet', '#a860ff', 1.25), ('ncyan', '#3cd4f4', 1.15), ('warm', '#ffb765', 3.2), ('warm2', '#ff9a4a', 1.5), ('warm3', '#ffd9a0', 2.4), ('cool2', '#9ab8ff', .9), ('bulb', '#fffaf0', 3), ('bulbdim', '#8a7560', .35),
+                    ('ledr', '#ff3548', 6), ('ledg', '#46ff8a', 4), ('white_l', '#ffeaf6', .9), ('kana', '#eaffff', 1), ('navy', '#3a1a80', 1), ('clawback', '#ff5cae', 1.0), ('claw', '#b8b4cc', 1), ('clawline', '#4a1c5c', 1), ('ballw', '#fff6ee', 1), ('ballo', '#ee6a24', 1), ('headl', '#ffd0e6', 1.1), ('hotp', '#ff3d94', 1.0), ('clawside', '#ffa0cc', 1.0), ('pinkpanel', '#ff3d94', 1), ('cyanpanel', '#1cc4e4', 1), ('orange', '#e05a18', 1), ('strip', '#ffc4e4', 1.1), ('coins', '#ff4a78', 1), ('coinr', '#ff2f50', 2), ('vendl', '#cfe0ff', .55), ('cream', '#fff3d6', 1.5)):
         P[n] = glow(n, c, k)
-    m = glow('gameY', '#ffd21e', 1.15)          # GAME: pale at the head of the letters, gold at their foot
-    nt = m.node_tree
-    if not any(n.type == 'VALTORGB' for n in nt.nodes):
-        g = nt.nodes.new('ShaderNodeNewGeometry'); s_ = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); cr = nt.nodes.new('ShaderNodeValToRGB')
-        nt.links.new(g.outputs['Position'], s_.inputs[0]); nt.links.new(s_.outputs[2], mr.inputs[0]); mr.inputs[1].default_value, mr.inputs[2].default_value = 2.765, 2.925
-        nt.links.new(mr.outputs[0], cr.inputs[0]); e = cr.color_ramp; e.elements[0].color, e.elements[1].color = (1.0, .56, 0, 1), (1.5, 1.3, .12, 1)
-        k = e.elements.new(.5); k.color = (1.1, .82, 0, 1); nt.links.new(cr.outputs[0], nt.nodes['Principled BSDF'].inputs['Emission Color'])
-    P['gameY'] = m
-    for i in range(7): P['scr%d' % i] = picture('scr%d' % i, screen(i), (1.0, .85, 1, 1, 1, 1, 1)[i])
-    for i in range(15): P['mar%d' % i] = picture('mar%d' % i, marquee(i), .8)
-    for i in range(15): P['pos%d' % i] = picture('pos%d' % i, poster(i), (.9, .65, .6)[i] if i < 3 else .3, .4)
+    gold = ramp(('#ffb400', '#ffd81a', '#ffe23c', '#fff8d0', '#fffbe6'), (0, .3, .55, .8, 1))          # the brightest golds that the view can show, by hand
+    for i in range(32): _SHOW[tuple(round(float(v), 2) for v in gold[i, 0])] = tuple(float(np.interp(1 - i / 31, (0, .25, .5, .74, 1), k)) for k in ((1.33, 1.3, 1.6, 4.2, 7.0), (.72, .80, 1.1, 3.1, 5.0), (-1.6, -1.1, -1.0, .1, .3)))
+    P['gameY'] = picture('gameY', gold, 1.0, smooth=True)
+    for i in range(7): P['scr%d' % i] = picture('scr%d' % i, screen(i), 1.0)
+    for i in range(15): P['mar%d' % i] = picture('mar%d' % i, marquee(i), 1.0)
+    for i in range(15): P['pos%d' % i] = picture('pos%d' % i, poster(i), (1.0, .65, .6)[i] if i < 3 else .3, .4)
+    for i in range(4): P['back%d' % i] = picture('back%d' % i, backroom(i), 1.0, smooth=True)
     for i in range(4): P['art%d' % i] = picture('art%d' % i, sideart(i), .06, .4)
     for i in range(3): a_, b_ = chip(i + 11); P['chip%d' % i] = decal('chip%d' % i, ('#b3a99a', '#a59a8c', '#9c8d80')[i], a_); P['chipe%d' % i] = decal('chipe%d' % i, '#1e1b1c', b_)
     for i in range(4): P['drip%d' % i] = decal('drip%d' % i, ('#1c1a20', '#201c1e', '#5a2e1a', '#1a1c22')[i], drips(i)); P['crack%d' % i] = decal('crack%d' % i, '#15141a', crack(i + 3)); P['splash%d' % i] = decal('splash%d' % i, ('#24231f', '#20221f')[i % 2], splash(i))
@@ -644,7 +717,7 @@ def palette():
         else: [p.poly([(0, 172 - k * 17), (90, 82 - k * 17), (90, 91 - k * 17), (0, 181 - k * 17)], (b, w_, a, '#ffd24a', b)[k]) for k in range(5)]; p.disc(50, 66, 25, w_).disc(50, 66, 22, b).disc(50, 66, 16, c).sprite(38, 58, CRAB, {'#': w_}, 4)
         [p.rect(x_, 60 + 12 * k, 1, 9, w_) for k, x_ in enumerate(range(8, 80, 24))]; p.rect(0, 144, 90, 6, '#15141c').rect(0, 142, 90, 1, w_)
         P['cart%d' % i] = picture('cart%d' % i, p.a, .2)
-    for i in range(3): P['shade%d' % i] = decal('shade%d' % i, '#07070b', pool(i + 20) * .9); P['wear%d' % i] = decal('wear%d' % i, '#8c7c90', pool(i + 30) * .09); P['damp%d' % i] = decal('damp%d' % i, '#1a1e26', pool(i + 40) * .6)
+    for i in range(3): P['shade%d' % i] = decal('shade%d' % i, '#07070b', pool(i + 20) * .5); P['wear%d' % i] = decal('wear%d' % i, '#8c7c90', pool(i + 30) * .09); P['damp%d' % i] = decal('damp%d' % i, '#1a1e26', pool(i + 40) * .6)
     P['fuse'] = picture('fuse', Px(26, 17, '#14100e').txt(11, 4, 'FI', '#e8a84a', 2).a, 1.2)
     P['meter'] = picture('meter', Px(20, 10, '#d8dcd0').frame('#30343c').txt(3, 3, '0390', '#20242c').a, .1)
     P['led'] = picture('led', Px(44, 9, '#1a0410').ctxt(2, 'OPEN 10-24', '#ff4a5e').a, 1.8)
@@ -721,14 +794,13 @@ def slimcab(g, M, w=.345, h=1.455, d=.56, scr=0, mar=0, art=0):
     g.push(M); hw = w / 2; t = .011; iw = hw - t
     prof = [(.02, 0), (.02, .385 * h), (-.008, .392 * h), (-.008, .457 * h), (.05, .462 * h), (.055, .57 * h), (.06, .835 * h), (.015, .88 * h), (.015, h), (d - .08, h), (d, .93 * h), (d, 0)]
     for s in (-1, 1):
-        g.prism(P['cabn'], (s * hw - (t if s > 0 else 0), 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), prof, t, .002, P['art%d' % (art % 4)])
+        g.prism(P['cabn'], (s * hw - (t if s > 0 else 0), 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), prof, t, .002)
         for a, b in zip(prof[:8], prof[1:9]): c = s * (hw - t / 2); g.bar(P['trimdk'], (c, a[0] - .002, a[1]), (c, b[0] - .002, b[1]), .007, .005, .001)
     # lower front: two sunk panels, the lit coin slot on its little plate, lock, returns, toe board
     g.box(P['cabn'], -iw, iw, .035, .055, .05 * h, .39 * h, .003); g.box(P['cabin'], -iw, iw, .05, .07, 0, .055 * h, .002)
     for x0, x1, z0, z1 in ((-.86 * iw, -.22 * iw, .1 * h, .345 * h), (-.1 * iw, .86 * iw, .075 * h, .36 * h)):
         g.box(P['cabin'], x0, x1, .0325, .04, z0, z1, .001); g.box(P['cabn'], x0 + .004, x1 - .004, .031, .038, z0 + .004, z1 - .004, .003)
     x = .3 * iw; g.box(P['black'], x - .021, x + .021, .022, .032, .262 * h, .322 * h, .003); g.box(P['coins'], x - .0055, x + .0055, .018, .024, .277 * h, .306 * h, .001)
-    g.cyl(P['chrome'], (.66 * iw, .03, .27 * h), (.66 * iw, .02, .27 * h), .007, 10)
     # band, ledge and dark deck: the stick stands on it, the buttons in two staggered rows behind
     g.box(P['bandp'], -iw, iw, -.006, .055, .392 * h, .452 * h, .003); g.box(P['trimpk'], -iw, iw, -.0095, -.004, .449 * h, .457 * h, .001); g.box(P['cabin'], -iw, iw, -.004, .055, .449 * h, .457 * h, .001); g.box(P['deckn'], -iw, iw, .052, .066, .455 * h, .578 * h, .002)
     joystick(g, -.72 * iw, .022, .457 * h, 'red', 1.45)
@@ -737,7 +809,7 @@ def slimcab(g, M, w=.345, h=1.455, d=.56, scr=0, mar=0, art=0):
     g.box(P['black'], -iw, iw, .062, .08, .57 * h, .84 * h, .002); sw, z0, z1 = .126, .575 * h, .806 * h
     for q in (-1, 1): g.box(P['deckn'], q * (iw + sw) / 2 - (iw - sw) / 2, q * (iw + sw) / 2 + (iw - sw) / 2, .05, .07, .57 * h, .84 * h, .003)
     g.box(P['deckn'], -iw, iw, .05, .07, z1, .84 * h, .003); screen_quad(g, P['scr%d' % scr], (-sw, .056, z1), (sw, .056, z1), (sw, .056, z0), (-sw, .056, z0))
-    g.cb(P['deckn'], (0, .045, .86 * h), (2 * iw, .06, .01), rx=-30, b=.002); [g.cyl(P['black'], (q * iw * .5 + i * .016, .03, .866 * h), (q * iw * .5 + i * .016, .026, .858 * h), .005, 8) for q in (-1, 1) for i in (-1, 0, 1)]
+    g.cb(P['black'], (0, .045, .86 * h), (2 * iw, .06, .01), rx=-30, b=.002); [g.cyl(P['black'], (q * iw * .5 + i * .016, .03, .866 * h), (q * iw * .5 + i * .016, .026, .858 * h), .005, 8) for q in (-1, 1) for i in (-1, 0, 1)]
     z0, z1 = .888 * h, .982 * h; g.box(P['black'], -iw, iw, .03, .05, z0 - .006, h - .004, .002); g.pic(P['mar%d' % mar], (-iw + .004, .028, z1), (iw - .004, .028, z1), (iw - .004, .028, z0), (-iw + .004, .028, z0)); [g.box(P['trimdk'], -iw, iw, .02, .032, z, z + .006, .001) for z in (z0 - .007, z1 + .001)]
     g.box(P['cabin'], -iw, iw, .018, d - .08, h - .012, h - .001, .003); g.box(P['cabin'], -iw, iw, d - .02, d - .006, .02, .92 * h, .003)
     for i in range(6): g.box(P['black'], -iw * .6, iw * .6, d - .008, d - .001, .6 * h + i * .025, .6 * h + i * .025 + .012, .001)
@@ -779,14 +851,23 @@ def candycab(g, M, scr=3, m='candy', stool=True):
     g.pop()
 
 
-def plush(g, x, y, z, s, k, rz=0):
-    m = P['plush' + 'ABCD'[k % 4]]; g.push(T(x, y, z, rz, s))
-    g.ball(m, (0, 0, .05), .055, (1, .9, 1), 10); g.ball(m, (0, -.008, .13), .05, (1.1, .95, .95), 12)
-    for q in (-1, 1):
-        if k % 3 == 0: g.ball(m, (q * .035, 0, .185), .02, (.6, .5, 1.7), 8)
-        else: g.ball(m, (q * .04, 0, .172), .018, (1, .6, 1), 8)
-        g.ball(P['black'], (q * .019, -.052, .137), .0055, seg=6); g.ball(m, (q * .055, -.02, .07), .02, (1.4, .8, .8), 8); g.ball(m, (q * .03, -.045, .018), .022, (.8, 1.2, .8), 8)
-    g.ball(P['white'], (0, -.05, .118), .014, (1.2, .6, .8), 8); g.pop()
+def plush(g, x, y, z, s, k, rz=0, rx=0, ry=0):
+    """Five kinds: bear, rabbit, cat, chick, octopus; the colour goes with k."""
+    m = P['plush' + 'ACDEB'[(k * 7 // 5) % 5]]; kind = k % 5; g.push(T(x, y, z, rz, s) @ Matrix.Rotation(math.radians(rx), 4, 'X') @ Matrix.Rotation(math.radians(ry), 4, 'Y')); E = P['black']
+    if kind == 4:
+        g.ball(m, (0, 0, .1), .06, (1, 1, .95), 12); [g.ball(m, (.05 * math.cos(a), .05 * math.sin(a), .03), .024, (1, 1, .9), 8) for a in [i * 1.047 for i in range(6)]]; [g.ball(E, (q * .022, -.055, .105), .006, seg=6) for q in (-1, 1)]
+    elif kind == 3:
+        g.ball(m, (0, 0, .06), .062, (1, 1, .95), 12); g.ball(m, (0, -.008, .135), .042, (1, 1, 1), 10); g.ball(P['orange2'], (0, -.052, .13), .012, (1, 1.3, .7), 8)
+        for q in (-1, 1): g.ball(E, (q * .016, -.045, .145), .005, seg=6); g.ball(m, (q * .06, 0, .07), .026, (.5, 1, .9), 8); g.ball(P['orange2'], (q * .022, -.03, .006), .014, (1, 1.5, .5), 8)
+    else:
+        g.ball(m, (0, 0, .055), .056, (1, .9, 1), 10); g.ball(m, (0, -.008, .132), .05, (1.1, .95, .95), 12)
+        for q in (-1, 1):
+            if kind == 1: g.ball(m, (q * .024, 0, .2), .019, (.7, .5, 2.1), 8)
+            elif kind == 2: g.lathe(m, (q * .032, 0, .162), (q * .3, 0, 1), [(.02, 0), (.014, .016), (.003, .034)], 8)
+            else: g.ball(m, (q * .04, 0, .174), .019, (1, .6, 1), 8)
+            g.ball(E, (q * .019, -.052, .139), .0055, seg=6); g.ball(m, (q * .055, -.02, .07), .02, (1.4, .8, .8), 8); g.ball(m, (q * .032, -.045, .02), .023, (.85, 1.2, .8), 8)
+        g.ball(P['white'], (0, -.05, .12), .014, (1.2, .6, .8), 8)
+    g.pop()
 
 
 def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46):
@@ -800,26 +881,32 @@ def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46):
     for i in range(20):
         for r_ in range(2): g.box(P['clawb' if (i + r_) % 2 else 'wainscot'], -hw + i * w / 20, -hw + (i + 1) * w / 20, .012, .022, .25 + r_ * .057, .307 + r_ * .057, .001)
     for sx in (-1, 1):
-        for y in (e / 2 + .005, d - e / 2): g.box(P['trimpk'], sx * (hw - .01) - .01, sx * (hw - .01) + .01, y - e / 2, y + e / 2, zb, zt, .004)
+        for o_ in (.004, .019): lit.box(P['headl'], sx * (hw - o_) - .003, sx * (hw - o_) + .003, .008, .016, zb, zt, .001)
+        for y in (d - e / 2,): g.box(P['trimpk'], sx * (hw - .01) - .01, sx * (hw - .01) + .01, y - e / 2, y + e / 2, zb, zt, .004)
         lit.box(P['strip'], sx * (hw - .03) - .007, sx * (hw - .03) + .007, .03, .04, zb + .01, zt - .01, .002)
         g.box(P['glass' if sx < 0 else 'clawside'], sx * (hw - .012) - .003, sx * (hw - .012) + .003, .05, d - .05, zb, zt, 0)
     g.box(P['glassc'], -hw + e, hw - e, .016, .022, zb, zt, 0); lit.box(P['clawback'], -hw + e, hw - e, d - .03, d - .015, zb, zt, .002)
     g.box(P['white'], -hw + .02, hw - .02, .04, d - .03, zb, zb + .02, .004)
-    r = random.Random(4); [plush(g, hw - .055 + r.uniform(-.012, .008), .08 + r.uniform(0, .03), zb + .02 + k * .088, r.uniform(1.0, 1.2), (0, 2, 4, 6, 0)[k], (-35, 50, -80, 15, -20)[k]) for k in range(5)]
-    for k in range(22): a_ = r.uniform(.14, .6); plush(g, hw - a_, .1 + r.uniform(0, .22), zb + .02 + r.uniform(0, max(.02, .36 - a_ * .62)), r.uniform(.85, 1.15), r.randrange(12), r.uniform(-120, 120))
-    for i in range(n):
-        lay = i // 20; x, y = r.uniform(-hw + .1, hw - .1), r.uniform(.14, d - .13)
-        if x < -hw + .28 and y < .3: x += .3
-        plush(g, x, y, zb + .02 + lay * .075, r.uniform(.8, 1.15), r.randrange(12), r.uniform(-70, 70))
+    r = random.Random(4)                                     # the heap: high in the near right corner, running down to the chute on the left
+    top = lambda x, y: .03 + .40 * max(0, (x + hw) / w) ** 1.3 * (1 - .35 * max(0, y - .1) / d)
+    pts = [(hw - .06 - c * .105, .085, .0 + k * .1 + c * .03) for k in range(4) for c in range(2)]
+    for k in range(200):
+        x, y = r.uniform(-hw + .08, hw - .07), r.uniform(.1, d - .1)
+        if x < -hw + .27 and y < .3: continue
+        z = r.uniform(0, 1) ** .5 * top(x, y)
+        if all((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2 * 1.3 > .085 ** 2 for a, b, c in pts): pts.append((x, y, z))
+        if len(pts) > 58: break
+    for k, (x, y, z) in enumerate(pts): plush(g, x, y, zb + .02 + z, r.choice((.72, .88, 1.05)) if k > 7 else 1.0, r.randrange(25) if k > 7 else (0, 1, 8, 11, 2, 12, 4, 1)[k], r.uniform(-60, 60) if k < 8 else r.uniform(-180, 180), r.uniform(-30, 20) if k < 8 else r.uniform(-75, 75), r.uniform(-25, 25) if k < 8 else r.uniform(-60, 60))
+    g.box(P['glass'], -hw + .26, -hw + .264, .03, .3, zb, zb + .22, 0); g.box(P['glass'], -hw + .03, -hw + .26, .3, .304, zb, zb + .22, 0); g.box(P['clawx'], -hw + .04, -hw + .25, .04, .29, zb + .015, zb + .022, .002)
     # gantry, winch, cable, claw
     for y in (.12, d - .12): g.bar(P['chrome'], (-hw + .04, y, zt - .06), (hw - .04, y, zt - .06), .018)
-    cx, cy = hw - .062, .075; zc = zt - .27; g.bar(P['chrome'], (cx, .04, zt - .03), (cx, d - .1, zt - .03), .016); g.box(P['black'], cx - .03, cx + .03, cy - .03, cy + .05, zt - .075, zt - .04, .008); g.cyl(P['rubber'], (cx, cy, zt - .07), (cx, cy, zc + .07), .005, 8)
-    g.lathe(P['black'], (cx, cy, zc), (0, 0, 1), [(.014, 0), (.026, .015), (.026, .05), (.01, .075)], 16)
+    cx, cy = hw - .062, .075; zc = zt - .27; g.bar(P['chrome'], (cx, .04, zt - .03), (cx, d - .1, zt - .03), .016); g.box(P['clawx'], cx - .03, cx + .03, cy - .03, cy + .05, zt - .075, zt - .04, .008); g.cyl(P['rubber'], (cx, cy, zt - .07), (cx, cy, zc + .07), .005, 8)
+    g.lathe(P['clawx'], (cx, cy, zc), (0, 0, 1), [(.014, 0), (.026, .015), (.026, .05), (.01, .075)], 16)
     for i in range(3):
-        a = 2 * math.pi * i / 3 + .15; q = lambda rr, z: (cx + rr * math.cos(a), cy + rr * math.sin(a) * .9, zc + z); g.tube(P['black'], [q(.02, .02), q(.05, 0), q(.052, -.05), q(.018, -.09)], .006, 8, .03)
+        a = 2 * math.pi * i / 3 + .15; q = lambda rr, z: (cx + rr * math.cos(a), cy + rr * math.sin(a) * .9, zc + z); g.tube(P['clawx'], [q(.02, .02), q(.05, 0), q(.052, -.05), q(.018, -.09)], .006, 8, .03)
     g.box(P['panelpk'], -hw - .01, hw + .01, -.01, d + .01, zt, zt + .04, .006); lit.box(P['pinkpanel'], -hw, hw, 0, d, zt + .04, h - .02, .012); lit.box(P['headl'], hw - .15, hw - .03, -.004, .01, zt + .055, h - .04, .004); lit.box(P['hotp'], -hw + .002, hw - .002, .012, .03, .475, .655, .006); lit.box(P['headl'], hw - .125, hw - .05, .002, .02, .565, .625, .004); g.box(P['trimpk'], -hw - .008, hw + .008, -.008, d + .008, h - .025, h, .008)
     lit.box(P['white_l'], -hw + .02, hw - .02, .024, .05, zt - .065, zt - .002, .003)
-    g.text(P['cream'], 'CATCH', F['bold'], (-.27, -.004, zt + .085), (1, 0, 0), (0, 0, 1), .17, .008, .006); g.pop()
+    g.text(P['cream'], 'CATCH', F['bold'], (-.31, -.004, zt + .058), (1, 0, 0), (0, 0, 1), .13, .006, .004, width=.44); g.pop()
 
 
 def racer(g, M, scr=6):
@@ -883,24 +970,24 @@ def changer(g, M):
     g.box(P['black'], .14, .36, .0, .03, .5, .64, .012); g.box(P['chrome'], .13, .37, -.03, .03, .485, .505, .004); g.cyl(P['chrome'], (.44, .025, .75), (.44, .008, .75), .011); g.pop()
 
 
-def outdoor(g, M, w=.8, d=.29, h=.6, mount=None):
+def outdoor(g, M, w=.8, d=.29, h=.6, mount=None, m='acwhite', cover=.42):
     """An outdoor unit: fan behind its wire guard on the left, service panel on the right, the side with handle, valves and pipes. Front to -y."""
-    g.push(M); m = P['acwhite']
+    g.push(M); hero = m != 'acwhite'; m = P[m]; guard = P['acguard'] if hero else P['acwhite']
     g.box(m, 0, w, .012, d, .0, h - .006, .014); g.box(m, -.004, w + .004, .0, d + .004, h - .024, h, .011); g.box(P['acdark'], .01, w - .01, .01, d - .01, -.018, .004, .004)
-    cx, cz, r = w * .335, h * .5, min(w * .31, h * .44); ry = r if w > .6 else h * .43
+    cx, cz, r = w * (.30 if hero else .335), h * .5, min(w * (.27 if hero else .31), h * .44); ry = r if w > .6 else h * .43
     n = 40; el = lambda k, y: [(cx + r * k * math.cos(2 * math.pi * i / n), y, cz + ry * k * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
     g.sheet(P['black'], [el(0.01, .010), el(1, .010)], False); g.sheet(P['acdark'], [el(1.06, .006), el(1.0, .002), el(1.0, .012)])
     for i in range(3):
         a0 = i * 2 * math.pi / 3 + .3; g.sheet(P['steel'], [[(cx + r * q * math.cos(a0 + t), .009 - .004 * t, cz + ry * q * math.sin(a0 + t)) for t in (0, .25, .5, .75, 1.0)] for q in (.18, .5, .92)])
-    for k in [.16 + .07 * i for i in range(13)]: g.tube(P['acwhite'], el(k, -.006), .0026 if w < .6 else .003, 6, .001)
-    for a_, b_ in (((cx - r * 1.1, cz - ry * 1.08), (cx - r * 1.1, cz + ry * 1.08)), ((cx + r * 1.1, cz - ry * 1.08), (cx + r * 1.1, cz + ry * 1.08)), ((cx - r * 1.1, cz - ry * 1.08), (cx + r * 1.1, cz - ry * 1.08)), ((cx - r * 1.1, cz + ry * 1.08), (cx + r * 1.1, cz + ry * 1.08))): g.bar(P['acwhite'], (a_[0], -.002, a_[1]), (b_[0], -.002, b_[1]), .01, .01, .003)
+    for k in [.16 + .07 * i for i in range(13)]: g.tube(guard, el(k, -.006), .0026 if w < .6 else .003, 6, .001)
+    for a_, b_ in (((cx - r * 1.1, cz - ry * 1.08), (cx - r * 1.1, cz + ry * 1.08)), ((cx + r * 1.1, cz - ry * 1.08), (cx + r * 1.1, cz + ry * 1.08)), ((cx - r * 1.1, cz - ry * 1.08), (cx + r * 1.1, cz - ry * 1.08)), ((cx - r * 1.1, cz + ry * 1.08), (cx + r * 1.1, cz + ry * 1.08))): g.bar(guard, (a_[0], -.002, a_[1]), (b_[0], -.002, b_[1]), .01, .01, .003)
     for i in range(16):
-        a = 2 * math.pi * i / 16; g.bar(P['acwhite'], (cx + r * .13 * math.cos(a), -.003, cz + ry * .13 * math.sin(a)), (cx + r * math.cos(a), -.003, cz + ry * math.sin(a)), .004, .004, .001)
-    g.lathe(P['white'], (cx, .0, cz), (0, -1, 0), [(r * .16, 0), (r * .16, .008), (r * .1, .013)], 18)
-    a, b = w * .69, w * .965; g.box(m, a, b, .002, .02, .05 * h, .94 * h, .006)
-    g.box(P['alu'], a + .02, b - .02, -.001, .004, .84 * h, .87 * h, .001); g.pic(P['warnp'], (a + .025, .0, .25 * h), (a + .06, .0, .25 * h), (a + .06, .0, .19 * h), (a + .025, .0, .19 * h))
+        a = 2 * math.pi * i / 16; g.bar(guard, (cx + r * .13 * math.cos(a), -.003, cz + ry * .13 * math.sin(a)), (cx + r * math.cos(a), -.003, cz + ry * math.sin(a)), .004, .004, .001)
+    k_ = .3 if hero else .16; g.lathe(P['hubpk' if hero else 'white'], (cx, .0, cz), (0, -1, 0), [(r * k_, 0), (r * k_, .008), (r * k_ * .6, .013)], 20)
+    a, b = w * (.63 if hero else .69), w * .965; g.box(m, a, b, .002, .02, .05 * h, .94 * h, .006)
+    g.box(P['alu'], a + .02, b - .02, -.001, .004, .84 * h, .87 * h, .001); hero or g.pic(P['warnp'], (a + .025, .0, .25 * h), (a + .06, .0, .25 * h), (a + .06, .0, .19 * h), (a + .025, .0, .19 * h))
     # the side: service cover, grip, valves, lagged pipes
-    s = w; g.box(m, s, s + .012, d * .24, d * .72, h * .42, h * .84, .008); g.box(P['acdark'], s + .008, s + .014, d * .34, d * .62, h * .74, h * .79, .002); g.box(m, s + .008, s + .03, d * .38, d * .58, h * .36, h * .46, .008)
+    s = w; g.box(m, s, s + .012, d * .24, d * .72, h * (.84 - cover), h * .84, .008); g.box(P['acdark'], s + .008, s + .014, d * .34, d * .62, h * .74, h * .79, .002); g.box(m, s + .008, s + .03, d * .38, d * .58, h * (.80 - cover), h * (.88 - cover), .008)
     g.box(P['acwhite'], s, s + .008, d * .52, d * .86, h * .04, h * .27, .004); pr, pe = (.006, .035) if w < .6 else (.010, .06)
     for z in (.1, .2):
         g.cyl(P['brass'], (s, d * .66, h * z), (s + .035, d * .66, h * z), .011, 10); g.cyl(P['brass'], (s + .02, d * .66, h * z), (s + .02, d * .56, h * z), .007, 8); g.tube(P['pvc'], [(s + pe * .5, d * .66, h * z), (s + pe, d * .7, h * z), (s + pe, d * 1.02, h * z + .02), (s + pe, d * 1.08, h * z - .02), (s + pe, d * 1.08, -.1 if w < .6 else -.2)], pr, 8, .03)
@@ -924,7 +1011,7 @@ def window(g, M, w, h, lit='warm', mull=1, grille=False, curtain=True, t=.12, ro
         for a, b in ((f, f + .035), (h - f - .03, h - f)): g.box(P['alu'], x0, x0 + lw, y, y + .028, a, b, .003)
         g.box(P['glass' if lit != 'frost' else 'frost'], x0 + .02, x0 + lw - .02, y + .012, y + .016, f + .02, h - f - .02, 0)
         if i % 2: g.box(P['black'], x0 + .004, x0 + .022, y - .008, y + .002, h * .48, h * .56, .002)
-    if not room: g.box(P[R.choice(('warm', 'warm', 'warm2', 'cool2', 'warm3')) if lit in ('warm', 'frost') else lit], .02, w - .02, t - .006, t - .001, .02, h - .02, 0)
+    if not room: g.pic(P['back%d' % R.randrange(4)], (.02, t - .002, h - .02), (w - .02, t - .002, h - .02), (w - .02, t - .002, .02), (.02, t - .002, .02))
     if curtain:
         for s in (0, 1):
             cw = w * cf; x0 = .03 if s == 0 else w - .03 - cw; g.sheet(cm, [[(x0 + cw * k / 24, t - .012 + .014 * math.sin(k * 1.6), z) for k in range(25)] for z in (f, h * .5, h - f)])
@@ -1013,6 +1100,7 @@ def lamp(name, kind, loc, col, W, size=.3, rot=(0, 0, 0), sy=None, collection=No
     l = bpy.data.lights.new('arc_' + name, kind); l.color = lin(col)[:3]; l.energy = W
     if kind == 'AREA': l.size = size; l.shape = 'RECTANGLE' if sy else 'SQUARE'; l.size_y = sy or size
     else: l.shadow_soft_size = size
+    if name.startswith('scr'): l.specular_factor = 0
     o = bpy.data.objects.new('arc_' + name, l); o.location = loc; o.rotation_euler = [math.radians(a) for a in rot]; collection.objects.link(o); return o
 
 
@@ -1021,13 +1109,12 @@ def facade(col):
     g = Geo('arcade_facade'); D0, D1 = 4.55, 6.76; X = FX
     wall_with(g, P['plaster'], (X, Y0, 0), (0, 1, 0), (-1, 0, 0), Y1 - Y0, .15, 3.22, [(D0 - Y0, D1 - Y0, .15, 2.53)], .045)
     # the far pier, splayed on its inside; the near one; the header
-    g.prism(P['black'], (0, 0, .15), (1, 0, 0), (0, 1, 0), (0, 0, 1), [(X + .044, D1), (X + .052, D1), (5.02, 7.28), (5.02, Y1), (X + .044, Y1)], 3.07, .002)
+    g.prism(P['jambn'], (0, 0, .15), (1, 0, 0), (0, 1, 0), (0, 0, 1), [(X + .044, D1), (X + .052, D1), (5.02, 7.28), (5.02, Y1), (X + .044, Y1)], 3.07, .002)
     g.box(P['plaster'], X + .04, 4.9, Y0, D0, .15, 3.22, .006); g.box(P['steel'], X + .04, 4.88, D0, 7.1, 2.62, 3.22, .006)
     g.box(P['plasterE'], X - .006, X + .01, 7.14, Y1, .24, 2.6, .002)
     # fascia: a shallow raised band with mouldings, the shutter's box and its lintel
-    g.box(P['plaster'], X - .028, X + .01, Y0 + .02, 7.17, 2.60, 3.0, .008); g.box(P['alu'], X - .045, X + .01, Y0 + .02, 7.19, 2.572, 2.604, .006); g.box(P['alu'], X - .04, X + .01, Y0 + .02, 7.19, 2.998, 3.02, .005)
-    g.box(P['plaster'], X - .02, X + .05, D0 - .03, D1 + .03, 2.53, 2.575, .008)
-    for y in (D0, D1 - .012): g.box(P['black'], X - .012, X + .046, y, y + .012, .19, 2.53, .003)
+    g.box(P['plaster'], X - .05, X + .05, Y0 + .02, 7.15, 2.53, 2.60, .022)
+    for y in (D0, D1 - .012): g.box(P['jambn'], X - .012, X + .046, y, y + .012, .19, 2.53, .003)
     # tiled piers, tile by tile
     def tiles(y0, y1, z0, z1):
         n = max(1, round((y1 - y0) / .098)); m = round((z1 - z0) / .098); a, h = (y1 - y0) / n, (z1 - z0) / m
@@ -1038,11 +1125,10 @@ def facade(col):
                 q = R.uniform(-.0006, .0006); g.box(P['tilewall'], X - .017 + q, X - .004, y0 + i * a + .0007, y0 + (i + 1) * a - .0007, z0 + j * h + .0007, z0 + (j + 1) * h - .0007, .0007)
         g.box(P['steel'], X - .024, X, y0 - .008, y1 + .008, z1, z1 + .014, .003)
     tiles(D1 + .012, 7.14, .24, 2.55); tiles(Y0 + .02, D0 - .012, .24, 2.55)
-    for a, b in ((D1 + .008, Y1 + .02), (Y0 - .02, D0 - .008)): g.box(P['conc'], X - .035, X + .02, a, b, .15, .235, .008); g.box(P['steel'], X - .038, X, a, b, .235, .243, .002)
+    for a, b in ((D1 + .03, Y1 + .02), (Y0 - .02, D0 - .03)): g.box(P['conc'], X - .035, X + .02, a, b, .15, .235, .008); g.box(P['steel'], X - .038, X, a, b, .235, .243, .002)
     # sill: slabs of dark granite with a worn nose, a steel track
-    y = D0 - .06
-    while y < D1 + .05: e = min(D1 + .06, y + .46); g.box(P['stone'], X - .1, X + .13, y + .002, e - .002, .12, SILL, .012); y = e
-    for x in (X + .02, X + .05): g.box(P['alu'], x, x + .008, D0, D1, SILL - .004, SILL + .006, .002)
+    g.box(P['sillm'], X - .07, X + .16, D0 - .02, D1 + .02, .13, SILL, .008)
+    g.box(P['rimm'], X + .038, X + .046, D1 - .016, D1 - .010, SILL, 2.53, .001)
     # sliding glass leaf parked at the near end
     for y0, x in ((D0 + .02, X + .062), ):
         y1 = y0 + .82
@@ -1051,16 +1137,14 @@ def facade(col):
         g.box(P['glass'], x + .014, x + .02, y0 + .05, y1 - .05, SILL + .12, 2.38, 0); g.tube(P['chrome'], [(x, y1 - .025, .95), (x - .04, y1 - .025, .95), (x - .04, y1 - .025, 1.35), (x, y1 - .025, 1.35)], .009, 8, .02)
         g.pic(P['led'], (x + .012, y1 - .1, 1.72), (x + .012, y0 + .12, 1.72), (x + .012, y0 + .12, 1.6), (x + .012, y1 - .1, 1.6)); g.pic(P['pos14'], (x + .012, y1 - .3, 1.42), (x + .012, y0 + .28, 1.42), (x + .012, y0 + .28, 1.1), (x + .012, y1 - .3, 1.1))
     # downpipe with its straps, hopper, shoe and guard
-    y, x = 7.325, X - .04; g.tube(P['pipe'], [(4.2, y, 3.07), (4.24, y, 3.055), (x - .03, y, 3.09)], .015, 10, .03); g.tube(P['pipe'], [(x, y, 3.14), (x, y, .24), (x - .05, y, .18)], .0155, 12, .04); g.cyl(P['pipe'], (x, y, .24), (x, y, .72), .021, 14)
-    for z in (.72, 1.35, 2.0, 2.65): g.cyl(P['steel'], (x, y, z), (x, y, z + .025), .024, 14, .003); g.box(P['steel'], x, X, y - .012, y + .012, z, z + .025, .002)
-    # camera dome, bell, meter, conduit, number plate, intercom, lamp over the pier
-    g.cyl(P['steel'], (4.47, 7.12, 3.13), (4.47, 7.12, 3.08), .036, 16); g.ball(P['lens'], (4.47, 7.12, 3.08), .032, seg=16); g.ball(P['ledr'], (4.452, 7.095, 3.06), .003, seg=6)
-    g.tube(P['steel'], [(X - .02, 7.2, 3.05), (X - .02, 7.2, 1.55)], .009, 8); g.box(P['steel'], X - .05, X, 7.165, 7.235, 1.38, 1.55, .006); g.cyl(P['ledg'], (X - .05, 7.2, 1.5), (X - .054, 7.2, 1.5), .006, 8)
+    y, x = 7.27, X - .026; g.cyl(P['pipe'], (x, y, .16), (x, y, 3.13), .0105, 12, .001)
+    # the little camera on the wall, right of the pipe
+    g.cyl(P['black'], (X, 7.172, 3.06), (X - .018, 7.172, 3.06), .026, 14); g.ball(P['lens'], (X - .026, 7.172, 3.052), .022, seg=14); g.ball(P['white'], (X - .046, 7.168, 3.06), .0025, seg=6)
     g.box(P['black'], X - .035, X - .012, 4.1, 4.4, 1.35, 1.75, .006); g.pic(P['pos3'], (X - .037, 4.385, 1.735), (X - .037, 4.115, 1.735), (X - .037, 4.115, 1.365), (X - .037, 4.385, 1.365))
     # the pier between this house and the next, and the slit behind it
     g.box(P['plasterD'], 4.48, 5.0, 7.6, 7.635, .15, 2.96, .008); g.box(P['plasterD'], 4.62, 5.0, 7.63, 7.8, .15, 2.96, .004); g.box(P['plasterD'], 4.465, 5.0, 7.585, 7.64, .15, .225, .008); g.box(P['steel'], 4.465, 5.0, 7.59, 7.64, 2.93, 2.97, .006)
-    for z in (1.02, 1.9): g.box(P['black'], 4.478, 4.99, 7.5985, 7.603, z, z + .006, 0); [g.cyl(P['steel'], (4.53, 7.601, z + q), (4.53, 7.594, z + q), .008, 8, .002) for q in (-.06, .07)]
-    for x, z, w, h, m in ((4.49, 2.92, .3, 1.0, 'drip0'), (4.62, 2.92, .3, 1.5, 'drip1'), (4.49, 1.9, .28, .6, 'drip3'), (4.48, .72, .5, .5, 'splash0'), (4.5, 1.02, .2, .35, 'drip2')): stain(g, T(x, 7.6, z), w, h, m)
+    for z in (1.02, 1.9): g.box(P['black'], 4.482, 4.99, 7.5993, 7.603, z, z + .003, 0)
+    for x, z, w, h, m in ((4.49, 2.92, .3, 1.0, 'drip0'), (4.62, 2.92, .3, 1.5, 'drip1'), (4.48, .72, .5, .5, 'splash0'), (4.5, 1.02, .2, .35, 'drip2')): stain(g, T(x, 7.6, z), w, h, m)
     g.box(P['plaster2'], 4.95, 5.05, Y1 - .02, 7.62, .15, 3.4, 0)
     # hanging blade sign at the near end, out of the picture: a lit column with the kana one under the other
     y = 4.2; g.box(P['signframe'], X - .62, X - .1, y - .075, y + .075, 1.95, 3.0, .012)
@@ -1080,15 +1164,15 @@ def roof(col):
     # deck, battens, rafters, soffit boards, barge boards
     q = [4.22 + i * (XU - 4.22) / 8 for i in range(9)]
     for a, b in zip(q[:-1], q[1:]): g.prism(P['wood'], (0, y0 + .03, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), [(a, roof_h(a) - .115), (b, roof_h(b) - .115), (b, roof_h(b) - .07), (a, roof_h(a) - .07)], y1 - y0 - .06, .001)
-    for i in range(12): y = y0 + .1 + i * (y1 - y0 - .2) / 11; g.bar(P['wood'], (4.24, y, roof_h(4.24) - .135), (4.75, y, roof_h(4.75) - .135), .045, .04, .005)
+    for i in range(12): y = y0 + .1 + i * (y1 - y0 - .2) / 11; g.bar(P['wood'], (4.42, y, roof_h(4.42) - .134), (4.75, y, roof_h(4.75) - .134), .045, .032, .005)
     for y in (y0 + .015, y1 - .035):
-        for a, b in zip(q[:-1], q[1:]): g.prism(P['gutter'], (0, y, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), [(a, roof_h(a) - .2), (b, roof_h(b) - .2), (b, roof_h(b) - .06), (a, roof_h(a) - .06)], .022, .003)
-    g.box(P['gutter'], 4.205, 4.235, y0 + .02, y1 - .02, roof_h(4.2) - .112, roof_h(4.2) - .05, .004)
+        for a, b in zip(q[:-1], q[1:]): g.prism(P['kawara'], (0, y, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), [(a, roof_h(a) - .2), (b, roof_h(b) - .2), (b, roof_h(b) - .06), (a, roof_h(a) - .06)], .022, .003)
+    g.box(P['kawara'], 4.205, 4.235, y0 + .02, y1 - .02, roof_h(4.2) - .112, roof_h(4.2) - .05, .004)
     # pantiles, one by one: a waved sheet with a thick lip, overlapping, each a hair out of true
     for r, x in enumerate(xs[:-1]):
         for c in range(n):
-            y = y0 + c * w; j = R.uniform(-.0035, .0035); tw = R.uniform(-.004, .004); x1 = min(x + .187, XU + .02); rows = []; N = 10
-            for (px, up) in ((x, -.03 if r else -.05), (x - .008, .010), (x, .026), (x + .09, .014), (x1, -.002)):
+            y = y0 + c * w; j = R.uniform(-.0008, .0008); tw = R.uniform(-.001, .001); x1 = min(x + .187, XU + .02); rows = []; N = 10
+            for (px, up) in ((x, -.008 if r else -.05), (x - .005, .010), (x, .017), (x + .09, .011), (x1, -.002)):
                 rows.append([(px + tw * k / N, y + w * 1.06 * k / N, roof_h(max(px, 4.19)) - .03 + wave(k / N * 1.06) * (1 if r or up > -.07 else .55) + up + j) for k in range(N + 1)])
             g.sheet(P['kawara'], rows, True, [0, 1, 0, 0])
     for c in range(13):                                       # the eave's own row: fat rolls, a turned edge at each joint
@@ -1102,18 +1186,16 @@ def roof(col):
     g.box(P['metalroof'], 4.86, XU, Y1 - .004, Y1 + .1, 3.42, 3.5, .004); g.box(P['metalroof'], XU, XB, Y1 + .001, Y1 + .1, 3.38, 3.52, .004); g.box(P['wood'], 4.9, XU, Y1 - .002, Y1 + .012, 3.5, 3.56, .003)
     # snow guards, half-round gutter with its joints, brackets and end caps
     gx, gz, gr = 4.18, 3.072, .036; arc = [math.pi + math.pi * i / 12 for i in range(13)]
+    for y in [y0 + .25 + i * .52 for i in range(7)]: g.bar(P['gutter'], (gx - gr, y, gz + .003), (4.215, y, gz + .003), .014, .004, .001)
     for a, b in zip([y0 + .02 + i * 1.21 for i in range(3)], [y0 + .02 + (i + 1) * 1.21 for i in range(3)]):
         o = [(gx + gr * math.cos(t), gz + gr * math.sin(t)) for t in arc]; inn = [(gx + (gr - .005) * math.cos(t), gz + (gr - .005) * math.sin(t)) for t in arc[::-1]]
         rr = R.random(); g.sheet(P['gutter'], [[(p[0], yy, p[1]) for p in o + inn + o[:1]] for yy in (a, b)], True, rnd=rr)
-    for x in (gx - gr, gx + gr): g.cyl(P['pipe'], (x, y0 + .02, gz), (x, y0 + .02 + 3.63, gz), .0065, 8)
-    for c in range(n + 1):
-        y = min(max(y0 + c * w, y0 + .03), y1 - .03); g.tube(P['gutter'], [(gx + (gr + .004) * math.cos(t), y, gz + (gr + .004) * math.sin(t)) for t in arc], .006, 6, .001)
-        if c % 2: g.bar(P['steel'], (gx + gr, y, gz), (4.24, y, gz + .02), .016, .004, .001)
+    for x in (gx - gr, gx + gr): g.cyl(P['gutter'], (x, y0 + .02, gz), (x, y0 + .02 + 3.63, gz), .0065, 8)
     for y in (y0 + .02, y0 + 3.65): g.lathe(P['gutter'], (gx, y, gz), (0, 1, 0), [(gr, -.004), (gr, .004)], 24)
     g.done(col)
     # the big outdoor unit on its iron stand
-    g = Geo('arcade_ac'); a, b, c, d, z = 5.0, 5.25, 6.81, 7.27, 3.735; S_ = P['stand']
-    outdoor(g, T(a, d, z, -90), .46, .25, .652)
+    g = Geo('arcade_ac'); a, b, c, d, z = 5.0, 5.25, 6.81, 7.27, 3.765; S_ = P['stand']
+    outdoor(g, T(a, d, z, -90), .46, .25, .622, m='achero', cover=.315)
     for x in (a + .02, b - .02):
         for y in (c + .02, d - .02): g.box(S_, x - .014, x + .014, y - .014, y + .014, roof_h(x) - .045, z - .02, .003); g.box(S_, x - .035, x + .035, y - .03, y + .03, roof_h(x) - .02, roof_h(x) - .008, .003)
         g.box(S_, x - .016, x + .016, c - .03, d + .03, z - .045, z - .018, .004)
@@ -1129,55 +1211,60 @@ GLYPH = {'G': [(.22, 1), (.95, 1), (.95, .72), (.42, .72), (.32, .62), (.32, .38
          'E': [(0, 0), (0, 1), (.92, 1), (.92, .74), (.32, .74), (.32, .63), (.85, .63), (.85, .38), (.32, .38), (.32, .26), (.92, .26), (.92, 0)]}
 
 
+def rounded(pl, rad, n=4):
+    out = []
+    for i, p in enumerate(pl):
+        p = Vector(p); a, b = Vector(pl[i - 1]) - p, Vector(pl[(i + 1) % len(pl)]) - p; k = min(rad, a.length * .45, b.length * .45); s_, e = p + a.normalized() * k, p + b.normalized() * k
+        out += [tuple(s_.lerp(p, t).lerp(p.lerp(e, t), t)) for t in [j / n for j in range(n + 1)]]
+    return out
+
+
 def sign(col):
     g = Geo('arcade_sign'); W, Hh = 1.146, .336; g.push(Matrix.Translation((FX - .028, 6.922, 2.634)) @ Matrix(((0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))))      # u along the street toward us, -y out of the wall, v up
-    f, d = .038, .078
-    g.box(P['signframe'], .004, W - .004, -d + .012, -.004, .004, Hh - .004, .004)
-    # aluminium trim, mitred look: an outer and an inner lip, screws at the corners
-    for a, b in ((0, .012), (f, f + .005)):
-        for q in (a, W - b): g.box(P['alu'], q, q + b - a, -d - .004, 0 if a == 0 else -d + .014, a, Hh - a, .002)
-        for q in (a, Hh - b): g.box(P['alu'], b, W - b, -d - .0035, 0 if a == 0 else -d + .014, q, q + b - a, .002)
-    g.box(P['navy'], f, W - f, -d - .001, -d + .02, f, Hh - f, .002)
-    # the bulbs, every other one bright, each in its cup
-    m = .022; wx, wz = W - 2 * m, Hh - 2 * m; per = 2 * (wx + wz); N = 87          # all round, clockwise from the bottom left
-    for k in range(N):
-        t = k * per / N; u, v = (m, m + t) if t < wz else (m + t - wz, Hh - m) if t < wz + wx else (W - m, Hh - m - (t - wz - wx)) if t < 2 * wz + wx else (W - m - (t - 2 * wz - wx), m)
-        g.lathe(P['signframe'], (u, -d + .013, v), (0, -1, 0), [(.0092, 0), (.0092, .004), (.0066, .006)], 10); part('light_game_bulbs_' + 'abc'[k % 3], g).ball(P['bulb' if k % 3 == 0 else 'bulbdim'], (u, -d - .001, v), .0056 if k % 3 == 0 else .0048, seg=8)
-    y = -d - .002
-    # the claw on its pink panel
-    u0, u1, v0, v1 = .085, .305, f + .008, Hh - f - .008; part('light_game_claw', g).box(P['pinkpanel'], u0, u1, y - .008, y + .004, v0, v1, .003); g.box(P['kana'], u1, u1 + .004, y - .009, y, v0, v1, .001)
-    cu = (u0 + u1) / 2; g.box(P['claw'], cu - .013, cu + .013, y - .024, y - .008, .222, v1, .003); g.box(P['chrome'], cu - .022, cu + .022, y - .028, y - .008, .2, .224, .004)
-    for i in range(3): g.box(P['navy'], cu - .013, cu + .013, y - .026, y - .02, .236 + i * .016, .241 + i * .016, .001)
-    for s in (-1, 1): g.tube(P['claw'], [(cu + s * .015, y - .018, .212), (cu + s * .07, y - .018, .178), (cu + s * .082, y - .018, .115), (cu + s * .048, y - .018, .068)], .008, 8, .02); g.cyl(P['chrome'], (cu + s * .07, y - .03, .176), (cu + s * .07, y - .008, .176), .011, 10)
-    g.tube(P['claw'], [(cu, y - .024, .21), (cu, y - .036, .16), (cu, y - .036, .13)], .007, 8)
-    hs_ = lambda lo, hi, k: [[(cu + k * math.cos(e) * math.cos(t), y - .012 - k * .5 * math.cos(e) * math.sin(t), .105 + k * math.sin(e)) for t in [math.pi * u / 20 for u in range(21)]] for e in [lo + (hi - lo) * v / 8 for v in range(9)]]
-    g.sheet(P['cream'], hs_(.06, math.pi / 2, .05)); g.sheet(P['orange'], hs_(-math.pi / 2, -.06, .05)); g.sheet(P['navy'], hs_(-.06, .06, .0515)); g.lathe(P['cream'], (cu, y - .034, .105), (0, -1, 0), [(.011, 0), (.011, .006), (.007, .009)], 14)
-    # GAME, in three thicknesses: navy shade, orange body, golden face
-    x, w, gap, b0, h = .335, .162, .024, .128, .16
+    d = .078; fu, fv = .074, .052                       # the brown border, wider at the ends, as painted
+    g.box(P['signframe'], .004, W - .004, -d + .006, -.004, .004, Hh - .004, .006)
+    for q in (0, W - .012): g.box(P['alu'], q, q + .012, -d - .004, 0, 0, Hh, .003)
+    for q in (0, Hh - .012): g.box(P['alu'], .012, W - .012, -d - .0035, 0, q, q + .012, .003)
+    for u_ in (.012, W - .018): g.box(P['black'], u_, u_ + .006, -d + .0, -d + .012, .012, Hh - .012, 0)
+    g.box(P['navy'], fu, W - .058, -d - .001, -d + .02, fv, Hh - fv, .003); y = -d - .002
+    # two dozen small white bulbs, eight above, eight below, four at each end, each in a dark cup
+    pts = [(.03 + k * (W - .06) / 8, Hh - .030) for k in range(9)] + [(W - .032, Hh - .030 - k * (Hh - .06) / 4) for k in range(1, 4)] + [(W - .03 - k * (W - .06) / 8, .030) for k in range(9)] + [(.032, .030 + k * (Hh - .06) / 4) for k in range(1, 4)]
+    for k, (u, v) in enumerate(pts): g.lathe(P['black'], (u, -d + .007, v), (0, -1, 0), [(.0085, 0), (.0085, .002), (.0055, .004)], 12); part('light_game_bulbs_' + 'abc'[k % 3], g).ball(P['bulb'], (u, -d + .001, v), .0062, seg=10)
+    # the claw on its pink panel: slim, symmetrical, outlined in violet, a large ball in the middle
+    u0, u1, v0, v1 = fu + .008, .306, fv + .004, Hh - fv - .004; part('light_game_claw', g).box(P['pinkpanel'], u0, u1, y - .006, y + .004, v0, v1, .002); lk = P['kana']
+    for a_, b_, c_, d_ in ((u0, u1, v0, v0 + .003), (u0, u1, v1 - .003, v1), (u0, u0 + .003, v0, v1), (u1 - .003, u1, v0, v1)): g.box(lk, a_, b_, y - .007, y, c_, d_, 0)
+    cu = (u0 + u1) / 2; yc = y - .009
+    for m_, e_, z_ in ((P['clawline'], .0028, 0), (P['claw'], 0, .003)):
+        g.cyl(m_, (cu, yc - z_, .218), (cu, yc - z_, v1 - .004), .006 + e_, 10, .001); g.cyl(m_, (cu, yc - z_, .196 - e_), (cu, yc - z_, .22 + e_), .0135 + e_, 14, .002)
+        for s_ in (-1, 1): g.tube(m_, [(cu + s_ * .008, yc - z_, .205), (cu + s_ * .046, yc - z_, .176), (cu + s_ * .066, yc - z_, .128), (cu + s_ * .047, yc - z_, .077)], .0048 + e_, 8, .03)
+        g.tube(m_, [(cu, yc - .004 - z_, .2), (cu, yc - .004 - z_, .158)], .0045 + e_, 8)
+    hs_ = lambda lo, hi, k, o: [[(cu + k * math.cos(e) * math.cos(t), y - .010 - o - k * .32 * math.cos(e) * math.sin(t), .112 + k * math.sin(e)) for t in [math.pi * u / 24 for u in range(25)]] for e in [lo + (hi - lo) * v / 10 for v in range(11)]]
+    g.sheet(P['clawline'], hs_(-math.pi / 2, math.pi / 2, .0475, -.004)); g.sheet(P['ballw'], hs_(-.12, math.pi / 2, .044, 0)); g.sheet(P['ballo'], hs_(-math.pi / 2, -.12, .044, 0))
+    # GAME: rounded letters, gold under white, a thin orange edge, violet all round
+    x, w, gap, b0, h = .345, .146, .030, .133, .137
     for ch in 'GAME':
-        sh = .14; pl = [(x + a * w + b * h * sh, b0 + b * h) for a, b in GLYPH[ch]]
-        ox = lambda k: [(p[0] + k, p[1] - k) for p in pl]
-        for k in range(4): g.prism(P['orange'], (0, y - .002 - k * .003, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0), ox(.0036 - k * .0009), .0026, .0004)
-        part('light_game_letters', g).prism(P['gameY'], (0, y - .0105, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0), pl, .005, .002)
-        if ch == 'A': g.prism(P['orange'], (0, y - .0148, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0), [(x + a * w + b * h * sh, b0 + b * h) for a, b in ((.41, .38), (.62, .38), (.515, .74))], .0025, .0004)
+        sh = .16; pl = rounded([(x + a * w + b * h * sh, b0 + b * h) for a, b in GLYPH[ch]], .0125); ox = lambda k: [(p[0] + k, p[1] - k) for p in pl]
+        for k in range(3): g.prism(P['orange'], (0, y - .0006 - k * .0012, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0), ox(.0042 - k * .0014), .0013, .0002)
+        q = part('light_game_letters', g); i0 = len(q.f); q.prism(P['gameY'], (0, y - .0040, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0), pl, .004, .0012)
+        for k in range(i0, len(q.f)): q.uv[k] = [(.5, min(.985, max(.015, (q.v[i][2] - 2.634 - b0) / h))) for i in q.f[k]]
+        if ch == 'A': g.prism(P['orange'], (0, y - .0078, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0), rounded([(x + a * w + b * h * sh, b0 + b * h) for a, b in ((.42, .37), (.61, .37), (.515, .72))], .004), .0008, .0002)
         x += w + gap
-    # cyan band: the kana, three small discs with their pictures
-    part('light_game_band', g).box(P['cyanpanel'], .315, W - f - .012, y - .006, y + .004, f + .008, .112, .003)
-    g.text(P['kana'], 'ゲームセンター', F['jp'], (.334, y - .007, .057), (1, 0, 0), (0, 0, 1), .0655, .005, .0003, width=.44)
+    # cyan band, thin kana, three small discs
+    part('light_game_band', g).box(P['cyanpanel'], .322, W - .066, y - .005, y + .004, fv + .002, .112, .002); g.text(P['kana'], 'ゲームセンター', F['jp'], (.345, y - .006, .0635), (1, 0, 0), (0, 0, 1), .05, .001, -.0009, width=.395)
     for k in range(3):
-        c = .838 + k * .098; g.lathe(P['navy'], (c, y - .006, .079), (0, -1, 0), [(.036, 0), (.036, .003), (.034, .005)], 24); o = y - .012; K = P['kana']
-        if k == 0: g.box(K, c - .018, c + .018, o - .003, o, .06, .07, .001); g.box(K, c - .003, c + .003, o - .003, o, .07, .088, .001); g.ball(K, (c, o, .094), .009, (1, .4, 1), 10)
-        elif k == 1: g.lathe(K, (c, o, .079), (0, -1, 0), [(.021, 0), (.021, .003)], 20); g.lathe(P['navy'], (c, o - .003, .079), (0, -1, 0), [(.013, 0), (.013, .001)], 16); g.lathe(K, (c, o - .004, .079), (0, -1, 0), [(.006, 0), (.006, .002)], 12)
-        else: g.box(K, c - .014, c + .014, o - .003, o, .056, .102, .002); g.box(P['navy'], c - .009, c + .009, o - .004, o - .002, .08, .096, .001); g.box(P['navy'], c - .005, c + .005, o - .004, o - .002, .056, .07, .001)
+        c = .872 + k * .078; z0 = .083; g.lathe(P['navy'], (c, y - .005, z0), (0, -1, 0), [(.0255, 0), (.0255, .0015), (.0245, .002)], 24); o = y - .0075; K = P['kana']
+        if k == 0: g.box(K, c - .012, c + .012, o - .001, o, z0 - .014, z0 - .007, .0005); g.box(K, c - .002, c + .002, o - .001, o, z0 - .007, z0 + .006, 0); g.ball(K, (c, o, z0 + .010), .0062, (1, .25, 1), 10)
+        elif k == 1: g.lathe(K, (c, o, z0), (0, -1, 0), [(.015, 0), (.015, .001)], 20); g.lathe(P['navy'], (c, o - .001, z0), (0, -1, 0), [(.0095, 0), (.0095, .0006)], 16); g.lathe(K, (c, o - .0016, z0), (0, -1, 0), [(.0045, 0), (.0045, .0006)], 12)
+        else: g.box(K, c - .010, c + .010, o - .001, o, z0 - .016, z0 + .016, .0005); g.box(P['navy'], c - .0065, c + .0065, o - .0016, o - .0008, z0, z0 + .011, 0); g.box(P['navy'], c - .0035, c + .0035, o - .0016, o - .0008, z0 - .016, z0 - .006, 0)
     g.pop()
-    for y_ in (6.75, 6.05): g.tube(P['steel'], [(FX - .03, y_, 2.99), (FX - .2, y_, 3.045)], .008, 8); 
     g.done(col)
 
 
 def room(col):
     g = Geo('arcade_room'); xw, yb = 10.0, 11.15; wl = P['roomwall']
     # shell: back, right, near, wing left, the turn behind the far pier
-    for a, b, c, d in ((5.05, 10.08, yb, 11.28), (xw, 10.08, 4.12, yb), (4.66, xw, 4.12, 4.2), (5.0, 5.07, Y1, yb)): g.box(wl, a, b, c, d, .1, CEIL + .05, 0, rnd=.5)
+    for a, b, c, d in ((WX, 10.08, yb, 11.28), (xw, 10.08, 4.12, yb), (4.66, xw, 4.12, 4.2), (WX - .07, WX, WY, 11.28)): g.box(wl, a, b, c, d, .1, CEIL + .05, 0, rnd=.5)
+    g.prism(wl, (0, 0, .1), (1, 0, 0), (0, 1, 0), (0, 0, 1), [(4.99, 7.33), (WX, WY), (WX, WY + .1), (WX - .07, WY + .1), (4.92, 7.42)], CEIL - .05, 0)
     # wainscot: boards with a rail
     def wains(x0, x1, y0, y1, nx, ny, h=.95):
         L = math.hypot(x1 - x0, y1 - y0); n = int(L / .16)
@@ -1185,34 +1272,45 @@ def room(col):
             a, b = i / n, (i + 1) / n - .004 / L; p, q = (x0 + (x1 - x0) * a, y0 + (y1 - y0) * a), (x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)
             g.box(P['wainscot'], min(p[0], q[0], p[0] + nx * .014), max(p[0], q[0], p[0] + nx * .014), min(p[1], q[1], p[1] + ny * .014), max(p[1], q[1], p[1] + ny * .014), FL + .1, h, .003)
         for z0, z1, t in ((h, h + .035, .028), (FL, FL + .1, .02)): g.box(P['cabin'], min(x0, x1, x0 + nx * t), max(x0, x1, x0 + nx * t), min(y0, y1, y0 + ny * t), max(y0, y1, y0 + ny * t), z0, z1, .004)
-    wains(5.07, xw, yb, yb, 0, -1); wains(xw, xw, 4.2, yb, -1, 0); wains(4.9, xw, 4.2, 4.2, 0, 1); wains(5.07, 5.07, 7.35, yb, 1, 0)
+    wains(WX, xw, yb, yb, 0, -1); wains(xw, xw, 4.2, yb, -1, 0); wains(4.9, xw, 4.2, 4.2, 0, 1); wains(WX, WX, WY, yb, 1, 0)
+    un = Vector((WY - 7.33, -(WX - 4.99), 0)).normalized(); ua = Vector((WX - 4.99, WY - 7.33, 0)); L = ua.length; ua.normalize(); W0 = Vector((4.99, 7.33, 0)); n = 13
+    for i in range(n): g.prism(P['wainscot'], W0 + ua * (L * i / n), ua, (0, 0, 1), un, [(0, FL + .1), (L / n - .004, FL + .1), (L / n - .004, .95), (0, .95)], .012, .002)
+    for z0_, z1_, t_ in ((.95, .985, .024), (FL, FL + .1, .018)): g.prism(P['cabin'], W0, ua, (0, 0, 1), un, [(0, z0_), (L, z0_), (L, z1_), (0, z1_)], t_, .003)
+    def on(u, v, z, o=.006): return W0 + ua * u + Vector((0, 0, z)) + un * o
     # floor and ceiling, laid piece by piece
     s = .5; i0 = int(4.7 / s)
     for i in range(i0, int(xw / s) + 1):
         for j in range(8, int(yb / s) + 1):
             x0, x1, y0, y1 = max(4.7, i * s), min(xw, (i + 1) * s), max(4.2, j * s), min(yb, (j + 1) * s)
             if x1 - x0 < .02 or y1 - y0 < .02 or (y0 >= 7.3 and x1 <= 5.05): continue
+            lx = lambda y: 4.6 if y < 7.33 else 4.99 + (WX - 4.99) * min(1, max(0, (y - 7.33) / (WY - 7.33))) - .09
+            if x1 < lx(y0): continue
+            if y1 > 7.33 and x0 < lx(y1):                       # cut along the partition
+                pl = [(max(x0, lx(y0)), y0), (x1, y0), (x1, y1), (max(x0, lx(y1)), y1)] if x1 > lx(y1) + .01 else [(max(x0, lx(y0)), y0), (x1, y0), (x1, y0 + (x1 - lx(y0)) / max(.01, lx(y1) - lx(y0)) * (y1 - y0))]
+                g.prism(P['floor' if (i + j) % 2 else 'floor2'], (0, 0, FL - .04), (1, 0, 0), (0, 1, 0), (0, 0, 1), pl, .04, .001); continue
             g.box(P['floor' if (i + j) % 2 else 'floor2'], x0 + .0008, x1 - .0008, y0 + .0008, y1 - .0008, FL - .04, FL, .001)
     for i in range(6):
-        for j in range(8): g.box(P['ceil'], 4.66 + i * .9 + .004, 4.66 + (i + 1) * .9 - .004, 4.15 + j * .89 + .004, 4.15 + (j + 1) * .89 - .004, CEIL, CEIL + .04, .006)
+        for j in range(8):
+            if 4.66 + (i + 1) * .9 < 4.99 + (WX - 4.99) * min(1, max(0, (4.15 + j * .89 - 7.33) / (WY - 7.33))): continue
+            g.box(P['ceil'], max(4.66 + i * .9 + .004, 4.9 + (WX - 4.95) * min(1, max(0, (4.15 + j * .89 - 7.33) / (WY - 7.33)))) if j > 2 else 4.66 + i * .9 + .004, 4.66 + (i + 1) * .9 - .004, 4.15 + j * .89 + .004, 4.15 + (j + 1) * .89 - .004, CEIL, CEIL + .04, .006)
     # the round duct along the back, its joints, hangers and grilles; the branch over the row by the wall
-    g.tube(P['duct'], [(5.2, 10.02, 2.938), (9.6, 10.02, 2.938), (9.6, 4.6, 2.938)], .078, 24, .2)
-    for x in [5.45 + .62 * i for i in range(7)]: g.cyl(P['duct'], (x, 10.02, 2.938), (x + .025, 10.02, 2.938), .084, 24); g.bar(P['steel'], (x + .012, 10.02, 3.0), (x + .012, 10.02, CEIL), .008)
+    g.tube(P['duct'], [(WX + .03, 10.02, 2.938), (9.6, 10.02, 2.938), (9.6, 4.6, 2.938)], .078, 24, .2)
+    for x in [6.69 + .62 * i for i in range(5)]: g.cyl(P['duct'], (x, 10.02, 2.938), (x + .025, 10.02, 2.938), .084, 24); g.bar(P['steel'], (x + .012, 10.02, 3.0), (x + .012, 10.02, CEIL), .008)
     for y in [4.9 + .7 * i for i in range(7)]: g.cyl(P['duct'], (9.6, y, 2.938), (9.6, y + .025, 2.938), .084, 24); g.bar(P['steel'], (9.6, y, 3.0), (9.6, y, CEIL), .008); g.box(P['black'], 9.515, 9.55, y + .22, y + .48, 2.88, 2.93, .003)
     for y in (7.4, 8.9): g.tube(P['duct'], [(5.1, y, CEIL - .03), (9.95, y, CEIL - .03)], .014, 8); [g.lathe(P['chrome'], (x, y, CEIL - .1), (0, 0, 1), [(.02, 0), (.006, .01), (.006, .06)], 8) for x in (6.2, 8.4)]
     for x, y in ((6.6, 9.4), (8.6, 8.2), (6.4, 7.9)): g.box(P['black'], x - .3, x + .3, y - .3, y + .3, CEIL - .012, CEIL + .01, .004); [g.box(P['duct'], x - .27, x + .27, y - .26 + k * .065, y - .23 + k * .065, CEIL - .018, CEIL - .008, .002) for k in range(8)]
     # neon tubes on their clips: the magenta one of the painting, then violet and cyan ones round the room
     def neon(m, p, q, r=.017, name='light_neon_back'):
         part(name, g).cyl(P[m], p, q, r, 12, .006); p, q = Vector(p), Vector(q); dd = (q - p).normalized()
-        for e, sgn in ((p, -1), (q, 1)): g.cyl(P['black'], e + dd * sgn * .05, e - dd * sgn * .01, r * 1.35, 12)
+        for e, sgn in ((p, -1), (q, 1)): g.cyl(P['duct' if m == 'npinkb' else 'black'], e + dd * sgn * .05, e - dd * sgn * .01, r * 1.35, 12)
         for t in (.2, .8): c = p.lerp(q, t); g.box(P['chrome'], c.x - .012, c.x + .012, c.y - .012, c.y + .012, c.z + r * .5, c.z + r * 2 + .03, .003)
-    neon('npinkb', (7.70, 10.75, 2.935), (9.85, 11.02, 2.85), .0145, 'light_neon_painted'); part('light_neon_painted', g).cyl(P['core'], (7.76, 10.735, 2.933), (9.8, 11.0, 2.852), .0048, 8, .001); neon('nviolet', (5.3, 11.05, 3.1), (7.3, 11.05, 3.1)); neon('nviolet', (9.92, 5.0, 2.62), (9.92, 10.4, 2.62), .017, 'light_neon_wall_violet'); neon('npink', (9.92, 5.0, 2.52), (9.92, 10.4, 2.52), .012, 'light_neon_wall_pink')
+    neon('npinkb', (7.70, 10.75, 2.935), (9.85, 11.02, 2.85), .0145, 'light_neon_painted'); neon('nviolet', (6.35, 11.05, 3.1), (7.4, 11.05, 3.1)); neon('nviolet', (9.92, 5.0, 2.62), (9.92, 10.4, 2.62), .017, 'light_neon_wall_violet'); neon('npink', (9.92, 5.0, 2.52), (9.92, 10.4, 2.52), .012, 'light_neon_wall_pink')
     for k, (x, c) in enumerate(((5.6, 'npink'), (6.7, 'nviolet'), (7.8, 'ncyan'), (8.8, 'nviolet'))): g.box(P['black'], x - .045, x + .045, 4.55, 7.05, CEIL - .06, CEIL, .008); neon(c, (x, 4.65, CEIL - .09), (x, 6.95, CEIL - .09), .017, 'light_neon_ceiling_%d' % (k + 1))
     # posters on the far wall, where the painting has them, in frames
     def frame(m, x0, x1, z0, z1, neonm=None, y=yb):
         g.box(P['black'], x0, x1, y - .02, y, z0, z1, .003); g.pic(P[m], (x0 + .008, y - .022, z1 - .008), (x1 - .008, y - .022, z1 - .008), (x1 - .008, y - .022, z0 + .008), (x0 + .008, y - .022, z0 + .008))
         for a, b in (((x0, z0), (x0, z1)), ((x1, z0), (x1, z1)), ((x0, z0), (x1, z0)), ((x0, z1), (x1, z1))): g.bar(P[neonm or 'trimpk'], (a[0], y - .024, a[1]), (b[0], y - .024, b[1]), .008, .01, .002)
-    frame('pos0', 7.64, 7.83, 2.552, 2.838, 'npink'); frame('pos1', 7.64, 7.823, 2.117, 2.43, 'trimdk'); frame('pos2', 8.185, 8.402, 1.775, 2.40, 'framel'); frame('pos10', 8.95, 9.33, 1.85, 2.38); frame('pos11', 6.45, 6.87, 2.22, 2.78); frame('pos12', 5.5, 5.92, 2.22, 2.78)
+    frame('pos0', 7.64, 7.83, 2.552, 2.838, 'npink'); frame('pos1', 7.64, 7.823, 2.117, 2.43, 'trimdk'); frame('pos2', 8.185, 8.402, 1.775, 2.40, 'framel'); frame('pos10', 8.95, 9.33, 1.85, 2.38); frame('pos11', 6.45, 6.87, 2.22, 2.78)
     # conduit down to the fuse box
     g.tube(P['duct'], [(7.912, yb - .025, CEIL), (7.912, yb - .025, 2.14)], .012, 8)
     for z in (2.95, 2.4, 2.15): g.cyl(P['duct'], (7.912, yb - .025, z), (7.912, yb - .025, z + .03), .019, 10)
@@ -1220,35 +1318,37 @@ def room(col):
     g.pic(P['warnp'], (7.862, yb - .092, 1.99), (7.905, yb - .092, 1.99), (7.905, yb - .092, 1.935), (7.862, yb - .092, 1.935)); g.box(P['black'], 7.915, 7.93, yb - .1, yb - .085, 1.85, 1.9, .002); g.cyl(P['chrome'], (7.845, yb - .092, 1.8), (7.845, yb - .092, 1.98), .004, 6); g.tube(P['duct'], [(7.912, yb - .03, 1.76), (7.912, yb - .03, 1.5)], .01, 8)
     # the way out, clock, speakers, ceiling camera, extinguisher
     g.box(P['white'], 8.95, 9.21, yb - .05, yb, 2.55, 2.68, .006); g.box(P['ledg'], 8.965, 9.195, yb - .054, yb - .04, 2.565, 2.665, .002)
-    for x, y in ((5.3, 10.95), (9.75, 10.9), (9.75, 4.45)): g.cb(P['black'], (x, y, 2.75), (.2, .18, .3), rz=20, b=.012); g.cyl(P['steel'], (x - .02, y - .085, 2.71), (x - .025, y - .105, 2.7), .07, 16)
-    g.cyl(P['red'], (5.2, 10.95, FL + .02), (5.2, 10.95, .62), .07, 16, .02); g.cyl(P['black'], (5.2, 10.95, .62), (5.2, 10.95, .69), .02, 10); g.tube(P['black'], [(5.2, 10.95, .67), (5.28, 10.93, .66), (5.29, 10.93, .3)], .009, 8)
+    for x, y in ((6.36, 10.95), (9.75, 10.9), (9.75, 4.45)): g.cb(P['black'], (x, y, 2.75), (.2, .18, .3), rz=20, b=.012); g.cyl(P['steel'], (x - .02, y - .085, 2.71), (x - .025, y - .105, 2.7), .07, 16)
+    g.cyl(P['red'], (9.86, 5.9, FL + .02), (9.86, 5.9, .62), .07, 16, .02); g.cyl(P['black'], (9.86, 5.9, .62), (9.86, 5.9, .69), .02, 10); g.tube(P['black'], [(9.86, 5.9, .67), (9.84, 5.98, .66), (9.84, 5.99, .3)], .009, 8)
     # posters on the right and near walls
     for k, y in enumerate((5.2, 6.1, 7.0, 7.9, 8.8)): m = 'pos%d' % ((3, 8, 5, 7, 4)[k]); g.box(P['black'], xw - .02, xw, y, y + .46, 1.95, 2.42, .003); g.pic(P[m], (xw - .022, y + .45, 2.41), (xw - .022, y + .01, 2.41), (xw - .022, y + .01, 1.96), (xw - .022, y + .45, 1.96))
-    for k, x in enumerate((6.35, 6.98)): g.box(P['black'], x, x + .5, 4.2, 4.22, 1.5, 2.15, .003); g.pic(P[('pos6', 'pos13')[k]], (x + .49, 4.222, 2.14), (x + .01, 4.222, 2.14), (x + .01, 4.222, 1.51), (x + .49, 4.222, 1.51))
-    w_ = 5.07; g.tube(P['duct'], [(w_ + .02, 7.75, CEIL), (w_ + .02, 7.75, 1.35)], .011, 8); g.box(P['white'], w_, w_ + .025, 7.69, 7.81, 1.2, 1.36, .006); g.box(P['black'], w_ + .024, w_ + .03, 7.72, 7.78, 1.24, 1.32, .002)
-    bin_(g, 5.35, 9.65, FL, 'steel'); g.lathe(P['chrome'], (6.35, 5.2, FL), (0, 0, 1), [(.13, 0), (.13, .015), (.03, .03), (.03, .55), (.09, .57), (.1, .62), (.085, .625), (.08, .6)], 20)
-    for y in (6.35, 7.13): g.box(P['rubber'], 6.3, 6.92, y - .33, y + .33, FL, FL + .008, .004)
+    for k, x in enumerate((6.02, 6.62)): g.box(P['black'], x, x + .5, 4.2, 4.22, 1.55, 2.2, .003); g.pic(P[('pos6', 'pos13')[k]], (x + .49, 4.222, 2.19), (x + .01, 4.222, 2.19), (x + .01, 4.222, 1.56), (x + .49, 4.222, 1.56))
+    # the partition by the way in: switch and its conduit, notices, three posters, a shelf of leaflets, a handrail
+    g.tube(P['duct'], [on(.22, 0, CEIL, .012), on(.22, 0, 1.4, .012)], .009, 8); g.prism(P['white'], on(.17, 0, 1.25, 0), ua, (0, 0, 1), un, [(0, 0), (.1, 0), (.1, .15), (0, .15)], .02, .004); g.prism(P['black'], on(.195, 0, 1.285, .019), ua, (0, 0, 1), un, [(0, 0), (.05, 0), (.05, .08), (0, .08)], .004, .001)
+    for u_, z_, h_, m_ in ((.42, 1.62, .62, 'pos3'), (.98, 1.5, .78, 'pos5'), (1.64, 1.66, .6, 'pos10')): wd = h_ * .75; g.prism(P['black'], on(u_ - .012, 0, z_ - .012, 0), ua, (0, 0, 1), un, [(0, 0), (wd + .024, 0), (wd + .024, h_ + .024), (0, h_ + .024)], .012, .002); g.pic(P[m_], on(u_, 0, z_ + h_, .0135), on(u_ + wd, 0, z_ + h_, .0135), on(u_ + wd, 0, z_, .0135), on(u_, 0, z_, .0135))
+    for u_, z_ in ((.44, 1.25), (1.7, 1.3), (1.9, 1.26)): g.prism(P['paper'], on(u_, 0, z_, 0), ua, (0, 0, 1), un, [(0, 0), (.15, .004), (.147, .21), (.002, .206)], .002, 0); [g.prism(P['black'], on(u_ + .02, 0, z_ + .03 + k * .028, .002), ua, (0, 0, 1), un, [(0, 0), (.11 - .02 * (k % 3), 0), (.11 - .02 * (k % 3), .007), (0, .007)], .0006, 0) for k in range(6)]; g.prism(P['yellow'], on(u_ + .055, 0, z_ + .195, .001), ua, (0, 0, 1), un, [(0, 0), (.035, 0), (.035, .02), (0, .02)], .002, 0)
+    bin_(g, 9.72, 10.2, FL, 'steel'); g.lathe(P['chrome'], (6.35, 5.35, FL), (0, 0, 1), [(.13, 0), (.13, .015), (.03, .03), (.03, .55), (.09, .57), (.1, .62), (.085, .625), (.08, .6)], 20)
+    for y in (6.35, 7.13): g.box(P['rubber'], 5.98, 6.6, y - .33, y + .33, FL, FL + .008, .004)
     g.box(P['white'], 8.55, 8.85, 9.9, 9.95, FL, FL + .035, .005); g.tube(P['rubber'], [(8.85, 9.92, FL + .02), (9.3, 10.0, FL + .012), (9.45, 10.3, FL + .012), (9.9, 10.35, FL + .012)], .007, 6, .1)
-    for (y_, z_, h_, m_) in ((8.2, 2.1, .5, 'pos5'), (8.75, 2.0, .62, 'pos3'), (9.3, 2.05, .5, 'pos10')): g.box(P['black'], w_, w_ + .012, y_ - h_ * .375, y_ + h_ * .375, z_ - h_ / 2, z_ + h_ / 2, .002); g.pic(P[m_], (w_ + .014, y_ - h_ * .365, z_ + h_ * .49), (w_ + .014, y_ + h_ * .365, z_ + h_ * .49), (w_ + .014, y_ + h_ * .365, z_ - h_ * .49), (w_ + .014, y_ - h_ * .365, z_ - h_ * .49))
-    for a_, b_, z_ in ((5.35, 5.6, 1.45), (5.3, 5.52, 1.8)): g.box(P['paper'], a_, b_, 4.2, 4.204, z_, z_ + .3, .001); [g.box(P['black'], a_ + .03, b_ - .03 - .02 * (k % 3), 4.2, 4.2055, z_ + .05 + k * .035, z_ + .058 + k * .035, 0) for k in range(6)]; g.box(P['yellow'], (a_ + b_) / 2 - .03, (a_ + b_) / 2 + .03, 4.2, 4.207, z_ + .285, z_ + .31, 0)
+    for a_, b_, z_ in ((5.02, 5.27, 1.45), (5.05, 5.27, 1.85)): g.box(P['paper'], a_, b_, 4.2, 4.204, z_, z_ + .3, .001); [g.box(P['black'], a_ + .03, b_ - .03 - .02 * (k % 3), 4.2, 4.2055, z_ + .05 + k * .035, z_ + .058 + k * .035, 0) for k in range(6)]; g.box(P['yellow'], (a_ + b_) / 2 - .03, (a_ + b_) / 2 + .03, 4.2, 4.207, z_ + .285, z_ + .31, 0)
     for x in (5.1, 6.9): g.box(P['white'], x, x + .08, 4.214, 4.226, .4, .52, .004)
     g.done(col)
 
     g = Geo('arcade_cabinets')
     for i in range(7):                       # the painted row: seven slim uprights side by side
         slimcab(g, T(7.573 + i * .3565, 10.5, FL), scr=(0, 1, 0, 2, 5, 3, 4)[i], mar=(0, 1, 0, 8, 9, 10, 11)[i], art=i)
-    for i, y in enumerate((9.35, 8.62, 7.89, 7.16, 6.43)): cabinet(g, T(9.2, y, FL, -90), .64, 1.75, .76, scr=(2, 3, 5, 4, 1)[i], mar=(2, 3, 5, 4, 7)[i], art=i + 1, body='cab2' if i % 2 else 'cab', stool=i == 0)
-    for i, y in enumerate((7.13, 6.35)): candycab(g, T(6.98, y, FL, -90), (3, 5)[i])
-    for i, y in enumerate((7.13, 6.35)): candycab(g, T(8.62, y, FL, 90), (4, 6)[i], 'candy', False)
+    for i, y in enumerate((9.35, 8.62, 7.89, 7.16)): cabinet(g, T(9.2, y, FL, -90), .64, 1.75, .76, scr=(2, 1, 5, 4)[i], mar=(2, 7, 5, 4)[i], art=i + 1, body='cab2' if i % 2 else 'cab', stool=i == 0)
+    for i, y in enumerate((7.13, 6.35)): candycab(g, T(6.65, y, FL, -90), (3, 5)[i])
+    for i, y in enumerate((7.13, 6.35)): candycab(g, T(8.29, y, FL, 90), (4, 6)[i], 'candy', False)
     g.done(col)
-    g = Geo('arcade_games'); claw_machine(g, T(6.67, 10.12, FL), .9, .85); claw_machine(g, T(5.7, 10.12, FL), .9, .85)
-    racer(g, T(8.42, 5.4, FL, -90)); changer(g, T(6.0, 4.22 + .44, FL, 180)); gacha(g, T(5.45, 8.1, FL, 90), 3, 2)
+    g = Geo('arcade_games'); claw_machine(g, T(6.692, 10.12, FL), .9, .85); claw_machine(g, T(9.12, 6.3, FL, -90), .9, .82)
+    racer(g, T(8.42, 4.74, FL, -90)); changer(g, T(6.0, 4.22 + .44, FL, 180)); gacha(g, T(6.72, 4.58, FL, 180), 2, 2)
     # counter with its till and prizes, near the way in
-    g.box(P['wainscot'], 7.7, 8.7, 4.6, 5.0, FL, 1.05, .01); g.box(P['trimpk'], 7.66, 8.74, 4.56, 5.04, 1.05, 1.085, .008); g.box(P['steel'], 7.8, 8.1, 4.68, 4.92, 1.085, 1.2, .01); g.cb(P['black'], (7.95, 4.74, 1.27), (.26, .03, .17), rx=-15)
+    g.box(P['wainscot'], 7.05, 8.0, 4.72, 5.1, FL, 1.05, .01); g.box(P['trimpk'], 7.01, 8.04, 4.68, 5.14, 1.05, 1.085, .008); g.box(P['steel'], 7.15, 7.45, 4.8, 5.04, 1.085, 1.2, .01); g.cb(P['black'], (7.3, 4.86, 1.27), (.26, .03, .17), rx=-15)
     for z in (1.35, 1.75, 2.15): 
         g.box(P['wood'], 7.68, 8.9, 4.2, 4.42, z, z + .025, .004); [(g.bar(P['steel'], (x_, 4.21, z - .1), (x_, 4.4, z - .005), .014), g.bar(P['steel'], (x_, 4.208, z - .12), (x_, 4.208, z), .014)) for x_ in (7.85, 8.72)]
         for k in range(7): (R.random() < .85) and plush(g, 7.8 + k * .165 + R.uniform(-.02, .02), 4.32, z + .025, R.uniform(.8, 1.2), R.randrange(12), 180 + R.uniform(-35, 35))
-    plush(g, 8.4, 4.8, 1.085, 1.4, 2, 180); g.done(col)
+    plush(g, 7.8, 4.92, 1.085, 1.4, 2, 180); g.done(col)
 
 
 def sides(col):
@@ -1260,9 +1360,9 @@ def sides(col):
     g.prism(pl, (0, Y0, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), [(X0, 3.2), (XU, 3.2), (XU, roof_h(XU) - .1), (5.5, roof_h(5.5) - .1), (X0, roof_h(X0) - .1)], .12, .001)
     window(g, T(X0 + 1.9, Y0, 1.35), 1.1, .95, 'frost', 1, True); window(g, T(X0 + 3.75, Y0, 1.5), .8, .8, 'frost', 1, True)
     # back (x = XB)
-    hb = [(1.0, 1.9, .3, 2.25), (3.6, 4.8, 1.35, 2.25), (5.6, 6.5, 1.5, 2.25), (2.35, 2.95, 1.7, 2.25)]
+    hb = [(1.0, 1.9, .3, 2.25), (3.6, 4.8, 1.35, 2.25), (5.9, 6.8, 1.5, 2.25), (2.5, 3.0, 1.7, 2.25)]
     wall_with(g, pl, (X1, Y0, 0), (0, 1, 0), (1, 0, 0), Y2 - Y0, .15, 3.4, hb, .12)
-    for a, w, z, h in ((3.6, 1.2, 1.35, .9), (5.6, .9, 1.5, .75), (2.35, .6, 1.7, .55)): window(g, T(X1, Y0 + a, z, 90), w, h, 'frost', 1, w > .8)
+    for a, w, z, h in ((3.6, 1.2, 1.35, .9), (5.9, .9, 1.5, .75), (2.5, .5, 1.7, .55)): window(g, T(X1, Y0 + a, z, 90), w, h, 'frost', 1, w > .8)
     # far end (y = Y2) and the wing's street side
     hf = [(1.2, 2.4, 1.4, 2.3), (3.4, 4.2, 1.6, 2.3)]
     wall_with(g, pl, (X1 - .002, Y2 - .001, 0), (-1, 0, 0), (0, 1, 0), X1 - 4.954, .15, 3.4, hf, .12)
@@ -1301,7 +1401,7 @@ def sides(col):
     g.box(P['rust'], 5.6, 6.4, 8.12, 8.49, zz(6) + .006, zz(6) + .013, .002)
     g.box(P['alu'], 4.822, 4.852, Y1, Y2 + .099, 3.283, 3.463, .004); g.box(P['alu'], 4.82, XB + .16, Y2 + .1, Y2 + .125, 3.26, 3.44, .004)
     g.tube(P['gutter'], [(XB + .22, Y1 + .02, 3.28), (XB + .22, Y2 + .1, 3.28)], .05, 14); 
-    g.tube(P['pvc'], [(XB + .22, 7.48, 3.26), (XB + .22, 7.48, 3.18), (XB + .05, 7.48, 3.08), (XB + .05, 7.48, .2)], .028, 12); [g.cyl(P['steel'], (XB + .05, 7.48, z), (XB + .05, 7.48, z + .025), .034, 12, .003) for z in (.9, 2.0, 2.9)]
+    g.tube(P['pvc'], [(XB + .22, 7.42, 3.26), (XB + .22, 7.42, 3.16), (XB + .05, 7.42, 3.04), (XB + .05, 7.42, .3), (XB + .13, 7.42, .2)], .028, 12); g.cyl(P['gutter'], (XB + .22, 7.42, 3.2), (XB + .22, 7.42, 3.255), .042, 14); g.box(P['steel'], XB + .06, XB + .26, 7.32, 7.52, .15, .162, .003); [g.box(P['black'], XB + .08 + q * .03, XB + .095 + q * .03, 7.34, 7.5, .16, .165, 0) for q in range(6)]; [g.cyl(P['steel'], (XB + .05, 7.42, z), (XB + .05, 7.42, z + .025), .034, 12, .003) for z in (.9, 2.0, 2.9)]
     for y in [7.55 + i * .75 for i in range(6)]: g.box(P['steel'], XB, XB + .2, y - .01, y + .01, 3.3, 3.325, .002)
     g.box(P['alu'], 7.0, 8.1, 8.6, 9.6, 3.35, 3.58, .01); g.box(P['frost'], 7.06, 8.04, 8.66, 9.54, 3.575, 3.595, .004); g.box(P['alu'], 7.54, 7.56, 8.62, 9.58, 3.58, 3.605, .002)
     for x, y, r in ((8.9, 9.2, .09), (9.6, 10.4, .11)): g.cyl(P['alu'], (x, y, 3.3), (x, y, 3.95), r, 18); g.lathe(P['alu'], (x, y, 3.93), (0, 0, 1), [(r * 1.9, 0), (r * 1.9, .02), (r * .5, .1), (.01, .11)], 18)
@@ -1357,7 +1457,7 @@ def sides(col):
         for y in (5.9, 6.8): g.box(P['steel'], x - .025, x + .025, y - .025, y + .025, 6.14, 6.75, .004)
     for a, b in (((8.75, 5.9), (9.65, 5.9)), ((9.65, 5.9), (9.65, 6.8)), ((9.65, 6.8), (8.75, 6.8)), ((8.75, 6.8), (8.75, 5.9))): g.bar(P['steel'], (*a, 6.74), (*b, 6.74), .05); g.bar(P['steel'], (*a, 6.2), (*b, 6.68), .02, .02)
     g.box(P['steel'], 8.7, 9.7, 5.85, 6.85, 6.76, 6.79, .004); g.lathe(P['tank'], (9.2, 6.35, 6.79), (0, 0, 1), [(.42, 0), (.44, .02), (.44, .3), (.455, .31), (.455, .34), (.44, .35), (.44, .66), (.455, .67), (.455, .7), (.44, .71), (.43, .9), (.3, .98), (.14, 1.0), (.14, 1.04), (.05, 1.06)], 32)
-    g.tube(P['copper'], [(9.2, 5.92, 6.85), (9.2, 5.8, 6.85), (9.2, 5.8, 6.2), (10.0, 5.8, 6.2), (10.0, 5.95, 6.2), (10.0, 5.95, 6.49), (10.31, 5.95, 6.49), (10.31, 5.95, 3.3), (10.25, 6.2, 3.1), (10.25, 6.2, .5)], .018, 10, .05)
+    g.tube(P['copper'], [(9.2, 5.92, 6.85), (9.2, 5.8, 6.85), (9.2, 5.8, 6.2), (10.0, 5.8, 6.2), (10.0, 5.95, 6.2), (10.0, 5.95, 6.49), (10.31, 5.95, 6.49), (10.31, 5.95, 3.3), (10.25, 6.14, 3.1), (10.25, 6.14, .42), (10.33, 6.14, .3)], .018, 10, .05)
     outdoor(g, T(7.0, 6.2, 6.26)); outdoor(g, T(7.0, 5.1, 6.26)); [g.box(P['conc'], 7.05 + q * .55, 7.2 + q * .55, y, y + .35, 6.14, 6.24, .006) for q in (0, 1) for y in (6.16, 5.06)]
     g.box(P['alu'], 8.5, 9.2, 4.5, 5.2, 6.14, 6.36, .008); g.cb(P['steel'], (8.85, 4.85, 6.38), (.74, .74, .035)); g.tube(P['chrome'], [(8.7, 4.55, 6.4), (8.7, 4.55, 6.45), (9.0, 4.55, 6.45), (9.0, 4.55, 6.4)], .01, 8)
     ax, ay = 6.62, 7.12; g.cyl(P['steel'], (ax, ay, 6.14), (ax, ay, 8.0), .02); g.bar(P['alu'], (ax - .5, ay, 7.8), (ax + .5, ay, 7.8), .014); [g.bar(P['alu'], (ax - .45 + i * .15, ay - .3 + i * .025, 7.815), (ax - .45 + i * .15, ay + .3 - i * .025, 7.815), .008) for i in range(7)]; [g.tube(P['steel'], [(ax, ay, 7.4), (ax + q[0], ay + q[1], 6.45)], .003, 5) for q in ((.5, .2), (-.18, -.6), (.7, -.4))]
@@ -1366,11 +1466,11 @@ def sides(col):
     # ---- pipes, meters, vents on the unseen walls
     for y, x, zt in ((Y0 - .06, 6.28, 3.3), (Y0 - .06, 10.02, 6.1)):
         g.tube(P['pvc'], [(x, y, zt), (x, y, .3), (x, y - .1, .18)], .035, 12); [(g.cyl(P['steel'], (x, y, z), (x, y, z + .03), .042, 12, .003), g.box(P['steel'], x - .015, x + .015, y, Y0, z, z + .03, .002)) for z in [.6 + i * 1.05 for i in range(int((zt - .7) / 1.05) + 1)]]
-    for i, x in enumerate((7.72, 7.98)): meterbox(g, T(x, Y0 - .01, 1.5)); g.tube(P['steel'], [(x + .1, Y0 - .04, 1.8), (x + .1, Y0 - .04, 3.2 - i * .1), (6.9, Y0 - .04, 3.2 - i * .1)] if i else [(x + .1, Y0 - .04, 1.8), (x + .1, Y0 - .04, 3.28)], .012, 8)
+    for i, x in enumerate((7.79, 8.01)): meterbox(g, T(x, Y0 - .01, 1.5)); g.tube(P['steel'], [(x + .1, Y0 - .04, 1.8), (x + .1, Y0 - .04, 3.2 - i * .1), (6.9, Y0 - .04, 3.2 - i * .1), (6.9, Y0 - .01, 3.2)] if i else [(x + .1, Y0 - .04, 1.8), (x + .1, Y0 - .04, 3.28)], .012, 8)
     # gas meter with its taps
-    g.box(P['acwhite'], 9.35, 9.6, Y0 - .19, Y0 - .03, .8, 1.15, .015); g.pic(P['meter'], (9.42, Y0 - .193, 1.09), (9.54, Y0 - .193, 1.09), (9.54, Y0 - .193, 1.03), (9.42, Y0 - .193, 1.03)); [g.tube(P['steel'], [(x, Y0 - .1, 1.14), (x, Y0 - .1, 1.32), (x + s * .2, Y0 - .1, 1.32), (x + s * .2, Y0 - .1, .18 if s > 0 else 2.6)], .014, 8, .04) for x, s in ((9.42, -1), (9.53, 1))]
+    g.box(P['acwhite'], 9.57, 9.82, Y0 - .19, Y0 - .03, .8, 1.15, .015); g.pic(P['meter'], (9.64, Y0 - .193, 1.09), (9.76, Y0 - .193, 1.09), (9.76, Y0 - .193, 1.03), (9.64, Y0 - .193, 1.03)); [g.tube(P['steel'], [(x, Y0 - .1, 1.14), (x, Y0 - .1, 1.32), (x + s * .2, Y0 - .1, 1.32), (x + s * .2, Y0 - .1, .18 if s > 0 else 2.6)], .014, 8, .04) for x, s in ((9.64, -.7), (9.75, .7))]
     # cooker hood style exhaust, louvre vents, cable run, wall lamp, notice board
-    for M, w, h in ((T(8.55, Y0, 2.45), .5, .4), (T(XB, 9.0, 2.6, 90), .5, .4), (T(7.0, Y2, 2.6, 180), .5, .4), (T(4.95, 9.0, 2.6, -90), .4, .35)):
+    for M, w, h in ((T(8.55, Y0, 2.45), .5, .4), (T(XB, 9.95, 2.62, 90), .5, .4), (T(7.65, Y2, 2.62, 180), .5, .4), (T(4.95, 9.0, 2.6, -90), .4, .35)):
         g.push(M); g.box(P['alu'], 0, w, -.06, 0, 0, h, .008); [g.cb(P['alu'], (w / 2, -.075, .04 + i * (h - .06) / 6), (w - .05, .05, .006), rx=-35, b=.001) for i in range(7)]; g.box(P['alu'], -.02, w + .02, -.14, 0, h, h + .015, .004); g.pop()
     for M in (T(9.9, Y0, 2.75), T(XB, 5.45, 2.55, 90), T(5.6, Y2, 2.6, 180), T(4.95, 9.6, 2.6, -90)):       # bulkhead lamps
         g.push(M); g.box(P['steel'], -.1, .1, -.05, 0, 0, .14, .01); g.ball(P['warm'], (0, -.06, .07), .055, (1.4, .8, .9), 14); [g.tube(P['steel'], [(x, -.05, .01), (x, -.12, .03), (x, -.12, .11), (x, -.05, .13)], .004, 6, .02) for x in (-.045, 0, .045)]; g.pop()
@@ -1387,21 +1487,21 @@ def sides(col):
     for y in (y0 - .08, y1 + .08): g.tube(P['steel'], [(XB + .05, y, 1.15), (XB + .65, y, 1.15), (XB + 1.0, y, .85), (XB + 1.0, y, .12)], .018, 10, .08); g.cyl(P['steel'], (XB + .65, y, .3), (XB + .65, y, 1.15), .014, 10)
     g.prism(P['metalroof'], (0, y0 - .2, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), [(XB, 2.55), (XB + .75, 2.38), (XB + .75, 2.41), (XB, 2.6)], y1 - y0 + .4, .004); [g.bar(P['steel'], (XB, y, 2.3), (XB + .6, y, 2.4), .025) for y in (y0 - .1, y1 + .1)]; [g.bar(P['rust' if k in (2, 7) else 'metalroof'], (XB, y0 - .18 + k * .14, 2.603), (XB + .76, y0 - .18 + k * .14, 2.415), .03, .018, .005) for k in range(10)]; g.box(P['rust'], XB + .74, XB + .765, y0 - .2, y1 + .2, 2.37, 2.415, .004)
     # units on brackets, gas bottles, bins, crates, ladder, tap
-    for y in (7.2, 8.3): 
-        outdoor(g, T(XB + .1, y, .27, 90)); [g.box(P['conc'], XB + .08, XB + .45, y + .08 + q * .5, y + .2 + q * .5, .15, .26, .006) for q in (0, 1)]
-        g.tube(P['pvc'], [(XB + .16, y + .86, .4), (XB + .04, y + .9, .5), (XB + .04, y + .9, 3.0), (XB - .02, y + .9, 3.05)], .03, 12, .06)
-    for y in (10.2, 10.55): g.lathe(P['gas'], (XB + .22, y, .15), (0, 0, 1), [(.13, 0), (.13, .03), (.15, .05), (.15, .95), (.1, 1.08), (.05, 1.1), (.05, 1.18), (.02, 1.2)], 22); g.tube(P['rubber'], [(XB + .22, y, 1.33), (XB + .1, y, 1.4), (XB + .04, y, 1.5)], .01, 8); g.cyl(P['brass'], (XB + .22, y, 1.3), (XB + .22, y, 1.38), .02, 10); g.lathe(P['steel'], (XB + .22, y, 1.38), (0, 0, 1), [(.035, 0), (.035, .015)], 10); g.lathe(P['yellow'], (XB + .22, y, .55), (0, 0, 1), [(.1505, 0), (.1515, .004), (.1515, .13), (.1505, .134)], 22); g.lathe(P['steel'], (XB + .22, y, 1.2), (0, 0, 1), [(.075, 0), (.08, .01), (.08, .16), (.07, .17)], 16); g.pic(P['warnp'], (XB + .372, y - .05, .68), (XB + .372, y + .05, .68), (XB + .372, y + .05, .58), (XB + .372, y - .05, .58))
-    g.box(P['steel'], XB, XB + .02, 10.0, 10.75, .9, .94, .003); g.tube(P['steel'], [(XB + .02, 10.05, .92), (XB + .38, 10.1, .92), (XB + .38, 10.65, .92), (XB + .02, 10.7, .92)], .006, 6)
-    bin_(g, XB + .32, 6.3, .15, 'blue'); bin_(g, XB + .32, 6.82, .15, 'steel'); crate(g, XB + .3, 4.35, .15, 'yellow', 88); crate(g, XB + .3, 4.35, .44, 'red', 93)
-    for s in (0, .4): g.bar(P['steel'], (XB + .12, 9.45 + s, .5), (XB + .12, 9.45 + s, 4.3), .03, .02)
-    for i in range(12): g.cyl(P['steel'], (XB + .12, 9.45, .7 + i * .3), (XB + .12, 9.85, .7 + i * .3), .011, 8)
-    for z in (1.0, 2.6): [g.bar(P['steel'], (XB, y, z), (XB + .12, y, z), .02) for y in (9.45, 9.85)]
+    for k, y in enumerate((7.14, 8.02)):
+        outdoor(g, T(XB + .14, y, .27, 90)); [g.box(P['conc'], XB + .12, XB + .49, y + .08 + q * .5, y + .2 + q * .5, .15, .26, .006) for q in (0, 1)]
+        ye = 9.0 + k * .09; g.tube(P['pvc'], [(XB + .2, y + .86, .34), (XB + .085, y + .9, .34 + k * .09), (XB + .085, ye, .34 + k * .09), (XB + .085, ye, 3.02), (XB - .02, ye, 3.08)], .026, 12, .05); [(g.cyl(P['steel'], (XB + .085, ye, z), (XB + .085, ye, z + .03), .032, 12, .003), g.box(P['steel'], XB, XB + .085, ye - .012, ye + .012, z, z + .03, .002)) for z in (1.4, 2.5)]
+    for y in (9.3, 9.62): g.lathe(P['gas'], (XB + .22, y, .15), (0, 0, 1), [(.13, 0), (.13, .03), (.15, .05), (.15, .95), (.1, 1.08), (.05, 1.1), (.05, 1.18), (.02, 1.2)], 22); g.tube(P['rubber'], [(XB + .22, y, 1.33), (XB + .1, y, 1.4), (XB + .04, y, 1.5)], .01, 8); g.cyl(P['brass'], (XB + .22, y, 1.3), (XB + .22, y, 1.38), .02, 10); g.lathe(P['steel'], (XB + .22, y, 1.38), (0, 0, 1), [(.035, 0), (.035, .015)], 10); g.lathe(P['yellow'], (XB + .22, y, .55), (0, 0, 1), [(.1505, 0), (.1515, .004), (.1515, .13), (.1505, .134)], 22); g.lathe(P['steel'], (XB + .22, y, 1.2), (0, 0, 1), [(.075, 0), (.08, .01), (.08, .16), (.07, .17)], 16); g.pic(P['warnp'], (XB + .372, y - .05, .68), (XB + .372, y + .05, .68), (XB + .372, y + .05, .58), (XB + .372, y - .05, .58))
+    g.box(P['steel'], XB + .03, XB + .05, 9.14, 9.78, .9, .94, .003); g.tube(P['steel'], [(XB + .05, 9.15, .92), (XB + .38, 9.17, .92), (XB + .38, 9.75, .92), (XB + .05, 9.77, .92)], .006, 6)
+    bin_(g, XB + .36, 6.42, .15, 'blue'); bin_(g, XB + .36, 6.9, .15, 'steel'); crate(g, XB + .3, 4.35, .15, 'yellow', 88); crate(g, XB + .3, 4.35, .44, 'red', 93)
+    for s in (0, .3): g.bar(P['steel'], (XB + .12, 10.98 + s, .5), (XB + .12, 10.98 + s, 4.2), .03, .02)
+    for i in range(12): g.cyl(P['steel'], (XB + .12, 10.98, .7 + i * .3), (XB + .12, 11.28, .7 + i * .3), .011, 8)
+    for z in (1.0, 2.6): [g.bar(P['steel'], (XB, y, z), (XB + .12, y, z), .02) for y in (10.98, 11.28)]
     # far end: pipes, meter, bench of pots
-    g.tube(P['pvc'], [(5.3, Y2 + .06, 3.4), (5.3, Y2 + .06, .2)], .035, 12); meterbox(g, T(8.6, Y2 + .01, 1.45, 180)); g.tube(P['steel'], [(8.5, Y2 + .04, 1.75), (8.5, Y2 + .04, 3.4)], .012, 8)
+    g.tube(P['pvc'], [(5.3, Y2 + .06, 3.4), (5.3, Y2 + .06, .2)], .035, 12); meterbox(g, T(7.5, Y2 + .01, 1.45, 180)); g.tube(P['steel'], [(7.4, Y2 + .04, 1.75), (7.4, Y2 + .04, 3.2)], .012, 8)
     g.box(P['wood'], 6.0, 7.2, Y2 + .1, Y2 + .4, .5, .54, .006); [g.box(P['wood'], x, x + .05, Y2 + .12, Y2 + .38, .15, .5, .004) for x in (6.1, 7.05)]; [pot(g, 6.2 + i * .4, Y2 + .25, .54, .9) for i in range(3)]
     # what weather and use left on the walls: runs under sills, vents and brackets, rust, damp, cracks, mended patches
     near, back, far, wing = (lambda x, z: T(x, Y0, z)), (lambda y, z: T(XB, y, z, 90)), (lambda x, z: T(x, Y2, z, 180)), (lambda y, z: T(4.95, y, z, -90)); q = random.Random(21)
-    for M, w in ((near(8.5, 2.44), .6), (back(6.3, 1.66), .7), (back(8.95, 2.59), .6), (back(5.0, 2.36), .9), (far(7.05, 2.59), .6), (wing(9.05, 2.59), .5)):
+    for M, w in ((near(8.5, 2.44), .6), (back(6.3, 1.66), .7), (back(9.9, 2.6), .6), (back(5.0, 2.36), .9), (far(7.7, 2.6), .6), (wing(9.05, 2.59), .5)):
         k = q.randrange(4); stain(g, M, w, q.uniform(.55, 1.05), 'drip%d' % k); stain(g, M, w * .5, q.uniform(.3, .6), 'drip2', w * q.uniform(.1, .45), -.006)
     for k, (M, w, h) in enumerate(((back(8.72, 3.3), .5, .95), (near(7.55, 3.2), .45, .85), (back(10.35, 3.25), .5, .95), (far(6.65, 3.25), .5, .9), (near(5.9, 3.2), .55, .85), (far(8.2, 3.1), .8, 1.4), )): stain(g, M, w, h, 'crack%d' % (k % 4), 0, -.003)
     for k, (M, w, h) in enumerate(((near(4.6, 1.75), .3, .35), (near(6.05, 2.75), .42, .3), (near(9.9, 2.2), .34, .5), (back(4.0, 2.4), .3, .45), (back(11.0, 2.9), .42, .5), (far(10.22, 2.0), .3, .5), (far(6.2, 2.9), .5, .3), (far(5.2, 1.7), .3, .36), (wing(11.42, 2.5), .32, .4), (wing(8.1, 2.95), .36, .26), )):
@@ -1418,11 +1518,11 @@ def sides(col):
     g.tube(P['rubber'], [(7.85, 6.3, 6.16), (8.4, 6.0, 6.155), (8.5, 5.3, 6.155), (8.6, 5.2, 6.16)], .012, 8, .1); g.tube(P['pvc'], [(7.86, 5.3, 6.2), (8.1, 4.45, 6.17), (XB - .2, 4.35, 6.17)], .02, 8, .1); g.lathe(P['steel'], (XB - .25, 7.0, 6.14), (0, 0, 1), [(.09, 0), (.09, .01), (.05, .03), (.02, .032)], 16)
     sg = Geo('arcade_stains')
     for M, w, h, m, x, y in STAINS: sg.push(M); sg.pic(P[m], (x, y, 0), (x + w, y, 0), (x + w, y, -h), (x, y, -h)); sg.pop()
-    STAINS.clear(); sg.done(col)
+    STAINS.clear(); solo(sg.done(col), 'arcade_solo_stains')
     # tap and hose on the near flank
     g.cyl(P['brass'], (6.6, Y0, .75), (6.6, Y0 - .1, .75), .014, 10); g.lathe(P['blue'], (6.6, Y0 - .08, .75), (0, 0, 1), [(.03, .02), (.03, .035)], 10)
     for k in range(5): g.tube(P['green'], [(6.75 + (.16 + .012 * k) * math.cos(t), Y0 - .05 - .012 * k, .72 + (.16 + .012 * k) * math.sin(t)) for t in [i * 2 * math.pi / 24 for i in range(25)]], .009, 6, .001)
-    g.done(col)
+    solo(g.done(col), 'arcade_solo_annexe')
 
 
 def props(col):
@@ -1436,11 +1536,12 @@ def lights(col):
     for i, (x, y, c, w) in enumerate(((5.7, 5.7, '#e088ff', 18), (7.9, 5.6, '#c080ff', 30), (6.3, 8.6, '#b080ff', 18), (8.2, 8.9, '#a478ff', 18))): A('room%d' % i, 'AREA', (x, y, 3.05), c, w, .9, sy=1.6)
     A('up1', 'AREA', (6.6, 6.0, 2.55), '#c070ff', 16, 2.6, rot=(180, 0, 0), sy=2.4); A('up2', 'AREA', (7.6, 8.7, 2.55), '#ff58c8', 32, 3.6, rot=(180, 0, 0), sy=1.8)
     A('cabfill', 'AREA', (8.1, 9.0, .9), '#8a78ff', 4, 1.8, rot=(90, 0, 0), sy=.8)
-    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 78, 3.6, sy=.5).data.spread = math.radians(50); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 9, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ff9ac4', 6, .1); A('clawin2', 'POINT', (5.75, 10.3, 1.68), '#ff9ac4', 6, .1)
-    A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#e8f4e0', 3.6, .1, rot=(0, -62, 0), sy=1.5)
-    A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('lampw', 'POINT', (4.7, 9.6, 2.55), '#ffc07a', 12, .06)
+    A('neon', 'AREA', (8.7, 10.7, 2.84), '#ff4fb0', 5, 2.0, sy=.1); A('pool', 'AREA', (7.9, 9.75, 2.7), '#ff70c0', 78, 3.6, sy=.5).data.spread = math.radians(50); A('claw', 'AREA', (6.7, 10.0, 1.6), '#ff86c8', 9, .7, rot=(90, 0, 0), sy=.9); A('clawin', 'POINT', (6.7, 10.3, 1.68), '#ff9ac4', 6, .1); A('clawin2', 'POINT', (9.3, 6.3, 1.68), '#ff9ac4', 6, .1)
+    A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#ece8b4', 3.6, .1, rot=(0, -62, 0), sy=1.5)
+    A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('solo_lampw', 'POINT', (4.7, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
     for k, (x, y, z, w_) in enumerate(((7.07, Y0 - .28, 1.85, 9), (8.75, Y0 - .28, 1.9, 7), (XB + .28, 8.2, 1.8, 9), (XB + .28, 10.0, 1.9, 7), (8.4, Y2 + .28, 1.85, 9), (6.4, Y2 + .28, 1.9, 7), (XU - .35, 5.05, 5.2, 7), (XU - .35, 6.5, 5.2, 5), (XB + .3, 5.15, 5.0, 8), (7.8, Y0 - .3, 5.0, 9), (8.3, Y1 + .35, 5.0, 9))): A('win%d' % k, 'POINT', (x, y, z), '#ffca8c', w_, .25)
+    for k, (p_, c_) in enumerate(GLOWS): A('scr%d' % (k + 1), 'POINT', p_, {'0': '#30e8e0', '1': '#ff50c0', '2': '#6080ff', '3': '#ff9a60', '4': '#80e0ff', '5': '#b070ff', '6': '#ff60d8'}[c_], .55, .06)
     A('office', 'AREA', (8.2, 5.6, 5.9), '#ffc88a', 60, 1.6); A('officeS', 'POINT', (6.9, 5.4, 5.5), '#ffc88a', 10, .15)
     A('store', 'POINT', (9.6, 5.8, 5.6), '#ffb070', 16, .1); A('back2', 'POINT', (7.7, 6.8, 5.3), '#ffd8a8', 14, .1); A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
 
@@ -1449,7 +1550,7 @@ F = {}
 P = {}
 def build(collection, with_lights=True):
     global P, F
-    R.seed(7); _M.clear(); PARTS.clear(); SCREENS.clear(); d = os.path.join(bpy.utils.resource_path('LOCAL'), 'datafiles', 'fonts')
+    R.seed(7); _M.clear(); PARTS.clear(); SCREENS.clear(); GLOWS.clear(); d = os.path.join(bpy.utils.resource_path('LOCAL'), 'datafiles', 'fonts')
     F = {'jp': bpy.data.fonts.load(os.path.join(d, 'Noto Sans CJK Regular.woff2'), check_existing=True), 'bold': bpy.data.fonts.load(os.path.join(d, 'Inter.woff2'), check_existing=True)}
     P = palette()
     for f in (facade, roof, sign, room, sides, props): f(collection)
@@ -1479,7 +1580,7 @@ def context(col, block=True):
         g.box(dk, 5.12, 5.36, 8.0, 8.14, 4.1, 4.24, .03); g.box(dk, 4.62, 8, 8.1, 8.14, 4.86, 4.92, .01)
         for i in range(34): g.box(wd, 4.615, 4.7, 7.82 + i * .145, 7.82 + (i + 1) * .145 - .009, .15, 3.0, .004)
     else:                       # a town in the haze, for the walk-round
-        dim = glow('far', '#ffa860', .7); hz = [pm('hz%d' % k, c, .95, bump=0, grime=.0, emit=(.12, .2, .3)[k]) for k, c in enumerate(('#33284e', '#4a3158', '#6a3e5c'))]; g.box(road, -70, 80, -70, 80, -.12, -.015, 0); q = random.Random(12)
+        dim = glow('far', '#ffa860', .7); hz = [pm('hz%d' % k, c, .95, bump=0, grime=.0, var=0, scale=.02, emit=(.16, .3, .5)[k]) for k, c in enumerate(('#33284e', '#4a3158', '#6a3e5c'))]; g.box(road, -70, 80, -70, 80, -.12, -.015, 0); q = random.Random(12)
         for i in range(96):
             a = i / 96 * 6.283 + q.uniform(-.03, .03); k = i % 3; rr = (27, 35, 46)[k] + q.uniform(-1, 2); w, h = q.uniform(3.2, 6.4), q.uniform(2.6, 4.4) + k * 1.1; M = Matrix.Translation((7.4 + math.cos(a) * rr, 7 + math.sin(a) * rr, -.02)) @ Matrix.Rotation(a + math.pi / 2, 4, 'Z'); g.push(M)
             g.box(hz[k], -w / 2, w / 2, -2, 2, 0, h, .02)
@@ -1492,19 +1593,19 @@ def context(col, block=True):
     for i in range(16): g.box(road, 5.9 + i * .06, 5.93 + i * .06, 2.62, 2.9, SW - .002, SW + .002, .001)
     g.lathe(P['steel'], (3.7, 5.2, SW - .01), (0, 0, 1), [(.3, 0), (.3, .012), (.27, .014)], 32); [g.box(P['black'], 3.7 - .2, 3.7 + .2, 5.0 + i * .08, 5.03 + i * .08, SW, SW + .005, .001) for i in range(6)]
     for y0 in (1.0, 4.2, 7.4, 10.6): g.box(P['white'], 2.28, 2.4, y0, y0 + 2.9, -.002, .003, .001)
-    if block: g.lathe(P['cream'], (4.47, 8.22, 2.44), (0, 0, 1), [(.055, 0), (.045, .06), (.02, .1)], 14); g.tube(P['black'], [(4.47, 8.22, 2.54), (4.47, 8.22, 2.62), (4.62, 8.22, 2.6)], .01, 8); lamp('nbl', 'POINT', (4.42, 8.2, 2.4), '#ffb070', 3.2, .05, collection=col)
+    if block: g.lathe(P['cream'], (4.47, 8.22, 2.44), (0, 0, 1), [(.055, 0), (.045, .06), (.02, .1)], 14); g.tube(P['black'], [(4.47, 8.22, 2.54), (4.47, 8.22, 2.62), (4.62, 8.22, 2.6)], .01, 8); lamp('nbl', 'POINT', (4.42, 8.2, 2.4), '#ff9458', .5, .05, collection=col)
     g.done(col)
 
 
 def dusk(front):
     """The kit's evening; the painted view adds the last red on the big unit's edge and keeps the doorway's spill low."""
-    kit.evening_light(.95, 1, 1.1) if front else kit.evening_light(1.5, 3.2, 2.9); c = bpy.context.scene.collection
+    kit.evening_light(.95, .25, 1.1) if front else kit.evening_light(1.5, 3.2, 2.9); vivid_pass(); c = bpy.context.scene.collection
     if not front:
-        for n, k in (('sign', 5), ('signup', 3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 2.4), ('room1', 2.4), ('room2', 2.2), ('room3', 2.2), ('flank', 2), ('farend', 2), ('lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
+        for n, k in (('sign', 3), ('signup', 1.3), ('door', 5), ('blade', 3.4), ('vend', 2.2), ('room0', 2.4), ('room1', 2.4), ('room2', 2.2), ('room3', 2.2), ('flank', 2), ('farend', 2), ('solo_lampw', 2), ('backdoor', 2.2)): bpy.data.lights['arc_' + n].energy *= k
         o = lamp('low_sun', 'SUN', (0, 0, 9), '#ff7a4a', 3.2, .05, collection=c); o.rotation_euler = Vector((-.42, 1, .33)).to_track_quat('Z', 'Y').to_euler(); o.data.angle = .3      # the last sun down the street, where the painting has it
     if front:
-        bpy.data.lights['arc_door'].energy *= .05; bpy.data.lights['arc_room0'].energy *= .3; bpy.data.lights['arc_room1'].energy *= .45; bpy.data.lights['arc_sign'].energy *= .3; bpy.data.lights['arc_signup'].energy *= .34; lamp('low', 'AREA', (4.35, 6.3, 2.64), '#cfe8dc', 1.1, .06, rot=(0, -30, 0), sy=1.3, collection=c)
-        o = lamp('rim', 'SPOT', (4.72, 8.1, 6.75), '#ff6a34', 700, .05, collection=c); o.rotation_euler = Vector((-.42, 1.05, 2.35)).to_track_quat('Z', 'Y').to_euler(); o.data.spot_size = .24; o.data.spot_blend = .3
+        bpy.data.lights['arc_door'].energy *= .05; bpy.data.lights['arc_room0'].energy *= .3; bpy.data.lights['arc_room1'].energy *= .45; bpy.data.lights['arc_sign'].energy *= .2; bpy.data.lights['arc_signup'].energy *= .22; lamp('low', 'AREA', (4.35, 6.3, 2.64), '#cfe8dc', .6, .06, rot=(0, -30, 0), sy=1.3, collection=c)
+        o = lamp('rim', 'SPOT', (4.72, 8.1, 6.75), '#ff6a34', 700, .05, collection=c); o.rotation_euler = Vector((-.40, 1.08, 2.28)).to_track_quat('Z', 'Y').to_euler(); o.data.spot_size = .15; o.data.spot_blend = .2
 
 
 SHOTS = {  # name: (eye, target, lens, size)
@@ -1545,13 +1646,10 @@ def export_glb(col, path):
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = gi; v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'Col'; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1
         nt.links.new(t.outputs[0], x.inputs[6]); nt.links.new(v.outputs[0], x.inputs[7]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
         n = nt.nodes.new('ShaderNodeTexImage'); n.image = ni; k = nt.nodes.new('ShaderNodeNormalMap'); k.inputs[0].default_value = .6; nt.links.new(n.outputs[0], k.inputs[1]); nt.links.new(k.outputs[0], b.inputs['Normal']); return m
-    # GAME's gold as a little ramp
-    rp = np.zeros((16, 4, 3), np.float32)
-    for i in range(16): t = 1 - i / 15; a, b_, c = Px.c('#ffa90a'), Px.c('#ffd21e'), Px.c('#fff4b8'); rp[i] = a + (b_ - a) * t * 2 if t < .5 else b_ + (c - b_) * (t * 2 - 1)
-    gold = picture('gamegold', rp, 1.15); gold.node_tree.nodes['Image Texture'].interpolation = 'Linear'
     for m in bpy.data.materials:
         if 'src' in m:
             t = m.node_tree.nodes['Image Texture']; t.image = bpy.data.images[m['src']]; m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = max(.35, m['emit'])
+        if 'hex' in m: m.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = lin(m['hex'])
     obs = [o for o in col.objects if o.type == 'MESH']
     for o in obs:
         me = o.data; ao = me.color_attributes.new('AO', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = ao
@@ -1570,7 +1668,6 @@ def export_glb(col, path):
         for k, m in enumerate(mats):
             w = lm == k
             if not w.any(): continue
-            if m.name.startswith('arc_gameY'): uv[w, 1] = np.clip((co[w, 2] - 2.765) / .16, .02, .98); uv[w, 0] = .5; mats[k] = gold; continue
             if m['kind'] != 'solid': continue
             p = np.array(m['p'][:]); st = lambda x, lo, hi: np.clip((x - lo) / (hi - lo), 0, 1); mx = lambda c, f, d: c * (1 - f[:, None]) + np.asarray(d) * f[:, None]
             c = mx(p[None, :3], st(n1[w], .3, .7), p[3:6]) * (1 + (pv[w, 1:2] - .5) * p[6]); dk = p[:3] * .22; c = mx(c, st(n2[w], .45, .75) * p[11], dk)
