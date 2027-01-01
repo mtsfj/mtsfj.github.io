@@ -96,6 +96,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
+    crisp, size_ = crisp if isinstance(crisp, tuple) else (crisp, 1.0)
     N = Net(name); m = N.m
     base = lin(base); alt = lin(alt) if alt else tuple(v * .62 for v in base)
     pv = N.attr('pv'); edge = N.attr('edge')
@@ -125,7 +126,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         dirt = N.math('MULTIPLY', N.math('MULTIPLY', N.step(s, .5, .72), N.step(s2, .4, .6)), streak)
     if grime:
         z = N.n('SeparateXYZ'); N.put(z.inputs[0], N.pos())
-        low = N.math('MULTIPLY', N.step(z.outputs[2], 1.25, .1), N.step(N.math('ADD', N.noise(16, 8, .78), N.math('MULTIPLY', N.step(z.outputs[2], .9, .2), .09)), .50, .58) if crisp else N.step(N.noise(dirt_scale, 5, .7), .28, .62) if dirt_scale < 9 else N.step(N.noise(dirt_scale, 7, .78), .46, .70))
+        low = N.math('MULTIPLY', N.step(z.outputs[2], 1.25, .1), N.step(N.math('ADD', N.noise(16, 8, .78), N.math('MULTIPLY', N.step(z.outputs[2], .9, .2), .09)), .50, .58) if crisp and dirt_scale >= 9 or crisp and size_ == 1 else N.step(N.noise(dirt_scale, 5, .7), .28, .62) if dirt_scale < 9 else N.step(N.noise(dirt_scale, 7, .78), .46, .70))
         g = N.math('MULTIPLY', low, grime * damp * 1.6)
         if ao:
             a = N.n('AmbientOcclusion', samples=4); a.inputs['Distance'].default_value = .22
@@ -145,7 +146,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
         fine_ = dirt_scale >= 9; at_ = N.math('ADD', .02, N.math('MULTIPLY', edge, 1.5), clamp=True) if fine_ else 1.0        # (a small thing chips at its joints and rims)
         for sc, lo, k in ((15, .618, 1.0), (48, .640, .8)):
-            sc = sc * 7 if fine_ else sc; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
+            sc = sc * 7 if fine_ else sc * size_; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
             c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), N.math('MULTIPLY', k, crisp * .55)), col, lin((26, 24, 34)))
             col = N.mix(N.math('MULTIPLY', N.step(c_, lo, lo + .006), N.math('MULTIPLY', k, crisp)), col, lin(wear) if wear else tuple(v * 1.5 for v in base))
         if not fine_:

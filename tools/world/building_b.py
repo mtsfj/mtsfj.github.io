@@ -36,11 +36,11 @@ def U(y):
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('b_' + k, *a, **kw))
-    P('plaster', (82, 88, 110), (69, 75, 95), wear=(100, 108, 136), wear_amt=.6, streak=.25, bump=.42, stucco=2.0, mottle=.6, cracks=.35, broad=.35, damp=1.0, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
-    P('plaster2', (83, 89, 109), (70, 76, 94), wear=(104, 110, 136), wear_amt=.5, streak=.25, bump=.42, stucco=2.0, mottle=.6, cracks=.3, broad=.3, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
+    P('plaster', (82, 88, 110), (69, 75, 95), wear=(100, 108, 136), wear_amt=.6, streak=.25, bump=.42, stucco=2.0, mottle=.6, cracks=.35, crisp=(.28, .42), broad=.35, damp=1.0, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
+    P('plaster2', (83, 89, 109), (70, 76, 94), wear=(104, 110, 136), wear_amt=.5, streak=.25, bump=.42, stucco=2.0, mottle=.6, cracks=.3, crisp=(.28, .42), broad=.3, rough=.88, spec=.12, grain=90, grain_amt=.22, tone=.05, rise=(1.0, .88, 8.8, 1.75))
     P('trim', (88, 94, 114), (75, 81, 100), wear=(128, 134, 164), streak=.3, bump=.2, stucco=.6, rough=.82, spec=.12, grain=90, tone=.08, rise=(1.0, .88, 8.8, 1.75))
     P('concrete', (112, 112, 122), (84, 86, 98), wear=(156, 154, 156), grime=.6, streak=.4, bump=.3, rough=.85, cracks=.5)
-    P('party', (134, 134, 150), (112, 114, 132), wear=(146, 144, 150), streak=.4, bump=.4, stucco=1.8, broad=.6, rough=.92, cracks=.4, grain=90, grain_amt=.24, tone=.05)
+    P('party', (134, 134, 150), (112, 114, 132), wear=(146, 144, 150), streak=.4, bump=.4, stucco=1.8, broad=.6, crisp=(.5, .36), rough=.92, cracks=.4, grain=90, grain_amt=.24, tone=.05)
     P('party2', (108, 106, 118), (84, 84, 102), wear=(140, 136, 140), streak=.5, bump=.5, stucco=1.2, rough=.92, cracks=.5, grain=90, grain_amt=.3)
     P('block', (124, 122, 128), (98, 98, 108), wear=(150, 146, 148), streak=.4, bump=.6, stucco=1.5, rough=.95, grain=120, grain_amt=.3, tone=.3)
     P('siding', (100, 112, 150), (84, 96, 134), wear=(136, 138, 158), tone=.20, streak=.35, rough=.6, wood='x')
@@ -419,9 +419,13 @@ def picture(g, M, u0, v0, u1, v1, art=0, frame='darkz'):
             top = [(u0 + .03 + (w - .06) * i / 12, v + h * .10 + A * math.sin(i * 1.1 + k * 2)) for i in range(13)]
             g.prism(M[('wallblue', 'navycup', 'blueplas', 'wallblue', 'book3')[k]], [(u0 + .03, v), (u1 - .03, v)] + top[::-1], .021, .0222 + .0004 * (n - k), 0)
         g.cyl(M['yellow'], (u0 + w * .74, v0 + h * .80, .021), (u0 + w * .74, v0 + h * .80, .0225), min(w, h) * .075, seg=24, bev=.0004)
-    else:
-        for k in range(4):
-            g.box(M[f'book{(k + art) % 6}'], (u0 + .035, v0 + .04 + k * h * .2, .021), (u1 - .035 - .05 * (k % 2), v0 + .04 + k * h * .2 + h * .12, .024), .0005)
+    else:                                                    # a hand-lettered card: what the house serves
+        head, rows = (('珈琲', ('ブレンド 420', 'アメリカン 400', 'カフェオレ 480', 'ココア 500')), ('軽食', ('トースト 350', 'たまごサンド 600', 'ナポリタン 850', 'カレー 900')), ('甘味', ('プリン 450', 'あんみつ 550', 'チーズケーキ 500', 'みつ豆 480')))[(art - 1) % 3]
+        g.box(M[('red', 'green', 'navycup')[(art - 1) % 3]], (u0 + .02, v1 - .02 - h * .22, .021), (u1 - .02, v1 - .02, .0225), .0003)
+        g.at(cx, v1 - .02 - h * .11, .0225); g.text(M['paper'], head, h * .15, .0006); g.pop()
+        for k, t in enumerate(rows):
+            g.at(cx, v1 - h * (.37 + k * .155), .021); g.text(M['ink'], t, min(h * .072, w * .105), .0005); g.pop()
+
 
 
 def awning_small(g, M, u0, u1, v, d=.6, drop=.28):
@@ -898,10 +902,10 @@ def ragged(g, m, u0, v0, u1, v1, depth, w):
         for i in range(n):
             t0, t1 = i / n, (i + 1) / n
             q0 = (ax[0] + (bx[0] - ax[0]) * t0 - nx * .02, ax[1] + (bx[1] - ax[1]) * t0 - ny * .02); q1 = (ax[0] + (bx[0] - ax[0]) * t1 - nx * .02, ax[1] + (bx[1] - ax[1]) * t1 - ny * .02)
-            g.prism(m, [q0, q1, pts[i + 1], pts[i]], -.03, w + .0009 * lay_, .0, .5)
+            g.prism(m, [q0, q1, pts[i + 1], pts[i]], -.03, w - .0009 * lay_, .0, .5)
     if depth:
         for cu, cv, sx, sy in ((u0, v0, 1, 1), (u1, v0, -1, 1), (u1, v1, -1, -1), (u0, v1, 1, -1)):      # the corners never square
-            k = R.uniform(.16, .30); h = R.uniform(.12, .24); g.prism(m, [(cu - sx * .02, cv - sy * .02), (cu + sx * k, cv - sy * .02), (cu + sx * k * .8, cv + sy * h * .22), (cu + sx * k * .42, cv + sy * h * .42), (cu + sx * k * .25, cv + sy * h * .85), (cu - sx * .02, cv + sy * h)], -.034, w + .0045, .0, .5)
+            k = R.uniform(.16, .30); h = R.uniform(.12, .24); g.prism(m, [(cu - sx * .02, cv - sy * .02), (cu + sx * k, cv - sy * .02), (cu + sx * k * .8, cv + sy * h * .22), (cu + sx * k * .42, cv + sy * h * .42), (cu + sx * k * .25, cv + sy * h * .85), (cu - sx * .02, cv + sy * h)], -.034, w - .0045, .0, .5)
 
 
 def party(g, M):
@@ -921,7 +925,7 @@ def party(g, M):
                     g.box(M['block'], (p, v, -.13), (q, min(v + .185, d + .02), -.048), .008, jit=.0015)
                 u += .395
             v += .195; row += 1
-        ragged(g, M['party'], a, c, b, d, .085 if b - a > .5 else .0, .005 if b - a > .5 else .001)
+        ragged(g, M['party'], a, c, b, d, .085 if b - a > .5 else .0, -.0006 if b - a > .5 else -.0006)
     for h, fr in ((A, 'alu'), (C_, 'frame'), (E, 'alu')):
         window(g, M, *h, pane='frost', set_=.09, frame=fr, sill=True)
     window(g, M, *B, pane='frost', set_=.09, frame='alu', panes=1); window(g, M, *G_, pane='frost', set_=.09, frame='frame', bars=1)
