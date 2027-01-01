@@ -114,6 +114,28 @@ def fences(col):
     b.done(coll=col)
 
 
+def lane_floor(col):
+    """what lies on the two lanes' tar: the covered drain along the houses, a long trench made good, mends of other years,
+    a cement step patch and a round cover, so that no stretch of it is bare"""
+    b = B('lane_floor', 4)
+    q = np.random.default_rng(44)
+    for s in (-1, 1):
+        al.paving(b, *sorted((s * 17.24, s * 17.72)), -27.4, 26.8, .137, sx=.48, sy=1.2, m_='concrete', bond=False)
+        y = -26.0
+        while y < 25:                                                            # (a trench down the middle, mended in lengths)
+            L = q.uniform(3.5, 7.5)
+            x, w = s * 16.35 + q.uniform(-.06, .06), q.uniform(.26, .36)
+            b.poly([(x - w, y, .1262), (x + w, y + .04, .1262), (x + w, y + L, .1262), (x - w, y + L - .05, .1262)], ('asphalt', 'stone_dark', 'asphalt')[int(q.integers(3))])
+            y += L + q.choice([0.0, 1.6, 3.0])
+        for k in range(9):                                                       # (older mends, each of its own outline)
+            cx, cy, r = s * q.uniform(15.75, 16.85), -25 + k * 5.7 + q.uniform(-1, 1), q.uniform(.45, .85)
+            a = np.linspace(0, 2 * np.pi, 8)[:-1] + q.uniform(-.25, .25, 7)
+            X = np.clip(cx + np.cos(a) * r * q.uniform(.75, 1.1, 7), *sorted((s * 15.27, s * 17.22)))
+            b.poly([(float(u), float(cy + math.sin(t) * r * 1.5), .1240 + k % 2 * .0008) for u, t in zip(X, a)], ('stone_dark', 'asphalt', 'concrete')[k % 3])
+        b.lathe([(.33, .0), (.33, .012), (.30, .014), (0, .013)], mat('steel'), 14, m=T_((s * 15.9, 3.0 * s, .122)))
+    b.done(coll=col)
+
+
 def lane_houses(col):
     """the neighbours on the other side of the lanes: simple, closed, each its own colour and roof"""
     W = lambda *q, **k: ('win', *q, {**dict(inside='curtain', sash=1), **k})
@@ -131,6 +153,11 @@ def lane_houses(col):
         (1, -16.8, 6.2, 6.4, 2, 'x', 'tile_brown', ('plain', 'cream'), None, [W(-2.0, .9, -.4, 2.0), ('pdoor', 1.2, 0, 2.0, 2.0)], [W(-1.6, .6, .0, 1.7, cloth_='curtain_b'), W(1.0, .7, 1.9, 1.6, inside='frost')]),
     ]
     for i, (s, y, w, d, fl, ax, roof, w1, w2, f1, f2) in enumerate(H):
+        if i in (4, 9):                                                          # (the lanes' far ends: seen from afar)
+            b = B('lane_house_%d' % i, 200 + i)
+            al.neighbour(b, (s * 18.15, y, GL), '-X' if s > 0 else '+X', w, d, fl, ax, 'cream', roof, 27, 240 + i)
+            b.done(coll=col)
+            continue
         def more(b, S, h, i=i, w=w):
             if i % 2:
                 al.meter(b, S['front'], .9 if i != 1 else -.6, 1.5)
@@ -141,13 +168,13 @@ def lane_houses(col):
 
 
 def second_row(col):
-    """the roofs behind: fourteen plain houses, no two alike, and the trees between them"""
+    """the roofs behind: twelve plain houses, no two alike, and the trees between them"""
     b = B('second_row', 3)
     r = kit.rng('second_row')
     walls, roofs = ('grey', 'cream', 'mist', 'rose', 'brown', 'navy', 'ochre', 'smoke', 'white'), ('tile', 'tile_blue', 'tile', 'tile_brown', 'tile', 'tin_red')
     i = 0
     for s in (-1, 1):
-        for x, ys in ((30.5, (17.0, 4.5, -8.5, -21.5)), (43.0, (11.5, -5.0, -19.0))):
+        for x, ys in ((30.5, (17.0, 3.5, -11.0)), (43.0, (9.0, -12.5)), (55.5, (-1.5,))):
             for y in ys:
                 w, d, f = r.uniform(6.2, 8.4), r.uniform(5.6, 7.2), 1 if r.random() < .3 else 2
                 al.neighbour(b, (s * (x + r.uniform(-1.2, 1.2)), y + r.uniform(-1, 1), GL), r.choice(('-X', '+X', '-Y', '+Y', 7, -84)), w, d, f, 'xy'[i % 2], walls[(i * 4 + (s > 0)) % 9], roofs[(i * 5 + 1) % 6], r.uniform(23, 30), i)
@@ -189,22 +216,22 @@ def slope_and_wood(col):
     b.done(coll=col)
     b = B('wood', 5)
     k = 0
-    P = [(x, 47.5) for x in (47.5, 54, 63)] + [(48.5, 21.5), (54.5, 23.5), (62, 20), (70, 12), (68, -4), (70, -20), (62, -33), (33, -35)]
+    P = [(x, 47.8) for x in (48.0, 56, 66)] + [(50.0, 21.0), (60, 19.5), (70, 8), (69, -14), (60, -33), (33, -35)]
     for s in (-1, 1):                                                            # (single trees: between them one sees the town)
         for x, y in P:
-            al.far_tree(b, (s * x + q.uniform(-2, 2), y + q.uniform(-1.5, 1.5), GL), q.uniform(5.5, 8.0), q.uniform(2.3, 3.1), 400 + k, ('green', 'bushy', 'maple', 'green', 'blossom')[k % 5], 112, .52)
+            al.far_tree(b, (s * x + q.uniform(-2, 2), y + q.uniform(-1.5, 1.5), GL), q.uniform(5.5, 8.0), q.uniform(2.3, 3.1), 400 + k, ('green', 'bushy', 'maple', 'green', 'blossom')[k % 5], 155, .50)
             k += 1
         for i, (x, y, z, h) in enumerate(((9, -66, -3.0, 2.6), (15, -61, -2.0, 2.3), (23, -69, -3.8, 4.0), (31, -60, -1.9, 3.2), (42, -66, -3.0, 4.4), (55, -62, -2.2, 4.2))):
-            al.far_tree(b, (s * x + q.uniform(-2, 2), y, z), h, h * .52, 450 + k + i, ('bushy', 'green', 'maple', 'green', 'blossom', 'bushy')[i], 60, .48)      # (on the slope under the railing, low: one sees over them)
+            al.far_tree(b, (s * x + q.uniform(-2, 2), y, z), h, h * .52, 450 + k + i, ('bushy', 'green', 'maple', 'green', 'blossom', 'bushy')[i], 84, .42)      # (on the slope under the railing, low: one sees over them)
         # a low hedge along the quarter's edge, and the fence at the back of the last gardens
-        al.thicket(b, *sorted((s * 77.5, s * 79.0)), -48, 50, GL, 1.1, 90, 'bushy', 700 + (s > 0))
-        al.thicket(b, *sorted((s * 22.0, s * 78)), -49.4, -48.2, GL, 1.1, 60, 'green', 710 + (s > 0))
+        al.thicket(b, *sorted((s * 77.5, s * 79.0)), -48, 50, GL, 1.1, 40, 'bushy', 700 + (s > 0))
+        al.thicket(b, *sorted((s * 22.0, s * 78)), -49.4, -48.2, GL, 1.1, 40, 'green', 710 + (s > 0))
     b.done(coll=col)
 
 
 def build(collection):
     al.LIGHT[0] = True
-    for f in (fences, lane_houses, second_row, slope_and_wood):
+    for f in (fences, lane_floor, lane_houses, second_row, slope_and_wood):
         f(collection)
     al.LIGHT[0] = False
     for o in collection.all_objects:
