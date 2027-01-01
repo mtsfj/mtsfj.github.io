@@ -1764,12 +1764,16 @@ def grain(kind, tmp):
     e = _node(t, 'ShaderNodeEmission'); cc = _node(t, 'ShaderNodeCombineColor')
     for i, k in enumerate(SOCK[kind][1:]): t.links.new(ref(k), cc.inputs[i])
     t.links.new(cc.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], next(x for x in t.nodes if x.type == 'OUTPUT_MATERIAL').inputs[0]); me.materials.append(mc)
-    o = bpy.data.objects.new('t', me); sc = bpy.data.scenes.new('bake'); sc.collection.objects.link(o); c = bpy.data.cameras.new('t'); c.type = 'ORTHO'; c.ortho_scale = q; co = bpy.data.objects.new('t', c); co.location = (q / 2, -2, q / 2); co.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(co)
+    o = bpy.data.objects.new('t', me); o.location.z = 20; sc = bpy.data.scenes.new('bake')      # (baked 20 m up, over the stains and shades that belong to a height)
+    sc.collection.objects.link(o); c = bpy.data.cameras.new('t'); c.type = 'ORTHO'; c.ortho_scale = q; co = bpy.data.objects.new('t', c); co.location = (q / 2, -2, 20 + q / 2); co.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(co)
     sc.camera = co; sc.render.engine = 'CYCLES'; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.resolution_x = sc.render.resolution_y = N; sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.filepath = os.path.join(tmp, kind + '.exr')
     bpy.ops.render.render(write_still=True, scene=sc.name); I = bpy.data.images.load(sc.render.filepath); I.colorspace_settings.name = 'Non-Color'; a = np.zeros(N * N * 4, np.float32); I.pixels.foreach_get(a); a = a.reshape(N, N, 4)[..., :3]
     k = N - n; w = np.linspace(0, 1, k)
     b = a[:, :n].copy(); b[:, :k] = b[:, :k] * w[None, :, None] + a[:, n:] * (1 - w)[None, :, None]; d = b[:n].copy(); d[:k] = d[:k] * w[:, None, None] + b[n:] * (1 - w)[:, None, None]
     bpy.data.scenes.remove(sc); return d, S
+
+
+MEAN = {}
 
 
 def light_mat(kind, tints):
@@ -1799,7 +1803,7 @@ def export(path, objs):
             if kind not in mats or kind in ('glow', 'screen', 'shade'):
                 m = bpy.data.materials.new('end_houses_' + kind + ('_' + g if kind in ('glow', 'screen', 'shade') else '')); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; mats[kind] = m
                 if kind in GRAIN:
-                    a, S = grain(kind, tmp); r0, r1, met = GRAIN[kind][:3]; b.inputs['Metallic'].default_value = met
+                    a, S = grain(kind, tmp); MEAN[kind] = float(a[..., 0].mean()); print('grain', kind, round(MEAN[kind], 2)); r0, r1, met = GRAIN[kind][:3]; b.inputs['Metallic'].default_value = met
                     I = _node(t, 'ShaderNodeTexImage', image=image('eh_' + kind + '_grain', np.repeat(to8(np.clip(a[..., :1] / GAIN, 0, 1)), 3, 2), True)); t.links.new(I.outputs[0], b.inputs['Base Color'])
                     ro = r0 + (r1 - r0) * np.clip((a[..., 1:2] - .3) / .4, 0, 1); J = _node(t, 'ShaderNodeTexImage', image=image('eh_' + kind + '_rough', np.concatenate([np.ones_like(ro), ro, np.full_like(ro, met)], 2), False)); sp = _node(t, 'ShaderNodeSeparateColor'); t.links.new(J.outputs[0], sp.inputs[0]); t.links.new(sp.outputs[1], b.inputs['Roughness']); t.links.new(sp.outputs[2], b.inputs['Metallic'])
                     if GRAIN[kind][3] >= .1:
@@ -1815,7 +1819,8 @@ def export(path, objs):
                 S = TILE.get(kind, (1.0, 256))[0]; uv = np.zeros(nl * 2, np.float32); me.uv_layers['UVMap'].data.foreach_get('uv', uv); me.uv_layers['UVMap'].data.foreach_set('uv', uv / S)
                 fx = np.zeros(nl * 4, np.float32); me.color_attributes['Fx'].data.foreach_get('color', fx); ed = fx.reshape(-1, 4)[:, :1]; ao = np.zeros(nl * 4, np.float32); me.color_attributes['Col'].data.foreach_get('color', ao); ao = ao.reshape(-1, 4)[:, :1]
                 vi = np.zeros(nl, np.int32); me.loops.foreach_get('vertex_index', vi); co = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); z = co.reshape(-1, 3)[vi, 2:]
-                c = tint * GAIN * (.45 + .57 * ao) * (.76 + .24 * np.clip((z - .1) / 1.0, 0, 1)); c = c + ed * GRAIN[kind][4] * (.07 + .22 * c)
+                if kind == 'concrete': ao = ao * np.where(z < ZB + .001, np.clip(1 - .55 * (z - ZB + 1.1) / 1.1, .45, 1), 1)
+                c = tint * GAIN / max(.5, MEAN.get(kind, 1)) * (.72 + .30 * ao) * (.76 + .24 * np.clip((z - .1) / 1.0, 0, 1)); c = c + ed * GRAIN[kind][4] * (.07 + .22 * c)
                 me.color_attributes['Col'].data.foreach_set('color', np.c_[np.clip(c, 0, 1), np.ones(nl)].astype(np.float32).ravel())
             for k in ('Tint', 'Fx'): me.color_attributes.remove(me.color_attributes[k])
             if kind in GRAIN: me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = 0
