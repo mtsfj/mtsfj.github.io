@@ -1264,12 +1264,13 @@ def furnish(c, b):
         R_ = V(t_).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
         b.lathe([(.025, -.06), (.045, -.05), (.048, .06), (.042, .062), (.040, .03), (0, .03)], m['dark'], 20, m=Matrix.Translation(q0) @ R_)
         b.lathe([(0, .034), (.039, .034)], kit.emissive('#fff0d8', 2.0), 20, m=Matrix.Translation(q0) @ R_)
-        b.light(tuple(q0 + V(t_).normalized() * .09), {5.06: 150, 5.34: 420, 5.70: 190}[x], (1.0, .50, .36), .05, 'SPOT', to=t_, spread=66)
-    for z_, s_ in ((1.925, 4), (2.245, 14), (2.80, 23)):                    # three real shelves of goods over the stand, up to the transom
+        b.light(tuple(q0 + V(t_).normalized() * .09), {5.06: 260, 5.34: 560, 5.70: 300}[x], (1.0, .50, .36), .05, 'SPOT', to=t_, spread=66)
+    for z_, s_ in ((1.925, 4), (2.80, 23)):                    # three real shelves of goods over the stand, up to the transom
         b.box(4.69, 5.44, y1 - .23, y1, z_, z_ + .022, m['wood'], .003)
         for x_ in (4.74, 5.38):
             b.box(x_ - .008, x_ + .008, y1 - .20, y1, z_ - .09, z_, m['dsteel'], .002)
-        stock(b, pr, __import__('random').Random(s_), 'x', 4.70, 5.43, y1 - .003, z_ + .022, -1, .25)
+        stock(b, pr, __import__('random').Random(s_), 'x', 4.70, 5.43, y1 - .003, z_ + .022, -1, .20)
+        b.light((5.07, y1 - .21, z_ - .01), 2.2, (1.0, .58, .42), (.70, .02), 'AREA', to=(0, .5, -1), spread=170)      # a strip under each
     # the near wall: a bench, two pictures, a plant at each end
     for x0, x2 in ((5.75, 7.15), (7.35, 8.75)):
         def pad(cx, cy, cz, sx, sy, sz, e1=.22):                              # a stuffed cushion, a little sunk in its middle
@@ -1651,7 +1652,7 @@ def furnish(c, b):
     pr.done(c)
     ob = b.done(coll=c)
     for o in ob.children:                                                    # the stand's spots light their wall and nothing else: no fill in the room
-        if o.type == 'LIGHT' and (o.data.energy in (150.0, 420.0, 190.0, 15.0)):
+        if o.type == 'LIGHT' and (o.data.energy in (260.0, 560.0, 300.0, 15.0)):
             o.data.cycles.max_bounces = 0
     f = dict(coll=c)
     kit.potted_plant(1.05, .17, kind='bush', pot='#c8bcae', at=(5.34, y0 + .52, FL), seed=3, **f)
@@ -2070,8 +2071,8 @@ SHOTS = {  # name: (eye, target, lens, size)
     'door': ((2.35, 22.1, 1.62), (5.6, 24.2, 1.62), 24, (1280, 960)),
     'hall': ((4.95, 22.0, 1.95), (8.4, 24.4, 1.35), 19, (1280, 900)),
     'hall2': ((9.15, 25.5, 2.1), (5.6, 22.6, 1.30), 19, (1280, 900)),
-    'window_angle': ((3.15, 21.55, 1.60), (5.75, 24.15, 1.55), 24, (1280, 900)),      # through the door's glass, at 45 degrees
-    'room': ((8.95, 21.95, 1.72), (5.6, 24.6, 1.45), 19, (1280, 900)),
+    'window_angle': ((3.05, 22.05, 1.60), (5.75, 24.75, 1.55), 21, (1280, 900)),      # through the door's glass, at 45 degrees
+    'room': ((8.95, 21.95, 2.30), (5.9, 24.5, 1.20), 19, (1280, 900)),
     'office': ((11.95, 23.5, 1.95), (10.45, 21.9, 1.42), 15, (1120, 800)),
     'store': ((12.5, 24.85, 1.85), (10.0, 24.72, 1.42), 15, (1120, 800)),
     'sign': ((2.05, 20.1, 3.5), (4.35, 22.9, 4.35), 34, (1280, 960)),
