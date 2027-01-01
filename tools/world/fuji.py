@@ -543,7 +543,7 @@ def around(col, obs):
     vox = 24.0 if fc.PLAIN else 5.0 if __name__ == '__main__' else 7.0
     shapes = [billow(col, 'fuji_bank_%d' % i, 200 + i, 420 + 70 * (i % 3), 200 + 50 * (i % 2), 130 + 25 * (i % 3), vox) for i in range(5)]; out = []
     for i, (k, deg, r, z, s, turn, *flat) in enumerate(banks_around()):
-        if not hidden(deg, r, z):
+        if not hidden(deg, r, z) or fc.PLAIN and D0 + r * math.sin(math.radians(deg)) < 5600:      # (none over the street on the page)
             continue
         o = bpy.data.objects.new('fuji_bank', shapes[k]); col.objects.link(o); a = math.radians(deg)
         o.location = (X0 + r * math.cos(a), D0 + r * math.sin(a), z); o.rotation_euler = (0, 0, math.radians(deg - 90 + turn)); o.scale = (s * (.8 + .5 * ((i * 7) % 5) / 4), s * (.8 if flat else 1.0 + .8 * ((i * 3) % 7) / 6), s * (flat[0] if flat else 1)); o['kind'] = 'solid'; out.append(o)

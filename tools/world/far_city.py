@@ -1048,6 +1048,8 @@ def crown(seed, n, sub, kind='round'):
             p = [(v.co.x * r + c[0], v.co.y * r + c[1], v.co.z * r * st + c[2]) for v in f.verts]; t = np.clip(.35 + .4 * f.normal.z + .08 * (c[2] - 4), 0, 1)
             B.face(p, WALL, (lo + (hi - lo) * t ** 1.4) * rng.uniform(.75, 1.25))
         bm.free()
+    for a, b in ((0, 2.1), (2.1, 4.2)):                                   # its trunk
+        B.face([(.2 * math.cos(a), .2 * math.sin(a), -2), (.2 * math.cos(b), .2 * math.sin(b), -2), (.14 * math.cos(b), .14 * math.sin(b), 3.6), (.14 * math.cos(a), .14 * math.sin(a), 3.6)], WALL, lin((62, 42, 52)))
     return B
 
 
@@ -1062,7 +1064,7 @@ def lighten(objs, mats):
     for i in range(4):
         rng = np.random.default_rng(50 + i); B = Build()
         for _ in range(9):
-            a, r = rng.uniform(0, 6.28), 9.5 * math.sqrt(rng.random()); B.add(crown(rng.integers(99), 1, 1), r * math.cos(a), r * math.sin(a), rng.uniform(-2.0, .6), rng.uniform(0, 6))
+            a, r = rng.uniform(0, 6.28), 9.5 * math.sqrt(rng.random()); B.add(crown(rng.integers(99), 1, 1), r * math.cos(a), r * math.sin(a), rng.uniform(-3.2, -1.0), rng.uniform(0, 6))
         woods.append(to_mesh('wood_%d' % i, B, mats))
     for i, o in enumerate(objs):
         nm, y = o.name.split('.')[0], o.location.y; seen_ = abs(o.location.x) < 14 + .085 * y                                # (what the painting's gap shows)

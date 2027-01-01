@@ -329,6 +329,10 @@ def bell(B, p, r, h, c):
 
 def finish(col, name, B, mats, loc, yaw=0.0):
     from far_city import to_mesh
+    if fc.PLAIN and name in ('far_pagoda', 'far_monolith'):               # (the page shows it as it is: the air between it and the street is in its colours)
+        dusk, k, con = (lin((134, 67, 88)), .74, 1.0) if name == 'far_pagoda' else (lin((184, 92, 98)), .88, .45)
+        for i, (c, m) in enumerate(zip(B.c, B.m)):
+            c = np.array(c[:3]); w = (.30 + 2.1 * min(float(c @ np.array([.25, .6, .15])), .6) ** .6) * con + .98 * (1 - con); B.c[i] = tuple(dusk * w * k + (c * .30 if m != LIT else c * .55) * (1 - k))
     ob = bpy.data.objects.new(name, to_mesh(name, B, mats)); col.objects.link(ob); ob.location = loc; ob.rotation_euler = (0, 0, yaw); ob['kind'] = 'solid'
     return ob
 
@@ -508,7 +512,8 @@ CROP = (400, 30, 880, 400)
 def main():
     a, g = fc.args(); col = fc.fresh(); objs = build(col)
     if '--glb' in a:
-        fc.write_glb(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb'), unlit=('lit', 'dusk_sky', 'far_moon', 'far_stars', 'crag_mist'), smooth_=('crag_mist',),
+        objs = [o for o in objs if 'crag' not in o.name]                  # (the crags are wholly lost in the haze from the street)
+        fc.write_glb(objs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'far_sky.glb'), unlit=('lit', 'pagoda', 'dusk_sky', 'far_moon', 'far_stars', 'crag_mist'), smooth_=('crag_mist',),
                      fade={'pagoda': (ZP(334), ZP(262)), 'monolith': (ZM(354), ZM(322))}); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True); only = g('--only', 'front,close,a1,a2,a3,a4').split(',')
