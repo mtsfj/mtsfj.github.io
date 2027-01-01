@@ -95,7 +95,7 @@ def build():
     f = dict(coll=c, face='-X')
     P = lambda uu, z, out=0.0: (XR - out, YC - uu, WALK + z)              # on the front: u, z over the walk, out to the road
 
-    cedar = kit.aged_boards('#262a3a', grime=.9, streaks=.8, splash=.9, wear=.8, tone=.9, vary=.7)
+    cedar = kit.aged_boards('#20223a', grime=.9, streaks=.8, splash=.9, wear=.8, tone=.9, vary=.7)
     cedar_lit = kit.varnished_wood((1226, 600, 1234, 720))
     dark_wood = kit.varnished_wood('#2a1810')
     iron = kit.painted_metal('#1e2024')
@@ -171,7 +171,7 @@ def build():
     # running down through the lower panel, a mid rail at rows 658..665, a ribbed lower panel, pulls), the lit right jamb
     d = kit.Build('door', 7)
     pale = kit.varnished_wood('#5a3a28')
-    ribbed = kit.varnished_wood('#5a2c18')
+    ribbed = kit.varnished_wood('#7a3a28')
     amber = kit.emissive('#663727', 0.35)
     g0, g1 = dcol(1224, XD), dcol(1163, XD)
     z0, z1, zm0, zm1 = FLOOR + 0.02, BAY_TOP - 0.10, H(1190, 665, XD), H(1190, 658, XD)
@@ -196,11 +196,11 @@ def build():
         d.box(x + .004, x + .02, y - .007, y + .007, z0 + .12, zm0, ribbed, .002)
     d.box(x + .02, x + .025, a + sw, b - sw, z0 + .12, zm0, kit.varnished_wood('#140806'), 0)
     for pd in (a + sw + .04, b - sw - .04):
-        d.box(x - .006, x + .004, pd - .015, pd + .015, 1.0, 1.18, iron, .003)    # the pulls
+        d.box(x - .004, x + .004, pd - .008, pd + .008, 1.02, 1.14, kit.bare_metal('#a08048'), .002)    # the pulls
     d.light((XR + .3, BAY[0] + .15, 2.2), 10, (1.0, .58, .30), .02, 'SPOT', to=(-1, 0, -1.2), spread=90)
     d.light((XR - .45, (BAY[0] + BAY[1]) / 2, 1.3), 60, (1.0, .58, .30), .02, 'SPOT', to=(.12, 0, -1), spread=60)   # (its pool on the step)   # (the room's light spilling out)
     ym = dcol(1174, XD)                                                              # the pale mullion
-    d.box(XD - .008, XD + .036, ym - .012, ym + .012, z0 + .12, z1 - .07, pale, .003)
+    d.box(XD - .008, XD + .036, ym - .006, ym + .006, z0 + .12, z1 - .07, pale, .002)
     d.done(coll=c)
     # the granite step (x 1119..1235, rows 727..762)
     kit.step(BAY[1] - BAY[0] + 0.25, 0.34, 0.15, mat=kit.stone('#5a5260', wet=1.0, wear=.8),
@@ -437,9 +437,9 @@ def build():
         it.lathe([(0, 0), (.15, 0), (.16, .02), (.16, .34), (.17, .35), (0, .35)], kit.bare_metal('#a8a8ac'), 28,
                  m=kit.xform((x, 10.37, .9)))
     it.box(5.65, xe, 10.25, dfw, 2.05, 2.4, kit.bare_metal('#7a7a80'), .012)
-    it.light((5.1, 9.2, CEIL - .1), 65, (1.0, .74, .52), .9, 'AREA', to=(0, 0, -1))
-    it.light((5.0, 9.7, CEIL - .1), 28, (1.0, .72, .5), .5, 'AREA', to=(0, .6, -1))
-    it.light((4.95, 9.6, 1.55), 5, (1.0, .78, .55), .004)                       # (on the white stack)
+    it.light((5.1, 9.2, CEIL - .1), 65, (1.0, .8, .66), .9, 'AREA', to=(0, 0, -1))
+    it.light((5.0, 9.7, CEIL - .1), 28, (1.0, .78, .64), .5, 'AREA', to=(0, .6, -1))
+    it.light((4.95, 9.6, 1.5), 16, (1.0, .82, .68), .004)                       # (on the white stack)
     it.light((5.3, 9.6, .8), 6, (1.0, .55, .25), .3, 'AREA', to=(0, 1, 0))   # (on the counter's front)
     it.light((4.95, 8.4, 2.3), 20, (1.0, .6, .3), .02)
     it.done(coll=c)
