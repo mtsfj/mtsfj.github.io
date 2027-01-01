@@ -242,7 +242,7 @@ def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.0
     d = N.math('ADD', frost, N.math('MULTIPLY', N.step(N.noise(3, 6, .7), .35, .8), dust), clamp=True)
     mz = N.n('MixShader'); N.put(mz.inputs[0], d); N.put(mz.inputs[1], mx.outputs[0]); N.put(mz.inputs[2], ml.outputs[0])
     last = mz.outputs[0]
-    N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
+    N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .06 + .6 * frost
     return N.m
 
 

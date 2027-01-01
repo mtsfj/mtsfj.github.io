@@ -73,7 +73,7 @@ def mats():
     for q, c in ((.24, (255, 240, 234)), (.33, (255, 212, 190)), (.50, (253, 182, 156)), (.60, (248, 140, 116))):
         k = el.new(q); k.color = (*pc.seen(c), 1)
     N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.0; N.put(N.out.inputs[0], e.outputs[0])
-    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .5); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .18); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = rim_glow()
+    N.m['base'] = list(lin((255, 190, 158))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .5); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .18); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = rim_glow()
     return m
 
 
@@ -476,7 +476,7 @@ BOX = (845, 30, 1085, 770)
 def main():
     a = pc.args(); coll = pc.fresh(); build(coll)
     if '--glb' in a:
-        import pole_export; pole_export.write(coll, pc.opt('--glb')); return
+        import pole_export; pole_export.write(coll, pc.opt('--glb'), .07); return
     pc.kit.evening_light(); pc.ground((2.65, 5.0, 6.5, 11.5)); pc.proofs(coll, VIEWS, BOX, ('building_b', 'bicycle'), street=(2.65, 13.6, 5.5, 21.4), vsize=(480, 640), sky=(1.65, .48))
 
 

@@ -22,7 +22,7 @@ def cut(me, step):
     bm.to_mesh(me); bm.free()
 
 
-def write(coll, path, step=.22):
+def write(coll, path, step=.22):      # (finer on small pieces)
     sc = bpy.context.scene; pc.kit.quality(True, 6); sc.cycles.use_denoising = False
     sc.render.bake.target = 'VERTEX_COLORS'; sc.render.bake.use_selected_to_active = False
     for ob in [o for o in coll.objects if o.type == 'MESH']:
@@ -43,7 +43,7 @@ def write(coll, path, step=.22):
             bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
             bpy.ops.object.bake(type='EMIT')
         elif 'glass' in m:
-            alpha = float(m['glass']); rough = .06
+            alpha = float(m['glass']); rough = .06; m['base'] = [v * .2 for v in m['base']]      # (next to nothing: the room is what shows)
         else:
             emit = list(m['base'])
         base = list(m['base'])

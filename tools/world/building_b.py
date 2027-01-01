@@ -1708,7 +1708,7 @@ VIEWS = {'window_angle': [((2.0, 13.5, 1.75), (5.7, 17.2, 1.45), 30), ((1.6, 13.
 def main():
     a = pc.args(); coll = pc.fresh(); build(coll)
     if '--glb' in a:
-        import pole_export; pole_export.write(coll, pc.opt('--glb')); return
+        import pole_export; pole_export.write(coll, pc.opt('--glb'), .16); return
     pc.kit.evening_light(); pc.ground((2.65, 13.6, 9.5, 21.4))
     pc.proofs(coll, VIEWS, (930, 40, 1070, 720), ('pole', 'bicycle'), sky=(1.8, 1.5), zoom=4, openings=((956, 232, 1008, 336), (956, 366, 1008, 480), (950, 542, 1004, 646), (1000, 540, 1024, 700)))
 

@@ -486,7 +486,7 @@ VIEWS = {'orbit': ((4.17, 15.17, .58), 2.25, (.95, 1.45), 38, 200), 'side': ((2.
 def main():
     coll = pc.fresh(); build(coll)
     if '--glb' in pc.args():
-        import pole_export; pole_export.write(coll, pc.opt('--glb')); return
+        import pole_export; pole_export.write(coll, pc.opt('--glb'), .012); return
     pc.ground((2.65, 6.5, 12.5, 18)); pc.kit.evening_light()
     c = bpy.context.scene.collection                         # the shop window's light, which falls on it in the street
     lamps = [light(c, 'window', 'AREA', (4.9, 16.0, 1.9), 26, (255, 190, 140), 1.6, to=(4.1, 15.4, .5), size_y=1.0),
