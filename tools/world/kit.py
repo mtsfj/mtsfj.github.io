@@ -638,7 +638,7 @@ def aged_boards(c=None, **kw):
 def painted_wood(c=None, under=None, **kw):
     """painted wood, the paint rubbed off its edges and flaking to the timber"""
     return surface('painted_wood', colour(c, '#7a3038'), **_kw(dict(grain='wood', vary=0.16, rough=0.55, bump=0.4, wear=0.38,
-                   wear_col=colour(under, '#6e6058'), flakes=0.2, tone=0.5, streaks=1.0, splash=0.9), kw))
+                   wear_col=colour(under, '#6e6058'), flakes=0.2, tone=0.65, streaks=1.0, splash=0.9), kw))
 
 
 def varnished_wood(c=None, **kw):
@@ -761,7 +761,7 @@ def asphalt(c=None, wet=0.6, puddles=0.4, fade=None, **kw):
         st = g.m('MULTIPLY', g.m('SUBTRACT', 1.0, pm), 0.55)
         nr = g.n('ShaderNodeBump', {'Strength': st, 'Distance': 0.004, 'Height': hh}).outputs[0]
         b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c2, 'Roughness': r, 'Normal': nr,
-                                             'Coat Weight': g.m('ADD', pm, g.m('MULTIPLY', damp, 0.25), clamp=True), 'Coat Roughness': g.m('SUBTRACT', 0.22, g.m('MULTIPLY', pm, 0.20))})
+                                             'Coat Weight': g.m('ADD', pm, g.m('MULTIPLY', damp, 0.55), clamp=True), 'Coat Roughness': g.m('SUBTRACT', 0.18, g.m('MULTIPLY', pm, 0.16))})
         sh = b.outputs[0]
         if fade:
             r_ = g.v('LENGTH', g.v('MULTIPLY', g.v('SUBTRACT', p, (fade[0], fade[1], 0)), (1, 1, 0)))
@@ -837,7 +837,7 @@ def water(c='#0c0a12', cover=1.0, scale=1.0):
         n = g.m('ADD', n, g.m('MULTIPLY', g.m('SUBTRACT', g.noise(p, 9, 2, .5), .5), .016))
         n = g.m('SUBTRACT', n, g.step(d, .10, 0.0, 0.0, .5))
         lim = .74 - .52 * cover
-        m = g.step(n, lim, lim + .020)
+        m = g.step(n, lim - .012, lim + .030)
         damp = g.step(n, lim - .13, lim, 0.0, .7)
         fr = g.n('ShaderNodeFresnel', {'IOR': 1.34}).outputs[0]
         gl = g.n('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1), 'Roughness': .012,
@@ -903,8 +903,8 @@ def lightbox(c='#ffe0b0', strength=1.0):
 
     def make(mt, g):
         p, d, tn, has = _coords(g)
-        tubes = g.m('ADD', 0.93, g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', g.sep(p)[2], 38.0)), 0.07))
-        k = g.m('MULTIPLY', g.step(d, -0.02, 0.10, 0.50, 1.0), tubes)
+        tubes = g.m('ADD', 0.88, g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', g.sep(p)[2], 38.0)), 0.12))
+        k = g.m('MULTIPLY', g.step(d, -0.02, 0.11, 0.34, 1.0), tubes)
         k = g.m('MULTIPLY', k, g.step(g.noise(p, 6, 4, 0.7), 0.3, 0.75, 1.03, 0.90))
         _vivid_out(g, rest, g.m('MULTIPLY', k, strength))
         b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': tuple(min(0.7, v / max(e) * 0.5) for v in e), 'Roughness': 0.22,
@@ -2228,7 +2228,7 @@ def _nook(b, kids, x0, x1, h, d, rd, lit, coll):
     lr = min(.085, w * .10)
     drop = hi - h * .80
     kids.append(pendant(drop, lr, r.choice(['enamel', 'enamel', 'paper']), watts=0, at=at0(lx, d + (rd - d) * .42, hi), **P))
-    b.light((lx, d + (rd - d) * .42, h * .80 - lr - .03), 26.0 * max(.5, w * h), tuple(float(v) for v in np.clip(hue ** .45, .2, 1)), .06)
+    b.light((lx, d + (rd - d) * .42, h * .80 - lr - .03), 46.0 * max(.5, w * h), tuple(float(v) for v in np.clip(hue ** .45, .2, 1)), .06)
 
 
 def shoji_door(w, h, panels=2, cols=3, rows=6, wood=None, paper=None, skirt=0.28, strength=1.0, depth=0.10, lamp=True, at=(0, 0, 0),
@@ -3409,7 +3409,7 @@ def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, at=(0, 0, 0
     """a piece of sidewalk: slabs, joints, a kerb on its front (-Y) edge. Origin: its front edge's middle, at ROAD height;
     its top is `thick` higher. puddles: how much of it lies under standing rain (0: none)"""
     b = Build(name, seed)
-    mt = _mat(mat, lambda c: stone(c or '#5e5a6c', rough=.52 - .28 * wet, rough_var=.22, bump=.45, wet=wet * (.35 if puddles else 1)))
+    mt = _mat(mat, lambda c: stone(c or '#827d92', rough=.52 - .28 * wet, rough_var=.22, bump=.45, coat=min(1.0, 1.25 * wet), coat_rough=.17, wet=wet * (.35 if puddles else 1)))
     k0 = .15 if kerb else 0
     b.box(-w / 2, w / 2, .01, d, 0, thick - .012, concrete('#2a262a'), 0)
     ny, nx = max(1, round((d - k0) / slab[1])), max(1, round(w / slab[0]))
@@ -3511,7 +3511,7 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
     it goes back to y = +d."""
     b = Build(name, seed)
     r = b.r
-    wm = _mat(walls, lambda c: plaster(c or '#a87c4c', grime=.4, streaks=0, splash=0))
+    wm = _mat(walls, lambda c: plaster(c or {'ramen': '#a87c4c', 'living': b.r.choice(['#7c8a78', '#8a8698', '#a8907c']), 'shop': b.r.choice(['#b8a888', '#8a9aa0'])}.get(kind, '#a87c4c'), grime=.4, streaks=0, splash=0))
     fl = _mat(floor, lambda c: varnished_wood(c or '#6a4426'))
     wd, dk = varnished_wood('#5a321a', streaks=0), varnished_wood('#3a2014', streaks=0)
     n = max(2, round(w / .16))
@@ -3533,8 +3533,11 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
         b.box(x0, x1, y - dep, y, z - .02, z, wd, .004)
         x = x0 + .07
         while x < x1 - .05:
+            if r.random() < .10:                                         # (a gap: something was taken)
+                x += r.uniform(.05, .16)
+                continue
             k = r.choice(what)
-            yy = y - dep * .5
+            yy = y - dep * r.uniform(.38, .62)
             if k == 'box' and r.random() < .55:
                 if r.random() < .5:
                     kids.append(snack_bag(.11, .16, at=(x + .03, yy, z), seed=r.random(), **P))
@@ -3612,9 +3615,10 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
                 if y < d - .3:
                     b.box(X(y) - .05, X(y) + .05, -.004, -.001, 1.45, 1.80, cardboard('#e8d8a8'), .0005, m=m)
                     b.text(('餃子', '味噌', '醤油')[i], .085, fabric('#7a1a14', thin=0), (X(y), -.0045, 1.625), .001, 0, .001, vertical=True, m=m)
-        lamp(0 if w < 1.6 else -w * .25, cy - .02, h - .75, (watts or 60) / (1 if w < 1.6 else 2))
+        lamp(0 if w < 1.6 else -w * .25, cy - .02, h - .75, (watts or 95) / (1 if w < 1.6 else 2))
+        b.light((0, cy - .10, .93), 9.0 * w, (1.0, .58, .28), (w * .9, .06), 'AREA', to=(0, -.35, -1))    # under the counter's edge
         if w >= 1.6:
-            lamp(w * .25, cy - .02, h - .75, (watts or 60) / 2)
+            lamp(w * .25, cy - .02, h - .75, (watts or 95) / 2)
     elif kind == 'shop':
         z = .35
         while z < h - .35:
@@ -3634,7 +3638,7 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
         b.box(-w * .34, w * .34, d * .5 - .03, d * .5 + .43, .78, .81, varnished_wood('#8a4e24', streaks=0), .008)
         for i in range(3):
             kids.append(jar(.17, .06, ['#d04a3a', '#e0a030'], at=(-w * .22 + i * w * .2, d * .5 + .15, .81), seed=i, **P))
-        lamp(0, d * .4, h - .55, watts or 80)
+        lamp(0, d * .4, h - .55, watts or 110)
     elif kind == 'living':
         b.box(-w * .3, w * .3, d * .45, d * .45 + .5, .68, .72, varnished_wood('#8a4e24', streaks=0), .008)
         for x in (-w * .27, w * .27):
@@ -3663,7 +3667,7 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
         kids.append(cup('tea', at=(w * .12, d * .45 + .2, .72), seed=seed, **P))
         kids.append(books(.16, .2, at=(w * .2, d * .45 + .3, .72), seed=seed, **P))
         kids.append(potted_plant(.45, .08, kind='tall', at=(-w * .15, d * .45 + .25, .72), seed=seed, **P))
-        lamp(w * .05, d * .45 + .2, h - .65, watts or 110)
+        lamp(w * .05, d * .45 + .2, h - .65, watts or 170)
     else:
         lamp(0, d * .5, h - .5, watts or 60)
     ob = b.done(at, face, coll)
