@@ -1468,7 +1468,7 @@ def main():
              'window_angle': ((-4.75, 7.55, 1.75), (-7.0, 5.55, 1.30), 24), 'window_back': ((-12.75, 5.45, 1.95), (-10.6, 7.3, 1.45), 24), 'window_up': ((-3.9, 6.5, 5.15), (-6.6, 9.2, 5.25), 24), 'window_end': ((-9.0, 10.5, 5.4), (-7.2, 7.6, 5.05), 24)}
     for k, (e, t, l) in views.items():
         if want(k):
-            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=0 if k[:4] == 'room' else .2 if k == 'close' or k[:6] == 'window' else .9)
+            C.shoot(C.look_camera(e, t, l), P(k + '.png'), (800, 600) if k[:4] in ('room', 'wind') and not fast else r, min(s, 22) if k[:4] in ('room', 'wind') else s, exposure=0 if k[:4] == 'room' else .2 if k == 'close' or k[:6] == 'window' else .9)
     for a_, parts in (('room.png', ('room.png', 'room_kitchen.png', 'room_up.png')), ('window_angle.png', ('window_angle.png', 'window_back.png', 'window_up.png', 'window_end.png'))):
         if all(os.path.exists(P(q)) for q in parts) and want(parts[1][:-4]):
             C.strip([P(q) for q in parts], P(a_))

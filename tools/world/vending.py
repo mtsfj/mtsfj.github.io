@@ -773,7 +773,7 @@ def main():
              'macro': ((-3.95, 11.35, 1.30), (-4.68, 11.75, 1.16), 32), 'window_angle': ((-4.18, 11.27, 1.42), (-4.76, 11.80, 1.20), 30), 'room': ((-4.50, 11.08, 1.33), (-4.80, 11.30, 1.22), 24)}
     for k, (e, t, l) in views.items():
         if want(k):
-            C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=.4 if k in ('close', 'macro') else .85)
+            C.shoot(C.look_camera(e, t, l), P(k + '.png'), (800, 600) if k[:4] in ('room', 'wind') and not fast else r, min(s, 22) if k[:4] in ('room', 'wind') else s, exposure=.4 if k in ('close', 'macro') else .85)
     if want('views'):
         c, R = (-4.95, 12.1, 1.15), 4.6
         sh = [((c[0] + R * math.cos(math.radians(d)), c[1] + R * math.sin(math.radians(d)), 1.9), c, 32) for d in (0, 45, 90, 135, 180, 225, 290)]
