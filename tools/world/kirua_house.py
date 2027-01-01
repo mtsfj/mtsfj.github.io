@@ -223,13 +223,13 @@ def mats():
         siding_far=siding_mat('siding_far', (320, 291, 325, 293), (320, 297, 325, 300), Z1, C1, (.34, .52, .42), (6.3, 7.9, .62), ((FAR['room'][0], FAR['room'][1], 4.9, .9), (FAR['kitchen'][0], FAR['kitchen'][1], 2.94, .5), (-8.2, -7.9, 6.95, 1.1), (-6.64, -6.46, 3.55, .9)), 'x'),
         wing_back=siding_mat('wing_back', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.05, 1.25, .70), (6.2, 7.0, 1.3), ((4.55, 6.15, 5.0, .6), (7.45, 8.35, 5.4, .3), (6.15, 7.0, 3.7, .6), (4.5, 5.5, 3.5, .45))),
         wing_near=siding_mat('wing_near', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.15, 1.25, .85), (6.2, 7.9, .9), ((-9.55, -8.15, 5.0, .7), (-7.15, -6.35, 5.0, .9), (-9.35, -8.35, 3.5, .5), (-7.25, -6.25, 3.5, .5), (-8.35, -8.05, 7.1, .9)), 'x'),
-        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.16, 1.18, 1.02), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .40, .46, .50),
-        line=kit.plaster('#8a1228', grime=0, wear=0, streaks=0, vary=.3, bump=0),
+        siding_wing=siding_mat('siding_wing', (117, 48, 124, 51), (117, 54, 124, 59), ZW1, C2, (1.03, 1.14, 1.06), (6.2, 7.0, 1.0), ((LAT[0], LAT[1], LAT[2] - .04, 1.1), (4.2, 5.1, 7.1, 1.5), (5.9, 6.5, 7.1, .8), (9.0, 9.25, 7.1, 1.9)), 'y', .40, .46, .50),
+        line=kit.plaster('#520c1e', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         cornerb=kit.painted_wood('#9c4452', wear=.2, flakes=.04, streaks=.35, tone=.1),
         linew=kit.plaster('#3a1428', grime=0, wear=0, streaks=0, vary=.3, bump=0),
         trimf=kit.painted_wood('#7a3a42', wear=.35, flakes=.12, streaks=.6, vary=.35, tone=.5, bump=.6),
         lineb=kit.plaster('#2c0a12', grime=0, wear=0, streaks=0, vary=.3, bump=0),
-        nail=kit.painted_metal('#3a1a1e', wear=.2, rough=.5),
+        nail=kit.painted_metal('#5e2a32', wear=.2, rough=.5),
         trim=kit.painted_wood('#b8606c', wear=.25, flakes=.05, streaks=.15, tone=.1),
         bead=kit.emissive('#a4546a', .8),
         reveal=kit.painted_wood('#9a4a5a', flakes=0, wear=.1, streaks=.1, grime=.3),
@@ -241,7 +241,7 @@ def mats():
         soffit=kit.painted_wood('#0e1a18', wear=.25, wear_col=(.012, .022, .022), flakes=0, grime=.25, streaks=0, tone=.9, vary=.3, rough=.9, spec=0),
         black=kit.plaster('#0a1210', grime=0, wear=0, streaks=0, spec=0),
         tile=kit.kawara('#454f62', spec=.4, rough=.36, metal=.30, coat=.25, tone=.52, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.17, .22, .32), grime=.5),
-        tile_back=kit.kawara('#77859c', spec=.4, rough=.36, metal=.30, coat=.25, tone=.50, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.28, .35, .48), grime=.5),
+        tile_back=kit.kawara('#5c6a82', spec=.4, rough=.36, metal=.30, coat=.25, tone=.50, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.28, .35, .48), grime=.5),
         copper=kit.painted_metal('#a8543f', wear=.25, rough=.5, coat=0, metal=.1, wear_col=(.5, .2, .14)),
         corner=kit.painted_wood('#1e2c30', wear=.2, flakes=0),
         slate=kit.painted_wood('#343c58', wear=.3, flakes=.05),
@@ -255,7 +255,7 @@ def mats():
         cove=kit.varnished_wood('#2e130d', coat=0, rough=.7, grime=.2, streaks=0, splash=0),
         floorr=kit.varnished_wood('#7a4a2c', coat=.2, rough=.5, streaks=0, splash=0, tone=.6),
         walnut=kit.varnished_wood('#4a2a1c', coat=.15, rough=.5, streaks=0, splash=0, grime=.3),
-        desk=kit.varnished_wood('#84402a', coat=.2, rough=.5, streaks=0, splash=0),
+        desk=kit.varnished_wood('#b0562e', coat=.2, rough=.5, streaks=0, splash=0),
         oak=kit.varnished_wood('#9a6a3e', coat=.15, rough=.5, streaks=0, splash=0),
         dark=kit.plastic('#14151c', rough=.5, streaks=0, splash=0),
         grey=kit.plastic('#5a5c66', rough=.5, streaks=0, splash=0),
@@ -338,7 +338,7 @@ def clap(b, u0, u1, z0, z1, mat, line0, course, ops=(), mitre=(False, False), ra
                 if nails and foot:
                     u = lo(za) + .07 + r.uniform(0, .05)
                     while u < hi(za + .05) - .05:
-                        b.lathe([(.0045, 0), (.0035, .0015), (0, .002)], R['nail'], 8, m=Matrix.Translation((u, -o + .002, za + gap + .024)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+                        b.lathe([(.0036, 0), (.0028, .0012), (0, .0016)], R['nail'], 8, m=Matrix.Translation((u, -o + .002, za + gap + .024)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
                         u += .455 + r.uniform(-.01, .01)
 
 
@@ -652,34 +652,34 @@ def roofs(c):
     tiles(b, slope_frame(xe, ynear, ze - .014, '+X'), w, run / cs, clip, roll=.040)
     # the back slope
     w2 = yfar - YN - .02
-    tiles(b, slope_frame(xbk, yfar, ze - .014, '-X'), w2, run / cs, roll=.040, mat=R['tile_back'])
+    tiles(b, slope_frame(xbk, yfar, ze - .014, '-X'), w2, run / cs, roll=.056, mat=R['tile_back'])
 
     # the little hip that looks at the painter: flat pans sawn to the hip, a small roll on each joint, as painted
     L, n = xe - XRET, 3
     hz = lambda y: 6.566 + (y - ynear + .015) * TAN
     joints_ = (XRET, -5.040, -4.775, xe)
 
-    def clip2(v):
-        v = v.copy()
-        edge = ynear + (xe - v[:, 0]) - .050
-        ok = (v[:, 1] < edge - .015).any()
-        ny = np.minimum(v[:, 1], np.minimum(edge, YN + .12))
-        v[:, 2] += (ny - v[:, 1]) * TAN
-        v[:, 1] = ny
-        v[:, 0] = np.clip(v[:, 0], XRET, xe + .01)
-        return v, ok
-    tiles(b, slope_frame(XRET, ynear + .012, ze - .040, '-Y'), L, L / cs, clip2, eave=False, roll=.024)
-    for x0_, x1_ in zip(joints_, joints_[1:]):                                # the eave tiles' front edge, straight as painted
-        b.box(x0_ + .002, x1_ - .002, ynear - .016, ynear + .030, 6.506, 6.566, R['tile'], .005)
-    for x_ in joints_[1:3]:
-        q_ = xe - x_ - .03
-        run_of_caps(b, (x_ + .014, ynear - .022, hz(ynear) - .006), (x_ + .014, ynear + q_, hz(ynear + q_) - .006), .013, .22)
-    b.add([(XRET - .003, ynear - .01, 6.580), (XRET - .003, YN + .02, 6.580), (XRET - .003, YN + .02, hz(YN + .02)), (XRET - .003, ynear - .01, hz(ynear))], [[0, 1, 2, 3]], R['fascia'])
+    for k in range(n):
+        ya, yb = ynear - .015 + k * L / n - (.020 if k else 0), ynear - .015 + (k + 1) * L / n
+        for x0_, x1_ in zip(joints_, joints_[1:]):
+            lim = lambda y: min(x1_, xe + .012 - (y - ynear + .015))
+            if lim(ya) < x0_ + .02:
+                continue
+            up, th = (.018 if k else 0), (.034 if k else .060)
+            xa_, xb2 = lim(ya) - .0015, max(x0_ + .004, lim(yb) - .0015)
+            V = [(x0_ + .0015, ya, hz(ya) + up), (xa_, ya, hz(ya) + up), (xb2, yb, hz(yb)), (x0_ + .0015, yb, hz(yb))]
+            V += [(x, y, z - th) for x, y, z in V]
+            e_ = np.full((24, 4), .05)
+            e_[0:2], e_[8:12] = .0, .004                                      # (their front arris worn, as on the slates)
+            b.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V, edge=e_)
+    for x_ in joints_[1:3]:                                                   # the two knobs of the painter's eave
+        b.box(x_ + .004, x_ + .050, ynear - .019, ynear + .045, 6.560, 6.579, R['tile'], .006)
+    b.box(XRET - .016, XRET + .002, ynear - .010, YN + .02, 6.520, 6.578, R['fascia'], .003)
+    b.add([(XRET - .002, ynear - .01, 6.50), (XRET - .002, YN + .10, 6.58), (XRET - .002, YN + .10, hz(YN + .10) - .004), (XRET - .002, ynear - .01, hz(ynear) - .004)], [[0, 1, 2, 3]], R['fascia'])
     b.box(XWING - .01, XRET + .012, YN + .006, YH + .02, 6.60, 6.785, R['tile'], .004)                # (the slot against the wing, closed)
     zh = lambda d: ze + d * TAN + .004
     d1 = xe - XRET - .02
-    for d0, d2, lift_, r_ in ((.03, .13, -.008, .036), (.12, .34, .022, .052), (.33, d1 + .10, .046, .064)):     # (as high as the painter's view of it allows)
-        run_of_caps(b, (xe - d0, ynear + d0, zh(d0) + lift_), (xe - d2, ynear + d2, zh(d2) + lift_), r_, .22)
+    run_of_caps(b, (xe - .055, ynear + .055, zh(.055) + .020), (xe - d1 - .12, ynear + d1 + .12, zh(d1 + .12) + .020), .050, .20)        # (no higher: the painter would see it)
     ridge(b, xr, zr + .050, YN + .03, yfar - .02, (False, True))
     for s, x0 in ((1, xe), (-1, xbk)):                                        # the far verge: cover tiles, a barge board
         run_of_caps(b, (x0 - s * .05, yfar - .03, ze + .05 * TAN + .055), (xr, yfar - .03, zr + .062), .062, TL)
@@ -722,7 +722,7 @@ def roofs(c):
     for (p, q) in zip(F_[:2], F_[1:3]):
         b.add([(p[0], yf, p[1]), (q[0], yf, q[1]), (q[0], yf + .03, q[1]), (p[0], yf + .03, p[1])], [[0, 1, 2, 3]], R['under'])
     sweep(b, path, [(-.03, ze - .004), (.105, ze - .012), (.105, ze + .010), (-.03, ze + .018)], R['fascia'])
-    gutter_path(b, [(x + (.045 if x == xf else 0), y - (.045 if y == yf else 0)) for x, y in path], ZG - .006, R['navy'], R['navylip'], .058)
+    gutter_path(b, [(x + (.045 if x == xf else 0), y - (.045 if y == yf else 0)) for x, y in path], ZG - .006, R['navy'], R['navylip'], .058, start=.62)
     # under it: the sloping boards, the return's, a batten halfway
     x1, z1, z0 = xf - .03, zb_ + .050, ZT + .012
     mit = lambda x: yf + .03 + (x1 - x)
@@ -776,7 +776,7 @@ def roofs(c):
     b = Build('wing_roof', 13)
     fit = lambda v: (v, True)
     tiles(b, slope_frame(xe, yn, ze - .008, '+X'), yf_ - .04 - yn, run / cs, roll=.045)
-    tiles(b, slope_frame(xbk, yf_ - .04, ze - .008, '-X'), yf_ - .04 - yn, run / cs, roll=.045, mat=R['tile_back'])
+    tiles(b, slope_frame(xbk, yf_ - .04, ze - .008, '-X'), yf_ - .04 - yn, run / cs, roll=.056, mat=R['tile_back'])
     ridge(b, xr, zr + .050, yn + .03, yf_ - .04)
     for yv, sg in ((yf_ - .06, 1), (yn + .02, -1)):
         for s, x0 in ((1, xe), (-1, xbk)):
@@ -1086,10 +1086,10 @@ def furniture(c):
     LC = (1.0, .60, .27)
     b.light((lx, ly, ZC - .07), 5, LC, .05, 'SPOT', (0, .22, -1), 125)
     b.light((lx - .02, ly - .03, ZC - .09), 3.4, (1.0, .48, .13), .04)
-    b.light((-6.9, 12.0, 4.75), 11, (1.0, .60, .36), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
+    b.light((-6.9, 12.0, 4.75), 9, (1.0, .60, .36), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
     b.light((-6.5, 11.9, 5.25), 9, (1.0, .62, .33), (1.0, .9), 'AREA', (-.05, 1, -.05))              # (and the near walls', on the far one)
     b.light((-5.95, 10.95, 5.5), 17, (1.0, .72, .47), .15)                                           # (behind the curtain)
-    for (x, y, w) in ((-7.5, 12.7, 62), (-7.5, 10.9, 84), (-6.15, 10.9, 36)):
+    for (x, y, w) in ((-7.5, 12.7, 84), (-7.5, 10.9, 105), (-6.15, 10.9, 44)):
         b.lathe([(.060, 0), (.078, 0), (.078, -.008), (.064, -.010)], R['cream'], 24, m=Matrix.Translation((x, y, ZC)))
         b.lathe([(0, 0), (.061, 0)][::-1], pure_light('#f6b848'), 24, m=Matrix.Translation((x, y, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
         b.light((x, y, ZC - .08), w, LC, .05, 'SPOT', (0, 0, -1), 104)
@@ -1145,7 +1145,7 @@ def furniture(c):
             b.lathe([(rr + .004, 0), (rr + .002, .004), (rr, .002), (rr * .4, -.006), (0, -.002)], R['grey'], 18, m=Matrix.Translation((sx, 13.079, zt + dz)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
     # two dark books, a pale sheet under them
     q0, q1 = on_depth(291, 348, 13.09).x, on_depth(301.5, 348, 13.09).x
-    b.box(q0 - .012, q1, 13.075, 13.19, zt, zt + .004, kit.cardboard('#b08a66'), 0)
+    b.box(q0 - .012, q1, 13.075, 13.19, zt, zt + .004, kit.cardboard('#e0b890'), 0)
     b.box(q0 + .002, q1 - .006, 13.085, 13.19, zt + .004, zt + .014, kit.cardboard('#8a5f48'), 0)
     b.box(q0 - .002, q1 - .008, 13.08, 13.19, zt + .016, zt + .034, kit.cardboard('#3a1f20'), .002)
     b.box(q0 + .008, q1 - .002, 13.085, 13.19, zt + .035, zt + .054, kit.cardboard('#231a26'), .002)
@@ -1824,6 +1824,16 @@ SHOTS = {                                                                     # 
 }
 
 
+def painted_tree(p):
+    """where the painting's big tree hides the house (a mask over BOX), by its leaves' colour inside its outline"""
+    h, w = p.shape[:2]
+    y, x = np.mgrid[0:h, 0:w]
+    edge = [(0, 38), (25, 42), (38, 34), (52, 42), (57, 70), (80, 70), (84, 76), (100, 70), (122, 80), (128, 100), (131, 146), (141, 147), (158, 140),
+            (178, 155), (190, 185), (207, 200), (218, 225), (232, 245)]
+    top = np.interp(x[0], [e[0] for e in edge], [e[1] for e in edge])
+    return (y > top) & (x < 232) & (y < 470) & ((p[..., 2] >= p[..., 0] * .80) | (p.sum(-1) < 45 / 255))
+
+
 def proofs(out, only=None, preview=False, fine=False):
     os.makedirs(out, exist_ok=True)
     sc = bpy.context.scene
@@ -1849,6 +1859,11 @@ def proofs(out, only=None, preview=False, fine=False):
             p = po[bx[1]:bx[3], bx[0]:bx[2]].repeat(kk, 0).repeat(kk, 1)
             h = min(len(a), len(p))
             kit.write_png(os.path.join(out, nm + '.png'), np.concatenate([a[:h], np.ones((h, 10, 3), np.float32), p[:h]], 1))
+            if nm == 'compare':                                               # the same with the painted tree laid over the render: for judging
+                t = painted_tree(po[bx[1]:bx[3], bx[0]:bx[2]]).repeat(kk, 0).repeat(kk, 1)[:h]
+                q = a[:h].copy()
+                q[t] = p[:h][t]
+                kit.write_png(os.path.join(out, 'compare_tree.png'), np.concatenate([q, np.ones((h, 10, 3), np.float32), p[:h]], 1))
         rd.use_border = rd.use_crop_to_border = False
     for n, (eye, to, lens, size) in SHOTS.items():
         if want(n):
