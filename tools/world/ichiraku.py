@@ -132,7 +132,7 @@ def crimson(mt, g):
     w = g.m('ADD', g.m('MULTIPLY', x, 2 * math.pi / .108), g.m('ADD', g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', x, 11.0)), 1.05), g.m('MULTIPLY', g.m('SINE', g.m('ADD', g.m('MULTIPLY', t, 3.0), g.m('MULTIPLY', x, 7.0))), .35)))
     k = g.m('MULTIPLY', k, g.step(g.m('SINE', w), -.95, .55, .30, 1.10))
     k = g.m('MULTIPLY', k, g.step(z, 2.16, 1.64, .28, 1.0))
-    tr = g.n('ShaderNodeBsdfTranslucent', {'Color': g.v('SCALE', g.mix(.5, g.v('SCALE', col, 2.4), (.38, .028, .085)), k)})
+    tr = g.n('ShaderNodeBsdfTranslucent', {'Color': g.v('SCALE', g.mix(.5, g.v('SCALE', col, 2.4), (.38, .032, .125)), k)})
     sh = g.n('ShaderNodeMixShader', {0: .45, 1: b.outputs[0], 2: tr.outputs[0]}).outputs[0]
     # the lamps within gild the hem here and there
     gold = 0.0
@@ -292,7 +292,8 @@ def granite(mt, g):
     e2 = g.m('DIVIDE', g.m('SUBTRACT', q[0], 4.48), .15)
     r2 = g.m('ADD', g.m('MULTIPLY', e1, e1), g.m('MULTIPLY', e2, e2))
     mir = g.m('MULTIPLY', g.step(r2, 1.0, .0), g.step(g.noise(g.v('MULTIPLY', wp, (15, 10, 1)), 1.0, 2, .45, .0), .36, .64, .42, 1.05))
-    mir = g.m('MULTIPLY', g.m('MULTIPLY', mir, up), g.step(s2, .25, .7, .75, 1.1))
+    cell = g.sep(g.n('ShaderNodeTexVoronoi', {'Vector': g.v('MULTIPLY', wp, (19, 13, 1)), 'Scale': 1.0}, distance='CHEBYCHEV').outputs['Color'])[0]
+    mir = g.m('MULTIPLY', g.m('MULTIPLY', mir, up), g.m('MULTIPLY', g.step(s2, .25, .7, .75, 1.1), g.step(cell, .1, .9, .45, 1.45)))
     b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Roughness': r, 'Normal': bp, 'Coat Weight': g.m('MULTIPLY', film, .6), 'Coat Roughness': .12,
                                          'Emission Color': kit.emit_colour('#f29a3e'), 'Emission Strength': g.m('MULTIPLY', mir, .90)})
     out(g, mt, b.outputs[0], (.12, .11, .14), .5)
@@ -301,7 +302,7 @@ def granite(mt, g):
 def palette():
     k = kit
     M = dict(
-        plank=[k.painted_wood(c, under='#5b5358', flakes=.16, wear=.35, grime=.75, streaks=.55, splash=.9, tone=1.05, vary=.50, rough=.84, rough_var=.20, spec=.22, bump=1.0)
+        plank=[k.painted_wood(c, under='#5b5358', flakes=.16, wear=.35, grime=.75, streaks=.55, splash=.9, tone=.62, vary=.24, rough=.84, rough_var=.16, spec=.22, bump=.55)
                for c in ('#50433e', '#403633', '#5c4b42', '#493e39', '#53413b')],
         back=[k.painted_wood(c, under='#6b5f58', flakes=.28, wear=.5, grime=.8, streaks=.9, splash=.9, tone=.5, vary=.34, bump=.9)
               for c in ('#3d3a3e', '#35343a', '#433d3e', '#47403d', '#393a40')],
@@ -311,12 +312,12 @@ def palette():
         rib=k.varnished_wood('#8a4a30', grime=.45, streaks=.1, splash=.7, tone=.55, coat=.35), pale=k.varnished_wood('#7a4438', grime=.2, streaks=0),
         iron=k.painted_metal('#1b1c20', wear=.35), steel=k.bare_metal('#8b8c92'), zinc=k.galvanised('#767c84'), nail=k.rusty_metal('#3a3330', wear=0),
         lacq=k.painted_wood('#0b0c19', under='#4a1c16', flakes=0, wear=.25, coat=0, rough=.62, bump=.16, vary=.3, grime=.3, streaks=.25, tone=.15),
-        edge=k.painted_wood('#3b1713', under='#8a4030', flakes=.05, wear=.8, coat=.3, rough=.4, grime=.3, streaks=.1),
+        edge=k.painted_wood('#2a1411', under='#5a2c22', flakes=.03, wear=.5, coat=.3, rough=.4, grime=.3, streaks=.1),
         conc=k.concrete('#5b5862'), membrane=k.rubber('#3c3e46', rough=.7), coping=k.painted_metal('#4a4e56', wear=.8, streaks=1.0, grime=1.0, vary=.35, flakes=.12, wear_col=(.15, .075, .045), wear_metal=0), pipe=k.painted_metal('#565a62', streaks=.7),
         # the room
         iwall=k.varnished_wood('#653440', streaks=0, splash=0, grime=.6, tone=.6, coat=.15, vary=.28), iwall2=k.plaster('#ab8558', streaks=.4, splash=0, grime=.9, vary=.08, scale=2.0),
         floor=k.concrete('#5d4438', rough=.45, streaks=0, splash=0), wood=k.varnished_wood('#8f4f2a', streaks=0, splash=0, grime=.5), woodd=k.varnished_wood('#4e2819', streaks=0, splash=0, grime=.5),
-        ctop=k.varnished_wood('#b9783f', streaks=0, splash=0, grime=.7, coat=.45, rough=.38, rough_var=.34, vary=.20, scale=1.6, bump=.12, wear=.25, wear_width=.005), cpan=k.varnished_wood('#cf8f74', streaks=0, splash=0, grime=.5, tone=.35, vary=.12, scale=1.8, bump=.10),
+        ctop=k.varnished_wood('#b9783f', streaks=0, splash=0, grime=.7, coat=.45, rough=.38, rough_var=.34, vary=.20, scale=1.6, bump=.12, wear=.25, wear_width=.005), cpan=k.varnished_wood('#b8796a', streaks=0, splash=0, grime=.5, tone=.35, vary=.12, scale=1.8, bump=.10),
         cfr=k.varnished_wood('#8a4636', streaks=0, splash=0, grime=.4, vary=.18, scale=1.8), ink=k.fabric('#3a100c', thin=0, grime=0), brass=k.bare_metal('#b88a44'),
         cop=k.bare_metal('#6e2c18', rough=.36), black=k.painted_metal('#2a1b1b', wear=.35), inox=k.bare_metal('#a9a7a4', rough=.28), hood=k.bare_metal('#8f8c88', grain='blotch', vary=.10, rough=.40, grime=1.0, streaks=.5, bump=.06), white=k.ceramic('#ece4d6', grime=.1),
         rope=k.fabric('#a88a5c', thin=0), noren=raw('crimson', crimson), glass=raw('glass', door_glass), paper=raw('paper', lit_paper), bell=raw('bell', bell_glass), granite=raw('granite', granite),
@@ -341,7 +342,7 @@ def nail(b, u, y, z, r=.0048):
     b.lathe([(r, 0), (r * .9, .0018), (0, .0028)], M['nail'], 8, m=T((u, y, z)) @ Rx(90))
 
 
-def planks(b, u0, u1, z0, z1, holes, mats, rails=(.40, 1.45, 2.55, 3.55), thick=.07, lo=.10, hi=.14, top=None, shade=0, butt=.35, toward=None):
+def planks(b, u0, u1, z0, z1, holes, mats, rails=(.40, 1.45, 2.55, 3.55), thick=.07, lo=.10, hi=.14, top=None, shade=0, butt=.35, toward=None, calm=False):
     """upright boards, each its width, thickness, tone and lean; a dark core behind the open joints; nails on the rails"""
     for xs, za, zb in kit._cells(u1 - u0, z1 - z0, [(h[0] - (u0 + u1) / 2, h[1] - z0, h[2] - (u0 + u1) / 2, h[3] - z0) for h in holes]):
         b.box(xs[0] + (u0 + u1) / 2, xs[1] + (u0 + u1) / 2, .022, thick, za + z0, zb + z0, M['dark'], 0)
@@ -356,7 +357,7 @@ def planks(b, u0, u1, z0, z1, holes, mats, rails=(.40, 1.45, 2.55, 3.55), thick=
         k, x = (c - a) / s, a
         for w in ws:
             w *= k
-            g, d = b.r.uniform(.005, .008), b.r.uniform(0, .008)
+            g, d = (b.r.uniform(.0035, .0045), b.r.uniform(0, .0018)) if calm else (b.r.uniform(.005, .008), b.r.uniform(0, .008))
             mt, tn = b.r.choice(mats), b.r.random()
             for za, zb in kit._spans(z0, z1, [(h[1], h[3]) for h in holes if h[0] < x + w - .01 and h[2] > x + .01]):
                 lean = T(((x + w / 2), 0, za)) @ Ry(b.r.uniform(-.06, .06)) @ T((-(x + w / 2), 0, -za))
@@ -552,7 +553,7 @@ def globe(b, x, y, z, r, top, watts, col=(1, .70, .44), hexa='#f3b549'):
 def front(c):
     b = B('front', 3, FRONT)
     bay = (-BAY1, W0, -BAY0, BAYT)
-    planks(b, -D1, -D0, W0, TOP - .03, [bay], M['plank'], rails=(.34, 2.72), shade=1.0, butt=0, lo=.086, hi=.106)
+    planks(b, -D1, -D0, W0, TOP - .03, [bay], M['plank'], rails=(.34, 2.72), shade=1.0, butt=0, lo=.094, hi=.102, calm=True)
     # the corner boards
     for u0, u1 in ((-D1 - .004, -D1 + .030), (-D0 - .030, -D0 + .004)):
         b.box(u0, u1, -.016, .07, W0, TOP - .03, M['plank'][1], .006, .001, 2)
@@ -823,7 +824,7 @@ def sign(c):
             b.tube([(A.x + x_, f + .007, A.z + z_), (A.x + x_, f + .006, zc_)], .0024, M['cord'], 6)
     for i in range(9):
         b.box(A.x - .90 + i * .225 - .006, A.x - .90 + i * .225 + .006, f + .0005, f + .013, zc_ - .008, zc_ + .008, M['steel'], .001)
-    b.light((A.x, A.y - .09, A.z), 7.5, (1, .09, .035), (1.8, .2), 'AREA', to=(0, 1, 0))
+    b.light((A.x, A.y - .09, A.z), 3.0, (1, .09, .035), (1.8, .2), 'AREA', to=(0, 1, 0))
     b.light((A.x, f + .10, z0 - .02), .8, (1, .12, .05), (1.9, .05), 'AREA', to=(0, .25, -1))
     ho = hb.done(coll=c)
     ho.visible_diffuse = ho.visible_glossy = ho.visible_shadow = ho.visible_transmission = False
@@ -861,7 +862,7 @@ def neon_glass(mt, g):
     """a lit tube: pale salmon where it faces us, red-orange on its sides"""
     f = g.n('ShaderNodeLayerWeight', {'Blend': .5}).outputs['Facing']
     k = g.step(f, .50, .06)
-    a, b = kit.emit_colour('#ffbf8c'), kit.emit_colour('#ff4a10')
+    a, b = kit.emit_colour('#ffb47c'), kit.emit_colour('#ff480e')
     bs = g.n('ShaderNodeBsdfPrincipled', {'Base Color': (.5, .2, .12), 'Roughness': .2, 'Emission Color': g.mix(k, b, a), 'Emission Strength': 1.0})
     out(g, mt, bs.outputs[0], (1, .45, .25), .2, 0, kit.emit_colour('#ff8a5a'))
 
@@ -1317,7 +1318,7 @@ def room(c):
         b.light((5.10, 9.45, 2.55), 46, warm, .1)
     b.light((5.30, 9.78, 2.80), 40, warm, (.9, .25), 'AREA', to=(0, .12, -1))                      # a tube on the joist
     b.box(4.85, 5.75, 9.745, 9.775, 2.925, 2.955, kit.emissive('#ffdca0', 1.2), .004)
-    b.light((4.96, 9.05, 1.75), 4.2, warm, (.40, .1), 'AREA', to=(0, .62, -.80), spread=62)                           # on the counter's front
+    b.light((4.96, 9.05, 1.75), 3.6, warm, (.40, .1), 'AREA', to=(0, .62, -.80), spread=62)                           # on the counter's front
     b.light((4.90, 9.02, 2.02), 7, warm, (.45, 1.0), 'AREA', to=(-1, 0, -.12))
     return b.done(coll=c)
 
@@ -1390,7 +1391,7 @@ def shell(c):
         b.sheet(lambda u, v, x=x, l=l: (x + (u - .5) * .022 * (1 - v * .75) + .003 * np.sin(v * 9), -.0115 + 0 * u, -.17 - v * l), 2, 8, grease, 0, m=q)
     # the gas: two bottles in the yard, chained, their regulator, the yellow pipe into the kitchen
     for i, x in enumerate((5.56, 5.83)):
-        g = kit.painted_metal(('#8f959c', '#9aa0a4')[i], streaks=1.0, grime=1.0, wear=1.0, wear_width=.012, flakes=.16, vary=.25, wear_col=(.17, .07, .03), wear_metal=0)
+        g = kit.painted_metal(('#747a7e', '#80857f')[i], streaks=1.0, grime=1.0, wear=1.0, wear_width=.012, flakes=.16, vary=.25, wear_col=(.17, .07, .03), wear_metal=0)
         q = T((x, DS - .185, W0))
         b.lathe([(.100, 0), (.104, .004), (.104, .07), (.100, .074), (.118, .080), (.122, .10), (.122, .78), (.112, .84), (.080, .885), (.040, .90), (.036, .93), (0, .93)], g, 34, m=q)
         b.lathe([(.064, .89), (.066, .892), (.066, 1.01), (.060, 1.012), (.060, .892)], g, 26, m=q, arc=(0, 300))
@@ -1604,6 +1605,16 @@ def shell(c):
     for i in range(7):
         b.box(6.035 + i * .029, 6.050 + i * .029, 8.32, 8.50, W0 + .0028, W0 + .0042, M['dark'], 0)
     b.done(coll=c)
+    gb = B('contact', 34)                                                        # the dirt which gathers round what stands in the yard
+    def ring(mt, g):
+        e = g.n('ShaderNodeAttribute', attribute_name='kedge')
+        t = g.step(g.sep(e.outputs['Vector'])[2], 0, .13)
+        n = g.step(g.noise(g.n('ShaderNodeNewGeometry').outputs['Position'], 16, 4, .6), .3, .7, .45, 1.0)
+        out(g, mt, g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', g.m('MULTIPLY', t, n), .8), 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: g.n('ShaderNodeBsdfDiffuse', {'Color': (.012, .011, .013)}).outputs[0]}).outputs[0], (.01, .01, .01))
+    for x, y, rx, ry in ((5.56, DS - .185, .24, .24), (5.83, DS - .185, .24, .24), (5.60, 8.50, .27, .27), (5.50, 8.86, .24, .24), (5.55, 8.02, .30, .33), (6.46, 9.16, .22, .22)):
+        gb.sheet(lambda u, v, x=x, y=y, rx=rx, ry=ry: (x + rx * (1 - v) * np.cos(u * 6.2832), y + ry * (1 - v) * np.sin(u * 6.2832), W0 + .0016 + 0 * u), 32, 1, raw('ring', ring), 0)
+    go = gb.done(coll=c)
+    go.visible_shadow = False
 
 
 def roof(c):
@@ -1668,7 +1679,7 @@ def roof(c):
     b.lathe([(.05, 0), (.05, .22), (.07, .225), (.07, .245), (0, .27)], M['pipe'], 20, m=T((4.86, 10.30, DECK)))
     for x, y, k_ in ((4.90, 9.32, 1.9), (5.10, 9.38, 2.3), (4.86, 9.52, 1.6), (4.92, 7.99 + .05, 1.7), (6.08, 9.44, 2.0), (4.88, 10.02, 2.1)):
         things(b, 'plant', x, y, DECK + .0, k_)
-    st = kit.surface('roofstain', (.030, .028, .034), grain='blotch', rough=.25, wear=0, grime=0, streaks=0, splash=0)
+    st = kit.surface('roofstain', (.022, .021, .026), grain='blotch', rough=.25, wear=0, grime=0, streaks=0, splash=0)
     for x, y, a_, e_ in ((5.35, 10.45, .30, .10), (5.62, 9.42, .10, .09), (6.02, 10.0, .12, .28)):
         b.sheet(lambda u, v, x=x, y=y, a_=a_, e_=e_: (x + a_ * v * np.cos(u * 6.283) * (1 + .2 * np.sin(u * 19)), y + e_ * v * np.sin(u * 6.283) * (1 + .2 * np.sin(u * 13)), DECK + .0015 + 0 * u), 36, 1, st, 0)
     b.box(4.79, 5.05, 9.78, 10.00, DECK + .043, DECK + .26, dk, .004, .002)
@@ -1929,7 +1940,7 @@ def main():
         c = bpy.data.collections.new('ichiraku')
         sc.collection.children.link(c)
         build(c)
-        kit.export_glb([o for o in c.objects if not any(w in o.name for w in ('halo', 'stains', 'steam', 'paving')) and (o.type == 'MESH' or o.type == 'LIGHT' and o.data.type != 'AREA' and 'glow' not in o.name and 'gleam' not in o.name)], opt('--glb'))
+        kit.export_glb([o for o in c.objects if not any(w in o.name for w in ('halo', 'stains', 'steam', 'paving', 'contact')) and (o.type == 'MESH' or o.type == 'LIGHT' and o.data.type != 'AREA' and 'glow' not in o.name and 'gleam' not in o.name)], opt('--glb'))
     if opt('--only') != 'none':
         proofs(opt('--out', os.path.join(HERE, 'proofs', 'ichiraku')), (opt('--only') or 'front,' + ','.join(VIEWS) + ',views').split(','), float(opt('--scale', 1)), int(opt('--spp', 48)), opt('--street'))
 
