@@ -257,8 +257,15 @@ def mountain(col, na=2600, nr=900):
     c = np.vstack([c.reshape(-1, 3), c[:, 0].mean(0)[None]])
     ii = np.arange(na) * nr; jj = (np.arange(na) + 1) % na * nr
     ob = _with_fan(col, v, f, k, ii, jj)
-    if fc.PLAIN:                                                          # (the glb carries the last light in its colours)
-        k = np.append(lit.ravel(), 0.0)[:, None] * 0.8; c = c * (1 - k) + lin((255, 200, 160)) * k
+    if fc.PLAIN:                                                          # the glb is shown as it is: the last light and the haze of the painting's eye in its colours
+        L_ = lambda q: np.append(q.ravel(), q.ravel()[:nr].mean())[:, None]
+        tn, sn_, lt, zz = L_(smooth(.30, .95, turn)), L_(snow), L_(lit), L_(h); d_ = L_(np.sqrt(x ** 2 + y ** 2 + h ** 2))
+        g_ = (c @ np.array([.3, .5, .2]))[:, None]; rel = np.clip(g_ / np.median(g_[zz[:, 0] < 2400]), .45, 1.9) ** .55
+        rock = lin((74, 53, 68)) * (.36 + 1.02 * tn) * rel; shade = lin((142, 106, 136)) * (.55 + .9 * tn)
+        glow_ = lin((246, 200, 166)) * smooth(1900, 3000, zz) + lin((236, 158, 148)) * (1 - smooth(1900, 3000, zz)); k = smooth(.15, .8, lt)
+        c = rock * (1 - sn_) + (shade * (1 - k) + glow_ * (.72 + .36 * tn) * k) * sn_
+        a = 1 - np.exp(-2.6e-5 * d_); c = c * (1 - a) + lin((126, 78, 94)) * a
+        a = smooth(2500, 350, zz) ** 1.25 * (1 - np.exp(-4.2e-4 * np.minimum(d_, 6500))); c = c * (1 - a) + lin((112, 87, 103)) * a
     fc.set_colour(ob, c)
     fc.set_value(ob, np.append(snow.ravel(), 1.0), 'snow'); fc.set_value(ob, np.append(lit.ravel(), 0.0), 'lit'); fc.set_value(ob, np.append(turn.ravel(), 0.5), 'turn')
     fc.set_value(ob, np.append(np.maximum(wood * (1 - field) * (1 - lake), 0).ravel(), 0.0), 'wood'); fc.set_value(ob, np.append(lake.ravel(), 0.0), 'lake'); fc.set_value(ob, np.append(shore.ravel(), 0.0), 'shore')
@@ -645,7 +652,7 @@ def main():
         for o in obs[1:]:
             if o.data not in done and 'cloud' in o.name:
                 fc.decimate(o, 0.045); done.add(o.data)
-        fc.write_glb(obs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'fuji.glb'), unlit=('cloud', 'beyond'), smooth_=('rock', 'cloud')); return
+        fc.write_glb(obs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'fuji.glb'), unlit=('cloud', 'beyond', 'rock'), smooth_=('rock', 'cloud')); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True)
         only = g('--only', 'front,compare,close,a1,a2,a3,a4').split(',')
