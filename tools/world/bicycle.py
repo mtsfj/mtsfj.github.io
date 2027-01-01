@@ -30,9 +30,9 @@ RING, COG, PITCH, CY = .0808, .0283, .0127, -.046            # chainring, cog, c
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('k_' + k, *a, **{**dict(grime=.35, streak=0, damp=.4, dirt_scale=70), **kw}))
-    P('paint', (150, 162, 190), (128, 140, 170), wear=(92, 52, 40), wear_amt=1.7, flecks=.22, rough=.30, rough_var=.35, bump=.02, grain_amt=.07, spec=.45, coat=.3, tone=.03, grime=.55, damp=1.35, mottle=.6, streak=.25)
-    P('teal', (82, 98, 116), (70, 86, 104), wear=(132, 96, 78), wear_amt=1.3, flecks=.2, rough=.34, rough_var=.3, bump=.02, grain_amt=.07, coat=.25, grime=.5, damp=1.3, mottle=.5, streak=.35)
-    P('guard', (96, 104, 124), (86, 94, 114), wear=(122, 78, 60), wear_amt=1.4, flecks=.07, rough=.4, rough_var=.35, bump=.03, grain_amt=.08, grime=.45, damp=1.2, mottle=.4, streak=.6)
+    P('paint', (152, 164, 192), (138, 150, 178), wear=(104, 60, 46), wear_amt=.5, flecks=0, crisp=.95, rough=.28, rough_var=.32, bump=.012, grain_amt=.045, spec=.45, coat=.35, tone=.03, grime=.10, damp=.8, mottle=.55, dirt_scale=22)
+    P('teal', (82, 98, 116), (70, 86, 104), wear=(140, 104, 88), wear_amt=.6, flecks=0, crisp=.9, rough=.30, rough_var=.3, bump=.015, grain_amt=.05, coat=.3, grime=.14, damp=.8, mottle=.6, streak=.25, dirt_scale=22)
+    P('guard', (96, 104, 124), (84, 92, 112), wear=(122, 78, 60), wear_amt=.6, flecks=0, crisp=.95, rough=.36, rough_var=.35, bump=.02, grain_amt=.06, grime=.2, damp=1.0, mottle=.6, streak=.5, dirt_scale=22)
     P('ring', (126, 130, 144), (84, 86, 98), wear=(118, 76, 58), flecks=.4, rough=.4, metal=.82, bump=.04, grain_amt=.14, grime=.7, damp=.9)
     P('grease', (44, 40, 42), (30, 28, 30), wear=(150, 146, 146), rough=.35, metal=.6, bump=.04)
     P('news', (112, 114, 128), (92, 94, 108), rough=.9, bump=.1, ao=False)

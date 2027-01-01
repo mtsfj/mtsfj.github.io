@@ -143,10 +143,13 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .05))
         col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.090, -.010), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((21, 22, 36)))
     if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
+        fine_ = dirt_scale >= 9; at_ = N.math('ADD', .02, N.math('MULTIPLY', edge, 1.5), clamp=True) if fine_ else 1.0        # (a small thing chips at its joints and rims)
         for sc, lo, k in ((15, .618, 1.0), (48, .640, .8)):
-            c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), crisp * .55 * k), col, lin((26, 24, 34)))
-            col = N.mix(N.math('MULTIPLY', N.step(c_, lo, lo + .006), crisp * k), col, lin(wear) if wear else tuple(v * 1.5 for v in base))
-        sc_ = N.noise(34, 3, .5, (1, 1, .035), 2.0); col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(sc_, .625, .645), N.step(N.noise(2.1, 2), .5, .6)), crisp * .6), col, lin(wear) if wear else base)
+            sc = sc * 7 if fine_ else sc; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
+            c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), N.math('MULTIPLY', k, crisp * .55)), col, lin((26, 24, 34)))
+            col = N.mix(N.math('MULTIPLY', N.step(c_, lo, lo + .006), N.math('MULTIPLY', k, crisp)), col, lin(wear) if wear else tuple(v * 1.5 for v in base))
+        if not fine_:
+            sc_ = N.noise(34, 3, .5, (1, 1, .035), 2.0); col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(sc_, .625, .645), N.step(N.noise(2.1, 2), .5, .6)), crisp * .6), col, lin(wear) if wear else base)
     if rise:                                                 # darker near the street, paler up by the sky: (z0, k0, z1, k1)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); mr = N.n('MapRange'); N.put(mr.inputs[0], q.outputs[2])
         for i, v in enumerate(rise):
