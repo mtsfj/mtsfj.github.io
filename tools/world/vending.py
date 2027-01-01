@@ -77,8 +77,8 @@ def mats():
         'disc': m('disc', (120, 112, 90), rough=(.4, .5), emit=(240, 216, 174), emit_k=1.0),
         'dred': m('dred', (120, 24, 20), rough=(.3, .5), emit=(150, 26, 20), emit_k=.8),
         'slot': m('slot', (150, 140, 120), rough=(.4, .5), emit=(216, 208, 178), emit_k=.95),
-        'hg': m('hg', (60, 90, 60), rough=(.3, .5), emit=(112, 140, 108), emit_k=1.0), 'ha': m('ha', (100, 70, 30), rough=(.3, .5), emit=(150, 106, 52), emit_k=1.0),
-        'hr': m('hr', (110, 30, 30), rough=(.3, .5), emit=(150, 58, 56), emit_k=1.0),
+        'hg': m('hg', (60, 90, 60), rough=(.3, .5), emit=(112, 152, 108), emit_k=1.0), 'ha': m('ha', (100, 70, 30), rough=(.3, .5), emit=(158, 108, 46), emit_k=1.0),
+        'hr': m('hr', (110, 30, 30), rough=(.3, .5), emit=(156, 54, 50), emit_k=1.0),
         'hgl': m('hgl', (90, 130, 90), rough=(.3, .5), emit=(140, 168, 130), emit_k=1.0), 'hal': m('hal', (140, 100, 50), rough=(.3, .5), emit=(182, 134, 70), emit_k=1.0),
         'hrl': m('hrl', (150, 50, 50), rough=(.3, .5), emit=(178, 78, 72), emit_k=1.0),
         'shelf': m('shelf', (190, 200, 224), (160, 168, 196), 20, 4, .3, .3, rough=(.3, .5), emit=(136, 152, 192), emit_k=.8),
@@ -94,7 +94,7 @@ def mats():
         'edge': m('edge', (226, 228, 236), (200, 204, 214), 20, 4, .3, .3, rough=(.25, .5), emit=(170, 168, 178), emit_k=.7),
         'info': m('info', (132, 130, 138), (84, 82, 92), 160, 3, .7, .8, rough=(.2, .4), emit=(150, 146, 156), emit_k=.18),
     }
-    M['drink'] = m('drink', (232, 232, 232), (214, 214, 214), 20, 8, .15, .1, rough=(.14, .24), bump=.0, coat=.5)
+    M['drink'] = m('drink', (232, 232, 232), (214, 214, 214), 20, 8, .15, .1, rough=(.16, .26), bump=.0, coat=.5, metal=.28)
     M['smoke'] = m('smoke', (60, 64, 76), rough=(.02, .05), alpha=.62)
     M['pet'] = m('pet', (150, 170, 190), rough=(.02, .05), alpha=.25)
     return M
@@ -110,39 +110,71 @@ def round_(x, y, r):
     return f
 
 
+def patch(b, mat, x, y, r, u, z, w, h, lift=.0004, disc=False, n=22):
+    """a piece of print lying on a can's side: a disc or a band, `u` along the girth from the side one sees"""
+    q = np.linspace(-1, 1, n)
+    P = []
+    for v in np.linspace(-1, 1, n if disc else 4):
+        k = math.sqrt(max(0, 1 - v * v)) if disc else 1
+        a = (u + q * k * w / 2) / r
+        P.append(np.stack([x + (r + lift) * np.sin(a), y - (r + lift) * np.cos(a), np.full(n, z + v * h / 2)], 1))
+    b.grid(mat, np.array(P), spread=0)
+
+
 def can(b, c, body, band, h=.115, r=.030, mark=True):
+    """a drawn can: its neck and its rim of bare metal, its print in flat bands, a mark and small writing rolled with it"""
     x, y, z = c
-    t = 1.0
-    b.lathe('alu', [(r * .84, 0), (r * .96, .005)], c, n=14, caps=False, spread=0)
-    b.lathe(body, [(r * .94, .004), (r, .012), (r, h * .34)], c, n=20, caps=False, spread=0)
-    b.lathe(band, [(r, h * .34), (r, h * .62)], c, n=20, caps=False, spread=0)
-    b.lathe(body, [(r, h * .62), (r, h - .014), (r * .86, h - .005)], c, n=20, caps=False, spread=0)
-    b.lathe('alu', [(r * .86, h - .006), (r * .90, h - .001), (r * .86, h + .002), (r * .78, h + .001), (r * .78, h - .003), (0, h - .003)], c, n=16, caps=False, spread=0)
-    b.lathe('cw', [(r * 1.01, h * .30), (r * 1.01, h * .335)], c, n=20, caps=False, spread=0)
+    n = 34 if mark else 16
+    L = lambda m, pr, k=n: b.lathe(m, pr, c, n=k, caps=False, spread=0)
+    L('alu', [(r * .84, 0), (r * .93, .003), (r * .96, .007)])
+    b.lathe(body, [(r * .955, .006), (r * .99, .010), (r, .015), (r, h * .34)], c, n=n, caps=False, spread=0, smooth=True)
+    L(band, [(r, h * .34), (r, h * .66)])
+    b.lathe(body, [(r, h * .66), (r, h - .017), (r * .97, h - .011), (r * .88, h - .005)], c, n=n, caps=False, spread=0, smooth=True)
+    L('alu', [(r * .87, h - .006), (r * .90, h - .002), (r * .895, h + .001), (r * .86, h + .002), (r * .80, h + .001), (r * .79, h - .003), (0, h - .003)], max(16, n // 2))
     lite = CANS.get(band) or tuple(int(band[i:i + 2], 16) for i in (1, 3, 5)) if band in CANS or band[0] == '#' else (230, 230, 230)
     lite = '#%02x%02x%02x' % tuple(int(q * .45 + 140) for q in lite)
-    b.lathe(lite, [(r * 1.01, h * .64), (r * 1.01, h * .70)], c, n=20, caps=False, spread=0); b.lathe(lite, [(r * 1.01, h * .20), (r * 1.01, h * .235)], c, n=20, caps=False, spread=0)
+    for z0_, z1_, m_ in ((.325, .340, 'cw'), (.655, .672, lite), (.12, .135, lite)):
+        L(m_, [(r * 1.004, h * z0_), (r * 1.004, h * z1_)])
     if not mark:
         return
-    ic = b.r.random()                                             # (its mark, on the side one sees)
-    g_, z_ = ('●', .052) if ic < .25 else ('■', .046) if ic < .45 else ('★', .046) if ic < .6 else (b.r.choice('茶水麦桃蜜柚氷涼'), .040)
-    b.text(b.r.choice(('cy', 'cw', 'cr')) if ic < .6 else 'cw', g_, (x, y - r, z + h * .48), (1, 0, 0), (0, 0, 1), z_, .0005, bold=.02 if ic >= .6 else 0, warp=round_(x, y, r))
-    if ic < .25:
-        b.text('ck', b.r.choice('茶麦桃柚'), (x, y - r - .0006, z + h * .48), (1, 0, 0), (0, 0, 1), .020, .0004, bold=.02, warp=round_(x, y, r))
+    T = lambda m, s_, u, z_, k_, bd=.02: b.text(m, s_, (x + u, y - r - .0005, z + z_), (1, 0, 0), (0, 0, 1), k_, .0002, bold=bd, warp=round_(x, y, r + .0004))
+    ic = b.r.random()
+    dark = sum(CANS.get(band) or tuple(int(band[i:i + 2], 16) for i in (1, 3, 5))) < 400 if band in CANS or band[0] == '#' else False
+    w_ = 'cw' if dark else 'ck'
+    if ic < .30:                                                  # (a disc with its one letter)
+        patch(b, b.r.choice(('cy', 'cw', 'cr')), x, y, r, 0, z + h * .50, .037, .037, disc=True)
+        T('ck', b.r.choice('茶麦桃柚'), 0, h * .50, .022)
+    elif ic < .55:                                                # (a label going half round, a line under the name)
+        patch(b, b.r.choice(('cw', 'cw', lite)), x, y, r, 0, z + h * .50, .056, h * .25)
+        T(b.r.choice(('cr', 'ck', 'cb')), b.r.choice(('麦茶', '天然', '桃水', '珈琲', '緑茶')), 0, h * .53, .018)
+        patch(b, b.r.choice(('cr', 'cb', 'cg')), x, y, r, 0, z + h * .41, .034, .0026, .0007)
+    elif ic < .72:                                                # (rising stripes, a star)
+        for q in range(3):
+            patch(b, ('cw', lite, 'cy')[q], x, y, r, -.018 + q * .018, z + h * (.43 + .05 * q), .012, h * (.14 + .09 * q))
+        T(w_, 'SODA', 0, h * .78, .011)
+    else:                                                         # (the name down the side)
+        for q, t in enumerate(b.r.choice(('柚子', '蜜柑', '林檎', '氷水', '涼風'))):
+            T(w_, t, 0, h * (.58 - .17 * q), .019)
+    for q in range(3):                                            # (the small print)
+        patch(b, lite, x, y, r, -.003 * (q % 2), z + h * (.285 - q * .028), (.030, .022, .026)[q], .0011, .0006, n=8)
 
 
 def bottle(b, c, liquid, label, cap, h=.150, r=.029, mark=True):
     x, y, z = c
-    b.lathe(liquid, [(r * .8, 0), (r, .010), (r, h * .28)], c, n=14, caps=True, spread=0)
-    b.lathe(label, [(r * 1.02, h * .28), (r * 1.02, h * .60)], c, n=14, caps=False, spread=0)
+    n = 36 if mark else 14
+    b.lathe(liquid, [(r * .8, 0), (r * .96, .005), (r, .012), (r, h * .28)], c, n=n, caps=False, spread=0, smooth=True)
+    b.lathe(label, [(r * 1.015, h * .28), (r * 1.015, h * .60)], c, n=n, caps=False, spread=0)
     pale = CANS.get(liquid) or tuple(int(liquid[i:i + 2], 16) for i in (1, 3, 5))
     pale = '#%02x%02x%02x' % tuple(int(q * .62 + 92) for q in pale)
-    b.lathe(pale, [(r, h * .60), (r * .98, h * .68), (r * .5, h * .86), (r * .42, h * .88)], c, n=18, caps=False, spread=0, smooth=True)
-    b.lathe(cap, [(r * .5, h * .88), (r * .5, h * .99), (r * .4, h)], c, n=12, spread=0)
+    b.lathe(pale, [(r, h * .60), (r * .98, h * .68), (r * .80, h * .76), (r * .5, h * .86), (r * .42, h * .88)], c, n=n, caps=False, spread=0, smooth=True)
+    b.lathe(cap, [(r * .5, h * .88), (r * .5, h * .99), (r * .4, h)], c, n=18, spread=0)
+    b.lathe('cw', [(r * 1.022, h * .575), (r * 1.022, h * .590)], c, n=n, caps=False, spread=0)
     if not mark:
         return
+    R = r * 1.015
+    patch(b, 'cw', x, y, R, 0, z + h * .435, .030, h * .24)
     for i, q in enumerate(b.r.choice(('お茶', '天然', '柚子', '桃水', '麦茶', '林檎'))):
-        b.text('cw', q, (x, y - r * 1.02, z + h * (.52 - .15 * i)), (1, 0, 0), (0, 0, 1), .021, .0005, bold=.02, warp=round_(x, y, r * 1.02))
+        b.text(b.r.choice(('ck', 'cg', 'cr')), q, (x, y - R - .0005, z + h * (.49 - .115 * i)), (1, 0, 0), (0, 0, 1), .0165, .0002, bold=.02, warp=round_(x, y, R + .0006))
 
 
 # ---------------------------------------------------------------- one narrow machine
@@ -168,7 +200,7 @@ def machine(b, y, body, frame, header, pal, k):
     # the header: a lit picture in its frame, a dark band with the word
     b.box(header, (.030, .205, 1.605), (w - .030, .215, 1.80), 0, spread=0)
     for lo_, hi_ in (((.030, .012, 1.605), (.033, .205, 1.80)), ((w - .033, .012, 1.605), (w - .030, .205, 1.80)), ((.030, .012, 1.797), (w - .030, .205, 1.80))):
-        b.box(('green', 'rust', 'wine')[k], lo_, hi_, 0, 1.1)
+        b.box(header, lo_, hi_, 0, spread=0)
     b.box(('cg', 'cn', 'redd')[k], (.030, .012, 1.604), (w - .030, .205, 1.612), .002, .7)
     b.cyl('tube', (.06, .030, 1.790), (w - .06, .030, 1.790), .005, n=8); b.box('steel', (.05, .018, 1.782), (w - .05, .024, 1.799), .001)
     b.box('glass', (.031, .009, 1.606), (w - .031, .011, 1.799), 0)
@@ -181,18 +213,16 @@ def machine(b, y, body, frame, header, pal, k):
             b.prism(('hgl', 'hal', 'hrl')[k], [ray(a - .07, .05), ray(a - .07, .27), ray(a + .07, .27), ray(a + .07, .05)], 'xz', .2030, .2046, spread=0)
     for h_, y_ in ((.040, .150), (.022, .095)):                                            # (two hills cut one before the other)
         b.prism(('cg', 'cn', 'redd')[k], [(.034, 1.610), (w - .034, 1.610)] + [(w - .034 - (w - .068) * q / 12, 1.612 + h_ * (.55 + .45 * math.sin(q * .9 + h_ * 90))) for q in range(13)], 'xz', y_, y_ + .008, .6 if y_ > .1 else .45, bev=.001, spread=0)
-    # (each picture: shape, place across, colour, label, height)
-    pics = [[('c', .135, '#3c8a3c', '#2c6428', .074), ('c', .262, '#a4b0a4', '#3c6c44', .070), ('b', .400, '#b4bcb8', '#2f5a3c', .118), ('c', .465, '#345c3c', '#4c7c54', .068)],
-            [('c', .130, '#4a2c20', '#6c4630', .078), ('b', .265, '#5c4018', '#8c6c30', .100), ('c', .330, '#a08838', '#7c6420', .062)],
-            [('c', .120, '#c05860', '#7c1c24', .078), ('c', .185, '#a82c38', '#c88088', .058), ('c', .270, '#c83c4c', '#8c1420', .078), ('c', .420, '#5c1418', '#a86064', .088)]][k]
-    for i, (sh, x, c, lab, h) in enumerate(pics):
-        b.push((x + .030, (.060, .088, .052, .100)[i], 1.612), sc=1.12)
+    # (a row of five across the front, each turned a little to the street)
+    pics = [[('c', '#3c8a3c', '#2c6428', .074), ('b', '#b4bcb8', '#2f5a3c', .118), ('c', '#a4b0a4', '#3c6c44', .070), ('b', '#6cae74', '#dfe6d8', .108), ('c', '#345c3c', '#4c7c54', .078)],
+            [('c', '#4a2c20', '#6c4630', .078), ('b', '#5c4018', '#8c6c30', .104), ('c', '#a08838', '#7c6420', .066), ('c', '#d09a40', '#6c3c18', .078), ('b', '#8c5a20', '#e0c080', .112)],
+            [('c', '#c05860', '#7c1c24', .078), ('c', '#a82c38', '#c88088', .064), ('b', '#c83c4c', '#f0d0cc', .112), ('c', '#8c1c28', '#e09090', .078), ('c', '#5c1418', '#a86064', .088)]][k]
+    for i, (sh, c, lab, h) in enumerate(pics):
+        b.push((.082 + i * (w - .164) / 4, (.060, .082, .054, .086, .058)[i], 1.612), rz=-.62, sc=1.14)
         if sh == 'b':
-            b.lathe(c, [(.023, 0), (.026, .008), (.026, h * .55), (.019, h * .68), (.010, h * .82), (.010, h * .93), (.012, h * .94), (.012, h), (0, h)], (0, 0, 0), n=18, caps=False, smooth=True, spread=0)
+            bottle(b, (0, 0, 0), c, lab, 'cw', h=h * 1.12, r=.028)
         else:
-            b.lathe(c, [(.022, 0), (.028, .007), (.028, h - .010), (.022, h), (0, h)], (0, 0, 0), n=18, caps=False, spread=0)
-        b.lathe(lab, [(.0288 if sh == 'c' else .0268, h * .22), (.0288 if sh == 'c' else .0268, h * .52)], (0, 0, 0), n=18, caps=False, spread=0)
-        b.text('cw', '茶水桃柚麦珈'[(i + 2 * k) % 6], (0, -.0292, h * .37), (1, 0, 0), (0, 0, 1), .022, .002, bold=.02)
+            can(b, (0, 0, 0), c, lab, h=h * 1.12, r=.031)
         b.pop()
     if k == 0:
         for q, t in ((.445, .5), (.480, -.4), (.462, .1)):
@@ -247,12 +277,19 @@ def machine(b, y, body, frame, header, pal, k):
         b.skin(lo, p_[0], q_[0], p_[1], q_[1], .0034, .045)
     b.box('frame', (.036, -.004, .650), (.306, .010, .925), .004, .9)
     b.box('info', (.046, -.006, .662), (.292, .0, .915), .001)                           # (a frosted plate, its bright edges)
-    b.box('edge', (.290, -.008, .656), (.298, .0, .920), .002, grain=2); b.box('edge', (.060, -.008, .655), (.292, .0, .661), .002)
+    b.box('steel', (.292, -.007, .658), (.296, .0, .918), .001, 1.2, grain=2); b.box('steel', (.046, -.007, .657), (.296, .0, .661), .001, 1.2)
     b.lathe('infol', [(.050, 0), (.050, .0012), (.043, .0012), (.043, 0)], (.112, -.006, .850), (0, -1, 0), 26, False)
     b.text('infol', ('冷', '温', '旨')[k], (.112, -.007, .850), (1, 0, 0), (0, 0, 1), .058, .001, bold=.01)
     b.text('infol', ('ひんやり', 'ほっと', 'しゅわっ')[k], (.222, -.0065, .850), (1, 0, 0), (0, 0, 1), .024, .001, bold=.01)
-    for i in range(4):
+    for i in range((4, 0, 2)[k]):
         b.box('infol', (.065, -.0068, .765 - i * .024), (.065 + b.r.uniform(.12, .20), -.006, .769 - i * .024), 0)
+    if k == 1:                                                                           # (here a small drawing: a steaming cup; there a list of prices)
+        b.lathe('infol', [(.036, 0), (.030, .0008)], (.120, -.006, .735), (0, -1, 0), 24, a0=0, a1=2 * math.pi)
+        for q in range(3):
+            b.tube('infol', [(.20 + q * .018, -.0065, .690), (.208 + q * .018, -.0065, .715), (.196 + q * .018, -.0065, .745), (.204 + q * .018, -.0065, .775)], .0022, 5)
+    if k == 2:
+        for q in range(3):
+            b.text('infol', ('100', '120', '150')[q], (.235, -.0065, .770 - q * .034), (1, 0, 0), (0, 0, 1), .022, .0008, font='Inter.woff2', bold=.01); b.box('infol', (.065, -.0068, .768 - q * .034), (.17, -.006, .772 - q * .034), 0)
     x = .345
     b.box('blackm', (x, -.004, .655), (w - .038, .010, .930), .005, 1.1)
     b.box('steel', (x + .006, -.009, .665), (w - .044, .0, .850), .005, .85)
@@ -272,9 +309,9 @@ def machine(b, y, body, frame, header, pal, k):
     b.box('blackm', (.058, .300, .285), (.318, .306, .455), 0, .6); b.box('blackm', (.054, .01, .285), (.060, .30, .455), 0, .7); b.box('blackm', (.316, .01, .285), (.322, .30, .455), 0, .7); b.box('blackm', (.058, .01, .448), (.318, .30, .454), 0, .6)
     b.obox('steel', (.188, .155, .310), (.258, .295, .006), Matrix.Rotation(.12, 3, 'X'), .001, .8)
     b.push((.10 + .05 * k, .060, .340), ry=math.pi / 2); can(b, (0, 0, 0), ('cb', 'cn', 'cr')[k], 'cw', h=.116, r=.030); b.pop()
-    b.obox('smoke', ((a0 + a1) / 2, -.010, (t0 + t1) / 2 + .012), (a1 - a0 - .034, .005, t1 - t0 - .045), Matrix.Rotation(-.24, 3, 'X'), .002, 1.15)
-    b.box('white', (a0 + .10, -.016, t1 - .058), (a1 - .10, -.012, t1 - .044), .001)
-    b.text('cw', '取出口', ((a0 + a1) / 2, -.0145, t0 + .06), (1, 0, 0), (0, 0, 1), .026, .001)
+    b.obox('smoke', ((a0 + a1) / 2, .004, (t0 + t1) / 2 + .012), (a1 - a0 - .034, .005, t1 - t0 - .045), Matrix.Rotation((-.03, -.09, -.02)[k], 3, 'X'), .002, .7)
+    b.box('infol', (a0 + .10, -.004, t1 - .034), (a1 - .10, .002, t1 - .024), .001, .8)
+    b.text('infol', '取出口', ((a0 + a1) / 2, -.0035, t0 + .05), (1, 0, 0), (0, 0, 1), .026, .001)
     # the apron with its arch, the hinges, the lock, stickers
     n = 12
     arch = [(.004, z0), (.07, z0)] + [(.07 + (w - .14) * i / n, z0 + .055 * math.sin(math.pi * i / n) ** .6) for i in range(1, n)] + [(w - .07, z0), (w - .004, z0), (w - .004, .245), (.004, .245)]
@@ -435,15 +472,15 @@ def case(b):
         b.box('steel', (lo_[0], y - .023, lo_[1]), (hi_[0], y - .014, hi_[1]), .002)
     b.box('redd', (a0 + .018, y - .019, t0 + .018), (a1 - .018, y - .014, t1 - .018), .002)
     b.box('slot', (a0 + .024, y - .021, t0 + .026), (a1 - .024, y - .017, t1 - .030), 0)
-    n = 10
+    n = 15                                                                               # (one to a shelf, on thin enamelled shelves)
+    dz = (t1 - t0 - .060) / n
     for i in range(n):
-        z = t0 + .060 + i * (t1 - t0 - .115) / (n - 1)
-        b.box('slot', (a0 + .024, y - .0195, z - .0315), (a1 - .024, y - .0170, z + .0315), 0)
-        b.obox('cream', ((a0 + a1) / 2, y - .0235, z - .0285), (a1 - a0 - .050, .010, .006), None, .001, 1.05)
-        for q in (-.028, .028):
-            o_ = ((a0 + a1) / 2 + q, y - .018, z)
-            b.lathe('#8fb08a', [(.0205, 0), (.0195, .004), (.0125, .010), (.0115, .016)], o_, (0, -1, 0), 18, smooth=True, spread=0)
-            b.lathe(('cr', 'cw', 'cy')[(i + (q > 0)) % 3], [(.0135, .014), (.0140, .019), (.0120, .0225), (0, .0230)], o_, (0, -1, 0), 18, spread=0)
+        z = t0 + .028 + (i + .5) * dz
+        b.obox('cream', ((a0 + a1) / 2, y - .0260, z - dz / 2 + .002), (a1 - a0 - .050, .016, .0045), None, .001, .80)
+        xl, tn_ = a0 + .027, ('#dfe2c4', '#e6dfc2', '#d3dcc0')[i % 3]                     # (each bottle on its side, its neck to the right, as they roll out)
+        b.lathe(tn_, [(.010, 0), (.0165, .002), (.0175, .006), (.0175, .054), (.0125, .066), (.0078, .076), (.0074, .086)], (xl, y - .024, z + .001), (1, 0, 0), 20, caps=False, smooth=True, spread=.03)
+        b.lathe('cream' if i % 5 != 2 else 'cr', [(.0088, .083), (.0092, .084), (.0092, .091), (.0070, .093), (0, .093)], (xl, y - .024, z + .001), (1, 0, 0), 16, caps=False, spread=0)
+        b.lathe(('cr', 'cream', 'cr')[i % 3], [(.0178, .022), (.0178, .040)], (xl, y - .024, z + .001), (1, 0, 0), 20, caps=False, spread=0, tint=.9) if i % 3 != 1 else None
     for x_ in (a0 + .024, a1 - .026):
         b.box('steel', (x_ - .002, y - .029, t0 + .024), (x_ + .003, y - .016, t1 - .024), .001, grain=2)
     b.tube('steel', [(-4.815, y, 1.085), (-4.815, y - .030, 1.075), (-4.815, y - .030, .955), (-4.815, y, .945)], .007, 10, bend=.02)
@@ -517,9 +554,15 @@ def leanto(b):
     for i in range(n):
         b.box('timber', (0, i * (L + .02) / n, -.045), (Y1 - Y0, (i + 1) * (L + .02) / n - .003, -.027), .002, .9)
     tiled_slope(b, 'tile', Y1 - Y0, L + .01, .196, .165, .054, .005, 'cap')
-    for u in (-.005, Y1 - Y0 - .05):
-        for i in range(5):
-            b.box('tile', (u, i * L / 5, -.02), (u + .055, i * L / 5 + L / 5 + .012, .075), .012, b.r.uniform(.9, 1.1))
+    nv = 7
+    for u in (-.012, Y1 - Y0 - .070):                                                    # (the verge: each tile turned down over the rake, a roll on top, its lip on the next)
+        for i in range(nv):
+            y_, l_, t_ = i * L / nv, L / nv + .030, b.r.uniform(.86, 1.14)
+            R_ = Matrix.Rotation(-.10, 3, 'X')
+            b.obox('tile', (u + .041, y_ + l_ / 2 - .014, .050), (.082, l_, .014), R_, .004, t_)
+            b.obox('tile', (u + (.006 if u < 0 else .076), y_ + l_ / 2 - .014, .010), (.014, l_, .082), R_, .004, t_ * .92)
+            b.lathe('tile', [(.040, 0), (.044, .004), (.044, .020), (.037, .024), (.036, l_)], (u + .041, y_ - .016, .064), (0, 1, -.10), 18, False, t_ * 1.06)
+            b.lathe('tile', [(0, .004), (.030, .004), (.040, 0)], (u + .041, y_ - .016, .064), (0, 1, -.10), 18, False, t_ * 1.15)
     b.pop()
     # the front beam, the rake boards, rafters
     b.box('timber', (Y0, yf - .02, 1.942), (Y1 - .01, yf + .035, 2.062), .007, 1.05, 1.9, 0)
@@ -545,10 +588,14 @@ def leanto(b):
     b.box('timber', (Y0 + .07, .020, .42), (Y1 - .07, .052, .50), .004)
     boards(b, 'clad', 12.80, Y1 - .07, TR + .06, 1.60, .098, th=.016, lap=.010, joint=2, y=.004, spread=.22)
     b.box('timber', (12.80, -.18, .98), (Y1 - .06, -.02, 1.005), .004); b.beam('dark', (12.92, -.02, .84), (12.92, -.16, .98), .025, .03); b.beam('dark', (13.38, -.02, .84), (13.38, -.16, .98), .025, .03)
-    for i, m_ in enumerate(('cg', 'cn', 'cb', 'cg', 'cy')):
-        b.lathe(m_, [(.030, 0), (.034, .01), (.034, .12), (.026, .145), (.013, .17), (.012, .21), (.015, .212), (.015, .222)], (12.90 + i * .115, -.10, 1.005), n=22, tint=.55, smooth=True)
-        b.lathe(('cw', 'cy', 'cw', 'cr', 'cw')[i], [(.0346, .040), (.0346, .100)], (12.90 + i * .115, -.10, 1.005), n=22, caps=False); b.lathe(('cr', 'cb', 'cg', 'ck', 'cr')[i], [(.0349, .062), (.0349, .078)], (12.90 + i * .115, -.10, 1.005), n=22, caps=False)
-        b.lathe('cy', [(.0162, .212), (.0162, .228), (0, .230)], (12.90 + i * .115, -.10, 1.005), n=14); b.box('cw', (12.90 + i * .115 - .020, -.1335, 1.02), (12.90 + i * .115 - .016, -.126, 1.10), 0)
+    for i, (m_, u_, v_, k_, lv) in enumerate((('cg', 12.885, -.11, 1.0, .0), ('cn', 12.985, -.085, 1.12, .35), ('cb', 13.10, -.115, .82, .0), ('cg', 13.175, -.07, 1.0, .6), ('cn', 13.32, -.10, .95, .15))):      # (empties left on the ledge: glass, a little still in some)
+        o_ = (u_, v_, 1.005)
+        pr = lambda e: [(r_ * k_ - e, z_ * k_) for r_, z_ in ((.030, 0), (.034, .01), (.034, .12), (.026, .145), (.013, .17), (.012, .21))]
+        b.lathe('pet', pr(0), o_, n=26, caps=False, smooth=True); b.lathe(m_, [(r_ * .96, z_ + .002) for r_, z_ in pr(.001)], o_, n=24, caps=False, smooth=True, tint=.62, spread=0)
+        b.lathe('pet', [(.012 * k_, .208 * k_), (.0155 * k_, .212 * k_), (.0155 * k_, .222 * k_), (.011 * k_, .222 * k_)], o_, n=18, caps=False)
+        b.lathe(('cw', 'ct', 'cw', 'cr', 'cw')[i], [(.0348 * k_, .045 * k_), (.0348 * k_, .100 * k_)], o_, n=26, caps=False); b.lathe(('cr', 'cb', 'cg', 'ck', 'cr')[i], [(.0351 * k_, .064 * k_), (.0351 * k_, .078 * k_)], o_, n=26, caps=False)
+        if i in (1, 4):
+            b.lathe('cy', [(.0165 * k_, .210 * k_), (.0165 * k_, .228 * k_), (0, .230 * k_)], o_, n=16)
     b.box('paper', (12.96, -.022, 1.20), (13.30, -.018, 1.52), 0, .9); b.box('cb', (12.965, -.0225, 1.205), (13.295, -.0215, 1.40), 0, .8)
     for i, (x_, z_, r_, m_) in enumerate(((13.05, 1.35, .036, 'cy'), (13.21, 1.33, .044, 'cp'), (13.14, 1.27, .026, 'cw'))):          # (fireworks over the river)
         for j in range(12):
@@ -571,7 +618,7 @@ def leanto(b):
     for i in range(7):
         b.box('navy', (12.735, -.67 + i * .092, .22), (12.752, -.67 + i * .092 + .086, 1.90), .004, .9, grain=2)
     # a tube under the roof, wires, the switch box, plugs
-    b.box('white', (11.35, -.62, 2.030), (12.05, -.57, 2.062), .005); b.cyl('tube', (11.38, -.595, 2.018), (12.02, -.595, 2.018), .010, n=10)
+    b.box('white', (11.35, -.62, 2.030), (12.05, -.57, 2.062), .005); b.cyl('tube', (11.40, -.595, 2.018), (12.00, -.595, 2.018), .010, n=10); b.box('white', (11.352, -.612, 1.998), (11.40, -.578, 2.034), .004, .7); b.box('white', (12.00, -.612, 1.998), (12.048, -.578, 2.034), .004, .7)
     b.tube('rubber', [(11.35, -.595, 2.05), (11.2, -.595, 2.09), (11.2, -.05, 2.23), (11.2, .03, 2.23), (11.2, .03, 1.40)], .006, 6, bend=.05)
     b.pop()
     b.group = 'roof'
@@ -657,6 +704,8 @@ def crate(b, o, mat, full):
         for y in (.002, d - .012):
             b.box(mat, (u, y, 0), (u + .03, y + .010, h), .003)
     b.box(mat, (0, 0, 0), (w, d, .01), .002)
+    for z_ in (.0, .10, .21):
+        b.chips('dirt', .004, w - .004, z_ + .002, z_ + .032, -.0004, 9, .008); b.chips('bare', .004, w - .004, z_ + .002, z_ + .032, -.0006, 6, .005)
     if full:
         for i in range(4):
             for j in range(3):
@@ -717,14 +766,14 @@ def build(coll):
     obs = b.flush(coll, M, 'vending')
     L = lambda *a, **k: C.light(coll, *a, **k)
     for y in YM:
-        L('AREA', (XM - .075, y + .036, 1.25), 1.15, (236, 240, 255), .10, (XM - .075, y + .30, 1.25), .46, name='vending_window')
-        L('AREA', (XM - .10, y + WM / 2, 1.492), 2.0, (226, 234, 255), .44, (XM - .12, y + WM / 2, 1.0), .16, name='vending_window')
+        L('AREA', (XM - .075, y + .036, 1.25), 1.9, (236, 240, 255), .10, (XM - .075, y + .30, 1.25), .46, name='vending_window')
+        L('AREA', (XM - .10, y + WM / 2, 1.492), 3.2, (226, 234, 255), .44, (XM - .12, y + WM / 2, 1.0), .16, name='vending_window')
         L('AREA', (XM + .85, y + WM / 2 - .35, .35), 1.7, (196, 214, 255), .5, (XM, y + WM / 2, .85), .3, name='vending_bounce')
         L('AREA', (XM + .03, y + WM / 2, 1.25), 7.0, (190, 208, 255), .45, (XM + 1, y + WM / 2, .7), .45, name='vending_spill')
     for y in YM:
-        L('AREA', (XM - .05, y + WM / 2, 1.785), 1.6, (255, 246, 226), .42, (XM - .12, y + WM / 2, 1.6), .03, name='vending_sign')
-    L('POINT', (-4.884, 10.66, 1.594), 2.0, (255, 42, 22), .10, name='vending_halo')
-    L('POINT', (-4.884, 10.618, 1.44), .8, (255, 40, 20), .03, name='vending_neon')
+        L('AREA', (XM - .05, y + WM / 2, 1.785), .8, (255, 246, 226), .42, (XM - .12, y + WM / 2, 1.6), .03, name='vending_sign')
+    L('POINT', (-4.884, 10.66, 1.594), 7.0, (255, 42, 22), .10, name='vending_halo')
+    L('POINT', (-4.884, 10.618, 1.44), 1.3, (255, 40, 20), .03, name='vending_neon')
     L('AREA', (-4.90, 10.52, .275), 2.0, (255, 70, 48), .5, (-4.84, 10.05, .15), .05, name='vending_redpool')
     L('AREA', (XW - 1.1, 12.0, .9), 14, (255, 214, 180), 1.6, (XW, 12.0, 1.1), 1.0, name='vending_back')
     L('POINT', (XW - .39, 11.75, 2.06), 16, (255, 206, 150), .04, name='vending_back')

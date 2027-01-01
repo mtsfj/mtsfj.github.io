@@ -752,7 +752,7 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
             if len(grad) > 4:                                             # (old stains, in the foot of the pane and its outer edge)
                 sv_ = noise(22, 100, 4, .6, 21.0)
                 low = n.math('ADD', n.rng(sp.outputs[1], .30, .0, .0, .50), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
-                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.25, 0, .34))
+                e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .62, 1.10, 0, .62))
         # (real paper or cloth, `through`: no glow of its own, only what the room's lamps send through it, with the shadows of what
         # stands behind; the glb, where light does not pass through a sheet, is given the glow it has then)
         n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], 0.0 if through else emit_k)
@@ -776,7 +776,8 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
         out = n.new('OutputMaterial', Surface=m2.outputs[0])
         m['glass'] = alpha
     elif through:
-        tl = n.new('BsdfTranslucent', Color=rgb(base), Normal=bp.outputs[0]).outputs[0]
+        # (the sheet itself: its fibre and folds, and on old paper the browned edges and foot)
+        tl = n.new('BsdfTranslucent', Color=n.mix(col, e, .6) if emit_k and grad else col, Normal=bp.outputs[0]).outputs[0]
         mx = n.new('MixShader'); n.put(mx.inputs[0], through); n.put(mx.inputs[1], p.outputs[0]); n.put(mx.inputs[2], tl)
         out = n.new('OutputMaterial', Surface=mx.outputs[0])
     else:
