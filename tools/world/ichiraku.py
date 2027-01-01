@@ -503,8 +503,10 @@ def shelf(b, x0, x1, y, z, dep, kinds, s=1.0, mat='wood', brackets=True):
         mark = (len(b.V), len(b.Fc), b.nv)
         w = things(b, kd, 0, y - dep * .52, z, s)
         if x + w > x1:
-            for q in (b.V, b.N, b.K, b.T, b.E, b.MI, b.Fc):
-                del q[mark[0]:]
+            n_ = len(b.V)
+            for k_, q in vars(b).items():                         # (every list the builder keeps piece by piece)
+                if isinstance(q, list) and k_ not in ('mats', 'lights') and len(q) == n_:
+                    del q[mark[0]:]
             b.nv = mark[2]
             break
         for v in b.V[mark[0]:]:
