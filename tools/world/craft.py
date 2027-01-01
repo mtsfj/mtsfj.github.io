@@ -603,7 +603,7 @@ def boards(b, mat, u0, u1, z0, z1, pitch, holes=(), th=0.018, lap=0.012, y=0.0, 
             cut.append(q)
             for e, f in zip(cut, cut[1:]):
                 ang = math.atan2(lap, pitch)
-                R = Matrix.Rotation(-ang + b.r.uniform(-.004, .004), 3, 'X') @ Matrix.Rotation(b.r.uniform(-.0012, .0012), 3, 'Y')
+                R = Matrix.Rotation(-ang + b.r.uniform(-.004, .004), 3, 'X') @ Matrix.Rotation(b.r.uniform(-.0012, .0012) * (5 if b.r.random() < .05 else 1), 3, 'Y')
                 o = ((e + f) / 2, y - th / 2 - lap * .3 - (b.r.uniform(0, .004) if b.r.random() < .2 else 0), (a + c) / 2 - .004)
                 tt = tint * b.r.uniform(1 - spread, 1 + spread) * (b.r.choice((.62, .74, 1.2, 1.3)) if b.r.random() < .15 else 1)
                 b.obox(mat, o, (f - e - .003, th, pitch + .012), R, .004, tt, grain=0, spread=0, wear=1.3)
@@ -679,7 +679,7 @@ def shine(c, k):
 
 
 def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, fine=0.0, rough=(0.55, 0.85), bump=0.3,
-             metal=0.0, spec=.5, lines=0.0, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, sheen=0.0, coat=0.0,
+             metal=0.0, spec=.5, lines=0.0, stain=None, stain_at=0.62, emit=None, emit_k=0.0, grad=None, weave=0.0, trans=None, alpha=None, sheen=0.0, through=0.0, coat=0.0,
              gain=1.0):
     """su, sv: the grain's scale across and along the piece (per metre); stain: a second colour in patches (rust, moss, worn
     paint); grad: (edge colour, centre) over a 0..1 pane, for lit paper; emit: its light's colour"""
@@ -749,7 +749,9 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
                 sv_ = noise(22, 100, 4, .6, 21.0)
                 low = n.math('ADD', n.rng(sp.outputs[1], .30, .0, .0, .50), n.rng(n.math('ABSOLUTE', u2), .70, 1.0, .0, .16))
                 e = n.mix(e, shine(grad[4], 1.0)[0], n.rng(n.math('ADD', sv_, low), .66, 1.25, 0, .34))
-        n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k)
+        # (real paper or cloth, `through`: most of its light is what the room's lamps send through it, with the shadows of what stands
+        # behind; its own glow is the little that is left. The glb, which has no such light, keeps the whole glow)
+        n.put(p.inputs['Emission Color'], e); n.put(p.inputs['Emission Strength'], emit_k * (.38 if through else 1))
     if trans:
         n.put(p.inputs['Transmission Weight'], trans); n.put(p.inputs['IOR'], 1.02 if trans == 1 else 1.45)
     if sheen:
@@ -764,11 +766,15 @@ def material(name, base, dark=None, su=8.0, sv=8.0, contrast=0.5, blotch=0.35, f
         lw = n.math('ADD', n.math('MULTIPLY', n.math('POWER', n.new('LayerWeight', Blend=.5).outputs[1], 5.0), .55), .06)
         tr = n.new('BsdfTransparent', Color=(.93, .96, .97, 1)).outputs[0]
         gl = n.new('BsdfAnisotropic', Color=(1, 1, 1, 1), Roughness=0.03).outputs[0]
-        mx = n.new('MixShader'); n.put(mx.inputs[0], lw); n.put(mx.inputs[1], tr); n.put(mx.inputs[2], gl)
+        mx = n.new('MixShader'); n.put(mx.inputs[0], lw); n.put(mx.inputs[1], tr if alpha < .5 else n.new('BsdfTransparent', Color=(.30, .31, .35, 1)).outputs[0]); n.put(mx.inputs[2], gl)
         lp = n.new('LightPath')
         m2 = n.new('MixShader'); n.put(m2.inputs[0], lp.outputs['Is Shadow Ray']); n.put(m2.inputs[1], mx.outputs[0]); n.put(m2.inputs[2], tr)
         out = n.new('OutputMaterial', Surface=m2.outputs[0])
         m['glass'] = alpha
+    elif through:
+        tl = n.new('BsdfTranslucent', Color=rgb(base), Normal=bp.outputs[0]).outputs[0]
+        mx = n.new('MixShader'); n.put(mx.inputs[0], through); n.put(mx.inputs[1], p.outputs[0]); n.put(mx.inputs[2], tl)
+        out = n.new('OutputMaterial', Surface=mx.outputs[0])
     else:
         out = n.new('OutputMaterial', Surface=p.outputs[0])
     m['emit_k'] = emit_k
@@ -1075,3 +1081,13 @@ def views(path, shots, size=(640, 480), samples=20, exposure=0.0):
         shoot(look_camera(e, a, l), q, size, samples, exposure=exposure)
         t.append(pixels(q)); os.remove(q)
     save_png(np.concatenate([np.concatenate(t[:4], 1), np.concatenate(t[4:], 1)], 0), path)
+
+
+def strip(paths, out):
+    """several stills side by side as one"""
+    t = [pixels(q) for q in paths]
+    h = min(a.shape[0] for a in t)
+    save_png(np.concatenate([a[:h] for a in t], 1), out)
+    for q in paths:
+        if q != out:
+            os.remove(q)

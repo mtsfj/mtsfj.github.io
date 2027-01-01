@@ -62,7 +62,7 @@ def mats():
         'rust': m('rust', (100, 66, 46), (64, 40, 30), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(84, 56, 48), stain_at=0.68),
         'wine': m('wine', (62, 26, 30), (40, 14, 20), 6, 3, .4, .7, rough=(.42, .7), bump=.10, spec=.3, stain=(96, 60, 52), stain_at=0.68),
         'void': m('void', (16, 14, 18), None, 10, 10, .3, fine=-.25, rough=(.8, .95), spec=.1, bump=0),
-        'flank': m('flank', (112, 14, 16), (70, 6, 11), 6, 3, .4, .7, rough=(.35, .6), bump=.08, spec=.35, stain=(96, 44, 40), stain_at=.69),
+        'flank': m('flank', (160, 24, 22), (104, 12, 14), 6, 3, .4, .7, rough=(.35, .6), bump=.08, spec=.35, stain=(96, 44, 40), stain_at=.69),
         'creamd': m('creamd', (186, 172, 150), (140, 124, 106), 6, 4, .3, .5, rough=(.35, .6), spec=.35),
         'white': m('white', (236, 234, 228), (200, 198, 196), 10, 10, .3, .4, rough=(.4, .6), bump=.05),
         'paper': m('paper', (238, 230, 212), (208, 196, 172), 14, 14, .3, .4, rough=(.8, .9)),
@@ -85,14 +85,16 @@ def mats():
         'bare': m('bare', (170, 168, 172), (120, 104, 98), 30, 30, .6, .4, rough=(.35, .6), metal=.5), 'rustm': m('rustm', (150, 82, 50), (84, 44, 34), 40, 40, .8, .5, rough=(.8, .95), bump=.5),
         'dirt': m('dirtm', (62, 54, 56), (40, 36, 40), 20, 20, .5, .4, rough=(.85, .95)),
         'cap': m('cap', (122, 124, 144), (76, 78, 98), 20, 20, .6, .6, rough=(.4, .65), bump=.25, stain=(120, 122, 126), stain_at=.62),
+        'case': m('case', (62, 44, 46), (44, 30, 34), 10, 8, .25, .3, rough=(.75, .9), spec=.15, bump=.05),
         'halo': m('halo', (2, 1, 1), (1, 1, 1), fine=-.25, rough=(.9, .95), spec=.0, bump=0, emit=(205, 34, 20), emit_k=1.0, grad=((1, 1, 1), .5, .5, (.20, .42, .0))),
         'led': m('led', (60, 200, 90), rough=(.4, .5), emit=(90, 255, 130), emit_k=1.6), 'ledr': m('ledr', (200, 60, 50), rough=(.4, .5), emit=(255, 84, 60), emit_k=1.6),
         'ledb': m('ledb', (60, 120, 220), rough=(.4, .5), emit=(90, 160, 255), emit_k=1.5),
         'infol': m('infol', (176, 172, 180), (150, 146, 156), 10, 10, .3, .3, rough=(.4, .6)),
-        'edge': m('edge', (226, 228, 236), (200, 204, 214), 20, 4, .3, .3, rough=(.2, .4), emit=(196, 192, 200), emit_k=.8),
-        'info': m('info', (120, 120, 128), (92, 92, 102), 8, 8, .3, .4, rough=(.2, .4), emit=(150, 146, 156), emit_k=.18),
+        'edge': m('edge', (226, 228, 236), (200, 204, 214), 20, 4, .3, .3, rough=(.25, .5), emit=(120, 118, 126), emit_k=.5),
+        'info': m('info', (132, 130, 138), (84, 82, 92), 160, 3, .7, .8, rough=(.2, .4), emit=(150, 146, 156), emit_k=.18),
     }
     M['drink'] = m('drink', (232, 232, 232), (205, 205, 205), 20, 8, .2, .2, rough=(.22, .36), bump=.03, coat=.3)
+    M['smoke'] = m('smoke', (60, 64, 76), rough=(.02, .05), alpha=.62)
     M['pet'] = m('pet', (150, 170, 190), rough=(.02, .05), alpha=.25)
     return M
 
@@ -107,13 +109,16 @@ def can(b, c, body, band, h=.115, r=.030):
     b.lathe(body, [(r, h * .62), (r, h - .014), (r * .86, h - .005)], c, n=14, caps=False, spread=0)
     b.lathe('#dfe4ee', [(r * .86, h - .006), (r * .90, h - .001), (r * .86, h + .002), (r * .78, h + .001), (r * .78, h - .003), (0, h - .003)], c, n=16, caps=False, spread=0)
     b.lathe('cw', [(r * 1.004, h * .30), (r * 1.004, h * .335)], c, n=14, caps=False, spread=0)
+    lite = CANS.get(band) or tuple(int(band[i:i + 2], 16) for i in (1, 3, 5)) if band in CANS or band[0] == '#' else (230, 230, 230)
+    lite = '#%02x%02x%02x' % tuple(int(q * .45 + 140) for q in lite)
+    b.lathe(lite, [(r * 1.003, h * .64), (r * 1.003, h * .70)], c, n=18, caps=False, spread=0); b.lathe(lite, [(r * 1.003, h * .20), (r * 1.003, h * .235)], c, n=18, caps=False, spread=0)
     ic = b.r.random()                                             # (its mark, on the side one sees)
     if ic < .4:
         b.lathe('cw', [(.011, 0), (.011, .001)], (x, y - r - .0004, z + h * .48), (0, -1, 0), 12)
     elif ic < .7:
         b.box('cy', (x - .012, y - r - .001, z + h * .40), (x + .012, y - r + .004, z + h * .56), 0)
     else:
-        b.text('cw', b.r.choice('茶水麦桃蜜柚氷涼'), (x, y - r - .001, z + h * .48), (1, 0, 0), (0, 0, 1), .034, .001, bold=.02)
+        b.text('cw', b.r.choice('茶水麦桃蜜柚氷涼'), (x, y - r - .0012, z + h * .48), (1, 0, 0), (0, 0, 1), .040, .0014, bold=.03)
 
 
 def bottle(b, c, liquid, label, cap, h=.150, r=.029):
@@ -138,7 +143,7 @@ def machine(b, y, body, frame, header, pal, k):
         b.box(body, (x, .035, z0 + .06), (x + .022, d, z1 - .012), .006, grain=2, spread=.03)
     b.box(body, (.004, .03, z1 - .03), (w - .004, d, z1), .008, spread=.03)
     b.box('blackm', (.02, .04, z0 + .05), (w - .02, d - .02, z0 + .10), .002)
-    b.box('inner', (.02, .20, z0 + .10), (w - .02, .215, z1 - .03), 0)
+    b.box('inner', (.02, .205, z0 + .10), (w - .02, .215, z1 - .03), 0)
     b.box('frame', (.022, d - .035, .75), (w - .022, d - .025, z1 - .03), .002, 1.1)
     for x in (.06, w - .06):
         for yy in (.07, d - .07):
@@ -183,29 +188,28 @@ def machine(b, y, body, frame, header, pal, k):
         b.ball('cw', (.06 + .425 * b.r.random(), .005, 1.745 + .045 * b.r.random()), b.r.uniform(.002, .005), 8)
     # the window: its lit back, three glass shelves of dummies, tubes up both sides, the panes
     x0, x1, q0, q1 = .030, w - .030, .998, 1.500
-    b.panel(f'light_vending_{k + 1}', 'back', ((x0, .046, q0), (x1, .046, q0), (x1, .046, q1), (x0, .046, q1)))
-    b.box('white', (x0, .0475, q0), (x1, .052, q1), 0)
+    b.panel(f'light_vending_{k + 1}', 'back', ((x0, .190, q0), (x1, .190, q0), (x1, .190, q1), (x0, .190, q1)))
+    b.box('white', (x0, .1915, q0), (x1, .196, q1), 0)
     for a in (x0 - .001, x1 - .003):
-        b.box('white', (a, .014, q0), (a + .004, .05, q1), 0)
-    b.box('white', (x0, .014, q1 - .004), (x1, .05, q1), 0)
+        b.box('white', (a, .014, q0), (a + .004, .19, q1), 0)
+    b.box('white', (x0, .014, q1 - .004), (x1, .19, q1), 0)
     b.cyl('tube', (x0 + .02, .026, q1 - .010), (x1 - .02, .026, q1 - .010), .005, n=8)
     for r, z in enumerate((1.355, 1.190, 1.040)):
-        b.box('white', (x0, .022, z), (x1, .046, z + .008), .002)
+        b.box('white', (x0, .022, z), (x1, .188, z + .008), .002)
         b.box('shelf', (x0, .008, z - .020), (x1, .024, z + .010), .003, 1.0)
         n = 6
         for i in range(n):
-            # (dummies in half relief against the light, as such machines have; set along so that from the street's middle, very
-            # aslant, they stand apart as painted, from the frame to the frame)
-            x = x0 + .058 + (i + .5) * (x1 - x0 - .078) / n
+            x = x0 + .034 + (i + .5) * (x1 - x0 - .068) / n
             g = pal[r][i]
-            hh = (.152 if g[0] == 'b' else .122 if r == 0 else .118) * (.90, 1, .96, 1, .93, 1)[(i * 2 + r + k) % 6]
-            b.squash((x, .031, z + .008), .22); b.round = True
-            (bottle if g[0] == 'b' else can)(b, (0, 0, 0), g[1], g[2], *((b.r.choice(('cw', g[2], 'cw')),) if g[0] == 'b' else ()), h=hh, r=.0305)
-            b.pop(); b.round = False
-            b.box('ink', (x - .026, .021, z + .0078), (x + .026, .034, z + .0086), 0, .5)
-            if k == 0 and r == 0 and i == 1:                              # (the blue wave across the second and the third)
-                b.obox('#2f8fd0', (x + .034, .0195, z + .100), (.046, .0016, .017), Matrix.Rotation(-.45, 3, 'Y'), .0006); b.text('cw', '新発売', (x + .034, .0182, z + .100), (math.cos(.45), 0, math.sin(.45)), (-math.sin(.45), 0, math.cos(.45)), .0125, .0006, bold=.02)
-            b.box('steel', (x - .010, .036, z + .008), (x + .010, .046, z + .030), .001)
+            hh = (.146 if g[0] == 'b' else .122 if r == 0 else .116) * (.92, 1, .97, 1, .95, 1)[(i * 2 + r + k) % 6]
+            for q, (dx, yy) in enumerate(((0, .058), (b.r.uniform(-.004, .004), .128))):          # (each in two ranks, one behind the other)
+                c_ = (x + dx, yy, z + .008)
+                if g[0] == 'b':
+                    bottle(b, c_, g[1], g[2], ('cw', g[2], 'cw', 'cr')[(i + r) % 4], h=hh, r=.0300)
+                else:
+                    can(b, c_, g[1], g[2], h=hh, r=.0312)
+            if k == 0 and r == 0 and i == 1:                              # (the blue tag across the second and the third)
+                b.obox('#2f8fd0', (x + .034, .0195, z + .118), (.046, .0016, .017), Matrix.Rotation(-.45, 3, 'Y'), .0006); b.text('cw', '新発売', (x + .034, .0182, z + .118), (math.cos(.45), 0, math.sin(.45)), (-math.sin(.45), 0, math.cos(.45)), .0125, .0006, bold=.02)
             z -= .020
             # price and button under each
             b.box('paper', (x - .024, .005, z + .012), (x + .024, .009, z + .027), .001)
@@ -218,8 +222,10 @@ def machine(b, y, body, frame, header, pal, k):
     b.box('steel', (x0, .004, q1 - .006), (x1, .014, q1), .001); b.box('steel', (x0 - .002, .002, q0), (x0 + .004, .014, q1), .001, grain=2); b.box('steel', (x1 - .004, .002, q0), (x1 + .002, .014, q1), .001, grain=2)
     # the lower door: its sheet, the lit notice, the coin plate, the tray
     lo = body if k == 0 else frame if k == 1 else body
-    b.box(lo, (.028, .004, .245), (w - .028, .036, .945), .004, spread=.03)
-    b.skin(lo, .034, w - .034, .25, .94, .0034, .045)
+    for p_, q_ in (((.028, .245), (w - .028, .292)), ((.028, .448), (w - .028, .945)), ((.028, .292), (.060, .448)), ((.316, .292), (w - .028, .448))):
+        b.box(lo, (p_[0], .004, p_[1]), (q_[0], .036, q_[1]), .002, spread=0)
+    for p_, q_ in (((.034, .25), (w - .034, .288)), ((.034, .452), (w - .034, .94)), ((.332, .288), (w - .034, .452))):
+        b.skin(lo, p_[0], q_[0], p_[1], q_[1], .0034, .045)
     b.box('frame', (.036, -.004, .650), (.306, .010, .925), .004, .9)
     b.box('info', (.046, -.006, .662), (.292, .0, .915), .001)                           # (a frosted plate, its bright edges)
     b.box('edge', (.290, -.008, .656), (.298, .0, .920), .002, grain=2); b.box('edge', (.060, -.008, .655), (.292, .0, .661), .002)
@@ -244,8 +250,10 @@ def machine(b, y, body, frame, header, pal, k):
     a0, a1, t0, t1 = .046, .330, .278, .462
     for lo_, hi_ in (((a0, t0), (a0 + .014, t1)), ((a1 - .014, t0), (a1, t1)), ((a0, t1 - .014), (a1, t1)), ((a0, t0), (a1, t0 + .014))):
         b.box('steel', (lo_[0], -.012, lo_[1]), (hi_[0], .010, hi_[1]), .004)
-    b.box('void', (a0 + .012, .0, t0 + .012), (a1 - .012, .004, t1 - .012), 0, .6)
-    b.obox('void', ((a0 + a1) / 2, -.010, (t0 + t1) / 2 + .012), (a1 - a0 - .034, .005, t1 - t0 - .045), Matrix.Rotation(-.10, 3, 'X'), .002, 1.15)
+    b.box('blackm', (.058, .150, .285), (.318, .156, .455), 0, .6); b.box('blackm', (.054, .01, .285), (.060, .15, .455), 0, .7); b.box('blackm', (.316, .01, .285), (.322, .15, .455), 0, .7); b.box('blackm', (.058, .01, .448), (.318, .15, .454), 0, .6)
+    b.obox('steel', (.188, .080, .300), (.258, .150, .006), Matrix.Rotation(.16, 3, 'X'), .001, .8)
+    b.push((.10 + .05 * k, .060, .340), ry=math.pi / 2); can(b, (0, 0, 0), ('cb', 'cn', 'cr')[k], 'cw', h=.116, r=.030); b.pop()
+    b.obox('smoke', ((a0 + a1) / 2, -.010, (t0 + t1) / 2 + .012), (a1 - a0 - .034, .005, t1 - t0 - .045), Matrix.Rotation(-.10, 3, 'X'), .002, 1.15)
     b.box('white', (a0 + .10, -.016, t1 - .058), (a1 - .10, -.012, t1 - .044), .001)
     b.text('cw', '取出口', ((a0 + a1) / 2, -.0145, t0 + .06), (1, 0, 0), (0, 0, 1), .026, .001)
     # the apron with its arch, the hinges, the lock, stickers
@@ -334,23 +342,21 @@ def case(b):
     b.cyl('warmt', (-5.16, f + .07, 1.733), (-4.70, f + .07, 1.733), .006, n=8)
     b.box('void', (-5.194, f + .024, .352), (-5.1905, k - .022, 1.739), 0)
     b.prism('void', [(-4.661, f + .063), (-4.657, f + .063), (r(k - .03) - .033, k - .03), (r(k - .03) - .037, k - .03)], 'xy', .40, 1.739); b.box('void', (-5.19, f + .05, 1.736), (-4.66, k - .03, 1.740), 0)
-    b.box('void', (-5.190, k - .034, .352), (-4.70, k - .029, 1.739), 0)
+    b.box('case', (-5.190, k - .034, .352), (-4.70, k - .029, 1.739), 0)
     b.chips('bare', x0 + .004, x1 - .004, .288, .346, f - .0006, 16, .008); b.chips('rustm', x0 + .004, x1 - .004, .288, .346, f - .0005, 12, .009, foot=.6)
     b.chips('bare', x0 + .004, x1 - .004, 1.746, z1 - .012, f - .0006, 14, .008); b.chips('bare', x0 + .004, -5.196, .36, 1.73, f - .0006, 14, .006); b.chips('bare', -4.626, x1 - .004, .36, 1.73, f - .0006, 18, .006)
-    P_ = np.array([[(-4.884 + u * .245, f + .10, 1.594 + v * .143) for u in np.linspace(-1, 1, 9)] for v in np.linspace(-1, 1, 9)])
-    b.grid('halo', P_, uv=np.array([[(.5 + .5 * u, .5 + .29 * v) for u in np.linspace(-1, 1, 9)] for v in np.linspace(-1, 1, 9)]), spread=0)
     # the neon badge
     c = (-4.884, f + .034, 1.594)
-    b.lathe('red', [(.140, -.03), (.140, 0), (.134, .006), (.108, .006), (.104, 0)], c, (0, -1, 0), 40, False)
+    b.lathe('red', [(.140, -.012), (.140, 0), (.134, .006), (.108, .006), (.104, 0)], c, (0, -1, 0), 40, False)
     for q in (.140, .112):
         b.lathe('neon', [(q + .006, 0), (q + .0042, .0042), (q, .006), (q - .0042, .0042), (q - .006, 0)], (c[0], c[1] - .008, c[2]), (0, -1, 0), 40, False, smooth=True)
     b.group = '=light_vending_logo'
     b.grid('disc', np.array([[(c[0] + q * .106 * math.cos(t), c[1] - .004 * (1 - q), c[2] + q * .106 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 41)] for q in np.linspace(.002, 1, 6)]),
            uv=np.array([[(.5 + .5 * q * math.cos(t), .5 + .5 * q * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 41)] for q in np.linspace(.002, 1, 6)]), spread=0, flip=True)
     b.group = 'cooler'
-    sh = [(-.050, .046), (-.026, .054), (0, .048), (.026, .054), (.050, .046), (.050, -.006), (.040, -.032), (0, -.062), (-.040, -.032), (-.050, -.006)]
+    sh = [(1.32 * u, 1.32 * v) for u, v in ((-.050, .046), (-.026, .054), (0, .048), (.026, .054), (.050, .046), (.050, -.006), (.040, -.032), (0, -.062), (-.040, -.032), (-.050, -.006))]
     b.prism('dred', [(c[0] + u, c[2] + v) for u, v in sh], 'xz', c[1] - .012, c[1] - .003, bev=.003)
-    b.text('disc', '泡', (c[0], c[1] - .0125, c[2] - .002), (1, 0, 0), (0, 0, 1), .074, .002, bold=.02)
+    b.text('disc', '泡', (c[0], c[1] - .0125, c[2] - .002), (1, 0, 0), (0, 0, 1), .088, .002, bold=.045)
     b.cyl('blackm', (c[0], c[1] + .03, c[2]), (c[0], f + .099, c[2]), .05, n=16)
     # the cooler: a rounded steel chest, cream above, red below, its left cheek turned to us
     p = lambda e: [(-4.6305, f + .030 - e), (-5.012, f + .030 - e), (-5.030, f + .032 - e), (-5.044, f + .037 - e), (-5.052, f + .042 - e), (-5.1915, f + .050), (-5.1905, k - .04), (-4.72, k - .04)]
@@ -440,8 +446,8 @@ def case(b):
     b.chips('bare', -5.03, -4.80, .40, 1.14, y - .0012, 7, .005); b.chips('dirt', -5.03, -4.66, .380, .398, y - .0012, 8, .007, False)
     # badges and letters
     b.text('dred', 'きりっと', (-4.748, y - .002, 1.366), (1, 0, 0), (0, 0, 1), .030, .002, bold=.02)
-    b.text('dred', 'NIJI', (-4.748, y - .002, 1.305), (1, 0, 0), (0, 0, 1), .062, .004, font='Inter.woff2', bold=.050, sx=1.0, shear=.24)
-    b.text('dred', 'Soda', (-4.748, y - .002, 1.230), (1, 0, 0), (0, 0, 1), .058, .004, font='Inter.woff2', bold=.045, shear=.24)
+    b.text('dred', 'NIJI', (-4.748, y - .002, 1.305), (1, 0, 0), (0, 0, 1), .062, .004, font='Inter.woff2', bold=.018, sx=1.05, shear=.24)
+    b.text('dred', 'Soda', (-4.748, y - .002, 1.230), (1, 0, 0), (0, 0, 1), .058, .004, font='Inter.woff2', bold=.018, sx=1.05, shear=.24)
     b.lathe('cream', [(.050, 0), (.050, .004), (.044, .006)], (-4.910, y, .545), (0, -1, 0), 28); b.lathe('dred', [(.041, .006), (.041, .007)], (-4.910, y, .545), (0, -1, 0), 28)
     b.text('cream', '10', (-4.910, y - .007, .545), (1, 0, 0), (0, 0, 1), .056, .002, font='Inter.woff2', bold=.04)
     b.text('cream', 'ICE COLD DRINKS', (-4.835, y - .001, .428), (1, 0, 0), (0, 0, 1), .034, .002, font='Inter.woff2', bold=.02, shear=.2)
@@ -662,7 +668,7 @@ def grime(v):
     for top, L in ((.93, .5), (.46, .3), (1.80, .35), (2.40, .9), (1.60, 1.1)):
         k = k * (1 - .55 * run * ramp(z, top - L, top - .03) * (z < top))
     k = k * (1 - .55 * ramp(z, .50, .15) * (.35 + .8 * vn(u * 9, z * 8)))
-    lit = (x > XM - .16) & (x < XM - .008) & (z > .99) & (z < 1.5)              # (the drinks behind the glass stay clean)
+    lit = (x > XM - .195) & (x < XM - .008) & (z > .99) & (z < 1.5)              # (the drinks behind the glass stay clean)
     return np.where(lit, 1.0, k)
 
 
@@ -680,16 +686,17 @@ def build(coll):
     obs = b.flush(coll, M, 'vending')
     L = lambda *a, **k: C.light(coll, *a, **k)
     for y in YM:
-        L('AREA', (XM - .006, y + .06, 1.25), 1.1, (232, 236, 255), .02, (XM - .040, y + .30, 1.25), .46, name='vending_window')
-        L('AREA', (XM - .014, y + WM / 2, 1.500), 1.0, (222, 230, 255), .44, (XM - .040, y + WM / 2, 1.0), .015, name='vending_window')
+        L('AREA', (XM - .075, y + .036, 1.25), 1.15, (236, 240, 255), .10, (XM - .075, y + .30, 1.25), .46, name='vending_window')
+        L('AREA', (XM - .030, y + WM / 2, 1.492), 1.0, (226, 234, 255), .44, (XM - .070, y + WM / 2, 1.0), .03, name='vending_window')
         L('AREA', (XM + .85, y + WM / 2 - .35, .35), 1.7, (196, 214, 255), .5, (XM, y + WM / 2, .85), .3, name='vending_bounce')
-        L('AREA', (XM + .03, y + WM / 2, 1.25), 3.2, (190, 208, 255), .45, (XM + 1, y + WM / 2, .7), .45, name='vending_spill')
-    L('POINT', (-4.884, 10.618, 1.44), .35, (255, 40, 20), .03, name='vending_neon')
-    L('AREA', (-4.90, 10.56, .95), 3.0, (255, 70, 48), .5, (-4.86, 10.0, .15), .8, name='vending_redpool')
+        L('AREA', (XM + .03, y + WM / 2, 1.25), 7.0, (190, 208, 255), .45, (XM + 1, y + WM / 2, .7), .45, name='vending_spill')
+    L('POINT', (-4.884, 10.66, 1.594), 2.0, (255, 42, 22), .10, name='vending_halo')
+    L('POINT', (-4.884, 10.618, 1.44), .8, (255, 40, 20), .03, name='vending_neon')
+    L('AREA', (-4.90, 10.56, .95), 6.0, (255, 70, 48), .5, (-4.86, 10.0, .15), .8, name='vending_redpool')
     L('AREA', (XW - 1.1, 12.0, .9), 14, (255, 214, 180), 1.6, (XW, 12.0, 1.1), 1.0, name='vending_back')
     L('POINT', (XW - .39, 11.75, 2.06), 16, (255, 206, 150), .04, name='vending_back')
     L('AREA', (-4.92, 10.66, 1.71), 2.6, (255, 240, 224), .45, (-4.92, 10.70, .6), .05, name='vending_case')
-    L('AREA', (-4.90, 9.75, 1.0), 6.5, (255, 226, 208), .9, (-4.90, 10.7, .92), 1.2, name='vending_front')
+    L('AREA', (-4.90, 9.75, 1.0), 5.0, (255, 226, 208), .9, (-4.90, 10.7, .92), 1.2, name='vending_front')
     L('AREA', (-4.62, 12.0, 1.93), 2.6, (255, 176, 196), 2.2, (XW, 12.0, 2.12), .10, name='vending_eave')
     L('AREA', (-4.75, 11.7, 2.0), 3.0, (225, 232, 255), .6, (-4.70, 11.7, 1), .05, name='vending_tube')
     return obs
@@ -763,7 +770,7 @@ def main():
     r = (720, 540) if fast else (1120, 840) if mid else (1600, 1200)
     views = {'close': ((-3.15, 11.0, 1.40), (-4.75, 11.65, 1.17), 30), 'back': ((-8.3, 14.5, 2.3), (-5.2, 12.0, 1.15), 34),
              'street': ((-1.6, 14.6, 2.0), (-4.9, 11.9, 1.10), 34), 'side': ((-3.6, 8.2, 1.7), (-4.95, 11.4, 1.15), 34),
-             'macro': ((-3.95, 11.35, 1.30), (-4.68, 11.75, 1.16), 32)}
+             'macro': ((-3.95, 11.35, 1.30), (-4.68, 11.75, 1.16), 32), 'window_angle': ((-4.18, 11.27, 1.42), (-4.76, 11.80, 1.20), 30), 'room': ((-4.50, 11.08, 1.33), (-4.80, 11.30, 1.22), 24)}
     for k, (e, t, l) in views.items():
         if want(k):
             C.shoot(C.look_camera(e, t, l), P(k + '.png'), r, s, exposure=.4 if k in ('close', 'macro') else .85)
