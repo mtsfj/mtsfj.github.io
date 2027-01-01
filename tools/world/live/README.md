@@ -1,7 +1,8 @@
 # The living street (`tools/world/live/`)
 
 What makes the built street live: the hour, the lights, the rain, the wind, the sky, with the 2D site's own numbers (`assets/street.js`).
-Open `tools/world/live/index.html` from a server at the root of the repository. `?hour=21.5` holds an hour, `?seed=3` gives the same
+Open `tools/world/live/index.html` from a server at the root of the repository. `?hour=21.5` holds an hour (in winter, on
+Paris's clock, the sky of an hour comes earlier, as on the site: `?season=april` for the painted dusk at 19.5), `?seed=3` gives the same
 street twice, `?still=1` the calm version (also `prefers-reduced-motion`), `?lite=1` the phone's (by itself on a touch screen), `?hours=0 ?wind=0 ?rain=0 ?sky=0`
 switch an effect off. `node test.js` compares the core with the functions of the 2D street.
 
@@ -27,8 +28,10 @@ viewer.on('frame', (dt) => { ... });              // your own step
 `clock.set(6, 9)` goes to 6 h in 9 s, `clock.set(null, 5)` comes back. `clock.redden(true, 11)` moves `clock.red` 0..1.
 
 **A light.** `const u = live.lights.add({name: 'my_sign', kind: 'sign', hours: 'oden', x: 486})`, then read `u.level` (0..1) each frame. Kinds: `steady lamp neon
-sign tube shop vend home lantern tv room box`, `manual` (you write `u.own`), or your own, `live.lights.kind('name', (u, dt, t) => { u.own = ... })`.
-`x` is its place in the painting's px, for the waves. `level = own x power`. A power cut writes `power` only, and the light's own life goes on beneath:
+sign tube shop vend home lantern tv room box`, `manual` (you write `u.own`), or your own,
+`live.lights.kind('name', (u, dt, t) => { u.own = ... })`.
+A light without `hours` is always on, but for `home tv
+room`, which have a bedtime. `x` is its place in the painting's px, for the waves. `level = own x power`. A power cut writes `power` only, and the light's own life goes on beneath:
 ```js
 for (const u of live.lights.list) u.power = lit(u.x) ? 1 : 0;      // everything baked follows: walls, ground, halos, screens, rain
 live.lights.get('study').kind = 'manual';                         // his lamp: from now on the man at his desk writes .own
@@ -53,6 +56,7 @@ A thing that hangs: `const s = LIVE.spring(5.2, .14, .1, (k) => -3.6 * k * k)`, 
 **The rain.** `live.rain.amount` 0..1, `live.rain.lull(40)`, `rain.held = true` no lull during a scene, `rain.thin` the finale's. `live.fx.rain.roof(x, z)` the
 height of what covers a place (page's axes); call `live.fx.rain.look()` after moving a roof.
 
-**The sky.** `live.fx.sky.strike()` lightning (`live.lightning` its light now), `.shoot()` a shooting star, `.train()` the last train. `live.far.pow` 0..1 the far city's power.
+**The sky.** `live.fx.sky.strike()` lightning (`live.lightning` its light now), `.shoot()` a shooting star, `.train()` the last train. `live.far.pow` 0..1 the far city's power (windows, cars, beacons, the glow
+in the valley).
 
 **For a proof.** `live.hold(true)` stops the street, `live.go(seconds)` moves it by hand.
