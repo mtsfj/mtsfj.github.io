@@ -631,7 +631,7 @@ MATS = {
     'soffit': ('wood', '#5a4a58', .72, {}), 'bench': ('wood', '#68432f', .55, {}), 'plank_in': ('wood', '#7a5236', .55, {}),
     'counter': ('wood', '#a4683a', .26, {}), 'pale': ('wood', '#c9975c', .5, {}), 'dark_in': ('wood', '#4a2c1e', .5, {}),
     'crate': ('wood', '#a0774c', .7, {}),
-    'plaster': ('plaster', '#64586e', .92, {}), 'plaster_in': ('plaster', '#b0946c', .9, {}), 'ceil': ('plaster', '#83705c', .92, {}),
+    'plaster': ('plaster', '#584764', .92, {}), 'plaster_in': ('plaster', '#b0946c', .9, {}), 'ceil': ('plaster', '#83705c', .92, {}),
     'concrete': ('concrete', '#6b6470', .9, {}), 'stone': ('concrete', '#7c6d72', .82, {}), 'brick': ('brick', '#7a4a4a', .82, {}),
     'slab': ('concrete', '#50464c', .26, {}), 'yard': ('concrete', '#6a6264', .62, {}), 'pool': ('liquid', '#07060c', .11, {'alpha': .58}), 'damp': ('liquid', '#0a080e', .16, {'alpha': .17}), 'pave': ('brick', '#6a4a52', .7, {}), 'tilefloor': ('concrete', '#8d7768', .45, {}),
     'kawara': ('tile', '#8b879e', .42, {}), 'kawara_d': ('tile', '#6c687c', .46, {}),
@@ -652,9 +652,9 @@ MATS = {
     'gl_brown': ('glassy', '#8a4a20', .08, {}), 'gl_green': ('glassy', '#3c6a44', .08, {}), 'gl_clear': ('glassy', '#cfd8d0', .06, {}),
     'gl_blue': ('glassy', '#5a7a94', .08, {}),
     'glass': ('glass', '#dfe8ff', .05, {}),
-    'broth': ('plain', '#c07a2a', .10, {}), 'soup': ('liquid', '#8a460e', .03, {}), 'potbed': ('metal', '#6a3d1e', .4, {}), 'daikon': ('plain', '#dcb870', .2, {}), 'egg': ('plain', '#c0803e', .18, {}),
+    'broth': ('plain', '#c07a2a', .10, {}), 'soup': ('liquid', '#7c3c0c', .02, {'alpha': .40}), 'potbed': ('metal', '#6a3d1e', .4, {}), 'daikon': ('plain', '#dcb870', .2, {}), 'egg': ('plain', '#c0803e', .18, {}),
     'chikuwa': ('plain', '#c98a4a', .5, {}), 'hanpen': ('plain', '#ecdcb8', .3, {}), 'konnyaku': ('plain', '#6f5f54', .16, {}),
-    'kombu': ('plain', '#3a4a2a', .2, {}), 'yolk': ('plain', '#e08a1e', .35, {}), 'ganmo': ('plain', '#a5682c', .6, {}),
+    'kombu': ('plain', '#1d2415', .12, {}), 'yolk': ('plain', '#e08a1e', .35, {}), 'ganmo': ('plain', '#a5682c', .6, {}),
     'paper': ('paper', '#e8c894', .85, {}), 'paper_w': ('paper', '#eadfca', .85, {}), 'paper_r': ('paper', '#c23a2a', .85, {}),
     'paper_o': ('paper', '#e58a3c', .85, {}),
     'lit': ('glow', '#a0a0a0', .7, {'emit': 1.0}),               # (its colour is the tint: lt('#rrggbb') looks so on the screen)
@@ -977,10 +977,10 @@ def shell():
                 box(f, x0 + .0015, x1 - .0015, TR - .10, PL - .016, -.16, .036, 'stone', .006, (.62, .56, .66), .16)
             if f is FRONT:                                      # (earth and wet leaves swept into the angle)
                 A, T_ = np.meshgrid(np.linspace(a0, a1, 220), np.linspace(0, 1, 5))
-                w_ = .030 + .085 * vnoise(A * 3.1, 4.4) * (.5 + vnoise(A * 17, 2.1))
+                w_ = .022 + .022 * vnoise(A * 9, 2.1)
                 c_ = .034 + T_ * w_
                 h_ = ground(XF + c_, A) + .0015 + .030 * (1 - T_) ** 2 * (.3 + vnoise(A * 7, 1.3))
-                grid(f, np.stack([A, h_, c_], -1), 'yard', 1, 0, C=(.20 + .30 * vnoise(A * 31, T_ * 3))[..., None] * np.array([1.0, .86, .84]))
+                grid(f, np.stack([A, h_, c_], -1), 'yard', 1, 0, C=(.26 + .30 * vnoise(A * 31, T_ * 3))[..., None] * np.array([1.0, .86, .84]))
             box(f, a0 - .012, a1 + .012, PL - .020, PL, -.16, .050, 'stone', .005, (1.25, 1.18, 1.38), .05)
             continue
         box(f, a0 - .03, a1 + .03, TR - .10, PL - .035, -.16, .035, 'concrete', .006, (1.15, .95, .92), 0, 1.15, grain=0)
@@ -1108,11 +1108,11 @@ def roof():
                 tn = tn * (1 - .34 * np.clip(vnoise(a * 4.3, 2.2) * 2 - 1, 0, 1) * np.clip((b - SL * .45) / (SL * .55), 0, 1))       # (runs under the ridge)
                 soot = math.exp(-((a + 20.0) / .30) ** 2) * (b / SL < .50) * .62 if f is bs else .14 * sum(math.exp(-((a - q_) / .10) ** 2) for q_ in (20.84, 21.96, 23.08)) * (b < .7)     # (under the flue)
                 edge = np.ones((4, 11, 3)) * tn * (1 - soot) * (1 - .28 * math.exp(-b / .22))
-                edge[0] *= 1.3
-                edge[3] *= .62
+                edge[0] *= 1.12
+                edge[3] *= .76
                 ch = np.clip(-hp / .03, 0, 1)                   # (dirt and moss gather in the channels, more toward the eave)
                 g_ = ch * np.clip(vnoise(a * 1.3 + (7 if f is bs else 0), b * 1.6) * 1.7 - .30 + .62 * (1 - b / SL) ** 2 + .10 * (b > SL * .90), 0, 1)
-                edge = edge * (1 - .40 * ch[None, :, None]) * (1 - g_[None, :, None]) + np.array([.80, 1.02, .46]) * (g_ * R.uniform(.7, 1.1))[None, :, None]
+                edge = edge * (1 - .24 * ch[None, :, None]) * (1 - g_[None, :, None]) + np.array([.80, 1.02, .46]) * (g_ * R.uniform(.7, 1.1))[None, :, None]
                 if False:
                     ball(f, (a + w * .34, b + .02, .040), R.uniform(.018, .034), 'moss', 8, .45, var=.3, sx=1.5)
                 grid(f, np.array(top), 'kawara', 1, 0, C=edge)
@@ -1405,7 +1405,7 @@ def room_by_the_street():
         q = (0, .13, 0)[i]
         box(E, X0 + .05, X1 - .05, z - .036, z - .022, -.034 - q, -.012 - q, 'pcream', .002)
         box(E, X0 + .06, X1 - .06, z - .040, z - .036, -.030 - q, -.016 - q, 'tube_w', .001, (.34, .18, .07), 0)
-        light('oden_l_strip%d' % i, 'AREA', ((X0 + X1) / 2, D0 + (.022, .150, .022)[i], z - .044), (4.6, 1.5, 2.6)[i], (1, .58, .22), .72, .015, aim=((X0 + X1) / 2, D0 + .09, z - .4))
+        light('oden_l_strip%d' % i, 'AREA', ((X0 + X1) / 2, D0 + (.022, .150, .022)[i], z - .044), (5.0, 1.7, 2.9)[i], (1, .50, .17), .72, .015, aim=((X0 + X1) / 2, D0 + .09, z - .4))
     u = lambda x: px(x, D0 + .08)
     zA, zB, zC = zs[2], zs[3], zs[4]
     gb = lambda x0, x1, z, h, m, c=-.075, **k: bottle(E, (u(x0) + u(x1)) / 2, z, c, m, h, (u(x1) - u(x0)) / 2, **k)
@@ -1488,7 +1488,7 @@ def room_by_the_street():
     k = Fr((-5.60, 19.72, 2.86), (1, 0, 0), (0, 0, 1))
     lathe(k.at(0, -.05, 0, 0, -50), (0, 0, 0), [(.05, -.10), (.052, -.095), (.048, .0), (.02, .03), (0, .032)], 'black', 'v', 20, 1.6)
     ball(k.at(0, -.05, 0, 0, -50), (0, -.07, 0), .034, 'bulb', 12, t=.7)
-    light('oden_l_rack', 'SPOT', (-5.60, 19.80, 2.74), 17, (1, .58, .25), .05, aim=(-5.60, 20.5, 1.62), spot=92, blend=.9)
+    light('oden_l_rack', 'SPOT', (-5.60, 19.80, 2.74), 20, (1, .50, .18), .05, aim=(-5.60, 20.5, 1.62), spot=92, blend=.9)
 
     # ------------------------------------------------ the far wall's corner
     group('oden_corner')
@@ -1616,7 +1616,7 @@ def room_by_the_street():
         k = Fr((x, 23.18, 2.86), (1, 0, 0), (0, 0, 1)).at(0, -.05, 0, 0, -52)
         lathe(k, (0, 0, 0), [(.05, -.10), (.052, -.095), (.048, .0), (.02, .03), (0, .032)], 'black', 'v', 20, 1.6)
         ball(k, (0, -.07, 0), .034, 'bulb', 12, t=.7)
-        light('oden_l_corner_%d' % int(-x * 100), 'SPOT', (x, 23.28, 2.74), 60, (1, .55, .25), .05, aim=(x, 24.35, 1.86), spot=84, blend=.9)
+        light('oden_l_corner_%d' % int(-x * 100), 'SPOT', (x, 23.28, 2.74), 62, (1, .49, .19), .05, aim=(x, 24.35, 1.86), spot=84, blend=.9)
 
     # the windows' inner ledge, low things on it only
     group('oden_ledge')
@@ -1670,10 +1670,6 @@ def painted_side():
         for z in (1.663, 1.945):                                # (the painting's rails)
             box(f, x0, x1, z - .017, z + .017, c + .010, c + .022, 'door_d', .003, 1.1)
         quad(f, x0, x1, zl + .035, zt - .07, c + .008, 'glass')
-    for x_, c_ in ((mid + .0, .0305), (mid + .10, -.0165)):        # (the paint rubbed off round the pulls)
-        A, B_ = np.meshgrid(np.linspace(x_ - .034, x_ + .034, 7), np.linspace(.72, 1.28, 15))
-        q_ = np.exp(-((B_ - 1.06) / .15) ** 2) * (.45 + .8 * vnoise(A * 60, B_ * 9))
-        grid(f, np.stack([A, B_, np.full_like(A, c_ - .0022)], -1), 'door', 1, 0, C=(1 + 1.5 * q_)[..., None] * np.array([1.0, .92, .80]))
     hx = mid - .02                                              # the pulls, at the meeting stiles
     for x, c in ((hx + .10, -.018), (hx - .012, .028)):
         lathe(f, (x, 1.12, c), [(.0, -.004), (.020, -.004), (.024, .004), (.032, .006), (.034, 0)], 'brass', 'n', 18)
@@ -1814,7 +1810,7 @@ def painted_side():
     box(f, 16.32, 16.36, 3.0, 3.07, .0, .24, 'timber', .006, 1.2)
     light('oden_l_lantern', 'POINT', tuple(k.w((0, 0, 0.0))), 0, (1, .3, .14), .14)
     light('oden_l_lantern2', 'POINT', tuple(k.w((.0, -.02, .26))), 8, (1, .3, .14), .10)
-    light('oden_l_lantern3', 'POINT', tuple(k.w((-.05, -.3, -.02))), 7, (1, .3, .14), .10)
+    light('oden_l_lantern3', 'POINT', tuple(k.w((-.05, -.3, -.02))), 12, (1, .26, .11), .10)
 
     # -- the light box on the roof's edge
     group('oden_sign')
@@ -1893,9 +1889,9 @@ def alcove():
     tube(n, [(-5.56, 1.93, .01), (-5.56, 1.955, .06), (-5.56, 1.93, .115), (-5.56, 1.82, .125)], .009, 'black', 9, 1.8, smooth=6)
     lathe(L, (0, 0, 0), [(.090, -.006), (.093, -.002), (.088, .004), (.045, .022), (.018, .030), (0, .031)], 'black', 'v', 28, 1.8)
     lathe(L, (0, 0, 0), [(.088, -.004), (.05, -.010), (0, -.013)], 'lit', 'v', 28, 1, 0, tz=[lt('#c89a78', 3), lt('#e8c49a', 4), lt('#f0d8b0', 4.5)])
-    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.03, .01))), 11, (1, .64, .46), .09, aim=tuple(L.w((0.0, -1, -.05))), spot=172, blend=1)
+    light('oden_l_bench', 'SPOT', tuple(L.w((0, -.03, .01))), 15, (1, .62, .42), .09, aim=tuple(L.w((0.0, -1, -.05))), spot=172, blend=1)
 
-    light('oden_l_bench2', 'POINT', tuple(L.w((0, -.10, .34))), 4.5, (1, .62, .46), .10)
+    light('oden_l_bench2', 'POINT', tuple(L.w((0, -.10, .30))), 5.0, (1, .60, .40), .10)
 
     B_l = n.at(-6.72, 2.50, .42)                                # a bare bulb on its flex under the tiled roof, for the bench's far end
     cyl(B_l, (0, 0, 0), .020, .0, .05, 'black', 'v', 12)
@@ -2013,10 +2009,23 @@ def pavement():
     grid(G, np.stack([A, B, ground(A, B) - .006], -1), 'slab', .08, 0)
     A, B = np.meshgrid(np.linspace(XF, -2.955, 20), np.linspace(24.5, 25.6, 8))
     grid(G, np.stack([A, B, ground(A, B) - .006], -1), 'slab', .08, 0)                                      # (the joints)
-    for i in range(3):                                          # edging stones where the climb ends: at the corner, at the yard
-        y = Y1 + .02 + i * .38
-        h_ = float(ground(XF + .02, y + .19))
-        box(G, XF - .14, XF + .01, y + .002, y + .378, TR - .08, max(h_, TR) + .022, 'stone', .008, (.55, .5, .55), .15)
+    y, x1_ = Y0 - .012, -2.96 - 7 * .285 - .003                  # (the narrow course cut to the wall)
+    while y < 25.58:
+        y1 = min(y + R.uniform(.55, .80), 25.6)
+        y1 = 25.6 if 25.6 - y1 < .3 else y1
+        A, B = np.meshgrid(np.r_[XF - .02, np.linspace(XF + .02, x1_ - .015, 3), x1_], np.r_[y + .003, np.linspace(y + .02, y1 - .02, 7), y1 - .003])
+        Z = ground(A, B) + .004
+        Z[[0, -1]] -= .005
+        Z[:, -1] -= .005
+        e_ = np.minimum(np.minimum(x1_ - A, B - y), y1 - B)
+        g = R.uniform(.72, .95) * (.75 + .5 * vnoise(A * 9, B * 5)) * (1 - .55 * np.exp(-np.clip(e_, 0, 1) / .012)) * (1 - .45 * np.exp(-np.clip(A - XF - .04, 0, 1) / .03))
+        grid(G, np.stack([A, B, Z], -1), 'slab', 1, 0, C=np.stack([g, g * .95, g], -1), uv=np.stack([B, A + y * 3], -1))
+        y = y1
+    K_ = Fr((0, 0, 0), (0, 1, 0), (0, 0, 1))                     # edging stones where the climb ends, cut to its slope: at the corner, at the yard
+    for i in range(3):
+        y0, y1 = Y1 + .03 + i * .36, Y1 + .03 + (i + 1) * .36
+        h0, h1 = float(ground(XF, y0)), float(ground(XF, min(y1, 25.6)))
+        box(K_, y0 + .0015, y1 - .0015, TR - .08, max((h0 + h1) / 2, TR + .004) + .014, XF - .13, XF - .006, 'stone', .004, (.62, .56, .62), .08, shear=(h1 - h0) / .36)
     x = -9.62
     while x > XB - .3:
         x = x - .5
@@ -2627,11 +2636,13 @@ def interior():
         box(p, y - .02, y + .02, zf, zf + .84, xc - 1.0, xc - .96, 'steel', .004)
     box(p, c0 + .08, c1 - .08, zf + .30, zf + .325, xc - .98, xc - .48, 'steel', .004)
     box(p, c0 + .05, c1 - .05, zf, zf + .085, xc - .965, xc - .94, 'dark_in', .004, 1)
+    box(p, c0 + .06, c1 - .06, zf + .06, zf + .835, xc - .967, xc - .960, 'dark_in', .001, .8)
     for a0, a1 in ((c0 + .06, 17.914), (21.186, 22.13), (22.14, c1 - .06)):    # (and boards at both ends of them)
         planks(p, a0, a1, zf + .085, zf + .835, [], 'plank_in', .13, xc - .990, xc - .968, 1.1, .14)
     for i, y in enumerate((18.45, 19.55, 20.65)):
         oden_pot(p, y, zf + .84, xc - .74)
-        box(p, y - .46, y + .46, zf + .66, zf + .84, xc - 1.0, xc - .5, 'steel_br', .008, .9)
+        box(p, y - .46, y + .46, zf + .66, zf + .84, xc - .99, xc - .5, 'steel_br', .008, .9)
+        box(p, y - .549, y + .549, zf + .652, zf + .845, xc - 1.004, xc - .985, 'steel_br', .004, .95)
         for s_ in (-1, 1):                                      # (two boarded doors under each pot, their pulls)
             a0, a1 = sorted((y + s_ * .006, y + s_ * .530))
             for j in range(4):
@@ -3500,9 +3511,9 @@ def export(obs, path):
         out, b = t.n('OutputMaterial'), t.n('BsdfPrincipled')
         t.l(b.outputs[0], out.inputs[0])
         if n not in B:
-            b.inputs['Base Color'].default_value = (*hexc(hx), 1)
+            b.inputs['Base Color'].default_value = (*((.01, .012, .016) if kind == 'glass' else hexc(hx)), 1)        # (a pane only darkens and reflects)
             b.inputs['Roughness'].default_value = rough
-            b.inputs['Alpha'].default_value = .10 if kind == 'glass' else ex.get('alpha', .6) if kind == 'liquid' else .78
+            b.inputs['Alpha'].default_value = .07 if kind == 'glass' else ex.get('alpha', .6) if kind == 'liquid' else .78
             m.surface_render_method = 'BLENDED'
         elif n in K:                                            # (one material for each level)
             bpy.data.materials.remove(m)
