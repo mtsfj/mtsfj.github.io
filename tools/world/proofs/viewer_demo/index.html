@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4e3761">
+<title>La rue en volume : essai</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #4e3761; overflow: hidden; overscroll-behavior: none }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab }
+  canvas:active { cursor: grabbing }
+  button, #say { font: 14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; color: #f8ece6; background: rgba(24, 15, 34, .8); border: 0; border-radius: 8px }
+  button { position: fixed; min-height: 44px; padding: 8px 14px; cursor: pointer }
+  button:focus-visible { outline: 2px solid #ffb48c; outline-offset: 2px }
+  #fps { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); font-size: 13px; font-variant-numeric: tabular-nums }
+  #low { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none }
+  #tilt { position: static; font-size: 16px; padding: 10px 20px; pointer-events: auto }
+  #say { padding: 8px 14px; margin: 0 16px; text-align: center; transition: opacity .6s }
+  #say.off { opacity: 0 }
+  [hidden] { display: none !important }
+</style>
+<button id="fps" aria-label="Images par seconde : masquer ou afficher" aria-pressed="true">…</button>
+<div id="low">
+  <div id="say" role="status">Chargement de la rue…</div>
+  <button id="tilt" hidden>Activer l'inclinaison</button>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="demo.js"></script>
+</html>
