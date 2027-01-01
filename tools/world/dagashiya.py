@@ -166,16 +166,16 @@ def mats():
         violet=kit.painted_wood((.012, .055, .215), under='#3c4c90', flakes=.05, wear=.3, grime=.3),
         navyb=kit.painted_wood((.004, .016, .11), under='#1a2448', flakes=.05, wear=.25, grime=.5),
         band=kit.painted_wood((.003, .008, .035), under='#3a3c50', flakes=.08, wear=.3),
-        corner=kit.painted_wood('#413c52', under='#423e50', flakes=.08, wear=.25),
+        corner=kit.painted_wood('#4c485c', under='#423e50', flakes=.08, wear=.25),
         red=kit.painted_wood((165, 150, 210, 230), under='#5c4440', flakes=.30, wear=.22, tone=.75, streaks=.45, grime=1.0, splash=1.0, bump=.7),
         red2=kit.aged_boards('#6a4f4c', streaks=.8, splash=.8),
         shelf=wood('#7c4c30', vary=.35), shelf2=wood('#5e331b', vary=.4), dark=wood('#24110a', vary=.4, coat=.1, rough=.75),
-        slat=wood('#613826', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#b98a64', vary=.3),
-        floor=wood('#94603f', vary=.34, tone=.42, coat=.5, coat_rough=.24, rough=.42, rough_var=.3, wear=.35, wear_width=.003, wear_col=(.10, .050, .028), grime=.7), sill=wood('#4a2c14', vary=.4), backs=wood('#472412', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
-        beam=wood('#38251a', rough=.6, coat=.2), ceil=wood('#20160f', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#8f5c3a', vary=.35, wear=.8), wall=wood('#70533c', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e2a470', vary=.35, grime=.4, streaks=0, splash=0),
-        crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.2), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
+        slat=wood('#613826', vary=.45, tone=.5), slatgap=wood('#1c0c06', coat=0, rough=.8), top=wood('#ad7450', vary=.3),
+        floor=wood('#a2623f', vary=.42, tone=.50, coat=.5, coat_rough=.24, rough=.42, rough_var=.3, wear=.35, wear_width=.003, wear_col=(.10, .050, .028), grime=.7), sill=wood('#4a2c14', vary=.4), backs=wood('#472412', vary=.4, coat=.1, rough=.7), nose=wood('#53301a', vary=.4),
+        beam=wood('#38251a', rough=.6, coat=.2), ceil=wood('#20160f', rough=.85, coat=0, vary=.5, tone=.6), edge=wood('#8f5c3a', vary=.35, wear=.8), wall=wood('#70533c', vary=.45, tone=.7, coat=.1, rough=.7, grime=.8), crate=kit.aged_boards('#e39c6a', vary=.35, grime=.4, streaks=0, splash=0),
+        crate2=kit.aged_boards('#f0c08c', vary=.25, grime=.1, streaks=0, splash=0), plaster=kit.plaster('#b8a07c', streaks=.45, vary=.30, grime=.9, flakes=.10, wear_col=(.22, .15, .09)), tatami=kit.surface('tatami', kit.hexcol('#b0a468'), grain='brushed', vary=.30, rough=.85, bump=.9, wear=0, streaks=0, splash=0, grime=.4), heri=kit.fabric('#2c3a2c', thin=0),
         brass=kit.bare_metal('#b88a48'), steel=kit.bare_metal('#c6c2ba', rough=.26), iron=kit.painted_metal('#2b2725', grime=.4),
-        cream=kit.painted_metal('#cfc4ac', grime=.4), glass=jar_glass('#fbfbfc', .03, .006), jar=jar_glass('#ffffff', 1.35), jarrim=jar_glass('#f4f8f6', 1.3, .16), lid=sweet('#ece6dc', .16, 1.0, 0, .30), paper=kit.cardboard('#a5815c', vary=.06),
+        cream=kit.painted_metal('#cfc4ac', grime=.4), glass=jar_glass('#fbfbfc', .03, .006), jar=jar_glass('#ffffff', 1.35), jarrim=jar_glass('#f4f8f6', 1.3, .16), lid=sweet('#b4aca2', .14, 1.0, 0, .40), paper=kit.cardboard('#a5815c', vary=.06),
         cord=sweet('#c9a674', .9, 0), black=sweet('#17100e', .5), white=sweet('#efe4d2', .45), conc=kit.concrete('#57505c'),
         straw=kit.fabric('#c08a48', thin=0, bump=1.0), card=kit.cardboard('#a9773f'))
 
@@ -649,7 +649,7 @@ def far_wall(c, M):
         jar(b, M, X(145.0, d) - .09, y, z, .068, .195, ('mint', 'ball', 'ring')[i], ((RED, CREAM),) if i == 0 else (GOLD, RED, GRN), 'steel', rnd)
         jar_shelves(b, M, X(230.2, d), xz - .015, z, y, rnd)
     # the top shelf: cat, daruma, boxes (their columns and rows as painted)
-    q = lambda c0, c1, r0, r1, *a, **k: pbox(b, X(c0, d), X(c1, d), Z(r0, d), Z(r1, d), YS + .018, .13, *a, rnd=rnd, **k)
+    q = lambda c0, c1, r0, r1, a1, kd, a2, a3, **k: pbox(b, X(c0, d), X(c1, d), Z(r0, d), Z(r1, d), YS + .018, .13, shade_hex(a1, .74), kd, shade_hex(a2, .74), shade_hex(a3, .74), rnd=rnd, **k)     # (near the lamp: a little darker)
     z0 = SHELF_ROWS[0]
     cat(b, M, T((X(143.6, d), y, zs[0])) @ Rz(22), .222)
     daruma(b, M, T((X(155.2, d), y, zs[0])) @ Rz(28), .150)
@@ -909,11 +909,11 @@ def lamp(c, M):
     b.lathe([(0, -.046), (.013, -.042), (.023, -.028), (.026, -.008), (.024, .012), (.018, .028), (.015, .036)], bulb, 18, m=o)
     b.tube([(x, d, zr + .16), (x, d, CEIL)], .0045, M['black'], 7)
     b.lathe([(0, 0), (.035, 0), (.030, -.018), (.008, -.028), (0, -.028)][::-1], M['black'], 14, m=T((x, d, CEIL)))
-    b.light((x, d, zr - .050), 66, (1.0, .83, .65), .035)
+    b.light((x, d, zr - .050), 74, (1.0, .82, .62), .030)
     b.light((x, d - .02, zr + .20), 4.5, (1.0, .68, .40), .12)
     b.light((x + .05, 13.10, 2.04), 5.5, (1.0, .56, .22), .10)                        # its halo on the boards behind
     fill = len(b.lights)
-    b.light((-5.86, 10.30, 1.75), 23, (1.0, .80, .62), .20)                         # the same light come back from the front boards and the sill
+    b.light((-5.86, 10.30, 1.75), 17, (1.0, .78, .58), .16)                         # the same light come back from the front boards and the sill
                          # what the shade lets through, on the beams and masks
     ob = b.done(coll=c)
     for q in ob.children:
@@ -998,6 +998,8 @@ def soda_case(c, M):
     b.box(x0, x1, d + .005, d + dp, FL + .04, .50, body, .006)
     for k in range(7):
         b.box(x0 + .18, x1 - .18, d - .001, d + .006, .30 + k * .022, .309 + k * .022, M['black'], .001)
+    for k in range(4):                                                       # its side, planked
+        b.box(x1 - .004, x1 + .004, d + .012 + k * .067, d + .070 + k * .067, FL + .05, zt - .036, M['slat'], .003, .001, 2)
     zi0, zi1 = .52, zt - .035
     inn = kit.emissive((.20, .29, .28), 1.0)
     b.box(x0 + .02, x1 - .02, d + dp - .03, d + dp - .02, .50, zi1, inn, 0)
@@ -1013,23 +1015,23 @@ def soda_case(c, M):
     teal = jar_glass('#a8dcd4', 1.5, .05)
     for k, z in enumerate(zs):
         for row in range(2):
-            for i in range(7):
-                px = x0 + .070 + i * .0745
+            for i in range(9):
+                px = x0 + .066 + i * .0575
                 py = d + .075 + row * .115
                 if px > x1 - .065:
                     continue
                 o = T((px, py, z))
                 s = (zi1 - zi0) / .44
-                b.lathe([(r * 1.12, h * s) for r, h in ((0, 0), (.024, 0), (.026, .006), (.026, .078), (.020, .088), (.018, .096), (.024, .106), (.025, .128), (.014, .150), (.012, .166), (.014, .170))], teal, 12, m=o)
-                b.lathe([(r * 1.05, h * s) for r, h in ((0, .001), (.022, .004), (.022, .076), (.016, .09), (.020, .11), (.016, .126), (0, .128))], sweet('#3c7c76', .12, 1.0), 10, m=o)
-                b.lathe([(r * 1.1, h * s) for r, h in ((0, .164), (.0155, .164), (.0155, .182), (.010, .188), (0, .188))], sweet(('#e8e4da', '#3f78b0')[(i + k) % 2], .35, .4), 10, m=o)
-                b.box(-.027, .027, -.0295, -.0285, .030 * s, .060 * s, sweet('#ecebe0', .5, .1), 0, m=o)
+                b.lathe([(r * .90, h * s) for r, h in ((0, 0), (.024, 0), (.026, .006), (.026, .078), (.020, .088), (.018, .096), (.024, .106), (.025, .128), (.014, .150), (.012, .166), (.014, .170))], teal, 12, m=o)
+                b.lathe([(r * .84, h * s) for r, h in ((0, .001), (.022, .004), (.022, .076), (.016, .09), (.020, .11), (.016, .126), (0, .128))], sweet('#2c5f5b', .10, 1.0), 10, m=o)
+                b.lathe([(r * .95, h * s) for r, h in ((0, .164), (.0155, .164), (.0155, .182), (.010, .188), (0, .188))], sweet(('#e8e4da', '#3f78b0')[(i + k) % 2], .35, .4), 10, m=o)
+                b.box(-.017, .017, -.0242, -.0235, .030 * s, .060 * s, sweet('#ecebe0', .5, .1), 0, m=o)
     b.light(((x0 + x1) / 2, d + .05, zi1 - .03), 2.3, (.75, 1.0, .96), (.45, .03), 'AREA', to=(0, .25, -1))
     b.light(((x0 + x1) / 2, d - .03, .80), 4.5, (.70, 1.0, .95), (.45, .30), 'AREA', to=(0, -1, -.6))
     gl = sweet('#f4f6ee', .2, .5, .9)                                       # the white points on the bottles
     for z in zs:
-        for i in range(7):
-            px = x0 + .070 + i * .0745
+        for i in range(9):
+            px = x0 + .066 + i * .0575
             if px < x1 - .065:
                 strew(b, BALL, [T((px - .010, d + .050, z + q)) @ S(w_, .002, h_) for q, w_, h_ in ((.066, .0028, .016), (.118, .004, .007), (.160, .005, .004))], [gl] * 3)
     rnd = random.Random(3)
@@ -1185,7 +1187,7 @@ def shop_room(c, M):
     b.M = T((-5.690, YN + .245, 0)) @ Rz(90)
     b.box(-.115, .115, 0, .022, FL, 2.24, M['edge'], .004, along=2)
     for k, (tx, px, z, h) in enumerate((('ラムネ', -.030, 1.62, .46), ('あめ玉', .062, 1.56, .44), ('くじ', -.030, 1.20, .32), ('十円', .062, 1.14, .30))):
-        b.box(px - .040, px + .040, -.002, 0, z, z + h, sweet(('#e8d8b4', '#d8a84c', '#e0c8a0', '#c8503c')[k], .8, 0), .0006, m=T((px, 0, z + h)) @ Ry((-1.5, 1, 2, -1)[k]) @ T((-px, 0, -z - h)))
+        b.box(px - .040, px + .040, -.002, 0, z, z + h, sweet(('#e8d8b4', '#d8a84c', '#e0c8a0', '#c8503c')[k], .8, 0, .10), .0006, m=T((px, 0, z + h)) @ Ry((-1.5, 1, 2, -1)[k]) @ T((-px, 0, -z - h)))
         b.text(tx, .050, sweet(('#a82a20', '#2a2420', '#2a2420', '#f4e8cc')[k], .7, 0), at=(px, -.0022, z + h / 2), depth=.0008, vertical=True, length=h * .80)
     for k in range(6):
         strew(b, BALL, [T((-.01 + .012 * (k % 2), -.045, 1.06 - .075 * k)) @ S(.033)], [sweet(('#c8402c', '#e0a838', '#3f78b0', '#e58a92', '#8aa84a', '#f0e0c0')[k], .3, .6)])
@@ -1314,8 +1316,18 @@ def back_room(c, M):
     for i in range(5):
         strew(b, COOKIE, [o @ T((-.05 + .04 * math.cos(i * 1.26), -.24 + .04 * math.sin(i * 1.26), .352)) @ Rx(rnd.uniform(-12, 12)) @ S(.028, .028, .010)], [sweet('#b8702c', .5, .1)])
     for px, py, cc in ((.04, .62, '#7a2c34'), (.10, -.64, '#34466e')):
-        fb = kit.fabric(cc, thin=0)
-        b.sheet(lambda u, v: ((u - .5) * .48, (v - .5) * .48, (.030 + .060 * np.clip(np.sin(math.pi * u) * np.sin(math.pi * v), 0, 1) ** .45) * (1 - .35 * np.exp(-((u - .5) ** 2 + (v - .5) ** 2) * 260))), 28, 28, fb, thick=.02, m=o @ T((px, py, 0)) @ Rz(7))
+        fa, fb2, fc = kit.fabric(cc, thin=0), kit.fabric(shade_hex(cc, 1.9), thin=0), kit.fabric('#c8b48c', thin=0)
+        puff = lambda u, v: np.clip(np.sin(math.pi * u) * np.sin(math.pi * v), 0, 1) ** .42 * (1 - .45 * np.exp(-((u - .5) ** 2 + (v - .5) ** 2) * 420))
+
+        def weave(u, v):                                                         # a woven check, two lines and a knot
+            a, c_ = (u * 9) % 1, (v * 9) % 1
+            o_ = np.where((a < .30) ^ (c_ < .30), 1, 0)
+            return np.where((np.abs(a - .15) < .05) | (np.abs(c_ - .15) < .05), 2, o_)
+        mm = o @ T((px, py, 0)) @ Rz(7)
+        wob = lambda u, v: .006 * np.sin(u * 23 + v * 9) * np.sin(math.pi * v)
+        paint(b, lambda u, v: ((u - .5) * .50 + wob(v, u), (v - .5) * .50 + wob(u, v), .032 + .066 * puff(u, v)), 90, 90, [fa, fb2, fc], weave, mm)
+        paint(b, lambda u, v: ((.5 - u) * .50 - wob(v, 1 - u), (v - .5) * .50 + wob(1 - u, v), .030 - .026 * puff(u, v)), 20, 20, [fa], lambda u, v: 0 * u, mm)
+        b.tube([tuple((mm @ Vector((qx * .25 + wob(.5, .5), qy * .25, .031)))) for qx, qy in [(1, t) for t in np.linspace(-1, 1, 9)] + [(t, 1) for t in np.linspace(.8, -1, 9)] + [(-1, t) for t in np.linspace(.8, -1, 9)] + [(t, -1) for t in np.linspace(-.8, .8, 8)]], .0055, fa, 6, closed=True)
     # by the walls: the calendar, a shelf and its radio, a work coat on its peg, the papers on the mat
     b.box(x0 + 1.30, x0 + 1.62, y1 - .008, y1, 1.30, 1.76, M['paper'], .001)
     flat(b, [(c0, [(px, .42 + pz * .56) for px, pz in q]) for c0, q in FUJI] + [('#4a3a30', rc(.08 + .125 * (i % 7), .33 - .07 * (i // 7), .13 + .125 * (i % 7), .36 - .07 * (i // 7))) for i in range(30)], .32, .46, T((x0 + 1.46, y1 - .008, 1.30)))
@@ -1355,7 +1367,7 @@ def back_room(c, M):
     for k, yy in enumerate((11.98, 12.06, 12.17, 12.62, 12.74, 12.86)):        # things on the window's sill, their shapes on its paper panes
         m = T((x0 + .055, yy, 1.135))
         if k in (0, 1, 4):
-            b.lathe([(0, 0), (.030, 0), (.034, .01), (.034, .15 + .02 * k), (.012, .20 + .02 * k), (.012, .25 + .02 * k), (0, .25 + .02 * k)], sweet(('#3a5a40', '#5a3020', '#2a2a30', '#2a2a30', '#3a5a40')[k], .2, .8), 14, m=m)
+            b.lathe([(0, 0), (.030, 0), (.034, .01), (.034, .15 + .02 * k), (.012, .20 + .02 * k), (.012, .25 + .02 * k), (0, .25 + .02 * k)], jar_glass(('#7ab088', '#b8743c', '#8a8a98', '#8a8a98', '#7ab088')[k], 1.2, .05), 14, m=m)
         else:
             b.lathe([(0, 0), (.040, 0), (.046, .06), (.040, .11), (0, .11)], kit.ceramic(('#a8b0a0', '#6a4a3a')[k % 2]), 14, m=m)
     b.box(x0 + .005, x0 + .10, 11.88, 13.00, 1.115, 1.135, M['shelf'], .003, along=1)
@@ -1469,7 +1481,7 @@ def front(c, M):
     b.light((xo + .02, 10.42, 1.45), 22, (1.0, .62, .32), (.75, 1.2), 'AREA', to=(.8, .0, -1.0), spread=130)
     ob = b.done(coll=c)
     obs.append(ob)
-    ink = kit.emissive('#480a10', 1.0)
+    ink = kit.emissive('#560812', 1.0)
     ink.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.002, 0, 0, 1)
     ink.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
     im, px, _ = kit._letters('dagashi')
@@ -1535,14 +1547,14 @@ def outside(c, M):
     wx = -9.98                                                             # (the back room's window, its middle)
     far_ops = [(-(wx - fm) - .35, 1.15 - Z0, -(wx - fm) + .35, 1.95 - Z0)]
     fw = P(siding(c, PART + '_far_wall', XF - XB, (M['red'], M['red2']), (fm, YF, Z0), '+Y', 3, far_ops))
-    P(kit.window(.70, .80, cols=2, rows=2, frame='#2c3658', curtain='#c8a878', at=(wx, YF, 1.15), face='+Y', coll=c, name=PART + '_far_window', seed=4))
+    P(kit.window(.70, .80, cols=2, rows=2, frame='#2c3658', glass_mat=kit.glass('#e8dcc4', 'frosted'), curtain='#c8a878', at=(wx, YF, 1.15), face='+Y', coll=c, name=PART + '_far_window', seed=4))
     # the yard side: the back door, a long window behind its bars
     by = lambda y: -(y - ymid)                                             # (face -X: the wall's x runs towards us)
     dy, wy = 10.30, 12.44
     bo = [(by(dy) - .45, .09, by(dy) + .45, 2.10 - Z0), (by(wy) - .55, 1.10 - Z0, by(wy) + .55, 1.90 - Z0)]
     bw = P(siding(c, PART + '_back_wall', L, (M['red'], M['red2']), (XB, ymid, Z0), '-X', 5, bo))
     P(kit.wooden_door(.90, 2.10 - Z0 - .09, kit.painted_wood('#2b3a5e', under='#6a5a48', flakes=.3), 'half', frame='#1c2440', at=(XB, dy, Z0 + .09), face='-X', coll=c, name=PART + '_back_door'))
-    P(kit.window(1.10, .80, cols=3, rows=2, frame='#2c3658', glass_mat=kit.glass('#e8dcc4', 'frosted'), at=(XB, wy, 1.10), face='-X', coll=c, name=PART + '_back_window', seed=6))
+    P(kit.window(1.10, .80, cols=3, rows=2, frame='#2c3658', glass_mat=kit.glass('#e8dcc4', 'frosted'), curtain='#8a5a4a', at=(XB, wy, 1.10), face='-X', coll=c, name=PART + '_back_window', seed=6))
     P(kit.lattice(1.16, .86, pitch=.11, bar=.018, depth=.04, frame=kit.painted_wood('#2c3658'), at=(XB - .055, wy, 1.07), face='-X', coll=c, name=PART + '_back_window_bars')) if False else None
     b = kit.Build(PART + '_trims', 41)
     for x, y in ((XB, YN), (XB, YF), (XF, YF)):                             # corner posts
@@ -1615,7 +1627,7 @@ def outside(c, M):
         for k in range(4):
             b.lathe([(0, .004), (.008, .003), (.010, 0)][::-1], M['steel'], 8, m=T((1.36 + .26 * k, -.040, z)) @ Rx(90))
     P(b.done(coll=c))
-    P(kit.wall_lamp('bell', .20, .12, 20, at=(-8.95, YF + .03, 2.02), face='+Y', coll=c, name=PART + '_alley_lamp'))
+    P(kit.wall_lamp('bell', .30, .12, 62, at=(-8.95, YF + .03, 2.02), face='+Y', coll=c, name=PART + '_alley_lamp'))
     b = kit.Build(PART + '_stains', 45)                                     # (for the stills: glTF has no such thing)
     b.M = T((0, YF, 0)) @ Rz(180)
     stain(b, 7.28, 8.62, .92, .62)
