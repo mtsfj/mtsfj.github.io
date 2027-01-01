@@ -203,7 +203,8 @@ def _u(row):
 def sky_colour(d):
     """the sky's linear colour in the directions d (n, 3): the node group below, in numpy"""
     d = np.asarray(d, float); d = d / np.linalg.norm(d, axis=-1, keepdims=True)
-    t = d[..., 2] / np.sqrt(d[..., 1] ** 2 + 0.10 * d[..., 0] ** 2 + 1e-9)
+    k = 0.10 + 0.90 * smooth(0.85, 2.6, np.abs(d[..., 0]) / np.maximum(d[..., 1], 1e-3))
+    t = d[..., 2] / np.sqrt(d[..., 1] ** 2 + k * d[..., 0] ** 2 + 1e-9)
     u = np.arctan(t) / math.pi + 0.5
     st = sorted((_u(r), em(c)) for r, c in SKY_ROWS)
     c = np.stack([np.interp(u, [s[0] for s in st], [s[1][k] for s in st]) for k in range(3)], -1)
@@ -222,7 +223,9 @@ def sky_group():
     n = Nodes(g)
     d = n.vmath('NORMALIZE', n.new('NodeGroupInput').outputs[0])
     x, y, z = n.sep(d)
-    h = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', y, y), n.math('MULTIPLY_ADD', n.math('MULTIPLY', x, x), 0.10, 1e-9)))
+    # (flat bands in the painting's frame, a true dome away from it)
+    k = n.math('MULTIPLY_ADD', n.smooth(0.85, 2.6, n.math('DIVIDE', n.math('ABSOLUTE', x), n.math('MAXIMUM', y, 1e-3))), 0.90, 0.10)
+    h = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', y, y), n.math('MULTIPLY_ADD', n.math('MULTIPLY', x, x), k, 1e-9)))
     # the brush's long flat strokes: the row wavers a little
     t = n.math('DIVIDE', z, h)
     st = n.noise(n.comb(n.math('MULTIPLY', x, 5.0), n.math('MULTIPLY', y, 5.0), n.math('MULTIPLY', t, 95.0)), 1.0, 3, 0.6)

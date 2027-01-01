@@ -533,7 +533,7 @@ def hidden(deg, r, z, half=1500):
 
 
 def around(col, obs):
-    vox = 15.0 if fc.PLAIN else 5.0 if __name__ == '__main__' else 7.0
+    vox = 24.0 if fc.PLAIN else 5.0 if __name__ == '__main__' else 7.0
     shapes = [billow(col, 'fuji_bank_%d' % i, 200 + i, 420 + 70 * (i % 3), 200 + 50 * (i % 2), 130 + 25 * (i % 3), vox) for i in range(5)]; out = []
     for i, (k, deg, r, z, s, turn, *flat) in enumerate(banks_around()):
         if not hidden(deg, r, z):
@@ -644,7 +644,7 @@ def main():
         done = set()
         for o in obs[1:]:
             if o.data not in done and 'cloud' in o.name:
-                fc.decimate(o, 0.07); done.add(o.data)
+                fc.decimate(o, 0.045); done.add(o.data)
         fc.write_glb(obs, os.path.join(fc.ROOT, 'assets', 'world_parts', 'fuji.glb'), unlit=('cloud', 'beyond'), smooth_=('rock', 'cloud')); return
     if '--render' in a:
         d = os.path.abspath(g('--render')); os.makedirs(d, exist_ok=True)
