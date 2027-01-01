@@ -56,6 +56,7 @@ WIN = (10.545, 13.20, 4.735, 6.205)              # the big window's opening
 YR = 13.50                                      # the room's far wall
 SCR = dict(y0=11.00, y1=13.43, z0=2.446, z1=3.704, x=-5.25, face=(11.047, 13.395, 2.497, 3.641))
 XRET = -5.235                                   # where the return ends, clear of the wing's pipe (column 141)
+LATTICE_W = 310                                 # the stairs' lamp, which the lattice's paper shows to the street
 R = {}                                          # the materials
 
 
@@ -213,6 +214,22 @@ def pure_light(hexa, k=1.0):
         kit._vivid_out(g, rest, k)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (.1, .1, .1), .5, 0.0, [v * k for v in e]
     return kit._cached('pure_light', (hexa, k), make)
+
+
+def shoji_paper(col, through=0.86):
+    """real paper: no light of its own, it shows the lamp behind it; its fibres, a little darker along the frame"""
+    c = kit.colour(col)
+
+    def make(mt, g):
+        p, d, tn, has = kit._coords(g)
+        fib = g.noise(p, 60, 5, .75, 1.5)
+        cloud = g.noise(p, 5.0, 3)
+        k = g.m('MULTIPLY', g.step(d, 0.0, .07, .72, 1.0), g.m('ADD', .86, g.m('ADD', g.m('MULTIPLY', fib, .18), g.m('MULTIPLY', cloud, .10))))
+        q = g.v('SCALE', c, k)
+        sh = g.n('ShaderNodeMixShader', {0: through, 1: g.n('ShaderNodeBsdfDiffuse', {'Color': q}).outputs[0], 2: g.n('ShaderNodeBsdfTranslucent', {'Color': q}).outputs[0]}).outputs[0]
+        g.nt.links.new(sh, g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_glass'] = c, .9, 0.0, 'frosted'
+    return kit._cached('shoji_paper', (c, through), make)
 
 
 def matte(col):
@@ -1519,11 +1536,32 @@ def small_rooms(c):
     # ---- the stairs and the lit room over the street, whose lattice the painting shows
     b = Build('wing_stairs', 54)
     x0, x1, y0, y1, z0, z1 = -7.68, XWING - .13, YW0 + .12, 9.2, 5.02, 6.95
-    shell(b, x0, x1, y0, y1, z0, z1, kit.plaster('#c08a50', streaks=0, splash=0), R['oak'], R['ceil'], ('-y',))
+    shell(b, x0, x1, y0, y1, z0, z1, kit.plaster('#c08a50', streaks=0, splash=0), R['oak'], R['ceil'], ('-y', '+x'))
+    for q in ((y0, LAT[0], z0, z1), (LAT[1], y1, z0, z1), (LAT[0], LAT[1], z0, LAT[2]), (LAT[0], LAT[1], LAT[3], z1)):       # (the street's side, open at the lattice)
+        b.box(x1, x1 + .03, *q, kit.plaster('#c08a50', streaks=0, splash=0), 0)
     for k in range(7):
-        b.box(-7.1, -6.2, 5.3 + k * .24, 5.56 + k * .24, z0 + k * .19, z0 + .03 + k * .19, R['walnut'], .004)
-        b.box(-7.1, -6.2, 5.54 + k * .24, 5.56 + k * .24, z0 + k * .19, z0 + .19 + k * .19, R['oak'], .002)
+        b.box(-7.1, -6.2, 6.65 + k * .24, 6.91 + k * .24, z0 + k * .19, z0 + .03 + k * .19, R['walnut'], .004)
     b.light((-6.7, 4.7, 6.55), 30, (1.0, .62, .30), .10)
+    for x_ in (-7.08, -6.22):
+        b.add([(x_ + dx, y, z) for dx in (-.018, .018) for y, z in ((6.62, z0), (6.95, z0), (8.37, z0 + 1.10), (8.37, z0 + 1.34))], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], R['walnut'])
+    b.tube([(-6.22, 6.75, z0 + .80), (-6.22, 8.33, z0 + 1.78)], .020, R['walnut'], 10)
+    for k in range(7):
+        b.cyl((-6.22, 6.78 + k * .24, z0 + k * .19), .011, .84 - k * .0055, R['walnut'], seg=8)
+    b.cyl((-7.50, 8.00, 6.87), .005, .08, R['dark'], seg=8)                                       # its bulb
+    b.lathe([(0, -.045), (.022, -.036), (.030, -.012), (.022, .016), (.014, .030), (0, .032)], kit.emissive('#ffe0a0', 2.0), 18, m=Matrix.Translation((-7.50, 8.00, 6.845)))
+    b.lathe([(.075, 0), (.085, .004), (.085, .26), (.075, .264)], kit.washi('#ffb868', 1.1, (.0, 1.0)), 24, m=Matrix.Translation((-6.62, 8.12, z0 + .03)))        # a paper lamp on the floor, under the flight
+    for z in (.0, .285):
+        b.cyl((-6.62, 8.12, z0 + z), .092, .016, R['walnut'], seg=24)
+    b.light((-6.50, 8.12, z0 + .36), 15, (1.0, .55, .29), .08)
+    b.box(-7.66, -7.28, 5.25, 6.20, z0, z0 + .78, R['walnut'], .008)                              # a chest against the wall, a vase, a print over it
+    for q in range(3):
+        b.box(-7.285, -7.268, 5.28, 6.17, z0 + .05 + q * .24, z0 + .27 + q * .24, R['oak'], .005)
+        b.cyl((-7.268, 5.725, z0 + .16 + q * .24), .014, .018, R['steel'], seg=12, axis='X')
+    b.lathe([(0, 0), (.05, 0), (.085, .10), (.04, .22), (.045, .25), (0, .25)], kit.ceramic('#4a6a80'), 22, m=Matrix.Translation((-7.47, 5.50, z0 + .78)))
+    b.lathe([(0, 0), (.04, 0), (.06, .05), (.055, .05), (0, .012)], kit.ceramic('#d8cdb6'), 18, m=Matrix.Translation((-7.44, 5.95, z0 + .78)))
+    b.box(-7.675, -7.655, 5.42, 6.02, z0 + 1.12, z0 + 1.54, R['cove'], .004)
+    b.box(-7.656, -7.650, 5.46, 5.98, z0 + 1.16, z0 + 1.50, kit.cardboard('#c8a878'), 0)
+    b.light((-7.50, 8.00, 6.78), LATTICE_W, (1.0, .55, .29), .09)                       # (it lights the stairs, and the paper from behind)
     b.done(coll=c)
     # ---- downstairs in the wing: the hall behind the back door, the bath, a store
     b = Build('wing_low', 55)
@@ -1663,13 +1701,13 @@ def fittings(c):
         za = z0 + k * (z1 - z0) / 5
         b.box(X - .035, X - .012, y0, yp - .02, za + .002, za + (z1 - z0) / 5 - .002, kit.painted_wood('#d86a72', flakes=.05), .004)
     b.box(X - .05, X + .030, yp - .02, yp + .016, z0, z1, dw, .004)
+    b.box(X - .060, X - .036, y0 - .01, yp, z0 - .01, z1 + .01, dw, 0)                            # (the shutter's back: no light between its boards)
     for y in np.arange(yp + .04, y1 - .02, .026):
         b.box(X - .020, X - .004, y - .0035, y + .0035, z0, z1, kit.varnished_wood('#c08a72', coat=0), .002)
     for z in np.arange(z0 + .145, z1 - .02, .145):
         b.box(X - .026, X - .016, yp, y1, z - .006, z + .006, kit.varnished_wood('#c08a72', coat=0), .002)
     b.box(X - .035, X + .012, 8.335, 8.360, z0, z1, dw, .003)
-    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, kit.washi('#c88a74', 1.10, (.03, .85)))
-    b.light((X + .10, 8.15, 5.75), 1.2, (1.0, .52, .22), .10)
+    b.sheet(lambda u, v: (X - .034 + 0 * u, yp + u * (y1 - yp), z0 + v * (z1 - z0)), 1, 1, shoji_paper('#fdeedd'))
     b.done(coll=c)
     # ---- the balcony: its sliding doors, its deck on brackets, its rail, the washing, the air conditioner
     w, h, y, z = W_(BACK['balcony'])
@@ -1872,7 +1910,7 @@ def stand_in():
             kit.boards_wall(ww, zt - .1, mat=dk, at=at, face=f, coll=c, board=.18)
     for k in (0, 1):
         kit.shoji_door(1.9, 2.1, at=(-5.64, 5.3 + k * 2.1, .35), face='+X', coll=c)
-    kit.window(1.9, 1.9, 2, 1, lit='#c87a40', room=.5, at=(-5.44, 10.5, .35), face='+X', coll=c)
+    kit.window(1.9, 1.9, 2, 1, curtain='#c87a40', at=(-5.44, 10.5, .35), face='+X', coll=c)
     g = Build('ground', 1)
     g.sheet(lambda u, v: (-8 + (u - .5) * 120, 9 + (v - .5) * 120, 0 * u), 1, 1, kit.asphalt(wet=.25, puddles=0, fade=(-8, 9, 10, 40)), edge=False)
     g.done(coll=c)
@@ -1888,6 +1926,8 @@ SHOTS = {                                                                     # 
     'yard': ((-16.4, 14.6, 5.2), (-10.8, 9.9, 4.5), 40, (1280, 860)),
     'corner': ((-1.9, 6.4, 7.5), (-5.0, 9.35, 6.6), 50, (1100, 800)),
     'joint': ((-3.2, 6.9, 7.7), (-5.02, 9.2, 6.64), 120, (900, 700)),
+    'lattice': ((-3.1, 6.9, 5.35), (-5.47, 8.02, 5.75), 50, (1000, 800)),
+    'nearside': ((-5.9, 1.2, 5.6), (-6.75, 4.6, 5.75), 50, (800, 800)),
     'far': ((-1.0, 22.5, 5.0), (-7.9, 12.4, 4.8), 42, (1280, 860)),
 }
 
