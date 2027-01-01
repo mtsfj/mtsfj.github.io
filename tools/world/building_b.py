@@ -1175,13 +1175,11 @@ def roof(g, M, L):
     g.box(M['warm'], (px0 + 1.56, py0 - .10, 9.70), (px0 + 1.68, py0 - .02, 9.86), .012); g.box(M['iron'], (px0 + 1.54, py0 - .11, 9.86), (px0 + 1.70, py0, 9.88), .004)
     g.wall(px1, py0, 0, '+x'); window(g, M, .6, 8.95, 1.4, 9.55, pane='frost', set_=-.03); g.pop()
     # the water tank on its legs, a ladder up it, pipes
-    tx, ty, tz = 9.62, 17.50, DECK + .62
+    tx, ty, tz = 9.62, 16.95, DECK + .14
     for sx in (-1, 1):
         for sy in (-1, 1):
             g.box(M['iron'], (tx + sx * .40 - .025, ty + sy * .40 - .025, DECK), (tx + sx * .40 + .025, ty + sy * .40 + .025, tz), .004)
             g.box(M['concrete'], (tx + sx * .40 - .1, ty + sy * .40 - .1, DECK), (tx + sx * .40 + .1, ty + sy * .40 + .1, DECK + .08), .01)
-        g.beam(M['iron'], (tx + sx * .40, ty - .4, DECK + .1), (tx + sx * .40, ty + .4, tz - .08), .008, .035); g.beam(M['iron'], (tx + sx * .40, ty + .4, DECK + .1), (tx + sx * .40, ty - .4, tz - .08), .008, .035)
-        g.beam(M['iron'], (tx - .4, ty + sx * .40, DECK + .1), (tx + .4, ty + sx * .40, tz - .08), .008, .035)
     g.box(M['iron'], (tx - .47, ty - .47, tz), (tx + .47, ty + .47, tz + .05), .006)
     g.at(tx, ty, tz + .05)
     pr = [(.46, 0)]
@@ -1191,10 +1189,10 @@ def roof(g, M, L):
     g.lathe(M['galv'], [pr, [(.46, 1.16), (.44, 1.22), (.30, 1.30), (.10, 1.34), (0, 1.345)]], None, 40)
     g.cyl(M['galv'], (.12, 0, 1.31), (.12, 0, 1.37), .14, seg=24)
     for s in (-.13, .13):
-        g.tube(M['iron'], bend([(-.52, s, -.6), (-.52, s, 1.36), (-.30, s, 1.36)], .08), .012, 8)
-    for i in range(7):
-        g.tube(M['iron'], [(-.52, -.13, -.35 + i * .26), (-.52, .13, -.35 + i * .26)], .009, 8)
-    g.tube(M['pipe'], bend([(.2, -.38, 0), (.2, -.38, -.3), (.2, -1.1, -.3), (.2, -1.1, -.55)], .06), .022, 10); g.pop()
+        g.tube(M['iron'], bend([(-.52, s, -.16), (-.52, s, 1.36), (-.30, s, 1.36)], .08), .012, 8)
+    for i in range(5):
+        g.tube(M['iron'], [(-.52, -.13, .08 + i * .26), (-.52, .13, .08 + i * .26)], .009, 8)
+    g.tube(M['pipe'], bend([(.2, -.38, .12), (.2, -.62, .12), (.2, -.62, -.16)], .05), .022, 10); g.pop()
     # washing on its poles
     lx0, lx1, ly0, ly1 = 8.75, 10.15, 15.05, 16.15
     for y in (ly0, ly1):
@@ -1212,13 +1210,13 @@ def roof(g, M, L):
             for q in (.1, .5, .9):
                 g.box(M['yellow'], (a_ + (b_ - a_) * q - .006, y - .024, DECK + 1.64), (a_ + (b_ - a_) * q + .006, y + .024, DECK + 1.72), .003)
     # a string of bulbs over the bench and the pots, from the stair house to two posts
-    for (x0, y0, z0), (x1, y1, z1) in (((5.55, 15.56, 9.70), (5.35, 13.35, 8.98)), ((8.05, 15.56, 9.60), (9.75, 13.35, 9.20)), ((5.35, 13.35, 8.98), (9.75, 13.35, 9.20))):
-        n = 24; q = [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n - .22 * math.sin(math.pi * i / n)) for i in range(n + 1)]; g.tube(M['rubber'], q, .005, 6)
+    for (x0, y0, z0), (x1, y1, z1) in (((5.75, 15.56, 9.02), (5.35, 13.35, 8.74)), ((8.05, 15.56, 9.10), (9.75, 13.35, 8.76)), ((5.35, 13.35, 8.74), (9.75, 13.35, 8.76))):      # (all of it under the parapet, seen from the street)
+        n = 24; q = [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n - .10 * math.sin(math.pi * i / n)) for i in range(n + 1)]; g.tube(M['rubber'], q, .005, 6)
         for i in range(2, n, 4):
             a, b, c = q[i]; g.cyl(M['iron'], (a, b, c - .05), (a, b, c), .014, seg=10); g.ball(M['warm'], (a, b, c - .078), .028, 14, 8)
         for i in (6, 18):
             light(L, 'b_bulbs', 'POINT', (q[i][0], q[i][1], q[i][2] - .14), 30, (255, 190, 116), .05)
-    for x, y, z in ((5.35, 13.35, 8.98), (9.75, 13.35, 9.20)):
+    for x, y, z in ((5.35, 13.35, 8.74), (9.75, 13.35, 8.76)):
         g.tube(M['iron'], [(x, y, DECK), (x, y, z + .02)], .016, 10); g.cyl(M['concrete'], (x, y, DECK), (x, y, DECK + .10), .14, .12, 18, .01)
     # condensers, vents, a skylight, pots, a bench, the antenna
     g.at(X1 - 1.6, 13.45, DECK, rz=math.pi, rx=0); g.push(Matrix.Rotation(math.pi / 2, 4, 'X'))
