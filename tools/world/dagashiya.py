@@ -144,7 +144,7 @@ def glint(k=.5):
 
 def sign_face():
     """the lit acrylic: warm, hot behind the letters, duller to its ends, a fine uneven grain, as painted"""
-    hot, mid, low = (kit.display_to_scene([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in ('ffcb86', 'ec8e54', '984e3c'))
+    hot, mid, low = (kit.display_to_scene([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in ('ffb984', 'ea9060', 'a85c48'))
 
     def make(mt, g):
         q = g.sep(g.n('ShaderNodeNewGeometry').outputs['Position'])
@@ -660,9 +660,9 @@ def far_wall(c, M):
     q(164.0, 176.0, 582.6, 577.8, '#dba23c', 'flower', '#c8702c', '#f0d890')
     q(178.6, 184.6, z0, 578.8, '#e6bc62', 'flower', '#c8502c', '#f4e2b8')
     q(184.8, 195.9, z0, 583.0, '#b8302a', 'flower', '#e8907a', '#e8b23c')
-    q(185.0, 195.2, 582.9, 575.4, '#e2a08e', 'diamond', '#c8402c', '#f2d0b8', u=.034)
-    q(185.2, 195.0, 575.3, 571.4, '#8f8b98', 'check', '#3e4560', '#e8b23c', u=.020)
-    q(185.6, 194.6, 571.3, 567.6, '#67677e', 'check', '#aaa4ac', '#e8b23c', u=.020)
+    q(185.0, 195.2, 582.9, 575.4, '#b8705e', 'diamond', '#a02c20', '#cfa48c', u=.034)
+    q(185.2, 195.0, 575.3, 571.4, '#6c6870', 'check', '#2c3044', '#e8b23c', u=.020)
+    q(185.6, 194.6, 571.3, 567.6, '#4a4a5c', 'check', '#7a767c', '#e8b23c', u=.020)
     q(197.0, 202.2, z0, 579.0, '#ecd8ac', 'chev', '#7a3a22', '#b8402c', u=.020)
     q(202.6, 207.8, z0, 579.0, '#ecd8ac', 'chev', '#7a3a22', '#c8702c', u=.020)
     q(209.0, 220.4, z0, 584.3, '#dfb04c', 'check', '#f0dc98', '#c8702c')
@@ -918,7 +918,7 @@ def lamp(c, M):
     b.lathe([(0, 0), (.035, 0), (.030, -.018), (.008, -.028), (0, -.028)][::-1], M['black'], 14, m=T((x, d, CEIL)))
     b.light((x, d, zr - .050), 74, (1.0, .82, .62), .030)
     b.light((x, d - .02, zr + .20), 4.5, (1.0, .68, .40), .12)
-    b.light((x + .05, 13.10, 2.04), 5.5, (1.0, .56, .22), .10)                        # its halo on the boards behind
+    b.light((x + .05, 13.05, 2.06), 11.0, (1.0, .55, .20), .08)                        # its halo on the boards behind
     fill = len(b.lights)
     b.light((-5.86, 10.30, 1.75), 17, (1.0, .78, .58), .16)                         # the same light come back from the front boards and the sill
                          # what the shade lets through, on the beams and masks
@@ -1331,7 +1331,7 @@ def back_room(c, M):
             o_ = np.where((a < .30) ^ (c_ < .30), 1, 0)
             return np.where((np.abs(a - .15) < .05) | (np.abs(c_ - .15) < .05), 2, o_)
         mm = o @ T((px, py, 0)) @ Rz(7)
-        wob = lambda u, v: .006 * np.sin(u * 23 + v * 9) * np.sin(math.pi * v)
+        wob = lambda u, v: .002 * np.sin(u * 23 + v * 9) * np.sin(math.pi * v)
         paint(b, lambda u, v: ((u - .5) * .50 + wob(v, u), (v - .5) * .50 + wob(u, v), .032 + .066 * puff(u, v)), 90, 90, [fa, fb2, fc], weave, mm)
         paint(b, lambda u, v: ((.5 - u) * .50 - wob(v, 1 - u), (v - .5) * .50 + wob(1 - u, v), .030 - .026 * puff(u, v)), 20, 20, [fa], lambda u, v: 0 * u, mm)
         b.tube([tuple((mm @ Vector((qx * .25 + wob(.5, .5), qy * .25, .031)))) for qx, qy in [(1, t) for t in np.linspace(-1, 1, 9)] + [(t, 1) for t in np.linspace(.8, -1, 9)] + [(-1, t) for t in np.linspace(.8, -1, 9)] + [(t, -1) for t in np.linspace(-.8, .8, 8)]], .0055, fa, 6, closed=True)
@@ -1352,7 +1352,7 @@ def back_room(c, M):
         b.cyl((x0 + 1.77 + k * .075, y1 - .075, 1.685), .007, .06, M['top'], axis='Y', seg=10)
     b.lathe([(.165, 0), (.160, .006), (.085, .020), (.075, .075), (.05, .095), (0, .10)], M['straw'], 32, m=T((x0 + 1.84, y1 - .03, 1.56)) @ Rx(82), rib=lambda t, z: 1 + .010 * math.sin(40 * t + z * 300))
     for k in range(3):                                                      # the folded quilts, by the partition
-        b.sheet(lambda u, v: (x1 - 1.10 + u * .46, y1 - .62 + v * .56, zt + .07 + .092 * k + .012 * np.sin(u * 17 + k) * np.sin(v * 11) + .050 * (np.sin(math.pi * u) * np.sin(math.pi * v)) ** .3), 16, 16, kit.fabric(('#b8a888', '#7a8aa0', '#a86a5c')[k], thin=0), thick=.068)
+        b.sheet(lambda u, v: (x1 - 1.10 + u * .46, y1 - .62 + v * .56, zt + .07 + .092 * k + .004 * np.sin(u * 9 + k) * np.sin(v * 11) + .050 * (np.sin(math.pi * u) * np.sin(math.pi * v)) ** .3), 16, 16, kit.fabric(('#b8a888', '#7a8aa0', '#a86a5c')[k], thin=0), thick=.068)
     for q in (-.06, .06):                                                   # slippers at the step
         b.sheet(lambda u, v: ((u - .5) * .085 * (1 - .25 * (2 * v - 1) ** 2), v * .24, .012 + .035 * np.clip(v * 2 - 1, 0, 1) * np.sin(math.pi * u)), 8, 12, kit.fabric('#8a3a3c', thin=0), thick=.010, m=T((cx + .2 + q, ym - .32, FL + .004)))
     # the ring and its kettle, on a low chest by the far wall
@@ -1422,7 +1422,7 @@ def front(c, M):
     # the head, the navy board behind the sign, the cap over it
     b.box(xo - .07, xo + .014, y0 - .02, yz, zh, zh + .085, N, .006, .001, 1)
     b.box(xo - .07, xo - .004, 9.33, 10.90, zh + .08, 2.70, M['band'], .004, along=1)
-    b.box(xo + .012, xo + .100, 9.300, 10.870, 2.690, 2.760, M['navyb'], .008, .001, 1)
+    b.box(xo + .012, xo + .088, 9.300, 10.870, 2.694, 2.748, M['band'], .008, .001, 1)
     b.box(xo + .012, xo + .060, 9.300, 10.866, 2.650, 2.697, N, .003, along=1)
     # the fixed leaf: glass over a panelled foot
     t0, t1 = xo - .030, xo + .0
@@ -1466,6 +1466,7 @@ def front(c, M):
         zz += q + rr.uniform(.01, .17)
     b.box(xo - .035, xo + .012, yz, 11.09, Z0, ZT, M['navy'], .004, along=2)
     b.box(xo - .035, xo + .012, ye, yz, Z0, zh + .08, M['navyb'], .005, .001, 2)
+    b.box(xo - .132, xo - .034, 11.070, 11.090, FL, 2.40, M['navyb'], .003, along=2)       # the jamb's inner face
     # the sill, its two grooves
     b.box(xo - .10, xo + .004, yb - .01, yz, FL - .065, FL - .008, M['nose'], .008, .001, 1)
     b.box(xo - .10, xo - .004, y0 - .02, yz, Z0 - .01, FL - .064, M['sill'], .006, .002, 1)
@@ -1487,7 +1488,7 @@ def front(c, M):
     b.light((xo + .34, 10.05, 2.66), 5.5, (1.0, .50, .34), (1.3, .10), 'AREA', to=(-.55, 0, 1.0))      # its glow on the boards above
     ob = b.done(coll=c)
     obs.append(ob)
-    ink = kit.emissive('#4a0210', 1.0)
+    ink = kit.emissive('#55100f', 1.0)
     ink.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.002, 0, 0, 1)
     ink.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
     im, px, _ = kit._letters('dagashi')
@@ -1637,13 +1638,13 @@ def outside(c, M):
     for k in range(4):
         b.box(wx0, wx1, -.47 + k * .115, -.39 + k * .115, .14, .16, M['crate'], .003, along=0)
     rr = random.Random(9)
-    barks, cut = [kit.aged_boards(q, streaks=0, splash=0) for q in ('#5a4030', '#4a3428', '#6a5038')], [sweet(q, .8, 0) for q in ('#c8a070', '#b88a58', '#d0ac80')]
+    barks, cut = [kit.aged_boards(q, streaks=0, splash=0) for q in ('#5a4030', '#4a3428', '#6a5038')], [sweet(q, .8, 0) for q in ('#c8a070', '#9a6c40', '#d0ac80', '#7a5236', '#b88a58')]
     for row in range(7):
         x = wx0 + .10 + .035 * (row % 2)
         while x < wx1 - .08:
-            q = rr.uniform(.034, .046)
+            q = rr.uniform(.027, .047)
             m = T((x, -.03, .205 + row * .078)) @ Rx(90) @ Rz(rr.uniform(0, 90))
-            L_ = rr.uniform(.36, .42)
+            L_ = rr.uniform(.30, .44)
             b.lathe([(q, 0), (q, L_)], rr.choice(barks), 9, m=m, rib=lambda t, z: 1 + .07 * math.sin(3 * t + row))
             b.lathe([(0, L_ + .001), (q * .97, L_)][::-1], rr.choice(cut), 9, m=m, rib=lambda t, z: 1 + .07 * math.sin(3 * t + row))
             x += .088
@@ -1674,7 +1675,7 @@ def outside(c, M):
         b.box(XB - .92 + k * .90 + .004, XB - .92 + (k + 1) * .90 - .004, YF + .04, YF + .74, -.02, .022, fl, .008, .002)
     P(b.done(coll=c))
     rnd = random.Random(4)
-    for i, (x, y, z, k) in enumerate(((-11.28, 11.52, 0, 'wood'), (-11.30, 11.54, .28, 'wood'), (-11.27, 11.98, 0, 'wood'), (-7.75, 13.98, 0, 'wood'), (-7.73, 13.98, .28, 'wood'), (-8.28, 13.96, 0, 'wood'))):
+    for i, (x, y, z, k) in enumerate(((-11.28, 11.52, 0, 'wood'), (-11.30, 11.54, .28, 'wood'), (-11.27, 11.98, 0, 'wood'), (-7.32, 13.96, 0, 'wood'), (-7.30, 13.97, .28, 'wood'), (-7.66, 14.16, 0, 'wood'))):
         P(kit.crate(.44, .32, .27, at=(x, y, z), face=(-90 if x < -11 else 180) + rnd.uniform(-7, 7), seed=i, coll=c, name=PART + '_crate%d' % i))
     for i in range(5):
         P(kit.bottle(.29, .036, ('#2e5a34', '#6a3a1c')[i % 2], at=(-11.40 + .09 * (i % 3), 11.94 + .09 * (i // 3), .03), seed=i, coll=c, name=PART + '_empty%d' % i))
@@ -1709,7 +1710,7 @@ def neighbours(ctx, coll):
     """stand-ins for the stills: the road, the walk, and what the other parts have published (read in ctx, never kept)"""
     K = dict(coll=coll)
     kit.road(60, 60, .5, .25, at=(0, 12, 0), **K)
-    kit.paving(18.0, 2.65, slab=(.42, .30), mat=kit.stone('#94525f', wet=.12), at=(-2.80, 9.0, 0), face='+X', **K)
+    kit.paving(18.0, 2.65, slab=(.62, .17), mat=kit.stone('#713b49', wet=.15), at=(-2.80, 9.0, 0), face='+X', **K)
     red, dark = kit.painted_wood((165, 150, 210, 230), flakes=.06, wear=.3, tone=.18), kit.painted_wood('#3a3048', flakes=.05)
     siding(coll, 'storey', YF - YN, (red, red), (-5.44, (YN + YF) / 2, ZT), '+X', 7, h=2.3)
     siding(coll, 'storey', 5.4, (red, red), ((XB - 5.5) / 2, YF, ZT), '+Y', 8, h=2.3)
@@ -1820,7 +1821,7 @@ def proofs(out, only, fast, ctx):
 def main(argv):
     opt = lambda k: argv[argv.index(k) + 1] if k in argv else None
     kit.new_scene()
-    kit.evening_light()
+    kit.evening_light(bloom=.12)                                            # (less halo than the kit's: the sign's letters stay crisp, the lamp has its own)
     c = bpy.data.collections.new(PART)
     bpy.context.scene.collection.children.link(c)
     obs = build(c)
