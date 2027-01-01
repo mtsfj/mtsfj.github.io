@@ -125,12 +125,12 @@ def sprout(sk, rng, rmax, per, tip=True):
 DOJO_ROOT = np.array([-4.42, 4.55, WALK])
 DOJO_BOX = (0, 0, 250, 490)
 # the painted cushions of leaves: column, row, half width, half height in pixels; metres ahead
-CUSHIONS = [(14, 70, 30, 24, 6.9), (46, 62, 24, 20, 7.0), (98, 96, 30, 24, 7.0), (70, 104, 30, 20, 7.0), (22, 126, 42, 20, 6.8), (112, 130, 22, 18, 7.1), (40, 168, 50, 26, 6.7),
-            (134, 172, 42, 26, 6.9), (92, 196, 34, 22, 6.8), (188, 212, 28, 24, 7.0), (210, 258, 21, 28, 7.0), (214, 304, 18, 22, 7.0), (36, 238, 46, 26, 6.4), (100, 246, 42, 28, 6.5),
-            (154, 284, 36, 26, 6.6), (176, 318, 32, 20, 6.8), (44, 322, 46, 26, 6.1), (108, 344, 48, 28, 6.2), (198, 350, 30, 24, 6.8), (184, 392, 42, 24, 6.6), (100, 410, 50, 28, 6.0),
-            (22, 388, 44, 28, 5.9), (192, 438, 20, 22, 6.6), (142, 446, 40, 16, 6.3), (52, 446, 50, 18, 6.0), (150, 396, 34, 24, 6.4)]
+CUSHIONS = [(14, 70, 34, 27, 6.0), (46, 62, 26, 22, 6.2), (98, 96, 30, 24, 7.0), (70, 104, 32, 21, 6.4), (22, 126, 46, 22, 5.9), (112, 130, 22, 18, 7.1), (40, 168, 54, 28, 6.0),
+            (134, 172, 42, 26, 6.9), (92, 196, 36, 23, 6.3), (188, 212, 28, 24, 7.0), (210, 258, 21, 28, 7.0), (214, 304, 18, 22, 7.0), (36, 238, 50, 28, 5.85), (100, 246, 43, 29, 6.2),
+            (154, 284, 36, 26, 6.6), (176, 318, 32, 20, 6.8), (44, 322, 48, 27, 5.7), (108, 344, 48, 28, 6.2), (198, 350, 30, 24, 6.8), (184, 392, 42, 24, 6.6), (100, 410, 50, 28, 6.0),
+            (22, 388, 46, 29, 5.5), (192, 438, 20, 22, 6.6), (142, 446, 40, 16, 6.3), (52, 446, 52, 19, 5.6), (150, 396, 34, 24, 6.4)]
 LEAF_TONES = [(0.0, '#020407'), (.28, '#060a12'), (.46, '#101628'), (.62, '#232646'), (.80, '#3b3864'), (.92, '#5c4876'), (1.0, '#936488')]
-LEADERS = [[(-4.35, 5.5, 2.8), (-4.62, 6.5, 3.5), (-4.72, 7.1, 4.6)], [(-4.6, 5.0, 3.0), (-4.75, 5.4, 4.3), (-4.8, 5.6, 5.8)],
+LEADERS = [[(-4.35, 5.5, 2.8), (-4.62, 6.5, 3.5), (-4.72, 7.1, 4.6)], [(-4.6, 5.0, 3.0), (-4.95, 5.2, 4.2), (-4.7, 5.5, 5.8)],
            [(-4.0, 4.2, 2.8), (-3.5, 4.0, 3.6), (-3.3, 4.2, 4.6)], [(-4.7, 3.9, 2.9), (-5.0, 3.2, 3.9), (-5.2, 3.0, 5.0)]]
 
 
@@ -178,20 +178,21 @@ def dojo_tree(seed=3, log=True):
         pads.append((c, np.array([rx, rx * .95, ry]) * D / F * 1.12))
     # the rest of the crown: cushions over an ellipsoid that the frame and the dojo cut
     n, tries = 0, 0
-    c0, rr = np.array([-4.45, 4.75, 4.40]), np.array([1.80, 2.25, 2.1])
-    while n < 84 and tries < 6000:
+    c0, rr = np.array([-4.40, 5.25, 4.40]), np.array([1.80, 2.95, 2.1])
+    while n < 170 and tries < 9000:
         tries += 1
         d = C.unit(rng.normal(size=3))
         if d[2] < -.80:
             continue
-        c = c0 + d * rr * rng.uniform(.62, 1.0) * (1 + .15 * C.gnoise(d * 1.7, 8))
+        c = c0 + d * rr * (rng.uniform(.12, .62) if n % 3 == 0 else rng.uniform(.68, 1.0)) * (1 + .15 * C.gnoise(d * 1.7, 8))
         pu, pv = C.project(c[None])
-        if (pu[0] > -45 and pv[0] > -30 and c[1] < 7.2) or c[2] < 2.6 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .40:
+        w = rng.uniform(.38, .62) if rng.uniform() < .6 else rng.uniform(.22, .36)
+        if (pu[0] + 1.25 * w * F / c[1] > 0 and pv[0] > -60 and c[1] < 7.2) or c[2] < 2.6 or c[1] > 7.75 or not may(c[None])[0] or min(np.linalg.norm((c - q[0]) / [1, 1, .62]) for q in pads) < .40:
             continue
-        w = rng.uniform(.38, .62)
         pads.append((c, np.array([w, w, w * rng.uniform(.52, .7)])))
         n += 1
     A = []
+    drawn = [tuple(q[0]) for q in pads[:len(CUSHIONS)]]
     pads.sort(key=lambda q: np.linalg.norm(q[0] - tp[-1]))
     for c, r in pads:
         P = np.array(sk.p)
@@ -211,7 +212,7 @@ def dojo_tree(seed=3, log=True):
         A.append(c + d * r)
     for x in range(4, 226, 17):                                                 # (behind the painted cushions, so that no sky comes through)
         for y in range(60, 462, 17):
-            A.append(np.array([kit.on_depth(x + rng.uniform(-9, 9), y + rng.uniform(-9, 9), rng.uniform(6.75, 7.7)) for _ in range(8)]))
+            A.append(np.array([kit.on_depth(x + rng.uniform(-9, 9), y + rng.uniform(-9, 9), rng.uniform(6.7, 7.35)) for _ in range(12)]))
     A = np.vstack(A)
     A = A[may(A)]
     fixed = len(sk.p)
@@ -250,9 +251,15 @@ def dojo_tree(seed=3, log=True):
     lit = C.sunlight(c, [((-.1, -.35, 1.0), 1.0), ((.55, -.75, .45), .55), ((.75, .5, .4), .35)], cell=.085, reach=7, dens=.55)
     q = np.argsort(np.argsort(lit)) / len(lit)
     cap = own @ C.unit(np.array([.15, -.50, .85]))                              # (every cushion: its crest in the last light, its underside black)
-    cap = np.clip((cap + .42 + .22 * C.gnoise(c * 7, 41)) / .75, 0, 1)
+    cap = np.clip((cap + .60 + .22 * C.gnoise(c * 7, 41)) / .75, 0, 1)
     crest = np.clip((own[:, 2] - .55) / .35, 0, 1) * np.clip(1.2 * q, 0, 1)
     tone = (.10 + .22 * q) * (1 - cap) + (.40 + .30 * q) * cap + .24 * crest * cap + rng.normal(0, .055, len(c))
+    # from the painting's eye, only the painted cushions catch the light: what shows between them is nearly black
+    mine = np.array([tuple(q[0]) in drawn for q in pads])[ci]
+    pu, pv = C.project(c)
+    seen = (pu > -6) & (pv > 0)
+    back = seen & (c[:, 1] < 7.3) & (~mine | (np.linalg.norm(own, axis=1) > 1.45))
+    tone = np.where(back, tone * .34, tone)
     tone = np.clip((np.floor(np.clip(tone, 0, .999) * 8) + .5) / 8, 0, 1)
     lm = leaf_mat('dojo_leaf', LEAF_TONES, emit=.58, scale=1.35, tint=(.82, 1.04, 1.10), part=.42)
     kinds = [sprig('k%d' % i, lm, twig, i, n) for i, n in enumerate((10, 11, 9, 12, 8))]
@@ -260,9 +267,9 @@ def dojo_tree(seed=3, log=True):
     foot(coll, G, rng, lm, bark, u_, seed, wood=[stem, great])
     # ---- the snow day
     sn = C.snow_mat('dojo_snow')
-    snow = [C.snow_on_wood(sk, 'dojo_snow_wood', sn, coll, .05, seed, u=u_)]
+    snow = [C.snow_on_wood(sk, 'dojo_snow_wood', sn, coll, .16, seed, u=u_)]
     sky = C.sunlight(c, [((0, 0, 1), 1)], cell=.085, reach=7, dens=1.0)
-    k = np.where((own[:, 2] + .25 * C.gnoise(c * 2.6, 77) > .44) & (sky > .42) & (rng.uniform(size=len(c)) < .85))[0]
+    k = np.where((own[:, 2] + .25 * C.gnoise(c * 2.6, 77) > np.where(seen, .30, .44)) & (sky > .36) & ~back & (rng.uniform(size=len(c)) < .85))[0]
     snow.append(C.scatter('dojo_snow_leaves', c[k] + np.c_[np.zeros((len(k), 2)), .018 + 0 * k], np.c_[rng.normal(0, .2, (len(k), 2)), np.ones(len(k))],
                           rng.uniform(.7, 1.3, len(k)) * np.clip(sky[k] * 1.2, .6, 1.1), sky[k], rng.integers(0, 5, len(k)), [C.clump('dc%d' % i, sn, i, .052, .50) for i in range(5)], coll))
     for q in snow:
@@ -633,11 +640,11 @@ def proofs(t, out, only, preview):
 
 def dojo_stage():
     """the sidewalk and the road under it, for the proofs"""
-    return [kit.paving(9, 2.65, at=(-kit.KERB, 4.9, 0), face='+X', name='paving'), kit.road(70, 70, wet=.15, puddles=0, at=(-4, 5, 0))]
+    return [kit.paving(9, 2.65, at=(-kit.KERB, 4.9, 0), face='+X', name='paving'), kit.road(70, 70, wet=0, puddles=0, at=(-4, 5, 0))]
 
 
 def machines_stage():
-    return [kit.paving(6, 5.2, at=(-kit.KERB, 16.4, 0), face='+X', name='paving'), kit.road(70, 70, wet=.15, puddles=0, at=(-5, 16, 0))]
+    return [kit.paving(6, 5.2, at=(-kit.KERB, 16.4, 0), face='+X', name='paving'), kit.road(70, 70, wet=0, puddles=0, at=(-5, 16, 0))]
 
 
 if __name__ == '__main__':
