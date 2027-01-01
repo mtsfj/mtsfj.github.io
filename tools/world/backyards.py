@@ -64,7 +64,7 @@ def yard(b, s, y0, y1, k):
         shed(b, s * 13.9, y0 + 1.2, -90 * s + 180, 1.9, 1.4, ('tin', 'tin_green')[k % 2])
         washing(b, xm, y1 - 2.0, 90, 2.4, 4, k)
     elif k % 4 == 1:
-        al.tree(b, (xm, ym, GL), 3.8, 1.5, ('green', 'maple', 'blossom')[k % 3], 'bark', 230, .29, trunk=.09, limbs=5, seed=100 + k)
+        al.tree(b, (xm, ym, GL), 3.8, 1.5, ('green', 'maple', 'blossom')[k % 3], 'bark', 560, .21, trunk=.09, limbs=5, seed=100 + k)
         for i in range(3):
             al.bush(b, (xm + s * .3, y0 + .7 + i * .9, GL + .1), .36, 24, ('bushy', 'azalea', 'green')[i], .16)
     elif k % 4 == 2:
@@ -211,22 +211,28 @@ def slope_and_wood(col):
             if hh < 2:
                 al.bush(b, (x, y, at(x, y) + .2), (1.3, 1.1, 1.0), 16, 'bushy', .6, sides_=5)
                 continue
-            al.far_tree(b, (x, y + q.uniform(-1.5, 1.5), at(x, y)), hh, 1.7 + hh * .17, 300 + k, ('green', 'bushy', 'green', 'maple', 'cedar')[k % 5], 40)
+            al.far_tree(b, (x, y + q.uniform(-1.5, 1.5), at(x, y)), hh, 1.7 + hh * .17, 300 + k, ('green', 'bushy', 'green', 'maple', 'cedar')[k % 5], 260, .44)
             k += 1
     b.done(coll=col)
     b = B('wood', 5)
     k = 0
     P = [(x, 47.8) for x in (48.0, 56, 66)] + [(50.0, 21.0), (60, 19.5), (70, 8), (69, -14), (60, -33), (33, -35)]
+    kinds = {m_: [] for m_ in ('green', 'maple', 'blossom')}
+    low = {m_: [] for m_ in kinds}
     for s in (-1, 1):                                                            # (single trees: between them one sees the town)
         for x, y in P:
-            al.far_tree(b, (s * x + q.uniform(-2, 2), y + q.uniform(-1.5, 1.5), GL), q.uniform(5.5, 8.0), q.uniform(2.3, 3.1), 400 + k, ('green', 'bushy', 'maple', 'green', 'blossom')[k % 5], 155, .50)
+            kinds[('green', 'green', 'maple', 'green', 'blossom')[k % 5]].append((s * x + q.uniform(-2, 2), y + q.uniform(-1.5, 1.5), GL, q.uniform(.80, 1.15)))
             k += 1
         for i, (x, y, z, h) in enumerate(((9, -66, -3.0, 2.6), (15, -61, -2.0, 2.3), (23, -69, -3.8, 4.0), (31, -60, -1.9, 3.2), (42, -66, -3.0, 4.4), (55, -62, -2.2, 4.2))):
-            al.far_tree(b, (s * x + q.uniform(-2, 2), y, z), h, h * .52, 450 + k + i, ('bushy', 'green', 'maple', 'green', 'blossom', 'bushy')[i], 84, .42)      # (on the slope under the railing, low: one sees over them)
+            low[('green', 'green', 'maple', 'green', 'blossom', 'green')[i]].append((s * x + q.uniform(-2, 2), y, z, h / 3.5))      # (on the slope under the railing, low: one sees over them)
         # a low hedge along the quarter's edge, and the fence at the back of the last gardens
         al.thicket(b, *sorted((s * 77.5, s * 79.0)), -48, 50, GL, 1.1, 40, 'bushy', 700 + (s > 0))
         al.thicket(b, *sorted((s * 22.0, s * 78)), -49.4, -48.2, GL, 1.1, 40, 'green', 710 + (s > 0))
     b.done(coll=col)
+    for i, m_ in enumerate(kinds):                                               # (one shape of each kind, set at its places)
+        pink = m_ == 'blossom'
+        al.grove(col, 'edge_' + m_, lambda t: al.far_tree(t, (0, 0, 0), 6.8, 2.7, 400 + i, m_, *((2600, .17) if pink else (3600, .25))), kinds[m_], 430 + i)
+        al.grove(col, 'slope_' + m_, lambda t: al.far_tree(t, (0, 0, 0), 3.5, 1.8, 450 + i, m_, *((1300, .14) if pink else (1700, .21))), low[m_], 470 + i)
 
 
 def build(collection):
