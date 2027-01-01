@@ -179,6 +179,52 @@ def display_to_scene(srgb):
     return tuple(float(v) for v in np.exp(x))
 
 
+def display_to_scene_vivid(srgb):
+    """the same, when the colour is too pure for any light to give it through AgX (bright cyan, yellow, green): the radiance
+    may then have negative parts. vivid_split() gives what a surface can emit, and the rest, which the compositor adds."""
+    want = np.clip(np.asarray(srgb, float), 0.004, 0.985)
+    x = np.array(display_to_scene(srgb))
+    f = lambda q: _view(q)[0].astype(float)
+    cur, lam = f(x), 1e-3
+    for _ in range(120):
+        r = want - cur
+        if (r ** 2).sum() < 1e-5:
+            break
+        e = max(np.abs(x).max() * .01, 1e-3)
+        J = np.stack([(f(x + d) - cur) / e for d in np.eye(3) * e], 1)
+        st = np.linalg.solve(J.T @ J + lam * np.eye(3), J.T @ r)
+        nx = np.clip(x + np.clip(st, -.4, .4), -2.5, 9)
+        n = f(nx)
+        if ((want - n) ** 2).sum() < (r ** 2).sum():
+            x, cur, lam = nx, n, max(lam * .4, 1e-7)
+        else:
+            lam *= 5
+            if lam > 1e4:
+                break
+    return tuple(float(v) for v in x)
+
+
+_VIVID = {}
+
+
+def vivid_split(c, default='#ffd9a0'):
+    """a light's colour -> (what it emits, what the compositor adds so that the screen shows that very colour)"""
+    c = default if c is None else c
+    k = repr(c)
+    if k not in _VIVID:
+        if isinstance(c, str):
+            h = c.lstrip('#')
+            q = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        elif len(c) == 4:
+            q = _box(c).mean(0)
+        else:
+            _VIVID[k] = (tuple(map(float, c)), (0.0, 0.0, 0.0))
+            return _VIVID[k]
+        v = np.array(display_to_scene_vivid(q))
+        _VIVID[k] = (tuple(float(t) for t in np.maximum(v, 0)), tuple(float(t) for t in np.minimum(v, 0)))
+    return _VIVID[k]
+
+
 # what a white (albedo 1) wall sends back to the eye under evening_light(): measured on a grey wall facing the street
 WALL_LIGHT = (0.12, 0.135, 0.28)
 
@@ -316,7 +362,17 @@ def _sky_stops():
     return out
 
 
-def evening_light(strength=1.0, afterglow=1.0, fill=1.0, haze=0.0, bloom=0.35, stars=True):
+def _vivid_out(g, rest, k):
+    """writes the part of a pure colour that no light can emit, for the compositor (render layer 'kit_vivid')"""
+    if min(rest) > -1e-4:
+        return
+    o = g.nt.nodes.new('ShaderNodeOutputAOV')
+    o.aov_name = 'kit_vivid'
+    c = g.n('ShaderNodeCombineXYZ', {0: rest[0], 1: rest[1], 2: rest[2]}).outputs[0]
+    g.nt.links.new(g.v('SCALE', c, k), o.inputs[0])
+
+
+def evening_light(strength=1.0, afterglow=1.0, fill=1.0, haze=0.0, bloom=0.25, stars=True):
     """the painting's dusk: its own sky, read row by row on the poster and put through AgX backwards, so the camera shows
     the painted colours; the same sky lights the scene (coral ahead, blue violet behind), with a low soft afterglow from
     ahead right (it warms the left-hand fronts, the right-hand ones stay in cool shade) and a faint cool fill.
@@ -390,9 +446,10 @@ def _compositor(haze, bloom, haze_c):
     ng = bpy.data.node_groups.get('kit_comp')
     if ng:
         bpy.data.node_groups.remove(ng)
-    if not haze and not bloom:
-        sc.compositing_node_group = None
-        return
+    for l in sc.view_layers:
+        if 'kit_vivid' not in l.aovs:
+            a = l.aovs.add()
+            a.name, a.type = 'kit_vivid', 'COLOR'
     ng = bpy.data.node_groups.new('kit_comp', 'CompositorNodeTree')
     ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
     g = Nodes(ng)
@@ -406,9 +463,10 @@ def _compositor(haze, bloom, haze_c):
         f = g.m('MULTIPLY', g.m('MULTIPLY', rl.outputs['Mist'], g.m('LESS_THAN', rl.outputs['Mist'], 0.9999)), haze)
         img = g.mix(f, img, haze_c)
     if bloom:
-        gl = g.n('CompositorNodeGlare', {'Image': img, 'Type': 'Bloom', 'Threshold': 1.4, 'Smoothness': 0.4,
+        gl = g.n('CompositorNodeGlare', {'Image': img, 'Type': 'Bloom', 'Threshold': 2.1, 'Smoothness': 0.3,
                                          'Strength': bloom, 'Size': 0.45, 'Maximum': 8.0, 'Clamp': True})
         img = gl.outputs[0]
+    img = g.mix(1.0, img, rl.outputs['kit_vivid'], 'ADD')                 # (last: the bloom would cut its negative parts)
     ng.links.new(img, g.n('NodeGroupOutput').inputs[0])
     sc.compositing_node_group = ng
 
@@ -632,7 +690,7 @@ def rusty_metal(c=None, **kw):
 def kawara(c=None, **kw):
     """smoked clay roof tile: blue black, a silvery sheen"""
     return surface('kawara', colour(c, '#667080'), **_kw(dict(grain='blotch', vary=0.22, rough=0.40, rough_var=0.3, metal=0.45, bump=0.3, wear=0.45,
-                   wear_width=0.004, tone=0.38, coat=0.25, coat_rough=0.3, streaks=0.0, splash=0), kw))
+                   wear_width=0.004, tone=0.24, coat=0.25, coat_rough=0.3, streaks=0.0, splash=0), kw))
 
 
 def corrugated_metal(c=None, **kw):
@@ -746,6 +804,53 @@ def glass(c=None, kind='clear', dirt=0.3):
     return _cached('glass', (col, kind, dirt), make)
 
 
+def tinted_glass(c=None, depth=1.0):
+    """blown glass, coloured in its mass: clear in the middle, deeper at its rims, bright small reflections. Bottles, cups"""
+    col = colour(c, '#2e5a34')
+    lift = tuple(min(.97, v ** .42) for v in col)
+
+    def make(mt, g):
+        fc = g.n('ShaderNodeLayerWeight', {'Blend': .5}).outputs['Facing']
+        rim = g.step(fc, .25, .98)
+        tint = g.mix(g.m('MULTIPLY', rim, .85 * depth), lift, tuple(v ** .9 for v in col))
+        tr = g.n('ShaderNodeBsdfTransparent', {'Color': tint}).outputs[0]
+        fr = g.n('ShaderNodeFresnel', {'IOR': 1.52}).outputs[0]
+        gl = g.n('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1), 'Roughness': .045}).outputs[0]
+        body = g.n('ShaderNodeBsdfTranslucent', {'Color': lift}).outputs[0]
+        sh = g.n('ShaderNodeMixShader', {0: g.m('ADD', .06, g.m('MULTIPLY', rim, .22 * depth)), 1: tr, 2: body}).outputs[0]
+        sh = g.n('ShaderNodeMixShader', {0: g.m('ADD', g.m('MULTIPLY', fr, .95), .03, clamp=True), 1: sh, 2: gl}).outputs[0]
+        g.nt.links.new(sh, g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*col, .5)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = col, .1, 0.0
+    return _cached('tinted_glass', (col, depth), make)
+
+
+def water(c='#0c0a12', cover=1.0, scale=1.0):
+    """standing rain on a flat sheet: a dark mirror with a torn edge where the ground shows again. cover: 1 all of it, .3 a
+    few puddles"""
+    col = colour(c)
+
+    def make(mt, g):
+        p = g.n('ShaderNodeNewGeometry').outputs['Position']
+        d = _coords(g)[1]
+        n = g.noise(g.v('MULTIPLY', p, (.9, .5, 1)), 1.15 * scale, 4, .5, .5)
+        n = g.m('ADD', n, g.m('MULTIPLY', g.m('SUBTRACT', g.noise(p, 14, 2, .5), .5), .028))
+        n = g.m('SUBTRACT', n, g.step(d, .10, 0.0, 0.0, .5))
+        lim = .74 - .52 * cover
+        m = g.step(n, lim, lim + .012)
+        damp = g.step(n, lim - .10, lim, 0.0, .8)
+        fr = g.n('ShaderNodeFresnel', {'IOR': 1.34}).outputs[0]
+        gl = g.n('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1), 'Roughness': .012,
+                                          'Normal': g.n('ShaderNodeBump', {'Strength': .05, 'Distance': .004, 'Height': g.noise(p, 9, 2)}).outputs[0]}).outputs[0]
+        bed = g.n('ShaderNodeMixShader', {0: .55, 1: g.n('ShaderNodeBsdfTransparent', {'Color': (.45, .45, .5)}).outputs[0], 2: g.n('ShaderNodeBsdfDiffuse', {'Color': tuple(v * 2.2 + .01 for v in col)}).outputs[0]}).outputs[0]
+        wet = g.n('ShaderNodeMixShader', {0: g.m('ADD', g.m('MULTIPLY', fr, 1.0), .05, clamp=True), 1: bed, 2: gl}).outputs[0]
+        dry = g.n('ShaderNodeMixShader', {0: damp, 1: g.n('ShaderNodeBsdfTransparent', {'Color': (1, 1, 1)}).outputs[0], 2: g.n('ShaderNodeBsdfTransparent', {'Color': (.55, .53, .60)}).outputs[0]}).outputs[0]
+        g.nt.links.new(g.n('ShaderNodeMixShader', {0: m, 1: dry, 2: wet}).outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt.diffuse_color = (*col, .5)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = col, .03, 0.0
+    return _cached('water', (col, cover, scale), make)
+
+
 def washi(c=None, strength=1.0, ends=(0.07, 0.80), core=0.0):
     """paper lit from behind: its fibres, a hot middle, darker towards the frame. c: a poster box (it will glow as painted)
     or an emission colour; ends: the paper darkens over that many metres to its frame, to that share;
@@ -774,10 +879,11 @@ def washi(c=None, strength=1.0, ends=(0.07, 0.80), core=0.0):
 def emissive(c=None, strength=1.0, core=0.0):
     """a lit surface. c: a poster box (looks as painted), '#rrggbb' (looks as that colour) or a radiance; core > 0: hotter
     and whiter where it faces the eye (neon tubes)"""
-    e = emit_colour(c)
+    e, rest = vivid_split(c)
 
     def make(mt, g):
         cc, st = e, strength
+        _vivid_out(g, rest, strength)
         if core:
             face = g.n('ShaderNodeLayerWeight', {'Blend': 0.4}).outputs['Facing']
             k = g.step(face, 0.55, 0.0)
@@ -788,24 +894,25 @@ def emissive(c=None, strength=1.0, core=0.0):
         g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
         mt.diffuse_color = (*[min(1, v) for v in e], 1)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (0.5, 0.5, 0.5), 0.3, 0.0, [v * strength for v in e]
-    return _cached('emissive', (e, strength, core), make)
+    return _cached('emissive', (e, rest, strength, core), make)
 
 
 def lightbox(c='#ffe0b0', strength=1.0):
     """an acrylic sign face lit from inside: even, a little hotter over its tubes, darker along the casing"""
-    e = emit_colour(c)
+    e, rest = vivid_split(c, '#ffe0b0')
 
     def make(mt, g):
         p, d, tn, has = _coords(g)
         tubes = g.m('ADD', 0.93, g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', g.sep(p)[2], 38.0)), 0.07))
-        k = g.m('MULTIPLY', g.step(d, -0.02, 0.13, 0.42, 1.06), tubes)
+        k = g.m('MULTIPLY', g.step(d, -0.02, 0.10, 0.50, 1.0), tubes)
         k = g.m('MULTIPLY', k, g.step(g.noise(p, 6, 4, 0.7), 0.3, 0.75, 1.03, 0.90))
+        _vivid_out(g, rest, g.m('MULTIPLY', k, strength))
         b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': tuple(min(0.7, v / max(e) * 0.5) for v in e), 'Roughness': 0.22,
                                              'Emission Color': e, 'Emission Strength': g.m('MULTIPLY', k, strength)})
         g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
         mt.diffuse_color = (*[min(1, v) for v in e], 1)
         mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (0.5, 0.5, 0.5), 0.25, 0.0, [v * strength for v in e]
-    return _cached('lightbox', (e, strength), make)
+    return _cached('lightbox', (e, rest, strength), make)
 
 
 def neon(c='#ff6a3c', strength=1.15):
@@ -1530,7 +1637,7 @@ def _curve_mesh(cu, depth, height, fine):
     if fine:
         for _ in range(9):
             bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-            long = [e for e in bm.edges if e.calc_length() > max(0.007, height / 26)]
+            long = [e for e in bm.edges if e.calc_length() > max(min(0.007, height / 7), height / 26)]
             if not long:
                 break
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
@@ -1790,11 +1897,21 @@ def boards_wall(w, h, colour=None, mat=None, direction='V', board=0.14, thick=0.
                 cuts = [(o[1], o[3]) for o in ops if o[0] < q - 0.01 and o[2] > p + 0.01]
                 for za, zb in _spans(0, h, cuts):
                     b.box(p + gap / 2, q - gap / 2, y0 + d * (1 - side), y0 + t - d * side, za, zb, mt, 0.003, 0.0012, 2, tone=tn)
+                for o in ops:                                            # (a board half in an opening: the strip left beside it)
+                    if o[0] < q - 0.01 and o[2] > p + 0.01:
+                        for u0, u1 in ((p, min(q, o[0])), (max(p, o[2]), q)):
+                            if u1 - u0 > .006 and o[3] > o[1]:
+                                b.box(u0 + (gap / 2 if u0 == p else 0), u1 - (gap / 2 if u1 == q else 0), y0 + d * (1 - side), y0 + t - d * side, max(0, o[1]), min(h, o[3]), mt, 0.003, 0.0008, 2, tone=tn)
                 if battens and side == 0:
                     for za, zb in _spans(0, h, [(o[1], o[3]) for o in ops if o[0] < q + .02 and o[2] > q - .02]):
                         b.box(q - 0.016 - b.r.uniform(0, .004), q + 0.016, -0.014 - b.r.uniform(0, .004), 0.004, za, zb, mt, 0.004, 0.0025, 2)
             else:
                 cuts = [(o[0], o[2]) for o in ops if o[1] < q - 0.01 and o[3] > p + 0.01]
+                for o in ops:                                            # (the strip left over or under an opening)
+                    if o[1] < q - 0.01 and o[3] > p + 0.01:
+                        for z0, z1 in ((p, min(q, o[1])), (max(p, o[3]), q)):
+                            if z1 - z0 > .006:
+                                b.box(max(-w / 2, o[0]), min(w / 2, o[2]), y0 + (0 if side == 0 else -.004), y0 + t + (.004 if side == 0 else 0), z0, z1, mt, 0.003, 0.0008, 0, tone=tn)
                 for xa, xb in _spans(-w / 2, w / 2, cuts):
                     # lapped: the foot of each board stands out over the head of the one under it
                     lean = xform(rx=(7.5 if side == 0 else -7.5))
@@ -1886,8 +2003,8 @@ def kawara_roof(w, run, pitch=24, mat=None, tile=(0.27, 0.235), ridge=True, eave
             for i in range(nx):
                 x0 = -w / 2 + i * tw
                 y0 = j * tl - 0.035
-                dz, tx, ry = b.r.uniform(-.002, .004), b.r.uniform(-.004, .004), b.r.uniform(-.8, .8)
-                if b.r.random() < .05:
+                dz, tx, ry = b.r.uniform(-.002, .004), b.r.uniform(-.002, .002), b.r.uniform(-.3, .3)
+                if b.r.random() < .012:
                     y0, ry, dz = y0 - b.r.uniform(.006, .02) * (j > 0), ry * 2.5, dz + .003
                 m = R @ Matrix.Translation((x0 + tx, y0, 0.016 + dz)) @ Matrix.Rotation(math.radians(3.6 + b.r.uniform(-.3, .3)), 4, 'X').inverted() @ Matrix.Rotation(math.radians(ry), 4, 'Z')
                 b.sheet(lambda u, v: (u * (tw + 0.012), v * lap, sect(u) + 0.028), 12, 1, mt, 0.016, m=m)
@@ -1972,8 +2089,9 @@ def gutter(w, drop=2.6, side=1, mat=None, r=0.055, setback=0.16, downpipe=True, 
 def window(w, h, cols=2, rows=1, frame=None, glass_mat=None, frame_w=0.05, bar=0.022, depth=0.12, sill=True, curtain=None, lit=None,
            sliding=True, room=0.0, hood=False, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='window'):
     """a window to set in an opening w x h (origin: the opening's bottom middle, on the wall's face). frame: colour or
-    material; cols x rows panes; curtain: a colour (two gathered cloths); lit: an emission (poster box, hex): a glowing
-    room wall behind the glass, `room` metres back (0: 0.35); sliding: the sashes one in front of the other."""
+    material; cols x rows panes; curtain: a colour (two gathered cloths); lit: the light inside (poster box, hex): a corner
+    of a furnished room, `room` metres deep (0: 0.42; under 0.2: only a lit blind), different with each seed; sliding: the
+    sashes one in front of the other."""
     b = Build(name, seed)
     fm = _mat(frame, lambda c: painted_wood(c or '#3a2c2a'))
     gm = glass_mat or glass()
@@ -1984,8 +2102,8 @@ def window(w, h, cols=2, rows=1, frame=None, glass_mat=None, frame_w=0.05, bar=0
     b.box(x0 + fw - .002, x1 - fw + .002, -0.022, d, h - fw, h, fm, .004)
     b.box(x0 + fw - .002, x1 - fw + .002, -0.022, d, 0, fw * .8, fm, .004)
     for (p, q, r0, r1) in ((x0 - .035, x0 + .004, -.02, h + .02), (x1 - .004, x1 + .035, -.02, h + .02)):
-        b.box(p, q, -0.036, 0.0, r0, r1, fm, .004)
-    b.box(x0 - .055, x1 + .055, -0.046, 0.0, h - .002, h + .05, fm, .005)
+        b.box(p, q, -0.052, 0.0, r0, r1, fm, .004)
+    b.box(x0 - .055, x1 + .055, -0.060, 0.0, h - .002, h + .05, fm, .005)
     if sill:
         b.box(x0 - .06, x1 + .06, -0.085, 0.02, -.045, .002, fm, .007)
         b.box(x0 - .04, x1 + .04, -0.045, 0.0, -.085, -.044, fm, .004)
@@ -2016,27 +2134,90 @@ def window(w, h, cols=2, rows=1, frame=None, glass_mat=None, frame_w=0.05, bar=0
                                   d + .02 + 0.020 * np.sin(u * 26 + ph + 0.7 * np.sin(v * 3)) + 0.008 * np.sin(u * 57 + ph), iz0 + .02 + v * (iz1 - iz0 - .03)),
                     60, 10, cm, 0.002)
         b.tube([(ix0, d + .02, iz1 - .015), (ix1, d + .02, iz1 - .015)], .007, fm, 8)
+    kids = []
     if lit is not None:
-        lm = lit if isinstance(lit, bpy.types.Material) else washi(lit, 1.0, (min(w, h) * .45, .38))
-        rd = d + (room or 0.35)
-        # what stands inside against the light: a shelf and its bottles, jars and boxes
-        dk, zs, x = varnished_wood('#24140e', streaks=0, splash=0), h * b.r.uniform(.36, .46), x0 + fw + .05
-        b.box(x0, x1, rd - .035, rd - .004, zs - .014, zs, dk, .002)
-        while x < x1 - fw - .07:
-            q, ww = b.r.uniform(.10, .24) * min(1, h), b.r.uniform(.022, .045)
-            if b.r.random() < .72:
-                k = b.r.random()
-                pr = [(0, 0), (ww, 0), (ww, q * .55), (ww * .35, q * .75), (ww * .35, q), (0, q)] if k < .45 else [(0, 0), (ww * 1.3, 0), (ww * 1.3, q * .6), (ww, q * .66), (0, q * .68)]
-                b.lathe(pr, dk, 12, m=Matrix.Translation((x + ww, rd - .019, zs)) @ Matrix.Diagonal((1, .3, 1, 1)))
-            x += ww * 2 + b.r.uniform(.02, .10)
-        b.sheet(lambda u, v: (x0 + u * w, rd + 0 * u, v * h), 1, 1, lm)
-        rm = plaster('#8a6a48', grime=0)
-        for q in ((x0, x0, 0, h), (x1, x1, 0, h)):
-            b.box(q[0] - .004, q[1] + .004, d, rd, 0, h, rm, 0)
-        b.box(x0, x1, d, rd, -.004, .004, rm, 0)
-        b.box(x0, x1, d, rd, h - .004, h + .004, rm, 0)
-        b.light((0, d + .10, h * .8), 7.0 * w * h, (1.0, .66, .34), .08)
-    return b.done(at, face, coll)
+        rd = d + (room or 0.42)
+        if rd - d < .2 or isinstance(lit, bpy.types.Material):           # a shallow box: a lit blind
+            lm = lit if isinstance(lit, bpy.types.Material) else washi(lit, 1.0, (min(w, h) * .45, .38))
+            b.sheet(lambda u, v: (x0 + u * w, rd + 0 * u, v * h), 1, 1, lm)
+            rm = plaster('#8a6a48', grime=0)
+            for q in ((x0, x0, 0, h), (x1, x1, 0, h)):
+                b.box(q[0] - .004, q[1] + .004, d, rd, 0, h, rm, 0)
+            b.box(x0, x1, d, rd, -.004, .004, rm, 0)
+            b.box(x0, x1, d, rd, h - .004, h + .004, rm, 0)
+            b.light((0, d + .10, h * .8), 7.0 * w * h, (1.0, .66, .34), .08)
+        else:
+            _nook(b, kids, x0, x1, h, d, rd, lit, coll)
+    ob = b.done(at, face, coll)
+    for k in kids:
+        k.matrix_world = ob.matrix_world @ k.matrix_world
+        k.parent = ob
+        k.matrix_parent_inverse = ob.matrix_world.inverted()
+    return ob
+
+
+def _nook(b, kids, x0, x1, h, d, rd, lit, coll):
+    """the corner of a lived-in room behind a window: papered walls, a shelf of real things, a print, a hanging lamp. Its
+    light looks, on the back wall, as the colour asked"""
+    r, w = b.r, x1 - x0
+    e = np.array(emit_colour(lit))
+    hue = e / e.max()
+    wall = surface('room_wall', tuple(float(v) for v in np.clip(hue ** .7 * .62, .05, .7)), grain='blotch', vary=.10, rough=.85, wear=0, grime=.35, streaks=0, splash=0, tone=.05,
+                   extra=lambda g, n, p, dd, c: (g.set(n.inputs['Emission Color'], tuple(float(v) for v in e)), g.set(n.inputs['Emission Strength'], .22)))
+    wd = varnished_wood('#4e2e1c', streaks=0, splash=0)
+    D0, lo, hi = d + .001, -.25, h + .12                                  # (it goes on under the sill and over the head)
+    X0, X1 = x0 - .10, x1 + .10
+    b.box(X0, X1, rd, rd + .01, lo, hi, wall, 0)
+    for x in (X0, X1):
+        b.box(x - .005, x + .005, D0, rd, lo, hi, wall, 0)
+    b.box(X0, X1, D0, rd, lo - .01, lo, wd, 0)
+    b.box(X0, X1, D0, rd, hi, hi + .01, wall, 0)
+    for z in np.arange(x0 + .1, x1, .45):                                  # posts of the wall
+        b.box(z - .018, z + .018, rd - .012, rd, lo, hi, wd, .002)
+    dep = min(.19, (rd - d) * .6)
+    zs = h * r.uniform(.16, .26)
+    at0 = lambda x, y, z: (x, y, z)
+    P = dict(coll=coll)
+
+    def row(z, room_, a, c, what):
+        b.box(a, c, rd - dep, rd - .002, z - .018, z, wd, .003)
+        x = a + .05
+        while x < c - .05:
+            k, sd = r.choice(what), r.random()
+            y = rd - dep * .5
+            if k == 'bottle':
+                hh = min(room_, r.uniform(.20, .29))
+                o, ww = bottle(hh, hh * .13, r.choice(['#2e5a34', '#5a3018', '#9ab8b0', '#2a3a6a']), kind=r.choice(['sake', 'jug', 'wine']), at=at0(x + hh * .13, y, z), seed=sd, **P), hh * .28
+            elif k == 'jar':
+                hh = min(room_, r.uniform(.12, .17))
+                o, ww = jar(hh, hh * .36, [r.choice(['#d04a3a', '#e0a030', '#6a9a4a', '#d87a9a', '#e8d8b0']) for _ in range(2)], r.choice(['#a83028', '#c8a040', '#305a7a']), at=at0(x + hh * .36, y, z), seed=sd, **P), hh * .76
+            elif k == 'books':
+                ww = min(r.uniform(.12, .22), c - x - .03)
+                if ww < .06:
+                    break
+                o = books(ww, min(room_, .19), dep * .75, at=at0(x + ww / 2, y, z), seed=sd, **P)
+            elif k == 'plant':
+                o, ww = potted_plant(min(room_, .20), .042, at=at0(x + .05, y, z), seed=sd, kind=r.choice(['bush', 'tall']), **P), .12
+            elif k == 'tea':
+                o, ww = cup('tea', at=at0(x + .035, y, z), seed=sd, **P), .08
+            else:
+                o, ww = sake_set(min(room_, .12), at=at0(x + .035, y, z), seed=sd, **P), .15
+            kids.append(o)
+            x += ww + r.uniform(.015, .09)
+    row(zs, h * .34, X0 + .02, X1 - .02, ('bottle', 'jar', 'books', 'plant', 'tea', 'sake'))
+    if h > .85:
+        left = r.random() < .5
+        row(h * .62, h * .26, *((X0 + .02, x0 + w * .52) if left else (x1 - w * .52, X1 - .02)), ('jar', 'books', 'tea', 'plant'))
+        fx, fz = (x1 - w * .22 if left else x0 + w * .22), h * .70
+    else:
+        fx, fz = x0 + w * r.uniform(.3, .7), h * .70
+    fh = min(.34, h * .30)
+    kids.append(framed_print(fh * .8, fh, at=at0(fx, rd - .002, fz), seed=r.random(), **P))
+    lx = x0 + w * (.5 + (.18 if fx < 0 else -.18))
+    lr = min(.085, w * .10)
+    drop = hi - h * .80
+    kids.append(pendant(drop, lr, r.choice(['enamel', 'enamel', 'paper']), watts=0, at=at0(lx, d + (rd - d) * .42, hi), **P))
+    b.light((lx, d + (rd - d) * .42, h * .80 - lr - .03), 13.0 * max(.5, w * h), tuple(float(v) for v in np.clip(hue ** .45, .2, 1)), .06)
 
 
 def shoji_door(w, h, panels=2, cols=3, rows=6, wood=None, paper=None, skirt=0.28, strength=1.0, depth=0.10, lamp=True, at=(0, 0, 0),
@@ -2105,8 +2286,8 @@ def wooden_door(w=0.9, h=2.05, mat=None, style='panel', glass_mat=None, frame=No
     b.box(x1 - fw, x1, -.02, depth, 0, h, fm, .005)
     b.box(x0 + fw - .001, x1 - fw + .001, -.018, depth, h - fw, h, fm, .005)
     for p, q, r0, r1 in ((x0 - .045, x0 + .012, 0, h + .045), (x1 - .012, x1 + .045, 0, h + .045)):
-        b.box(p, q, -.034, 0, r0, r1, fm, .006)
-    b.box(x0 - .045, x1 + .045, -.036, 0, h - .012, h + .046, fm, .006)
+        b.box(p, q, -.052, 0, r0, r1, fm, .006)
+    b.box(x0 - .045, x1 + .045, -.056, 0, h - .012, h + .046, fm, .006)
     b.box(x0, x1, -.05, depth, 0, .022, stone('#5a5658'), .006)
     a, c, z0, z1, y = x0 + fw + .003, x1 - fw - .003, .026, h - fw - .003, .012
     T, s = .042, .10
@@ -2716,18 +2897,54 @@ def crate(w=0.44, d=0.32, h=0.27, mat=None, slats=3, label=None, kind='wood', at
     return b.done(at, face, coll)
 
 
-def bottle(h=0.30, r=0.038, colour='#2e5a34', label='#e0d2b0', kind='sake', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='bottle'):
-    """kind 'sake', 'ramune' or 'jug'"""
+def bottle(h=0.30, r=0.038, colour='#2e5a34', label='#e0d2b0', kind='sake', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='bottle', text_=None, fill=.74):
+    """real glass with its drink in it, a printed label laid round it, a cap. kind 'sake', 'ramune', 'jug', 'beer' or 'wine';
+    text_: what its label says (by default one of a few); fill: how full"""
     b = Build(name, seed)
-    gm = _mat(colour, lambda c: _bottle_glass(c))
-    k = {'sake': [(0, .004), (.75, .0), (.97, .012), (1, .03), (1, .58), (.92, .66), (.55, .75), (.36, .82), (.33, .95), (.42, .955), (.42, .985), (.33, .99)],
-         'ramune': [(0, .004), (.8, 0), (.98, .015), (1, .04), (1, .50), (.86, .58), (.62, .62), (.60, .66), (.80, .72), (.72, .80), (.42, .88), (.42, .97), (.36, .98)],
-         'jug': [(0, .004), (.85, 0), (1, .02), (1.02, .45), (.9, .66), (.5, .80), (.34, .86), (.34, .95), (.44, .96), (.44, .99), (.34, 1.0)]}[kind]
-    b.lathe([(a * r, z * h) for a, z in k], gm, 28, sharp=50)
-    b.lathe([(r * .30, h * .985), (r * .36, h * .985), (r * .36, h * 1.015), (r * .30, h * 1.02), (0, h * 1.02)], plastic('#7a2420' if kind == 'sake' else '#5a7a9a'), 16)
-    if label and kind != 'ramune':
-        b.lathe([(r * 1.006, h * .16), (r * 1.012, h * .165), (r * 1.012, h * .50), (r * 1.006, h * .505)], cardboard(label, vary=.05), 28)
-        b.lathe([(r * 1.016, h * .29), (r * 1.018, h * .295), (r * 1.018, h * .38), (r * 1.016, h * .385)], cardboard('#7a2420', vary=.05), 28)
+    q = globals()['colour'](colour) if not isinstance(colour, bpy.types.Material) else (.2, .3, .2)
+    gm = colour if isinstance(colour, bpy.types.Material) else tinted_glass(colour)
+    k = {'sake': [(0, .012), (.70, .006), (.93, 0), (.99, .012), (1, .03), (1, .56), (.97, .62), (.84, .69), (.58, .765), (.42, .83), (.35, .90), (.335, .955), (.40, .958), (.41, .985), (.34, .99)],
+         'ramune': [(0, .012), (.8, 0), (.98, .015), (1, .04), (1, .48), (.95, .54), (.78, .59), (.62, .62), (.60, .65), (.72, .69), (.80, .74), (.74, .81), (.52, .87), (.42, .92), (.42, .97), (.36, .98)],
+         'jug': [(0, .012), (.85, 0), (1, .02), (1.0, .25), (.985, .50), (.86, .66), (.58, .78), (.40, .85), (.35, .90), (.35, .95), (.44, .955), (.44, .985), (.34, .99)],
+         'beer': [(0, .012), (.86, 0), (1, .018), (1, .56), (.96, .63), (.72, .72), (.48, .79), (.38, .87), (.345, .955), (.40, .958), (.40, .975), (.34, .98)],
+         'wine': [(0, .03), (.8, 0), (.98, .012), (1, .03), (1, .60), (.96, .66), (.74, .73), (.42, .78), (.34, .84), (.33, .95), (.38, .952), (.38, .98), (.33, .985)]}[kind]
+    b.lathe([(a * r, z * h) for a, z in k], gm, 24, sharp=50)
+    # the drink: the same shape a little inside, flat on top
+    zf = min(fill, .93)
+    R_ = lambda z: float(np.interp(z, [v[1] for v in k[1:]], [v[0] for v in k[1:]]))
+    zs = [.02, .05] + [t for t in np.linspace(.12, zf, 7)]
+    def lit_(g, n, p, d, c):                                              # (light gathers in a drink: a little of its own)
+        g.set(n.inputs['Emission Color'], c)
+        g.set(n.inputs['Emission Strength'], .10)
+    liq = surface('drink', tuple(min(.8, v ** .75) for v in q) if kind != 'ramune' else (.55, .75, .8), grain='speckle', vary=.02, rough=.12, rough_var=.02, bump=0, wear=0, grime=0, streaks=0,
+                  splash=0, tone=.15, thin=.6, coat=.4, extra=lit_)
+    b.lathe([(0, .02 * h)] + [(R_(z) * r * .90, z * h) for z in zs] + [(0, zf * h)], liq, 20, sharp=50)
+    caps = {'sake': '#8a2420', 'ramune': '#3a6a9a', 'jug': '#c8b088', 'beer': '#b8a050', 'wine': '#4a1420'}
+    cap = painted_metal(caps[kind], coat=.5, wear=.1)
+    if kind == 'wine':
+        b.lathe([(r * .345, h * .84), (r * .40, h * .845), (r * .40, h * .985), (r * .33, h), (0, h)], cap, 18)
+    elif kind == 'beer':
+        b.lathe([(r * .30, h * .972), (r * .47, h * .972), (r * .47, h * .985), (r * .40, h * 1.002), (0, h * 1.006)], cap, 21, rib=lambda a, z: 1 + .05 * math.cos(a * 21) * (z < h * .99))
+    else:
+        b.lathe([(r * .30, h * .975), (r * .44, h * .975), (r * .45, h * .98), (r * .45, h * 1.02), (r * .40, h * 1.03), (0, h * 1.03)], cap, 18)
+    if kind == 'ramune':
+        b.lathe([(0, -.3 * r), (.21 * r, -.21 * r), (.3 * r, 0), (.21 * r, .21 * r), (0, .3 * r)], tinted_glass('#9ad0e0'), 12, m=Matrix.Translation((0, 0, h * .70)), sharp=80)
+    if label:
+        lm = cardboard(label, vary=.04, rough=.6) if not isinstance(label, bpy.types.Material) else label
+        z0, z1 = (.14, .47) if kind != 'ramune' else (.16, .36)
+        half = 118
+        b.lathe([(r * 1.006, h * z0), (r * 1.020, h * z0 + .0006), (r * 1.020, h * z1 - .0006), (r * 1.006, h * z1)], lm, 22, arc=(-90 - half, -90 + half))
+        ink = b.r.choice(['#8a1a18', '#1c2a4a', '#1a1a1c', '#7a3a10'])
+        bd = plastic(ink, grime=0, coat=.2)
+        for z in (z0 + .025, z1 - .035):
+            b.lathe([(r * 1.021, h * z), (r * 1.026, h * z), (r * 1.026, h * (z + .012)), (r * 1.021, h * (z + .012))], bd, 22, arc=(-90 - half, -90 + half))
+        t = text_ or b.r.choice({'sake': ['純米', '大関', '月光', '花酒'], 'jug': ['焼酎', '梅酒'], 'beer': ['麦', '生'], 'wine': ['赤'], 'ramune': ['ラムネ']}[kind])
+        hh = min((z1 - z0) * h * .72 / (len(t) if kind != 'ramune' else 1), r * (1.15 if kind != 'ramune' else .55))
+
+        def lay(v):
+            a = v[:, 0] / r
+            return np.stack([r * 1.030 * np.sin(a), -r * 1.030 * np.cos(a), v[:, 2]], 1)
+        b.text(t, hh, bd, (0, 0, h * (z0 + z1) / 2), 0, 0, hh * .012, vertical=kind != 'ramune' and len(t) > 1, warp=lay)
     return b.done(at, face, coll)
 
 
@@ -2819,6 +3036,336 @@ def carton(w=0.34, d=0.26, h=0.24, colour=None, tape=True, open_=False, label=No
     return b.done(at, face, coll)
 
 
+def cup(kind='glass', h=None, r=None, colour=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='cup'):
+    """kind 'glass' (water), 'beer' (a handled mug and its froth) or 'tea' (a yunomi with green tea)"""
+    b = Build(name, seed)
+    if kind == 'tea':
+        h, r = h or .085, r or .034
+        mt = _mat(colour, lambda c: ceramic(c or b.r.choice(['#5a6a5a', '#8a4a30', '#c8c0b0', '#2e4a6a'])))
+        b.lathe([(0, .004), (r * .6, .004), (r * .64, 0), (r * .74, 0), (r * .76, .006), (r * .96, h * .25), (r, h * .6), (r * .99, h), (r * .93, h), (r * .92, h * .55), (r * .8, h * .12), (0, h * .10)], mt, 28, sharp=60)
+        b.lathe([(r * .92, h * .80), (0, h * .80)], ceramic('#7a8a3a', grime=0, coat=1), 24)
+        return b.done(at, face, coll)
+    h, r = h or (.15 if kind == 'beer' else .11), r or (.042 if kind == 'beer' else .032)
+    gm = tinted_glass(colour or '#c8dce0', .8)
+    rib = (lambda a, z: 1 + (.025 * math.cos(a * 10) if h * .12 < z < h * .78 else 0)) if kind == 'beer' else None
+    b.lathe([(0, 0), (r * .86, 0), (r * .92, .004), (r, h), (r * .93, h), (r * .84, h * .10), (0, h * .09)], gm, 30, sharp=50, rib=rib)
+    top = .80 if kind == 'beer' else .62
+
+    def lit_(g, n, p, d, c):
+        g.set(n.inputs['Emission Color'], c)
+        g.set(n.inputs['Emission Strength'], .32 if kind == 'beer' else .05)
+    liq = surface('beer' if kind == 'beer' else 'cold', (.85, .42, .05) if kind == 'beer' else (.62, .74, .78), vary=.03, rough=.1, rough_var=0, bump=0, wear=0, grime=0, streaks=0, splash=0, thin=.7, coat=.3, extra=lit_)
+    b.lathe([(0, h * .105), (r * .82, h * .11), (r * (.84 + .08 * top), h * top), (0, h * top)], liq, 26, sharp=50)
+    if kind == 'beer':
+        fr = plaster('#f4ead2', grime=0, streaks=0, splash=0, tone=0)
+        b.lathe([(r * .9, h * .78), (r * .93, h * .86), (r * .96, h * 1.0), (r * .9, h * 1.05), (r * .5, h * 1.08), (0, h * 1.07)], fr, 26, rib=lambda a, z: 1 + .03 * math.sin(a * 5 + z * 90))
+        b.tube(smooth_path([(r * .96, 0, h * .80), (r * 1.55, 0, h * .76), (r * 1.66, 0, h * .45), (r * 1.5, 0, h * .2), (r * .93, 0, h * .20)], 6), .0062, gm, 10)
+    return b.done(at, face, coll)
+
+
+def sake_set(h=0.13, colour=None, cups=1, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='sake_set'):
+    """a tokkuri and its small cups"""
+    b = Build(name, seed)
+    mt = _mat(colour, lambda c: ceramic(c or b.r.choice(['#d8d0c0', '#3a4a5a', '#6a4a34', '#a8b4a8'])))
+    r = h * .30
+    b.lathe([(0, .003), (r * .7, 0), (r * .95, h * .08), (r, h * .30), (r * .86, h * .50), (r * .45, h * .70), (r * .34, h * .82), (r * .40, h * .92), (r * .58, h), (r * .50, h), (r * .28, h * .86), (0, h * .84)], mt, 28, sharp=60)
+    b.lathe([(r * 1.004, h * .24), (r * 1.012, h * .245), (r * 1.008, h * .30), (r * .985, h * .305)], ceramic('#2a3a6a'), 28)
+    for i in range(cups):
+        c = h * .17
+        m = Matrix.Translation((r * 1.9 + i * c * 2.5, -.01 - .02 * i, 0))
+        b.lathe([(0, .003), (c * .45, .003), (c * .48, 0), (c * .56, 0), (c * .60, .005), (c * .92, c * .55), (c, c * 1.15), (c * .92, c * 1.15), (c * .80, c * .5), (0, c * .25)], mt, 22, m=m, sharp=60)
+        b.lathe([(c * .88, c * .95), (0, c * .95)], ceramic('#d8e0d8', coat=1, grime=0), 18, m=m)
+    return b.done(at, face, coll)
+
+
+def can(h=0.122, r=0.033, colour='#c02a24', text_=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='can'):
+    """a drink can: necked, printed, its rim and tab"""
+    b = Build(name, seed)
+    pm, al = _mat(colour, lambda c: painted_metal(c, wear=.05, coat=.8, rough=.25, grime=.2, streaks=0, splash=0)), bare_metal('#c0c0c4', streaks=0)
+    b.lathe([(0, .004), (r * .72, .003), (r * .80, 0), (r * .86, .002), (r * .98, h * .07), (r, h * .09)], al, 30)
+    b.lathe([(r, h * .09), (r, h * .88)], pm, 30)
+    b.lathe([(r, h * .88), (r * .86, h * .965), (r * .88, h * .985), (r * .86, h), (r * .80, h * .985), (r * .78, h * .96), (0, h * .96)], al, 30, sharp=50)
+    w = plastic(b.r.choice(['#f0e8d8', '#f0d040', '#f4f4f4']), grime=0)
+    wave = lambda a, k: h * (.34 + .07 * math.sin(a * 2 + k))
+    n = 30
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        R_ = r * 1.004
+        b.add([(R_ * math.cos(a), R_ * math.sin(a), z) for a, z in ((a0, wave(a0, 0)), (a1, wave(a1, 0)), (a1, wave(a1, 0) + h * .05), (a0, wave(a0, 0) + h * .05))], [[0, 1, 2, 3]], w, tone=.5)
+    t = text_ or b.r.choice(['コーラ', 'お茶', 'サイダー', 'コーヒー'])
+    lay = lambda v: np.stack([r * 1.008 * np.sin(v[:, 0] / r), -r * 1.008 * np.cos(v[:, 0] / r), v[:, 2]], 1)
+    b.text(t, r * .50, w, (0, 0, h * .66), 0, 0, .0006, warp=lay)
+    b.tube([(-.006, -.004, h * .972), (.006, -.004, h * .972), (.007, .008, h * .975), (-.007, .008, h * .975)], .0012, al, 6, closed=True)
+    return b.done(at, face, coll)
+
+
+def plate(r=0.10, colour=None, food='gyoza', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='plate'):
+    """food: 'gyoza', 'skewers' (yakitori, dango), 'onigiri', 'fish' or None"""
+    b = Build(name, seed)
+    mt = _mat(colour, lambda c: ceramic(c or b.r.choice(['#d8d4c8', '#3a4a5e', '#8a9a90'])))
+    b.lathe([(0, .004), (r * .5, .004), (r * .52, 0), (r * .6, 0), (r * .64, .005), (r * .95, .018), (r, .021), (r * .97, .024), (r * .66, .011), (0, .009)], mt, 40, sharp=50)
+    brown, z = surface('fried', (.52, .26, .08), grain='blotch', vary=.45, rough=.45, wear=0, grime=.2, streaks=0, splash=0, coat=.25), .011
+    if food == 'gyoza':
+        dough = surface('dough', (.72, .58, .38), grain='blotch', vary=.25, rough=.5, wear=0, grime=.2, streaks=0, splash=0, coat=.2)
+        for i in range(5):
+            m = Matrix.Translation(((i - 2) * r * .26, b.r.uniform(-.004, .004), z)) @ Matrix.Rotation(math.radians(82 + b.r.uniform(-6, 6)), 4, 'Z')
+            b.sheet(lambda u, v: ((u - .5) * r * .95, (v - .5) * r * .30 * np.sin(np.pi * u) ** .6 + .006 * np.sin(u * np.pi), np.sin(np.pi * v) ** .7 * np.sin(np.pi * u) ** .5 * r * .22 * (1 + .10 * np.sin(u * 30) * (v > .6))), 18, 8, dough, .002, m=m)
+            b.lathe([(0, 0), (r * .12, 0), (r * .13, .003), (0, .004)], brown, 12, m=m @ Matrix.Diagonal((3.2, 1, 1, 1)))
+    elif food == 'skewers':
+        st = varnished_wood('#c8a468', coat=0)
+        for i in range(3):
+            m = Matrix.Translation((-r * .15, (i - 1) * r * .45, z + .014)) @ Matrix.Rotation(math.radians(b.r.uniform(-7, 7)), 4, 'Z')
+            b.tube([(-r * .75, 0, 0), (r * 1.25, 0, .006)], .0016, st, 6, m=m)
+            for k in range(4):
+                q = r * .15
+                b.lathe([(0, -q * .9), (q * .75, -q * .75), (q, 0), (q * .75, q * .75), (0, q * .9)], brown if i % 2 == 0 else ceramic(['#d88a9a', '#e8e0c8', '#7a9a50', '#e8e0c8'][k], grime=0), 12, 'X', m=m @ Matrix.Translation((-r * .5 + k * q * 1.9, 0, 0)), sharp=80)
+    elif food == 'onigiri':
+        rice, nori = surface('rice', (.80, .78, .72), grain='speckle', vary=.12, rough=.7, bump=1.0, wear=0, grime=.1, streaks=0, splash=0), plastic('#101610', rough=.6)
+        for x in (-r * .36, r * .36):
+            s_ = r * .40
+            m = Matrix.Translation((x, .01, z)) @ xform(rx=-8, rz=b.r.uniform(-15, 15))
+            b.prism([(-s_, .1 * s_), (-s_ * .8, 0), (s_ * .8, 0), (s_, .1 * s_), (s_ * .95, .35 * s_), (.22 * s_, 1.55 * s_), (-.22 * s_, 1.55 * s_), (-s_ * .95, .35 * s_)], s_ * .8, rice, s_ * .16, m=m)
+            b.box(-s_ * .42, s_ * .42, -s_ * .815, .002, -.001, s_ * .72, nori, .002, m=m)
+    elif food == 'fish':
+        sk = surface('fish', (.34, .30, .26), grain='blotch', vary=.6, rough=.3, wear=0, grime=.1, streaks=0, splash=0, coat=.6)
+        b.sheet(lambda u, v: ((u - .5) * r * 1.5, np.cos(v * 2 * np.pi) * r * .24 * np.sin(np.pi * np.clip(u * .88 + .04, 0, 1)) ** .6 + np.sin(u * 3) * .008, z + .010 + np.sin(v * 2 * np.pi) * .010 * np.sin(np.pi * np.clip(u * .9 + .03, 0, 1)) ** .5), 22, 14, sk)
+        b.sheet(lambda u, v: (r * (.70 + .25 * u), (v - .5) * r * .5 * (.3 + u), z + .010 + 0 * u), 4, 4, sk, .002)
+        b.lathe([(0, 0), (r * .16, 0), (r * .17, .004), (0, .006)], ceramic('#e8d850', grime=0), 14, m=Matrix.Translation((-r * .2, -r * .55, z)))
+    return b.done(at, face, coll)
+
+
+def teapot(h=0.12, colour=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='teapot'):
+    """an iron or clay pot with its spout, lid and hoop handle"""
+    b = Build(name, seed)
+    mt = _mat(colour, lambda c: ceramic(c or '#2e3436', coat=.25, rough=.45, bump=.5))
+    r = h * .62
+    b.lathe([(0, 0), (r * .6, 0), (r * .72, .004), (r * .98, h * .25), (r, h * .38), (r * .88, h * .58), (r * .52, h * .70), (r * .48, h * .72)], mt, 32)
+    b.lathe([(r * .50, h * .715), (r * .50, h * .74), (r * .3, h * .79), (r * .08, h * .80), (r * .12, h * .86), (r * .08, h * .90), (0, h * .905)], mt, 24)
+    b.tube(smooth_path([(r * .85, 0, h * .30), (r * 1.25, 0, h * .42), (r * 1.45, 0, h * .66)], 6), [h * (.085 - .045 * i / 12) for i in range(13)], mt, 12)
+    b.tube([(math.cos(t) * r * .78, 0, h * .55 + math.sin(t) * h * .62) for t in np.linspace(0, math.pi, 17)], .0034, bare_metal('#4a3a2c'), 8)
+    return b.done(at, face, coll)
+
+
+def snack_bag(w=0.13, h=0.18, colour=None, text_=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='snack_bag'):
+    """a plump printed bag, crimped at both ends"""
+    b = Build(name, seed)
+    c = colour or b.r.choice(['#d84030', '#e8b030', '#3a8a4a', '#3a6ab0', '#d8709a'])
+    mt = _mat(c, lambda q: plastic(q, rough=.22, coat=.5, grime=.1, bump=.15))
+    ph = b.r.uniform(0, 6)
+    puff = lambda u, v: np.sin(np.pi * np.clip((v - .09) / .82, 0, 1)) ** .55 * np.sin(np.pi * u) ** .5
+    for sd in (-1, 1):
+        f = lambda u, v, sd=sd: ((u - .5) * w * (1 - .05 * puff(.5 + 0 * u, v)), sd * (.001 + .030 * puff(u, v) + .0016 * np.sin(u * 40 + ph) * (np.abs(v - .5) > .36)), v * h)
+        b.sheet(f if sd < 0 else (lambda u, v, f=f: f(1 - u, v)), 22, 18, mt)
+    w_ = plastic('#f8f0d8', grime=0)
+    lay = lambda v: np.stack([v[:, 0], -.0325 * (np.sin(np.pi * np.clip((v[:, 2] / h - .09) / .82, 0, 1)) ** .55) * np.sin(np.pi * np.clip(v[:, 0] / w + .5, 0, 1)) ** .5 - .0015, v[:, 2]], 1)
+    t = text_ or b.r.choice(['ポテト', 'えびせん', 'チョコ', 'あられ'])
+    b.text(t, min(h * .17, w * .8 / len(t)), w_, (0, 0, 0), 0, 0, .001, warp=lambda v: lay(v + (0, 0, h * .68)))
+    disc = [(math.cos(a) * w * .25, math.sin(a) * w * .22 + h * .36) for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
+    v = lay(np.array([(x, 0, z) for x, z in disc] + [(0, 0, h * .36)]))
+    b.add(v - (0, .0008, 0), [[i, (i + 1) % 24, 24] for i in range(24)], plastic(b.r.choice(['#f0c050', '#f4e8c8', '#a85a28']), grime=0), smooth=True)
+    return b.done(at, face, coll)
+
+
+def soy(h=0.13, colour=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='soy'):
+    """a table bottle of soy sauce, its red spouted cap"""
+    b = Build(name, seed)
+    r = h * .26
+    k = [(0, .01), (.95, 0), (1, .03), (1.0, .18), (.80, .45), (.46, .70), (.40, .80)]
+    b.lathe([(a * r, z * h) for a, z in k], tinted_glass('#d8e0dc', .7), 24)
+    b.lathe([(0, .012 * h)] + [(a * r * .9, z * h) for a, z in k[1:5]] + [(0, .45 * h)], plastic('#1a0a06', rough=.1, coat=.8, grime=0), 20)
+    rd = _mat(colour, lambda c: plastic(c or '#b82820', coat=.4, grime=.2))
+    b.lathe([(r * .38, h * .78), (r * .52, h * .78), (r * .52, h * .90), (r * .34, h * .96), (0, h * .97)], rd, 20)
+    for s in (-1, 1):
+        b.tube([(s * r * .3, 0, h * .90), (s * r * .8, 0, h * .96)], [r * .16, r * .08], rd, 8)
+    return b.done(at, face, coll)
+
+
+def books(w=0.25, h=0.20, d=0.14, colours=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='books'):
+    """a row of books or magazines, one leaning. Origin: the middle of its foot"""
+    b = Build(name, seed)
+    cs = colours or ['#a83a30', '#2e4a6a', '#d8c8a0', '#4a6a4a', '#c88a3a', '#5a3a5a', '#e0d8c8', '#2a2a30']
+    x = -w / 2
+    pg = cardboard('#e0d4b8', vary=.05)
+    while x < w / 2 - .012:
+        t, hh, dd = b.r.uniform(.011, .030), h * b.r.uniform(.72, 1.0), d * b.r.uniform(.8, 1)
+        last = x + t > w / 2 - .035
+        m = Matrix.Translation((x, 0, 0)) @ (xform(ry=-9) if last else Matrix())
+        cv = plastic(b.r.choice(cs), rough=.5, vary=.12, wear=.35)
+        b.box(0, t, -dd / 2, dd / 2, 0, hh, cv, .0012, m=m)
+        b.box(.0016, t - .0016, -dd / 2 + .004, dd / 2 + .0006, .003, hh + .0006, pg, 0, m=m)
+        for z in (.15, .82):
+            b.box(-.0002 + t * .12, t * .88, -dd / 2 - .0006, -dd / 2 + .002, hh * z, hh * z + .006, plastic('#d8b860', grime=0), 0, m=m)
+        x += t + .0012
+    return b.done(at, face, coll)
+
+
+def framed_print(w=0.40, h=0.50, kind=None, frame=None, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='framed_print'):
+    """a small picture under its frame, in cut paper. kind 'fuji', 'sun', 'wave', 'cat' or 'flowers'"""
+    b = Build(name, seed)
+    kind = kind or b.r.choice(['fuji', 'sun', 'wave', 'flowers'])
+    fm = _mat(frame, lambda c: varnished_wood(c or '#2e1c14', streaks=0))
+    t = min(w, h) * .07
+    for s in (-1, 1):
+        b.box(-w / 2, w / 2, -.026, 0, *sorted((s * h / 2, s * (h / 2 - t))), fm, .004)
+        b.box(*sorted((s * w / 2, s * (w / 2 - t))), -.0255, 0, -h / 2 + t, h / 2 - t, fm, .004)
+    W_, H_ = w - 2 * t, h - 2 * t
+    pp = lambda c: cardboard(c, vary=.06, wear=0, grime=.15)
+    sky = {'fuji': '#e08a68', 'sun': '#e8d8b0', 'wave': '#e8dcc0', 'cat': '#d8a0a0', 'flowers': '#2a3a4a'}[kind]
+    b.box(-W_ / 2, W_ / 2, -.010, -.002, -H_ / 2, H_ / 2, pp(sky), 0)
+    y = [-.0105]
+
+    def cut(poly, c):
+        y[0] -= .0006
+        b.prism([(px * W_ / 2, pz * H_ / 2) for px, pz in poly], .0006, pp(c), 0, m=Matrix.Translation((0, y[0], 0)))
+    disc = lambda cx, cz, r, n=26: [(cx + r * math.cos(a), cz + r * W_ / H_ * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
+    if kind == 'fuji':
+        cut(disc(.45, .5, .2), '#f0d8a0')
+        cut([(-1, -.35), (-.15, .42), (.15, .42), (1, -.35), (1, -1), (-1, -1)], '#3a3a5e')
+        cut([(-.37, .22), (-.15, .42), (.15, .42), (.37, .22), (.2, .12), (.06, .22), (-.1, .08), (-.22, .2)], '#f0e8e0')
+        cut([(-1, -.5), (-.5, -.42), (0, -.55), (.6, -.45), (1, -.55), (1, -1), (-1, -1)], '#1e2a34')
+    elif kind == 'sun':
+        cut(disc(0, .12, .58), '#c83a28')
+        for i in range(3):
+            cut([(-1, -.35 - i * .2), (-.3, -.28 - i * .2), (.3, -.38 - i * .2), (1, -.30 - i * .2), (1, -.42 - i * .2), (-1, -.45 - i * .2)], ['#2a4a6a', '#3a6a8a', '#1e3450'][i])
+    elif kind == 'wave':
+        cut(disc(.4, .5, .22), '#c84a30')
+        cut([(-1, -.1), (-.7, .35), (-.3, .55), (.05, .42), (.2, .15), (-.02, .25), (-.25, .18), (-.3, -.1), (.1, -.35), (1, -.25), (1, -1), (-1, -1)], '#2a4a7a')
+        cut([(-.7, .30), (-.3, .50), (.05, .38), (.16, .18), (0, .29), (-.28, .28), (-.5, .12)], '#e8ecea')
+        cut([(-1, -.55), (-.3, -.45), (.4, -.62), (1, -.5), (1, -1), (-1, -1)], '#1c3256')
+    elif kind == 'cat':
+        cut([(-.6, -1), (-.55, -.2), (-.5, .55), (-.25, .28), (.25, .28), (.5, .55), (.55, -.2), (.6, -1)], '#2a2428')
+        for x in (-.24, .24):
+            cut(disc(x, .02, .11), '#e8c840')
+            cut(disc(x, .02, .035), '#101010')
+    else:
+        for i in range(7):
+            x, z = b.r.uniform(-.65, .65), b.r.uniform(-.1, .7)
+            cut([(x - .012, z), (x + .012, z), (.03, -1), (-.03, -1)], '#4a6a44')
+            for k in range(5):
+                a = k * 2 * math.pi / 5
+                cut(disc(x + .12 * math.cos(a), z + .12 * math.sin(a) * W_ / H_, .09, 10), ['#d86a7a', '#e8a8b0', '#e8d8c0'][i % 3])
+            cut(disc(x, z, .05, 10), '#e8c050')
+    if True:
+        b.box(-W_ / 2, W_ / 2, -.0185, -.0175, -H_ / 2, H_ / 2, glass(dirt=0), 0)
+    return b.done(at, face, coll)
+
+
+def pendant(drop=0.6, r=0.12, kind='enamel', colour=None, watts=30.0, glow_='#ffe6b8', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='pendant'):
+    """a lamp hanging from the ceiling (origin: its hook). kind 'enamel' (a cone), 'paper' (a round paper globe) or 'bulb'"""
+    b = Build(name, seed)
+    z = -drop
+    b.lathe([(0, 0), (.03, 0), (.026, -.018), (0, -.02)][::-1], plastic('#1a1a1c'), 16)
+    b.tube([(0, 0, 0), (0, 0, z + (r * 1.0 if kind != 'paper' else r * 1.9))], .0028, rubber(), 6)
+    if kind == 'paper':
+        b.lathe([(r * math.sin(t) * (1 - .02 * abs(math.sin(t * 9))), z + r * .9 - r * .9 * math.cos(t)) for t in np.linspace(.12, math.pi - .12, 40)], washi(glow_, 1.0, (r, .5), .5), 32, sharp=80)
+        lz = z - .05
+    elif kind == 'enamel':
+        b.lathe([(r, z), (r * 1.02, z + .004), (r * .75, z + r * .30), (r * .33, z + r * .62), (r * .17, z + r * .85), (0, z + r * .88)], _mat(colour, lambda c: enamel(c or '#26403c')), 32)
+        b.lathe([(0, z + r * .58), (r * .30, z + r * .57), (r * .71, z + r * .26), (r * .98, z + .001)], ceramic('#e8dcc4', grime=0), 32)
+        lz = z - .03
+    if kind != 'paper':
+        q = r * .26
+        b.lathe([(0, z - q * .4), (q * .72, z - q * .1), (q, z + q * .6), (q * .6, z + q * 1.5), (q * .4, z + q * 1.9), (0, z + q * 2)], emissive(glow_, 3.0), 16)
+        lz = z - q * .8 - .02
+    if watts:
+        b.light((0, 0, lz), watts, (1.0, .66, .36), .06)
+    return b.done(at, face, coll)
+
+
+def stock(w, h, d=0.22, rows=3, kinds=('bottle', 'jar', 'box', 'cup', 'sake', 'can', 'books'), wood=None, back=False, density=1.0, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='stock'):
+    """shelves on a wall, filled with real small things (origin: bottom middle of their back). kinds: among 'bottle' 'beer'
+    'wine' 'ramune' 'jar' 'box' 'bag' 'bowl' 'cup' 'glass' 'tea' 'sake' 'can' 'books' 'plate' 'teapot' 'soy' 'plant';
+    density: 1 packed, .6 with air; back: a board behind"""
+    b = Build(name, seed)
+    r, wd = b.r, _mat(wood, lambda c: varnished_wood(c or '#5a321a', streaks=0))
+    gap = h / rows
+    for i in range(rows):
+        b.box(-w / 2, w / 2, -d, 0, i * gap, i * gap + .020, wd, .004)
+    for s in (-1, 1):
+        b.box(*sorted((s * w / 2, s * (w / 2 + .020))), -d, 0, -.02, h + .01, wd, .004)
+    if back:
+        b.box(-w / 2, w / 2, -.008, 0, 0, h, wd, 0, along=0)
+    kids, P = [], dict(coll=coll)
+    for i in range(rows):
+        x, z = -w / 2 + .03, i * gap + .020
+        room_ = gap - .035
+        while x < w / 2 - .04:
+            k, sd = r.choice(kinds), r.random()
+            y = -d * .5
+            q = None
+            if k in ('bottle', 'beer', 'wine', 'ramune'):
+                hh = min(room_, r.uniform(.22, .31))
+                q = (hh * .27, lambda X: bottle(hh, hh * .125, r.choice(['#2e5a34', '#5a3018', '#9ab8b0', '#2a3a6a']) if k != 'ramune' else '#8ac0c8', r.choice(['#e0d2b0', '#d8c8c0', '#c83a30', '#e8e0d0']), kind=r.choice(['sake', 'jug', 'wine']) if k == 'bottle' else k, at=(X, y, z), seed=sd, **P))
+            elif k == 'jar':
+                hh = min(room_, r.uniform(.14, .20))
+                q = (hh * .74, lambda X: jar(hh, hh * .35, [r.choice(['#d04a3a', '#e0a030', '#6a9a4a', '#d87a9a', '#e8d8b0', '#7a4ab0', '#4a9ac0']) for _ in range(2)], r.choice(['#a83028', '#c8a040', '#305a7a', '#d8d0c0']), at=(X, y, z), seed=sd, **P))
+            elif k == 'box':
+                ww, hh = r.uniform(.08, .16), min(room_, r.uniform(.09, .18))
+                q = (ww + .008, lambda X: carton(ww, d * .68, hh, r.choice(['#c8553a', '#d8a040', '#4a7a8a', '#e0d0b0', '#8a3a5a', '#3a6a4a']), tape=False, label=r.choice(['茶', '菓子', '米', None]), at=(X, y, z), seed=sd, **P))
+            elif k == 'bag':
+                hh = min(room_, .17)
+                q = (.13, lambda X: snack_bag(.12, hh, at=(X, y - .02, z), seed=sd, **P))
+            elif k == 'bowl':
+                def q_(X):
+                    for t in range(r.randint(2, 4)):
+                        o = bowl(.055, .045, r.choice(['#7a2018', '#2a4a6a', '#d8d0c0']), at=(X, y, z + t * .020), seed=t, **P)
+                        kids.append(o)
+                    return None
+                q = (.125, q_)
+            elif k in ('cup', 'glass', 'tea'):
+                kk = {'cup': r.choice(['tea', 'glass']), 'glass': 'glass', 'tea': 'tea'}[k]
+                q = (.082, lambda X: cup(kk, at=(X, y, z), seed=sd, **P))
+            elif k == 'sake':
+                q = (.16, lambda X: sake_set(min(room_, .13), at=(X - .035, y, z), seed=sd, **P))
+            elif k == 'can':
+                q = (.073, lambda X: can(min(room_, .122), colour=r.choice(['#c02a24', '#2a6ab0', '#2e7a44', '#d8a030', '#e0e0e0', '#1c1c20']), at=(X, y, z), face=r.uniform(-25, 25), seed=sd, **P))
+            elif k == 'books':
+                ww = r.uniform(.14, .26)
+                q = (ww + .01, lambda X: books(ww, min(room_, .20), d * .7, at=(X, y, z), seed=sd, **P))
+            elif k == 'plate':
+                q = (.16, lambda X: plate(.072, food=r.choice(['gyoza', 'skewers', 'onigiri', 'fish']), at=(X, y, z), seed=sd, **P))
+            elif k == 'teapot':
+                q = (.19, lambda X: teapot(min(room_, .12), at=(X - .02, y, z), seed=sd, **P))
+            elif k == 'soy':
+                q = (.085, lambda X: soy(min(room_, .13), at=(X, y, z), seed=sd, **P))
+            elif k == 'plant':
+                q = (.14, lambda X: potted_plant(min(room_, .20), .045, at=(X, y, z), seed=sd, **P))
+            if q is None or x + q[0] > w / 2 - .015:
+                x += .05
+                continue
+            o = q[1](x + q[0] / 2)
+            if o is not None:
+                kids.append(o)
+            x += q[0] + .004 + r.random() * .10 * (1.25 - density)
+    ob = b.done(at, face, coll)
+    M = ob.matrix_world.copy()
+    for o in kids:
+        o.parent = ob
+    return ob
+
+
+def puddle(w=1.2, d=0.5, seed=0, at=(0, 0, 0), coll=None, name='puddle'):
+    """one puddle of standing rain, its edge torn, on flat ground: lay it where the painting has one. Origin: its middle, on
+    the ground"""
+    b = Build(name, seed)
+    r = b.r
+    ph = [r.uniform(0, 6.28) for _ in range(4)]
+    n = 90
+    R_ = lambda a: 1 + .16 * math.sin(2 * a + ph[0]) + .11 * math.sin(3 * a + ph[1]) + .06 * math.sin(7 * a + ph[2]) + .03 * math.sin(17 * a + ph[3])
+    P = [(math.cos(a) * w / 2 * R_(a), math.sin(a) * d / 2 * R_(a), .0022) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
+    b.add(P, [list(range(n))], water(cover=1.6), n=np.tile((0., 0., 1.), (n, 1)))
+    b.add([(x * 1.10 + .004, y * 1.16, .0010) for x, y, _ in P], [list(range(n))], _damp(), n=np.tile((0., 0., 1.), (n, 1)))
+    return b.done(at, '-Y', coll)
+
+
+def _damp():
+    """the darker, damp ring round a puddle"""
+    def make(mt, g):
+        g.nt.links.new(g.n('ShaderNodeBsdfTransparent', {'Color': (.50, .48, .54)}).outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = (.05, .05, .06), .4, 0.0
+    return _cached('damp', (), make)
+
+
 def stool(h=0.46, r=0.16, seat=None, legs=None, kind='wood', at=(0, 0, 0), face='-Y', seed=0, coll=None, name='stool'):
     """kind 'wood' (four splayed legs) or 'bar' (a padded seat on a steel frame)"""
     b = Build(name, seed)
@@ -2844,11 +3391,11 @@ def stool(h=0.46, r=0.16, seat=None, legs=None, kind='wood', at=(0, 0, 0), face=
     return b.done(at, face, coll)
 
 
-def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='paving', wet=0.75):
+def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, at=(0, 0, 0), face='-Y', seed=0, coll=None, name='paving', wet=0.75, puddles=0.35):
     """a piece of sidewalk: slabs, joints, a kerb on its front (-Y) edge. Origin: its front edge's middle, at ROAD height;
-    its top is `thick` higher"""
+    its top is `thick` higher. puddles: how much of it lies under standing rain (0: none)"""
     b = Build(name, seed)
-    mt = _mat(mat, lambda c: stone(c or '#645f70', rough=.45, wet=wet))
+    mt = _mat(mat, lambda c: stone(c or '#645f70', rough=.45, wet=wet * (.35 if puddles else 1)))
     k0 = .15 if kerb else 0
     b.box(-w / 2, w / 2, .01, d, 0, thick - .012, concrete('#2a262a'), 0)
     ny, nx = max(1, round((d - k0) / slab[1])), max(1, round(w / slab[0]))
@@ -2864,6 +3411,8 @@ def paving(w, d, slab=(0.42, 0.30), mat=None, kerb=True, thick=0.15, at=(0, 0, 0
         n = max(1, round(w / .9))
         for i in range(n):
             b.box(-w / 2 + w * i / n + .003, -w / 2 + w * (i + 1) / n - .003, 0, k0, 0, thick, concrete('#5c5866', wet=wet * .6, splash=0, streaks=.2), .016, .002)
+    if puddles and wet:
+        b.sheet(lambda u, v: ((u - .5) * w, k0 + .02 + v * (d - k0 - .02), thick + .0032 + 0 * u), 1, 1, water(cover=puddles, scale=.62))
     return b.done(at, face, coll)
 
 
@@ -2972,7 +3521,14 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
         while x < x1 - .05:
             k = r.choice(what)
             yy = y - dep * .5
-            if k == 'bottle':
+            if k == 'box' and r.random() < .55:
+                if r.random() < .5:
+                    kids.append(snack_bag(.11, .16, at=(x + .03, yy, z), seed=r.random(), **P))
+                    x += .13
+                else:
+                    kids.append(can(colour=r.choice(['#c02a24', '#2a6ab0', '#2e7a44', '#d8a030']), at=(x, yy, z), face=r.uniform(-20, 20), seed=r.random(), **P))
+                    x += .075
+            elif k == 'bottle':
                 kids.append(bottle(r.uniform(.24, .31), .034, r.choice(['#2e5a34', '#5a3018', '#c8d0c0', '#2a3a6a']), kind=r.choice(['sake', 'jug']), at=(x, yy, z), seed=r.random(), **P))
                 x += .085
             elif k == 'jar':
@@ -3007,7 +3563,23 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
             kids.append(stool(.66, .15, kind='bar', at=(x, cy - .42, 0), **P))
             if r.random() < .75:
                 kids.append(bowl(food='ramen', chopsticks=True, at=(x + r.uniform(-.05, .05), cy - .02, 1.045), seed=i, **P))
-            kids.append(bottle(.15, .022, '#5a3018', kind='jug', label='#c8302a', at=(x + .2, cy + .16, 1.045), **P))
+            kids.append(soy(.12, at=(x + .2, cy + .16, 1.045), seed=i, **P))
+            if r.random() < .8:
+                kids.append(cup(r.choice(['beer', 'glass', 'tea']), at=(x + .17, cy - .05, 1.045), seed=i + .3, **P))
+            if r.random() < .6:
+                kids.append(plate(.07, food=r.choice(['gyoza', 'skewers', 'onigiri']), at=(x - .18, cy + .08, 1.045), seed=i + .6, **P))
+            # the chopsticks' pot
+            b.lathe([(0, 0), (.026, 0), (.028, .003), (.028, .085), (.024, .085), (.024, .01), (0, .01)], ceramic('#3a4a5a'), 18, m=Matrix.Translation((x + .27, cy + .16, 1.045)))
+            for q in range(7):
+                a = q * 2.4
+                b.tube([(x + .27 + .010 * math.cos(a), cy + .16 + .010 * math.sin(a), 1.05), (x + .27 + .022 * math.cos(a), cy + .16 + .022 * math.sin(a), 1.22)], .0022, varnished_wood('#a8703a'), 5)
+        for i, q in enumerate((-.28, .02) if w > 1.5 else (-.1,)):          # the kitchen: stock pots on their range, a hood, ladles
+            X0, Y0, R_, H_ = w * q, d - .34, .17 - .03 * i, .30 - .05 * i
+            b.lathe([(0, 0), (R_, 0), (R_ + .003, .004), (R_ + .003, H_), (R_ + .012, H_ + .004), (R_ + .012, H_ + .012), (R_ - .004, H_ + .012), (R_ - .004, H_ * .8), (0, H_ * .8)], bare_metal(streaks=.1), 32, m=Matrix.Translation((X0, Y0, .92)))
+            b.lathe([(R_ - .006, H_ * .82), (0, H_ * .82)], ceramic('#c89a50', coat=1, grime=0), 24, m=Matrix.Translation((X0, Y0, .92)))
+            for t in (-1, 1):
+                b.tube(smooth_path([(X0 + t * (R_ + .002), Y0, .92 + H_ * .74), (X0 + t * (R_ + .05), Y0, .92 + H_ * .76), (X0 + t * (R_ + .05), Y0, .92 + H_ * .86), (X0 + t * (R_ + .002), Y0, .92 + H_ * .88)], 4), .006, bare_metal(), 8)
+        b.box(-w / 2 + .02, w * .22, d - .56, d - .04, .0, .92, bare_metal('#8a8a90', rough=.4), .008, along=0)
         for z, what in ((1.35, ('bowl', 'bottle')), (1.72, ('bottle', 'jar', 'bottle')), (2.06, ('box', 'jar'))):
             if z < h - .3:
                 shelf(-w / 2 + .03, w / 2 - .03, d - .02, z, .20, what)
@@ -3020,10 +3592,7 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
             m = Matrix.Translation((sd * (w / 2 - .001), 0, 0)) @ Matrix.Rotation(math.radians(-90 * sd), 4, 'Z')
             X = lambda y: -y if sd > 0 else y
             y1 = cy - .55 if cy > .9 else cy * .5
-            b.box(X(y1) - .21, X(y1) + .21, -.022, 0, 1.25, 1.82, dk, .005, m=m)
-            b.box(X(y1) - .185, X(y1) + .185, -.026, -.018, 1.275, 1.795, cardboard(('#b8402c', '#2f5a6a')[sd > 0], vary=.25), .001, m=m)
-            b.lathe([(.12, 0), (.12, .0015), (0, .0015)], cardboard('#e8c890'), 28, m=m @ Matrix.Translation((X(y1), -.0262, 1.62)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-            b.text('麺', .20, fabric('#2a1210', thin=0), (X(y1), -.0275, 1.62), .001, 0, .002, m=m)
+            kids.append(framed_print(.42, .56, ('sun', 'wave')[sd > 0], at=tuple(m @ Vector((X(y1), 0, 1.55))), face=-90 * sd, seed=sd, **P))
             for i in range(3):
                 y = cy + .02 + i * .22
                 if y < d - .3:
@@ -3037,6 +3606,9 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
         while z < h - .35:
             shelf(-w / 2 + .03, w / 2 - .03, d - .02, z, .24, ('jar', 'jar', 'box', 'bottle'))
             z += .34
+        for sd in (-1, 1):
+            if d > .9:
+                kids.append(stock(d * .62, 1.36, .22, 4, ('bag', 'jar', 'can', 'box', 'ramune', 'bag'), at=(sd * (w / 2 - .002), d * .62, .45), face=-90 * sd, seed=seed + sd, **P))
         b.box(-w * .32, w * .32, d * .5, d * .5 + .4, .0, .78, wd, .006)
         b.box(-w * .34, w * .34, d * .5 - .03, d * .5 + .43, .78, .81, varnished_wood('#8a4e24', streaks=0), .008)
         for i in range(3):
@@ -3047,9 +3619,19 @@ def room(w, d, h, kind='shop', walls=None, floor=None, watts=None, seed=0, at=(0
         for x in (-w * .27, w * .27):
             for y in (d * .45 + .04, d * .45 + .46):
                 b.box(x - .02, x + .02, y - .02, y + .02, 0, .68, wd, .004)
-        shelf(-w / 2 + .05, w * .05, d - .02, 1.35, .22, ('box', 'jar', 'box'))
-        b.box(w * .12, w * .40, d - .03, d - .001, 1.25, 1.70, dk, .006)
-        b.box(w * .12 + .03, w * .40 - .03, d - .034, d - .028, 1.28, 1.67, cardboard('#7a8a7a', vary=.4), .001)
+        kids.append(stock(w * .46, .84, .20, 3, ('books', 'books', 'plant', 'jar', 'tea', 'box'), at=(-w * .22, d - .005, 1.02), seed=seed, **P))
+        kids.append(framed_print(min(.5, w * .26), min(.42, w * .22), 'fuji', at=(w * .27, d - .002, 1.50), seed=seed, **P))
+        for sd in (-1, 1):                                                # (what one sees of it from the side: a print, a plant)
+            kids.append(framed_print(.36, .46, at=(sd * (w / 2 - .002), d * .55, 1.50), face=-90 * sd, seed=seed + sd, **P))
+            kids.append(potted_plant(.85, .13, kind='tall', at=(sd * (w / 2 - .22), d * .22, 0), seed=seed + sd + .5, **P))
+        cloth = fabric('#8a4a3a', thin=0)                                 # a low sofa under the shelf
+        b.box(w * .04, w * .46, d - .62, d - .04, .12, .40, cloth, .05)
+        b.box(w * .04, w * .46, d - .20, d - .03, .30, .78, cloth, .06)
+        for q in (.03, .43):
+            b.box(w * q, w * q + .12, d - .62, d - .04, .12, .56, cloth, .04)
+        b.box(w * .12, w * .12 + .34, d - .30, d - .20, .42, .74, fabric('#d8b070', thin=0), .045, m=None)
+        kids.append(cup('tea', at=(w * .12, d * .45 + .2, .72), seed=seed, **P))
+        kids.append(books(.16, .2, at=(w * .2, d * .45 + .3, .72), seed=seed, **P))
         kids.append(potted_plant(.45, .08, kind='tall', at=(-w * .15, d * .45 + .25, .72), seed=seed, **P))
         lamp(w * .05, d * .45 + .2, h - .65, watts or 110)
     else:
@@ -3675,13 +4257,43 @@ def bake_glb(part, path, size=2048, tris=42000, samples=12, quality=82, smallest
     bk = sc.render.bake
     bk.use_pass_direct = bk.use_pass_indirect = bk.use_pass_diffuse = bk.use_pass_glossy = bk.use_pass_transmission = bk.use_pass_emit = True
     bpy.ops.object.bake(type='COMBINED', use_selected_to_active=True, cage_extrusion=.016, max_ray_distance=.05, margin=6, margin_type='EXTEND', use_clear=True)
+    # the part of the pure colours that no light gives: baked apart (its opposite, as a light), then taken off
+    viv = [m for m in mats if m and any(n.type == 'OUTPUT_AOV' for n in m.node_tree.nodes)]
+    less = None
+    if viv:
+        black = bpy.data.materials.new('kit_black')
+        black.use_nodes = True
+        black.node_tree.nodes.clear()
+        g_ = Nodes(black.node_tree)
+        black.node_tree.links.new(g_.n('ShaderNodeEmission', {'Color': (0, 0, 0)}).outputs[0], g_.n('ShaderNodeOutputMaterial').inputs[0])
+        swap, img2 = [], bpy.data.images.new(name + '_less', big, big, float_buffer=True, is_data=True)
+        for i, m in enumerate(mats):
+            if m in viv:
+                q = m.copy()
+                g_ = Nodes(q.node_tree)
+                src = next(n for n in q.node_tree.nodes if n.type == 'OUTPUT_AOV').inputs[0].links[0].from_socket
+                end = next(n for n in q.node_tree.nodes if n.type == 'OUTPUT_MATERIAL')
+                q.node_tree.links.new(g_.n('ShaderNodeEmission', {'Color': g_.v('SCALE', src, -1.0)}).outputs[0], end.inputs[0])
+                swap.append(q)
+            hi.data.materials[i] = swap[-1] if m in viv else black
+        tn.image = img2
+        sc.cycles.samples = 1
+        bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.016, max_ray_distance=.05, margin=6, margin_type='EXTEND', use_clear=True)
+        less = np.empty(big * big * 4, np.float32)
+        img2.pixels.foreach_get(less)
+        bpy.data.images.remove(img2)
+        for q in swap + [black]:
+            bpy.data.materials.remove(q)
     for o, v in old.items():
         o.hide_render = v
     clock('bake')
     px = np.empty(big * big * 4, np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(big, big, 4)
-    shown = np.clip(_view(np.maximum(px[..., :3].reshape(-1, 3), 0)), 0, 1).reshape(size, 2, size, 2, 3)
+    rgb = np.maximum(px[..., :3].reshape(-1, 3), 0)
+    if less is not None:
+        rgb = rgb - less.reshape(-1, 4)[:, :3]
+    shown = np.clip(_view(rgb), 0, 1).reshape(size, 2, size, 2, 3)
     shown = shown.mean((1, 3))
     out = bpy.data.images.new(name + '_tex', size, size)
     out.pixels.foreach_set(np.concatenate([shown, np.ones((size, size, 1), np.float32)], 2).astype(np.float32).ravel())

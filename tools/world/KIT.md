@@ -34,11 +34,11 @@ kit.render_proofs([wall], 'tools/world/proofs/mine', (1100, 300, 1290, 760), pre
 | pixels | `px_ray` `on_depth` `on_ground` `on_x` `front_rect` `to_px` |
 | colours | `sample_colour` `albedo` `glow` `display_to_scene` |
 | scene | `new_scene` `painting_camera` `evening_light(strength, afterglow, fill, haze, bloom)` |
-| materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `washi` `fabric` `neon` `lightbox` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
-| building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `marking` |
+| materials | `aged_boards` `painted_wood` `varnished_wood` `plaster` `concrete` `stone` `asphalt(wet, puddles)` `painted_metal` `bare_metal` `galvanised` `rusty_metal` `kawara` `corrugated_metal` `glass(kind)` `tinted_glass` `water` `washi` `fabric` `neon` `lightbox` `emissive` `enamel` `ceramic` `cardboard` `plastic` `rubber` `leaf`; all but the lights and glass take `surface()`'s settings (`wear`, `grime`, `streaks`, `tone`, `flakes`, `rough`...) |
+| building | `boards_wall` `plain_wall` `kawara_roof` `gutter` `window` `shoji_door` `wooden_door` `balcony` `corrugated_sheet` `awning` `lattice` `shutter` `step` `room(kind)` `paving` `road` `puddle` `marking` |
 | signs, lamps | `letters_from_poster` `sign_box` `text` `neon_text` `noren` `paper_lantern` `wall_lamp` |
 | fittings | `ac_unit` `electric_meter` `pipes` `vent` `utility_pole` `cable`; `on_wall(wall, u, z)` hangs any of them, or a lamp or a sign, flush on a wall |
-| small things | `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
+| small things | `stock(w, h, d, rows, kinds)` (shelves already filled), `cup` `sake_set` `can` `plate(food)` `teapot` `snack_bag` `soy` `books` `framed_print` `pendant` `potted_plant` `crate` `bottle` `bowl` `jar` `carton` `stool` `menu_board` |
 | proofs | `render_proofs` `interior` `check_exposure` `shot` `view_camera` `bake_glb` `export_glb` |
 
 `proofs/kit/catalogue_small.png` and `catalogue_wall.png` show them.
@@ -64,6 +64,17 @@ comes out as that box, in the shade (about 10 %). Check each main surface after 
 `kit.check_exposure('.../front.png', (1330, 200, 1440, 300))`, aim at x0.8 to x1.2. When it is off, change the surface's
 colour (`kit.albedo(box, .8)`) or the lamp next to it, never the light of the evening.
 Hang things with `on_wall`: `kit.wall_lamp(**kit.on_wall(wall, .8, 2.2))`; nothing may float.
+
+## What the critics always ask
+- **No flat silhouettes.** Every small thing has its generator, real glass and liquid included; `stock()` fills a shelf,
+  `room(w, d, h, 'ramen' | 'shop' | 'living')` a whole interior.
+- **A window looks into a room**: `window(..., lit='#f2b060', seed=3)` builds the corner of one, 0.42 m deep, with a shelf of
+  real things, a print and a lamp; another seed, another home. Behind a big opening use `room()`.
+- **Signs and screens keep their pure colours**: `emissive`, `lightbox` and `neon` given as `'#rrggbb'` or a poster box come out
+  on the screen as that very colour, bright cyan, green and magenta included (yellow stops at about 205 190 60). Don't
+  brighten them with `strength`, which bleaches them. Works once `evening_light()` has been called.
+- **Wet ground**: `paving(puddles=.35)` and `road()` have standing water that mirrors the lamps; `puddle(w, d)` lays one where
+  the painting has it.
 
 ## To the browser
 `kit.bake_glb(part, 'x.glb', size=2048, tris=42000)` makes one light mesh and one WebP with the colours and the evening's

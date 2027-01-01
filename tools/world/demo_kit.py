@@ -43,7 +43,7 @@ def build():
     kit.shoji_door(1.65, 2.10, 2, 3, 5, wood=trim, paper='#f0a850', open_=-.96, at=P(.625, 0, -rec), **f)
     kit.lattice(1.65, .46, frame=trim, back='#f0b468', at=P(.625, 2.14, -rec), **f)
     kit.step(1.60, .36, .13, at=P(.625, 0, .02), **f)
-    kit.room(3.3, d - rec - .35, 2.75, 'ramen', at=P(0, .02, -rec - .12), **f)
+    kit.room(3.3, d - rec - .90, 2.75, 'ramen', at=P(0, .02, -rec - .12), **f)
     kit.window(.98, 1.10, 2, 2, frame=trim, at=P(-1.01, .92), **f)
     kit.noren(1.56, .74, 4, colour=(1160, 530, 1175, 580), text_='一楽麺処', at=P(.625, 2.52, .06), **f)
     # the pent roof, its sign, its lamps
@@ -57,7 +57,7 @@ def build():
     # ---- upstairs: a lit room, its balcony, the neon
     up = (-1.35, .45, .15, 1.95)
     kit.boards_wall(w, h2, mat=boards, board=.15, openings=[up], at=P(0, h1), seed=7, **f)
-    kit.room(2.2, 1.6, 2.1, 'living', at=P(-.6, h1 + .1, -.14), **f)
+    kit.room(2.2, 1.22, 2.1, 'living', at=P(-.6, h1 + .1, -.14), **f)
     kit.window(1.5, 1.5, 3, 1, frame=trim, curtain='#b8905c', at=P(-.6, h1 + .45), **f)
     kit.balcony(1.75, .46, .72, slab_h=.08, at=P(-.6, h1 + .43), **f)
     kit.sign_box(.62, 1.70, .15, neon_='ラーメン', neon_h=.34, neon_len=1.42, vertical=True, brackets='side', at=(X - .62, Y - w / 2 + .20, Z + h1 + 1.20), face='-Y', coll=c, name='sign')
@@ -68,7 +68,7 @@ def build():
     kit.ac_unit(at=(X + 1.75, y0 - .03, Z + 2.05), **s)
     kit.electric_meter(at=(X + .62, y0 - .03, Z + 1.75), **s)
     kit.vent(at=(X + .62, y0 - .03, Z + 3.35), **s)
-    kit.window(.8, .7, 2, 1, frame=trim, lit='#e8a860', room=.04, at=(X + 1.9, y0 - .025, Z + 3.6), hood=True, **s)
+    kit.window(.8, .7, 2, 1, frame=trim, lit='#e8a860', at=(X + 1.9, y0 - .025, Z + 3.6), hood=True, **s)
     kit.pipes([[(0, -.05, .0), (0, -.05, 2.9), (.35, -.05, 2.9), (.35, -.05, 5.1)], [(.09, -.05, .0), (.09, -.05, 1.1), (1.2, -.05, 1.1), (1.2, -.05, 1.95)]], at=(X + 1.0, y0, Z), **s)
     kit.crate(at=(X + .45, y0 - .32, Z), seed=1, **s)
     kit.crate(at=(X + .48, y0 - .30, Z + .275), seed=2, coll=c, face=6)
@@ -80,7 +80,7 @@ def build():
     # ---- the far side
     n = dict(coll=c, face='+Y')
     kit.window(.9, .8, 2, 1, frame=trim, lit='#e8a860', room=.04, at=(X + 1.0, Y + w / 2 + .025, Z + 1.35), **n)
-    kit.window(.7, .7, 2, 1, frame=trim, lit='#d89850', room=.04, curtain='#5a6a7a', at=(X + 1.9, Y + w / 2 + .025, Z + 3.7), hood=True, **n)
+    kit.window(.7, .7, 2, 1, frame=trim, lit='#d89850', curtain='#5a6a7a', at=(X + 1.9, Y + w / 2 + .025, Z + 3.7), hood=True, **n)
     kit.pipes([[(0, -.05, 0), (0, -.05, 3.1), (-.6, -.05, 3.1), (-.6, -.05, 5.1)]], r=.035, at=(X + 2.3, Y + w / 2, Z), **n)
     kit.awning(1.2, .4, .16, '#3a4a5a', at=(X + 1.0, Y + w / 2 + .03, Z + 2.45), valance=.08, **n)
     kit.crate(at=(X + 2.4, Y + w / 2 + .32, Z), seed=6, **n)
@@ -89,8 +89,8 @@ def build():
     # ---- the back: the kitchen's door
     B = lambda u, z, out=0.0: (xb + out, Y + u, Z + z)
     kit.wooden_door(.9, 2.05, style='half', mat='#3a5a58', lit='#e8b070', at=B(-.75, 0), **b)
-    kit.window(.8, .75, 2, 1, frame=trim, lit='#f0b060', room=.04, at=B(.85, 1.15), **b)
-    kit.window(1.1, 1.05, 2, 1, frame=trim, lit='#d89850', room=.04, curtain='#8a5a4a', at=B(0, h1 + .55), **b)
+    kit.window(.8, .75, 2, 1, frame=trim, lit='#f0b060', at=B(.85, 1.15), **b)
+    kit.window(1.1, 1.05, 2, 1, frame=trim, lit='#d89850', curtain='#8a5a4a', at=B(0, h1 + .55), **b)
     kit.wall_lamp('cone', at=B(-.75, 2.40), **b)
     kit.step(1.1, .34, .14, at=B(-.75, 0, .01), **b)
     kit.awning(1.2, .5, .18, '#5a3a44', at=B(.85, 2.25), valance=.10, **b)
@@ -141,13 +141,25 @@ def catalogue(out, which, preview=True):
         k.stool(at=x(0, 1))
         k.stool(.62, kind='bar', at=x(1, 1))
         k.bowl(food='ramen', chopsticks=True, at=x(2, 1))
-        for i, q in enumerate(('sake', 'ramune', 'jug')):
-            k.bottle(kind=q, colour=('#2e5a34', '#5a9ab0', '#5a3018')[i], at=(x(3, 1)[0] - .12 + .12 * i, x(3, 1)[1], 0))
+        for i, q in enumerate(('sake', 'ramune', 'jug', 'beer', 'wine')):
+            k.bottle(kind=q, colour=('#2e5a34', '#5a9ab0', '#c8d0c0', '#5a3018', '#1e3a24')[i], at=(x(3, 1)[0] - .18 + .10 * i, x(3, 1)[1], 0), seed=i)
+        X, y = -1.95, -.62
+        for i, f in enumerate((lambda q: k.cup(at=q), lambda q: k.cup('beer', at=q), lambda q: k.cup('tea', at=q), lambda q: k.sake_set(at=q), lambda q: k.can(at=q), lambda q: k.can(colour='#2a6ab0', at=q, seed=2),
+                               lambda q: k.plate(at=q), lambda q: k.plate(food='skewers', at=q), lambda q: k.plate(food='onigiri', at=q), lambda q: k.plate(food='fish', at=q), lambda q: k.teapot(at=q),
+                               lambda q: k.snack_bag(at=q), lambda q: k.soy(at=q), lambda q: k.books(at=q))):
+            f((X + i * .30, y, 0))
+        k.framed_print(at=(-1.6, 1.09, 1.0), kind='fuji'), k.framed_print(at=(-1.0, 1.09, 1.0), kind='wave'), k.framed_print(at=(-.4, 1.09, 1.0), kind='cat')
+        k.stock(1.5, .95, at=(.95, 1.10, .62), seed=4)
+        k.pendant(.45, at=(-1.3, .1, 1.75))
+        b = k.Build('fill')
+        b.light((0, -1.6, 1.9), 60, (1, .78, .55), .3)
+        b.box(0, .01, 0, .01, -.02, -.01, k.rubber())
+        b.done()
         k.jar(at=x(4, 1), content=['#d04a3a', '#e0a030', '#6a9a4a'])
         k.jar(kind='clay', at=(x(4, 1)[0] + .22, x(4, 1)[1], 0))
         k.paper_lantern(text_='祭', at=(x(5, 1)[0], x(5, 1)[1], .75))
         k.paper_lantern(.3, .17, '#f0c890', shape='round', at=(x(6, 1)[0], x(6, 1)[1], .75))
-        eye, tgt, lens = (.2, -4.6, 1.7), (-.2, .2, .30), 48
+        eye, tgt, lens = (.1, -4.6, 1.75), (.05, .2, .50), 42
     else:
         k.plain_wall(9.4, 3.2, mat=k.plaster('#6a6670'), panel=(1.2, .8), at=(0, 0, 0),
                      openings=[(-4.55, 0, -3.65, 2.05), (-3.45, 0, -2.55, 2.05), (-2.35, 0, -1.45, 2.05), (-1.2, .9, -.2, 1.8)])
