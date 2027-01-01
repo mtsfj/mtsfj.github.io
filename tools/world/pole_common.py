@@ -157,7 +157,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
             sc = sc * (7 if fine_ else 1) * size_; k = N.math('MULTIPLY', at_, k); lo = lo - .05 if fine_ else lo
             c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), N.math('MULTIPLY', k, crisp * .55)), col, lin((26, 24, 34)))
             col = N.mix(N.math('MULTIPLY', N.step(c_, lo, lo + .006), N.math('MULTIPLY', k, crisp)), col, lin(wear) if wear else tuple(v * 1.5 for v in base))
-        if not fine_:
+        if not fine_ and not wood:
             sc_ = N.noise(34, 3, .5, (1, 1, .035), 2.0); col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(sc_, .625, .645), N.step(N.noise(2.1, 2), .5, .6)), crisp * .6), col, lin(wear) if wear else base)
     if rise:                                                 # darker near the street, paler up by the sky: (z0, k0, z1, k1)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); mr = N.n('MapRange'); N.put(mr.inputs[0], q.outputs[2])
