@@ -24,7 +24,7 @@ def ridge(x, k=3):
     return (1 - np.abs(np.sin(x))) ** k
 
 BOX = (511, 502, 598, 556)
-HOODIE, TROUSERS, HAIR, SKIN, SHOE, PHONES = '#315c70', '#3a3d48', '#452c1c', '#d9a582', '#23262e', '#17181c'
+HOODIE, TROUSERS, HAIR, SKIN, SHOE, PHONES = '#3b6373', '#3a3d48', '#452c1c', '#d9a582', '#23262e', '#17181c'
 FL, SEAT, DESK = 4.40, 4.925, 5.183             # the study's floor, the seat's top, the desk's top
 HIP = V(-7.320, 48.67, SEAT + .085)
 
@@ -116,11 +116,12 @@ def head(P):
     q = np.abs(p) * V(1, 0, 0) + p * V(0, 1, 1)
     d = skull(p)
     d = cut(d, ellipsoid(q, (.0320, -.1120, .0040), (.0200, .0170, .0130)), .030)
-    d = join(d, cone(p, (0, -.0830, .0060), (0, -.1030, -.0270), .0060, .0082), .016)
+    d = join(d, ellipsoid(p, (0, -.0800, .0250), (.0440, .0100, .0090)), .022)
+    d = join(d, chain(p, [(0, -.0800, .0220), (0, -.0880, .0020), (0, -.1010, -.0250)], (.0070, .0072, .0094)), .020)
     d = join(d, ellipsoid(p, (0, -.0785, -.0560), (.0240, .0085, .0170)), .020)
     R = rot(0, 0, -22)
-    e = ellipsoid(q, (.0770, .0110, -.0040), (.0070, .0165, .0290), R)
-    e = cut(e, ellipsoid(q, (.0850, .0060, .0010), (.0062, .0100, .0180), R), .004)
+    e = ellipsoid(q, (.0745, .0120, -.0040), (.0070, .0160, .0280), R)
+    e = cut(e, ellipsoid(q, (.0825, .0070, .0010), (.0062, .0100, .0180), R), .004)
     d = join(d, e, .005)
     n = local(TORSO, P)
     d = join(d, chain(P, [HEAD[0] + HEAD[1] @ V(0, .022, -.050), NECK + V(.006, 0, .02), to(TORSO, (0, .012, .47))], (.053, .054, .060)), .02)
@@ -136,13 +137,15 @@ def hair(P):
     # locks: they run back from the brow, fall at the sides
     ph = np.arctan2(p[:, 0], p[:, 2] - .010)
     w = np.sin(ph * 7 + 2.2 * np.sin(p[:, 1] * 24) + .8) * .7 + np.sin(ph * 12 - p[:, 1] * 26) * .3
+    w = w * np.clip((p[:, 2] - .012) / .045, 0, 1)                                                  # (no seam where the angle turns over)
     d = b - th - .0036 * w * np.clip((p[:, 2] + .06) / .08, .3, 1)
     # where it grows: over the brow's line, round the ears, to the nape
     y = p[:, 1]
     line = np.interp(y, (-.10, -.075, -.050, -.034, -.022, -.008, .018, .034, .050, .100), (.074, .070, .058, .030, -.022, .020, .030, -.030, -.074, -.080))
-    d = -join(-d, -(line + .004 * np.sin(ph * 14) - p[:, 2]), .010)
-    for a, c, r0, r1 in (((-.046, -.050, .078), (-.040, -.083, .074), .017, .009), ((-.018, -.060, .090), (-.008, -.094, .082), .018, .009), ((.016, -.058, .092), (.030, -.088, .074), .017, .008)):
-        d = join(d, chain(p, [a, (np.array(a) + np.array(c)) / 2 + V(0, -.005, .006), c], (r0, (r0 + r1) * .55, r1)), .014)
+    d = -join(-d, -(line + .003 * np.sin(p[:, 1] * 190) - p[:, 2]), .010)
+    for a, c, r0, r1 in (((-.050, -.046, .076), (-.050, -.074, .060), .014, .0045), ((-.028, -.058, .088), (-.026, -.090, .068), .016, .0050), ((-.002, -.062, .092), (.006, -.095, .076), .017, .0055),
+                         ((.024, -.058, .090), (.034, -.087, .070), .016, .0050), ((.046, -.046, .080), (.055, -.068, .056), .013, .0045)):
+        d = join(d, chain(p, [a, (np.array(a) + np.array(c)) / 2 + V(0, -.006, .007), c], (r0, (r0 + r1) * .58, r1)), .008)
     return d
 
 
@@ -169,11 +172,12 @@ def torso(P):
     d = d - .0120 * ridge(p[:, 2] * 34 + 9 * np.abs(p[:, 0]) + 1.2 * np.sin(p[:, 0] * 19)) * np.exp(-((p[:, 2] - .11) / .085) ** 2) * (.45 + .55 * fr)
     d = d - .0085 * ridge(np.abs(p[:, 0]) * 24 - p[:, 2] * 20 + .9) * np.exp(-((p[:, 2] - .31) / .10) ** 2) * np.clip((np.abs(p[:, 0]) - .05) / .07, 0, 1)
     # the hood, folded on his back; its opening's edge round the neck
-    h = chain(q, [(.052, -.088, .470), (.090, -.050, .510), (.104, .010, .532), (.082, .070, .525), (.0, .104, .512)], (.019, .027, .032, .034, .034), .01)
+    h = chain(q, [(.052, -.088, .470), (.090, -.050, .510), (.104, .010, .532), (.082, .070, .525), (.0, .108, .520)], (.020, .030, .036, .038, .038), .01)
     w = .135 * np.sqrt(np.clip((p[:, 2] - .285) / .215, 1e-4, 1))
     flap = np.clip(1 - (np.abs(p[:, 0]) / w) ** 3, 0, 1) * np.clip((p[:, 2] - .285) / .03, 0, 1) * np.clip((p[:, 1] - .03) / .03, 0, 1)
-    d = d - .026 * flap ** .5 - .0060 * flap * ridge(p[:, 2] * 30 - 26 * p[:, 0] ** 2 * 10 + .4)
-    d = join(d, h, .006)
+    d = d - .040 * flap ** .8 - .0060 * flap * ridge(p[:, 2] * 30 - 26 * p[:, 0] ** 2 * 10 + .4)
+    d = join(d, h, .010)
+    d = cut(d, chain(q, [(.062, .128, .492), (.034, .152, .482), (0, .160, .478)], (.006, .010, .011)), .006)          # its opening, a dark slit under the roll
     # its pocket
     po = np.maximum(rbox(p, (0, -.128, .085), (.105, .030, .062), .012), np.abs(p[:, 0]) + (p[:, 2] - .085) * .5 - .100)
     d = join(d, po, .010)
@@ -192,10 +196,10 @@ def bend(s):
 def sleeve(P, s):
     a, e, w = SHO[s], ELB[s], WRI[s]
     c = w + (e - w) / length(e - w) * .030
-    d = join(cone(P, a, e, .064, .053), cone(P, e, c, .052, .040), .03)
+    d = join(cone(P, a, e, .063, .0475), cone(P, e, c, .0475, .0395), .03)
     ab = e - a; t = (P - a) @ ab / (ab @ ab); bc = c - e; t2 = (P - e) @ bc / (bc @ bc)
     n = (P @ V(.5, .6, .62))
-    d = d - .0040 * np.sin(t * 18 + n * 24) * np.exp(-((t - .85) / .35) ** 2) * (t < 1.4) - .0045 * np.sin(t2 * 26 + n * 26) * np.exp(-((t2 - .85) / .30) ** 2)
+    d = d - .0075 * ridge(t * 11 + n * 8) * np.exp(-((t - .92) / .22) ** 2) * (t < 1.3) * np.clip(.5 + ((P - e) @ (((a + c) / 2 - e) / length((a + c) / 2 - e))) / .05, 0, 1) - .0045 * np.sin(t2 * 26 + n * 26) * np.exp(-((t2 - .85) / .30) ** 2)
     return d, t
 
 
@@ -233,10 +237,10 @@ def shin(P, s):
     k, a = KNE[s], ANK[s]
     e = a + V(0, 0, -.012)
     d = cone(P, k, e, .060, .050)
-    d = join(d, sphere(P, k + V(-.002, 0, -.004), .060), .02)
+    d = join(d, sphere(P, k + V(-.002, 0, -.004), .063), .05)
     t = (P - k) @ (e - k) / ((e - k) @ (e - k))
     n = P @ V(.6, .4, .3)
-    d = d - .0085 * ridge(t * 22 + n * 12) * (np.exp(-((t - .95) / .13) ** 2) + .8 * np.exp(-((t - .06) / .12) ** 2))
+    d = d - .0085 * ridge(t * 22 + n * 12) * (.6 * np.exp(-((t - .90) / .10) ** 2) + .6 * np.exp(-((t - .16) / .08) ** 2))
     return np.maximum(d, (a[2] - .034) - P[:, 2])
 
 
@@ -313,7 +317,7 @@ def build(collection=None):
         pts = spline(pts, 6); d = torso(pts); pts = pts - gradient(torso, pts, .004) * (d - .004)[:, None]
         parts.append(tube('t', pts, .0032, coll, m['cord'], 3))
     N_ = lambda *p: to(TORSO, p)
-    arc = spline([N_(.083, -.058, .540), N_(.100, .004, .558), N_(.078, .070, .566), N_(0, .100, .566), N_(-.078, .070, .566), N_(-.100, .004, .558), N_(-.083, -.058, .540)], 14)
+    arc = spline([N_(.083, -.058, .540), N_(.104, .004, .562), N_(.084, .072, .576), N_(0, .108, .572), N_(-.084, .072, .576), N_(-.104, .004, .562), N_(-.083, -.058, .540)], 14)
     parts.append(tube('t', arc, np.interp(np.linspace(-1, 1, 14), (-1, -.5, 0, .5, 1), (.0060, .0075, .0105, .0075, .0060)), coll, m['black'], 5))
     for s in (-1, 1):
         c0, n0 = N_(s * .066, -.085, .512), TORSO[1] @ (V(s * .62, -.70, .35) / length(V(s * .62, -.70, .35)))
@@ -346,7 +350,7 @@ def build(collection=None):
                 w, e = WRI[s], ELB[s]
                 T = (w - e) / length(w - e)
                 C = np.stack([w + T * l for l in (-.056, -.050, -.006, .006, .004)])
-                cf = tube('a', C, (.0380, .0455, .0425, .0385, .0260), coll, m['rib'], 12, cap=False)
+                cf = tube('a', C, (.0380, .0475, .0440, .0390, .0260), coll, m['rib'], 12, cap=False)
                 map_uv(cf, lambda P, fi, ls: np.stack([(lambda u: (u - np.round(u - u[ls[fi]])) * 4)(np.arctan2((P - w) @ np.cross(T, V(0, 0, 1)), (P - w) @ np.cross(np.cross(T, V(0, 0, 1)), T)) / (2 * math.pi)), (P - w) @ T / .06], 1))
                 hd = sculpt('a', lambda P: hand(P, s), w - .17, w + .17, .0024, 340, coll, m['skin'], drop=lambda P: (P - w) @ T < -.022)
                 ramp(hd, [(w + TIP[s] / length(TIP[s]) * .08, .03, .30)])
