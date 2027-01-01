@@ -1,6 +1,6 @@
 """Ichiraku, the ramen shop on the street's right side, as a whole building (Blender 5.3.1, tools/world/kit.py).
 
-  blender -b --factory-startup -P tools/world/ichiraku.py -- [--out DIR] [--only front,close,door,sign,room,cook,back,yard,roof,views]
+  blender -b --factory-startup -P tools/world/ichiraku.py -- [--out DIR] [--only front,close,door,sign,room,cook,back,yard,window_angle,roof,views]
                                           [--scale 1] [--spp 48] [--street FILE.blend] [--glb FILE]
   build(collection) puts the building alone into a collection.
   --street: a file holding the neighbours (the tall building, the arcade's front), for the painted view only.
@@ -18,6 +18,8 @@ PLAN  front on X 4.62, D 7.83..10.68; 0.70 deep as far as D 9.25, then 1.66 deep
   X = 0.68 D, the line along which the painting looks into the arcade. A little yard fills the step.
   The arcade's rear hall must leave this ground free: X 4.62..6.70, D 7.83..10.80 up to H 4.3.
 TOP   coping at H 3.93; on the roof nothing above 3.95 before D 8.27, nor above 4.28 behind.
+FAR   past D 10.70 there is only the sidewalk; what dresses the far flank is in ichiraku_solo_* (flank, its lamp, stains): hide them
+  when the tall building stands there, show them when the shop is seen alone.
 """
 import math
 import os
@@ -173,18 +175,6 @@ def bamboo(mt, g):
     out(g, mt, b.outputs[0], (.45, .3, .14), .3)
 
 
-def curtained(mt, g):
-    """a small high window at night: a drawn curtain with the lamp behind it, a gap where the room shows"""
-    p = g.sep(g.n('ShaderNodeNewGeometry').outputs['Position'])
-    fold = g.m('ADD', .72, g.m('MULTIPLY', g.m('SINE', g.m('ADD', g.m('MULTIPLY', p[0], 190.0), g.m('MULTIPLY', g.m('SINE', g.m('MULTIPLY', p[0], 47.0)), 1.6))), .28))
-    k = g.m('MULTIPLY', fold, g.step(p[2], 2.76, 3.24, .45, 1.0))
-    gap = g.step(g.m('ABSOLUTE', g.m('SUBTRACT', p[0], 5.60)), .045, .030)
-    sill = g.m('MULTIPLY', g.step(g.m('ABSOLUTE', g.m('SUBTRACT', p[0], 5.69)), .040, .030), g.step(p[2], 2.93, 2.90))
-    k = g.m('MULTIPLY', g.m('ADD', k, g.m('MULTIPLY', gap, .5)), g.m('SUBTRACT', 1.0, g.m('MULTIPLY', sill, .8)))
-    e = g.n('ShaderNodeEmission', {'Color': g.mix(k, kit.emit_colour('#5e3c2a'), kit.emit_colour('#d9a878')), 'Strength': g.m('MULTIPLY', k, .85)})
-    out(g, mt, e.outputs[0], (.6, .4, .25), .4, 0, kit.emit_colour('#b07a48'))
-
-
 def fading(col, k_, sx=26.0):
     """a stain: full along its first edge (v = 0), gone at the other, torn in streaks by the rain"""
     def make(mt, g):
@@ -214,19 +204,6 @@ def steam(mt, g):
     a = g.m('MULTIPLY', g.m('MULTIPLY', side, up), g.m('MULTIPLY', n, .34))
     out(g, mt, g.n('ShaderNodeMixShader', {0: a, 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: g.n('ShaderNodeBsdfTranslucent', {'Color': (.9, .88, .84)}).outputs[0]}).outputs[0], (.9, .9, .9), .9)
     mt['kit_glass'] = 'clear'
-
-
-def frost(mt, g):
-    """a frosted pane lit from a room: hot by the lamp, what stands on the sill behind it in soft shapes"""
-    wp = g.n('ShaderNodeNewGeometry').outputs['Position']
-    p = g.sep(wp)
-    k = g.step(p[2], 1.10, 1.98, .05, 1.12)
-    for c_, w_, h_ in ((8.32, .045, 1.52), (8.43, .030, 1.44), (8.62, .055, 1.40), (8.74, .035, 1.56), (9.60, .050, 1.42), (9.72, .028, 1.56), (9.93, .045, 1.36)):
-        s = g.m('MULTIPLY', g.step(g.m('ABSOLUTE', g.m('SUBTRACT', p[1], c_)), w_ * 1.3, w_ * .6), g.step(p[2], h_ + .03, h_ - .04))
-        k = g.m('MULTIPLY', k, g.m('SUBTRACT', 1.0, g.m('MULTIPLY', s, .74)))
-    k = g.m('MULTIPLY', k, g.step(g.noise(wp, 160, 2), .2, .8, .86, 1.08))
-    b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': (.3, .24, .18), 'Roughness': .35, 'Emission Color': g.mix(k, kit.emit_colour('#8a4a22'), kit.emit_colour('#efb878')), 'Emission Strength': g.m('MULTIPLY', k, .9)})
-    out(g, mt, b.outputs[0], (.6, .4, .25), .35, 0, kit.emit_colour('#c88a50'))
 
 
 def wet_walk(mt, g):
@@ -1304,16 +1281,17 @@ def room(c):
     b.M = b.M @ w
     shelf(b, -8.86, -8.22, -.002, 1.262, .085, ('jar', 'plant', 'daruma', 'shoyu', 'cups', 'cat', 'canister', 'plant', 'sticks', 'jar'), .82)
     b.M = bm_
-    # its frosted pane, glowing with the yard's last light
+    # the window on the yard, its frame
     b.box(-8.86, -8.22, -.016, .0, 1.20, 1.235, M['woodd'], .003, m=w)
     b.box(-8.86, -8.22, -.016, .0, 1.925, 1.96, M['woodd'], .003, m=w)
     for u in (-8.86, -8.245):
         b.box(u, u + .025, -.016, .0, 1.20, 1.96, M['woodd'], .003, m=w)
     # the kitchen door seen from inside, a half curtain before it, an apron on its hook
     w = rb @ T((0, -.012, 0))
-    b.box(-10.34, -9.26, .031, .036, FL - .01, 2.42, M['woodd'], 0, 0, 2, m=w)
+    for u0, u1, z0, z1 in ((-10.34, -9.26, FL - .01, 1.13), (-10.34, -10.085, 1.13, 2.42), (-9.435, -9.26, 1.13, 2.42), (-10.085, -9.435, 2.12, 2.42)):   # (open at the panes)
+        b.box(u0, u1, .031, .036, z0, z1, M['woodd'], 0, 0, 2, m=w)
     for i in range(5):
-        b.box(-10.12 + i * .144 + .001, -9.976 + i * .144 - .001, .0, .03, FL, 2.15, kit.varnished_wood('#6e4630', streaks=0, splash=.3, grime=.6, vary=.18, scale=2.2, tone=.4), .004, 0, 2, m=w)
+        b.box(-10.12 + i * .144 + .001, -9.976 + i * .144 - .001, .0, .03, FL, 1.11, kit.varnished_wood('#6e4630', streaks=0, splash=.3, grime=.6, vary=.18, scale=2.2, tone=.4), .004, 0, 2, m=w)
     b.box(-10.12, -9.40, -.008, .004, 1.02, 1.12, M['woodd'], .004, 0, 0, m=w)
     for u0, u1, z0, z1 in ((-10.18, -10.08, FL, 2.119), (-9.44, -9.34, FL, 2.119), (-10.20, -9.32, 2.12, 2.215)):
         b.box(u0, u1, -.012 if z0 < 1 else -.017, .03, z0, z1, M['woodd'], .004, m=w)
@@ -1360,7 +1338,7 @@ def shell(c):
         planks(b, u0, u1, .47, TOP - .03, h, K2 if u0 < 0 else K, toward=-XF if u0 < 0 else None, rails=rl, thick=.08, lo=.11, hi=.15)
         for p, q in kit._spans(u0 - .012, u1 + .012, [(h_[0], h_[2]) for h_ in h if h_[1] < .4]):
             b.box(p, q, -.020, .08, W0 - .03, .46, M['conc'], .010, .002, 0)
-            b.box(p, q, -.030, .0, .455, .475, M['coping'], .003, 0, 0)
+            b.box(p, q, -.030 if u0 > 0 else -.020, .0, .455, .475, M['coping'], .003, 0, 0)
     b.M = base
     for x, y in ((XA, D0), (XB, DS), (XB, D1), (XF, D1)):
         sx, sy = (-1 if x > 5 else 1), (-1 if y > 9.5 else 1)
@@ -1370,6 +1348,9 @@ def shell(c):
     # ---- what hangs on them
     b = B('service', 31)
     sb = B('stains', 32)
+    # the far flank stands against the tall building: what dresses it is apart, in ichiraku_solo_*, for the shop seen alone
+    fb, fs = B('solo_flank', 31), B('solo_stains', 32)
+    fb.r = fs.r = b.r
     bk = T((XB, 0, 0)) @ Rz(90)                                    # u = D, facing +X
     ba = T((XA, 0, 0)) @ Rz(90)
     bs = T((0, DS, 0))
@@ -1379,7 +1360,7 @@ def shell(c):
         b.box(u0, u1, -.030, .07, z0, z1, M['coping'], .004, m=q)
     b.box(8.17, 8.91, -.075, .0, 1.185, 1.208, M['coping'], .004, m=q)
     b.box(8.53, 8.55, .006, .03, 1.24, 1.92, M['zinc'], .002, m=q)
-    b.box(8.24, 8.84, .018, .024, 1.24, 1.92, raw('frost', frost), 0, m=q)
+    b.box(8.24, 8.84, .018, .024, 1.24, 1.92, M['glass'], 0, m=q)
     for i in range(7):
         b.tube([(8.27 + i * .09, -.052, 1.19), (8.27 + i * .09, -.052, 1.97)], .006, M['iron'], 8, m=q)
     for z in (1.30, 1.58, 1.86):
@@ -1457,20 +1438,20 @@ def shell(c):
     b.tube([(D0 + .2 + 1.2 * t, -.030, 3.34 - .05 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 14)], .005, M['cord'], 6, m=ba)
     # the two flanks: old tin notices, a vent, stains, a patched board, a rusted ring
     qf, qn = T((0, D1, 0)) @ Rz(180), T((0, D0, 0))
-    b.box(-5.86, -5.30, -.034, -.012, 1.62, 2.38, kit.enamel('#8d2a1e', wear=.9, streaks=.7), .004, m=qf)
-    b.box(-5.82, -5.34, -.0365, -.030, 1.66, 2.34, kit.enamel('#d9c79c', wear=.9, streaks=.8), .002, m=qf)
-    b.text('支那そば', .125, kit.enamel('#8d2a1e', wear=.3), (-5.67, -.037, 2.00), .0015, 0, .003, vertical=True, m=qf)
-    b.text('一楽', .17, kit.enamel('#20242c', wear=.3), (-5.47, -.037, 2.06), .0015, 0, .004, vertical=True, m=qf)
+    fb.box(-5.86, -5.30, -.034, -.012, 1.62, 2.38, kit.enamel('#8d2a1e', wear=.9, streaks=.7), .004, m=qf)
+    fb.box(-5.82, -5.34, -.0365, -.030, 1.66, 2.34, kit.enamel('#d9c79c', wear=.9, streaks=.8), .002, m=qf)
+    fb.text('支那そば', .125, kit.enamel('#8d2a1e', wear=.3), (-5.67, -.037, 2.00), .0015, 0, .003, vertical=True, m=qf)
+    fb.text('一楽', .17, kit.enamel('#20242c', wear=.3), (-5.47, -.037, 2.06), .0015, 0, .004, vertical=True, m=qf)
     for u in (-5.84, -5.32):
         for z in (1.64, 2.36):
-            nail(b, u, -.034, z, .008)
+            nail(fb, u, -.034, z, .008)
     for m, u, z in ((qf, -4.95, 3.05),):
-        b.box(u - .13, u + .13, -.030, -.006, z - .11, z + .11, M['zinc'], .004, m=m)
+        fb.box(u - .13, u + .13, -.030, -.006, z - .11, z + .11, M['zinc'], .004, m=m)
         for i in range(6):
-            b.box(u - .108, u + .108, -.052, -.026, z - .085 + i * .031, z - .081 + i * .031, M['zinc'], .001, m=m @ T((0, 0, 0)))
-    b.tube(kit.bend_path([(-5.02, -.035, 2.94), (-5.02, -.035, .95), (-4.84, -.035, .95), (-4.84, -.035, .46)], .05), .017, M['pipe'], 12, m=qf)
+            fb.box(u - .108, u + .108, -.052, -.026, z - .085 + i * .031, z - .081 + i * .031, M['zinc'], .001, m=m @ T((0, 0, 0)))
+    fb.tube(kit.bend_path([(-5.02, -.035, 2.94), (-5.02, -.035, .95), (-4.84, -.035, .95), (-4.84, -.035, .46)], .05), .017, M['pipe'], 12, m=qf)
     for z in (1.3, 2.1, 2.75):
-        b.box(-5.045, -4.995, -.055, -.008, z, z + .016, M['zinc'], .002, m=qf)
+        fb.box(-5.045, -4.995, -.055, -.008, z, z + .016, M['zinc'], .002, m=qf)
     b.box(4.72, 5.00, -.020, -.008, 1.25, 1.66, M['woodd'], .003, m=qn)
     b.box(4.735, 4.985, -.0225, -.018, 1.265, 1.645, kit.cardboard('#cdb98c', streaks=.5), .001, .002, m=qn)
     b.text('火の用心', .075, kit.fabric('#8a231a', thin=0), (4.86, -.0235, 1.455), .001, 0, .002, vertical=True, m=qn)
@@ -1478,45 +1459,51 @@ def shell(c):
     for m, us, z in ((qf, (-5.84, -5.60, -5.33), 1.60), (qf, (-5.07, -4.90, -4.83), 2.92), (qn, (4.75, 4.90, 4.97), 2.97), (ba, (8.24, 8.52, 8.80), 1.17), (bk, (9.36, 10.2, 10.52), 3.2), (bs, (5.60, 5.95, 6.12), 2.66), (qf, (-6.1, -5.6, -5.1), 3.86), (ba, (8.1, 8.9, 9.15), 3.6)):
         for u in us:
             l, w_ = b.r.uniform(.25, .80), b.r.uniform(.035, .085)
-            b.lathe([(.008, 0), (.007, .004), (0, .005)], M['nail'], 8, m=m @ T((u, -.011, z - .012)) @ Rx(90))           # (each from its nail)
-            sb.sheet(lambda a, v, u=u, l=l, w_=w_: (u + (a - .5) * w_, -.0106 + 0 * a, z - v * l), 1, 1, b.r.choice((rust, dark)), 0, m=m)
+            (fb if m is qf else b).lathe([(.008, 0), (.007, .004), (0, .005)], M['nail'], 8, m=m @ T((u, -.011, z - .012)) @ Rx(90))           # (each from its nail)
+            (fs if m is qf else sb).sheet(lambda a, v, u=u, l=l, w_=w_: (u + (a - .5) * w_, -.0106 + 0 * a, z - v * l), 1, 1, b.r.choice((rust, dark)), 0, m=m)
     damp = raw('damp', fading((.014, .013, .015), .84))
     for m, u0, u1 in ((qf, -XB - .01, -XF + .01), (qn, XF - .01, XA + .01), (bs, XA, XB + .01), (ba, D0 - .01, DS), (bk, DS - .01, D1 + .01)):   # a belt with its drip, a board under the coping
+        e_ = fb if m is qf else b
         if m is not bk:
-            b.box(u0, u1, -.030, -.004, 2.50, 2.60, M['back'][3], .004, .001, 0, m=m)
-            b.box(u0 - .004, u1 + .004, -.046, -.004, 2.60, 2.622, M['coping'], .003, 0, 0, m=m)
-        b.box(u0, u1, -.026, -.004, TOP - .125, TOP - .03, M['back'][1], .004, .001, 0, m=m)
+            e_.box(u0, u1, -.030, -.004, 2.50, 2.60, M['back'][3], .004, .001, 0, m=m)
+            e_.box(u0 - .004, u1 + .004, -.046, -.004, 2.60, 2.622, M['coping'], .003, 0, 0, m=m)
+        e_.box(u0, u1, -.026, -.004, TOP - .125, TOP - .03, M['back'][1], .004, .001, 0, m=m)
         n_ = max(2, round((u1 - u0) / .42))
         for i in range(n_ + 1):                                                                # its brackets
             u = u0 + .04 + (u1 - u0 - .08) * i / n_
-            b.box(u - .018, u + .018, -.072, -.004, TOP - .068, TOP - .032, M['back'][4], .003, .001, 1, m=m)
+            e_.box(u - .018, u + .018, -.072, -.004, TOP - .068, TOP - .032, M['back'][4], .003, .001, 1, m=m)
         for z_ in (TOP - .128, 2.498):                                                          # soot and rain under the cap and the belt
-            sb.sheet(lambda a, v, u0=u0, u1=u1, z_=z_: (u0 + .02 + (u1 - u0 - .04) * a, -.0100 + 0 * a, z_ - v * .55), 1, 1, damp, 0, m=m)
+            (fs if m is qf else sb).sheet(lambda a, v, u0=u0, u1=u1, z_=z_: (u0 + .02 + (u1 - u0 - .04) * a, -.0100 + 0 * a, z_ - v * .55), 1, 1, damp, 0, m=m)
     # the far flank: a mended foot in corrugated iron, a little high window
     ci = kit.corrugated_metal('#5f6a70', flakes=.42, wear=1.0, streaks=1.0, grime=1.0, metal=.6, vary=.3, wear_col=(.15, .060, .028))
-    b.sheet(lambda a, v: (-5.14 + .50 * a, -.020 + .007 * np.sin(a * .50 / .050 * 6.283), .50 + .72 * v), 80, 2, ci, .0015, m=qf)
-    b.sheet(lambda a, v: (-5.52 + .40 * a, -.026 + .007 * np.sin(a * .40 / .050 * 6.283), .50 + .58 * v), 64, 2, ci, .0015, m=qf @ T((0, 0, 0)) @ Ry(1.2))
+    fb.sheet(lambda a, v: (-5.14 + .50 * a, -.020 + .007 * np.sin(a * .50 / .050 * 6.283), .50 + .72 * v), 80, 2, ci, .0015, m=qf)
+    fb.sheet(lambda a, v: (-5.52 + .40 * a, -.026 + .007 * np.sin(a * .40 / .050 * 6.283), .50 + .58 * v), 64, 2, ci, .0015, m=qf @ T((0, 0, 0)) @ Ry(1.2))
     for u0, u1, z0, z1 in ((-5.53, -5.11, 1.072, 1.098), (-5.15, -4.63, 1.212, 1.238), (-5.16, -5.135, .50, 1.23), (-4.655, -4.63, .50, 1.23)):    # its strips
-        b.box(u0, u1, -.040, -.018, z0, z1, M['back'][2], .003, .002, m=qf)
+        fb.box(u0, u1, -.040, -.018, z0, z1, M['back'][2], .003, .002, m=qf)
     for u in (-5.46, -5.36, -5.24, -5.05, -4.95, -4.85, -4.72):
         for z in (.58, .84, 1.06):
-            b.lathe([(.011, 0), (.011, .002), (.006, .003), (.006, .006), (0, .007)], M['nail'], 10, m=qf @ T((u, -.029, z)) @ Rx(90))
+            fb.lathe([(.011, 0), (.011, .002), (.006, .003), (.006, .006), (0, .007)], M['nail'], 10, m=qf @ T((u, -.029, z)) @ Rx(90))
     wx, wz = -5.56, 2.78
-    b.box(wx - .21, wx + .21, -.012, -.006, wz, wz + .46, raw('pane', curtained), 0, m=qf)
+    fb.box(wx - .21, wx + .21, -.012, -.006, wz, wz + .46, M['dark'], 0, m=qf)
+    lv = kit.painted_wood('#3d5650', under='#6a6058', flakes=.5, wear=.9, grime=.8)
+    for u0 in (wx - .200, wx + .012):                                                       # two louvred leaves, shut
+        for p, q_, z0, z1 in ((u0, u0 + .026, wz + .010, wz + .450), (u0 + .162, u0 + .188, wz + .010, wz + .450), (u0, u0 + .188, wz + .010, wz + .046), (u0, u0 + .188, wz + .414, wz + .450)):
+            fb.box(p, q_, -.034, -.012, z0, z1, lv, .003, .0008, m=qf)
+        for i in range(10):
+            fb.box(u0 + .024, u0 + .164, -.011, .011, -.0025, .0025, lv, .001, .0005, 0, m=qf @ T((0, -.023, wz + .062 + i * .0375)) @ Rx(38))
     for u0, u1, z0, z1 in ((wx - .25, wx - .20, wz - .03, wz + .49), (wx + .20, wx + .25, wz - .03, wz + .49), (wx - .25, wx + .25, wz + .45, wz + .50), (wx - .25, wx + .25, wz - .04, wz + .01), (wx - .012, wx + .012, wz, wz + .46)):
-        b.box(u0, u1, -.040, -.004, z0, z1, M['coping'], .004, m=qf)
-    b.box(wx - .30, wx + .30, -.085, -.004, wz - .060, wz - .035, M['coping'], .004, m=qf)
-    b.box(wx - .33, wx + .33, -.27, -.004, wz + .53, wz + .545, M['coping'], .003, m=qf @ T((0, 0, wz + .53)) @ Rx(13) @ T((0, 0, -wz - .53)))
+        fb.box(u0, u1, -.040, -.004, z0, z1, M['coping'], .004, m=qf)
+    fb.box(wx - .30, wx + .30, -.085, -.004, wz - .060, wz - .035, M['coping'], .004, m=qf)
+    fb.box(wx - .33, wx + .33, -.27, -.004, wz + .53, wz + .545, M['coping'], .003, m=qf @ T((0, 0, wz + .53)) @ Rx(13) @ T((0, 0, -wz - .53)))
     for u in (wx - .27, wx + .27):
-        b.tube([(u, -.23, wz + .478), (u, -.01, wz + .36)], .007, M['iron'], 8, m=qf)
-    b.light(tuple(qf @ Vector((wx, -.20, wz + .1))), .8, (1, .62, .32), .05)
+        fb.tube([(u, -.23, wz + .478), (u, -.01, wz + .36)], .007, M['iron'], 8, m=qf)
     # the near flank: boards nailed across an old hatch
     for i in range(4):
         b.box(4.70, 5.24, -.030 - .004 * (i % 2), -.006, .62 + i * .135, .62 + i * .135 + .125, M['back'][(i * 2) % 5], .004, .002, 0, m=qn)
         for u in (4.74, 5.20):
             nail(b, u, -.034, .68 + i * .135, .006)
     for m, u0, u1 in ((qf, -6.26, -4.64), (qn, 4.64, 5.30), (ba, 7.86, 9.22), (bs, 5.34, 6.26), (bk, 9.27, 9.36), (bk, 10.17, 10.66)):       # the damp that climbs
-        sb.sheet(lambda a, v, u0=u0, u1=u1: (u0 + (u1 - u0) * a, -.0102 + 0 * a, .472 + v * .62), 1, 1, damp, 0, m=m)
+        (fs if m is qf else sb).sheet(lambda a, v, u0=u0, u1=u1: (u0 + (u1 - u0) * a, -.0102 + 0 * a, .472 + v * .62), 1, 1, damp, 0, m=m)
     hx_ = (4.690, 5.250, .600, 1.180)                                                        # the mended hatch: its frame, hinges, hasp and lock
     for u0, u1, z0, z1 in ((hx_[0] - .04, hx_[0], .57, 1.22), (hx_[1], hx_[1] + .04, .57, 1.22), (hx_[0] - .04, hx_[1] + .04, 1.18, 1.22), (hx_[0] - .04, hx_[1] + .04, .56, .60)):
         b.box(u0, u1, -.046, -.004, z0, z1, kit.aged_boards('#5b4d42', grime=.9), .004, .001, m=qn)
@@ -1545,11 +1532,11 @@ def shell(c):
             b.box(xa_ + .028, xa_ + w_ - .028, -.012, .012, -.0025, .0025, kit.painted_wood('#3d5650', under='#6a6058', flakes=.5, wear=.9, grime=.8), .001, .0005, 0, m=ml @ T((0, -.034, sz0 + .068 + i * .0405)) @ Rx(38))
     b.box(sx0 - .12, sx1 + .12, -.20, -.004, sz1 + .085, sz1 + .097, M['coping'], .003, m=qn @ T((0, 0, sz1 + .09)) @ Rx(14) @ T((0, 0, -sz1 - .09)))
     ql = qf @ T((-5.58, 0, 2.455))                                                          # the lamp over the old notice
-    b.lathe([(.030, 0), (.030, .008), (.014, .014)], M['iron'], 18, m=ql @ Rx(90))
-    b.tube(kit.smooth_path([(0, -.01, 0), (0, -.10, .035), (0, -.20, .030), (0, -.235, -.01)], 6), .0065, M['iron'], 10, m=ql)
-    b.lathe([(.085, -.075), (.087, -.070), (.050, -.035), (.020, -.014), (0, -.010)], kit.enamel('#2f4a44', wear=1.0), 28, m=ql @ T((0, -.235, 0)))
-    b.lathe([(0, -.080), (.018, -.072), (.024, -.055), (.014, -.03)], kit.emissive('#ffd9a0', 1.8, .3), 16, m=ql @ T((0, -.235, 0)))
-    b.light(tuple(ql @ Vector((0, -.235, -.105))), 46, (1, .62, .32), .03, 'SPOT', to=tuple(qf.to_3x3() @ Vector((0, .42, -1))), spread=120)
+    fb.lathe([(.030, 0), (.030, .008), (.014, .014)], M['iron'], 18, m=ql @ Rx(90))
+    fb.tube(kit.smooth_path([(0, -.01, 0), (0, -.10, .035), (0, -.20, .030), (0, -.235, -.01)], 6), .0065, M['iron'], 10, m=ql)
+    fb.lathe([(.085, -.075), (.087, -.070), (.050, -.035), (.020, -.014), (0, -.010)], kit.enamel('#2f4a44', wear=1.0), 28, m=ql @ T((0, -.235, 0)))
+    fb.lathe([(0, -.080), (.018, -.072), (.024, -.055), (.014, -.03)], kit.emissive('#ffd9a0', 1.8, .3), 16, m=ql @ T((0, -.235, 0)))
+    fb.light(tuple(ql @ Vector((0, -.235, -.105))), 46, (1, .62, .32), .03, 'SPOT', to=tuple(qf.to_3x3() @ Vector((0, .42, -1))), spread=120)
     # a coiled hose on its hook, a broom, a rail with two cloths
     for i in range(5):
         b.tube([(9.02 + (.115 + .006 * (i % 2)) * math.cos(t), -.030 - .011 * i, .98 + (.135 + .004 * i) * math.sin(t)) for t in np.linspace(0, 6.283, 33)[:-1]], .0085, kit.rubber('#3f6a4c', rough=.45), 8, closed=True, m=ba)
@@ -1574,12 +1561,14 @@ def shell(c):
     b.light(tuple(q @ Vector((9.76, -.22, 2.24))), 30, (1, .64, .34), .04)
     b.light(tuple(ba @ Vector((8.54, -.30, 1.45))), 6.5, (1, .60, .32), .18)
     b.light((5.92, 8.55, 2.55), 1.6, (.52, .62, 1.0), .35)                                    # (the evening let down into the yard)
-    so = sb.done(coll=c)
-    so.visible_shadow = so.visible_diffuse = so.visible_glossy = False
+    for e_ in (sb, fs):
+        so = e_.done(coll=c)
+        so.visible_shadow = so.visible_diffuse = so.visible_glossy = False
     b.done(coll=c)
+    fb.done(coll=c)
 
     X = dict(coll=c, face='+X')
-    kit.wooden_door(.72, 1.94, mat='#3f5852', style='half', glass_mat=raw('frost', frost), at=(XB + .004, 9.76, FL), name='ichiraku_kitchen_door', **X)
+    kit.wooden_door(.72, 1.94, mat='#3f5852', style='half', glass_mat=M['glass'], at=(XB + .004, 9.76, FL), name='ichiraku_kitchen_door', **X)
     kit.electric_meter(.15, .24, conduit=0, at=(XB + .008, 10.42, 1.70), name='ichiraku_meter', **X)
     tired = tired_metal()
     kit.ac_unit(.62, .44, .25, colour=tired, at=(5.86, DS - .010, 2.72), face='-Y', coll=c, name='ichiraku_ac')
@@ -1591,9 +1580,9 @@ def shell(c):
         if i:
             for k in range(6):
                 things(b, 'sake', x - .10 + .10 * (k % 3) - .0, y - .09 + .17 * (k // 3), z + .012, .95)
-    o = kit.crate(.40, .28, .24, label='麺', at=(XB + .22, 10.50, W0), face=80, coll=c, name='ichiraku_crate', seed=5)
+    o = kit.crate(.40, .28, .24, label='麺', at=(XB + .22, 10.45, W0), face=80, coll=c, name='ichiraku_crate', seed=5)
     for i in range(9):                                                                          # leeks in it: white shanks, fans of leaves
-        x_, y_, tx, ty = XB + .22 + b.r.uniform(-.10, .10), 10.38 + i * .028, b.r.uniform(-.05, .08), b.r.uniform(-.05, .05)
+        x_, y_, tx, ty = XB + .22 + b.r.uniform(-.10, .10), 10.33 + i * .028, b.r.uniform(-.05, .08), b.r.uniform(-.05, .05)
         p0, p1, p2 = Vector((x_, y_, W0 + .05)), Vector((x_ + tx * .5, y_ + ty * .5, W0 + .27)), Vector((x_ + tx, y_ + ty, W0 + .36))
         b.tube([p0, p1, p2], [.010, .010, .011], kit.leaf('#d8d8b8', thin=.1), 9)
         for k in range(5):
@@ -1614,7 +1603,7 @@ def shell(c):
     for s in (-1, 1):
         b.tube(kit.bend_path([(s * .150, -.05, .33), (s * .185, -.05, .33), (s * .185, .05, .33), (s * .150, .05, .33)], .015, 4), .008, bl, 8, m=q)
     pad = kit.concrete('#5a555a', wet=.45, splash=0, streaks=0, vary=.45, scale=1.4, rough=.7)
-    for x0_, x1_, y0_, y1_ in ((5.36, 6.12, 7.78, 9.24), (6.124, 6.9, 7.78, 9.24), (6.24, 6.9, 9.244, 10.8)):
+    for x0_, x1_, y0_, y1_ in ((5.36, 6.12, 7.78, 9.24), (6.124, 6.9, 7.78, 9.24), (6.24, 6.9, 9.244, 10.68)):
         b.box(x0_, x1_, y0_, y1_, W0 - .05, W0 - .002 + b.r.uniform(-.002, .001), pad, .006, .002)
     for i in range(2):                                                                          # cracks
         p, a = Vector((b.r.uniform(5.7, 6.7), b.r.uniform(7.9, 9.1), W0 - .0008)), b.r.uniform(0, 6.28)
@@ -1633,7 +1622,7 @@ def shell(c):
         t = g.step(g.sep(e.outputs['Vector'])[2], 0, .13)
         n = g.step(g.noise(g.n('ShaderNodeNewGeometry').outputs['Position'], 16, 4, .6), .3, .7, .45, 1.0)
         out(g, mt, g.n('ShaderNodeMixShader', {0: g.m('MULTIPLY', g.m('MULTIPLY', t, n), .8), 1: g.n('ShaderNodeBsdfTransparent').outputs[0], 2: g.n('ShaderNodeBsdfDiffuse', {'Color': (.012, .011, .013)}).outputs[0]}).outputs[0], (.01, .01, .01))
-    for x, y, rx, ry in ((5.56, DS - .185, .24, .24), (5.83, DS - .185, .24, .24), (6.84, 10.46, .27, .27), (5.475, 8.62, .28, .32), (5.47, 8.28, .22, .22)):
+    for x, y, rx, ry in ((5.56, DS - .185, .24, .24), (5.83, DS - .185, .24, .24), (6.84, 10.46, .27, .21), (5.475, 8.62, .28, .32), (5.47, 8.28, .22, .22)):
         gb.sheet(lambda u, v, x=x, y=y, rx=rx, ry=ry: (x + rx * (1 - v) * np.cos(u * 6.2832), y + ry * (1 - v) * np.sin(u * 6.2832), W0 + .0016 + 0 * u), 32, 1, raw('ring', ring), 0)
     go = gb.done(coll=c)
     go.visible_shadow = False
@@ -1658,17 +1647,18 @@ def roof(c):
             if i:
                 b.box(i * L / n - .016, i * L / n + .016, *sorted((-s * (o_ + .002), s * .114)), TOP - .028, TOP + .002, M['coping'], .002, m=m)
     para((XF, D0), (XF, D1))
-    para((XF, D1), (XB, D1), .085)
+    para((XF, D1), (XB, D1), .018)
     para((XB, D1), (XB, DS), .085)
     para((XB, DS), (XA, DS), .085)
     para((XA, DS), (XA, D0), .085)
     para((XA, D0), (XF, D0), .085)
     for x, y in ((XF, D0), (XF, D1), (XB, D1), (XB, DS), (XA, D0), (XA, DS)):
+        oy = .018 if y == D1 else .088                                               # (the tall building stands against this side)
         sx, sy = (1 if x == XF else -1), (1 if y in (D0, DS) else -1)
         ox = .030 if x == XF else .088
         if (x, y) == (XA, DS):                                                       # (the yard's inner corner)
             sx, sy = -1, 1
-        b.box(*sorted((x - sx * ox, x + sx * .116)), *sorted((y - sy * .088, y + sy * .116)), TOP - .029, TOP + .003, M['coping'], .004)
+        b.box(*sorted((x - sx * ox, x + sx * .116)), *sorted((y - sy * oy, y + sy * .116)), TOP - .029, TOP + .003, M['coping'], .004)
         for t_ in (.06, .10):                                                        # its folded seams
             b.box(*sorted((x - sx * ox * .9, x + sx * .112)), y + sy * (t_ + .012) - .002, y + sy * (t_ + .012) + .002, TOP + .002, TOP + .006, M['coping'], .001)
     for y_ in (8.45, 9.05, 9.65, 10.2):
@@ -1797,6 +1787,7 @@ VIEWS = {  # eye, target, lens, size
     'room': ((4.77, 9.16, 1.90), (5.44, 10.5, 1.28), 15, (1300, 950)),
     'cook': ((4.98, 9.42, 2.12), (5.86, 10.42, 1.12), 18, (1200, 900)),
     'back': ((10.6, 5.6, 3.5), (5.55, 9.25, 1.95), 36, (1300, 1100)),
+    'window_angle': ((6.10, 7.76, 1.70), (5.32, 8.54, 1.56), 26, (1200, 1000)),
     'yard': ((7.6, 7.3, 1.75), (5.7, 9.0, 1.20), 30, (1300, 1000)),
     'roof': ((8.6, 6.4, 6.9), (5.35, 9.35, 3.6), 36, (1300, 1000)),
 }
@@ -1867,6 +1858,8 @@ def proofs(d, only, k, spp, street):
                 b.collections = ['street']
             nb = b.collections[0]
             sc.collection.children.link(nb)
+            for o in bpy.data.collections['ichiraku'].objects:
+                o.hide_render = '_solo_' in o.name
         kit.evening_light(1.0, bloom=.08)
         border(CROP)
         q = max(1, round(4 * k))
@@ -1897,6 +1890,8 @@ def proofs(d, only, k, spp, street):
             for o in nb.all_objects:
                 if o:
                     o.hide_render = True
+            for o in bpy.data.collections['ichiraku'].objects:
+                o.hide_render = False
     rest = [v for v in only if v != 'front']
     if rest:
         ground(sc.collection)
