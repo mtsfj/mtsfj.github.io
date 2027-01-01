@@ -46,6 +46,14 @@ ok('the dark, then the wave from the arcade to the city', () => {
   assert.equal(K.city(1), 0); assert.ok(K.city(C.END) > .99);
 });
 
+// ---- the red night: the site's own ramps
+ok('the red night has the site\'s numbers', () => {
+  const R = fs.readFileSync(path.join(__dirname, 'red.js'), 'utf8'); let site; try { site = require('child_process').execFileSync('git', ['show', 'origin/main:assets/street.js'], { cwd: __dirname, maxBuffer: 1e8 }).toString(); } catch (e) { return; }   // (no origin/main here: nothing to compare with)
+  const N = eval('({' + site.match(/const NRG = \{([\s\S]*?)\n  const /)[1].replace(/\};\s*(\/\/[^\n]*)?\s*(\/\/[^\n]*\s*)*$/, '') + '})'), f = (a) => a.map((v) => String(v).replace(/^0\./, '.').replace(/^(\d+)$/, '$1.')).map((v) => v === '0.' ? '0.' : v).join(', ');
+  ['sky', 'fuji', 'tower'].forEach((k) => { N[k].ramp.forEach((c) => assert.ok(R.includes('vec3(' + f(c) + ')'), k + ' ' + c)); assert.ok(R.includes('vec4(' + f(N[k].at) + '), ' + f([N[k].keep]) + ')'), k + ' at'); });
+  N.city.amb.forEach((c) => assert.ok(R.includes('vec3(' + f(c) + ')'), 'amb ' + c));
+});
+
 // ---- what was cut
 ok('the cut pieces parse, and ask nothing of the 2D street', () => { new Function(P); assert.ok(!/['"`]assets\//.test(P)); });
 ok('eleven secrets, the site\'s keys', () => {

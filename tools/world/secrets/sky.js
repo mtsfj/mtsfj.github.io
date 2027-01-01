@@ -82,7 +82,7 @@
       var b = a < 0 || a > 1.5 ? 0 : Math.min(1, a / .12, (1.5 - a) / .25), G = function (c) { return Math.exp(-Math.pow((a - c) / .1, 2)); }, all = .35 + 2.4 * G(.32) + 1.6 * G(.78), A = col.array;
       for (var i = 0; i < N; i++) {
         var w = TW[i], s = S.panels.STARS[i], k = 0;
-        if (w.on) { var own = calm ? 1 : 1 - w.d * (.5 + .5 * Math.sin(t * w.w + w.p)) * (.6 + .4 * Math.sin(t * w.w * .27 + 2 * w.p)); k = live.clock.sky.star * s[2] * 1.3 * (own + (all - own) * b); if (w.fl >= 0) { w.fl += dt; k *= 1 + 2.2 * Math.exp(-w.fl * 4.5); if (w.fl > 1.2) w.fl = -1; } }
+        if (w.on) { var own = calm ? 1 : 1 - w.d * (.5 + .5 * Math.sin(t * w.w + w.p)) * (.6 + .4 * Math.sin(t * w.w * .27 + 2 * w.p)); k = live.clock.sky.star * (1 - .6 * live.clock.red) * s[2] * 1.3 * (own + (all - own) * b); if (w.fl >= 0) { w.fl += dt; k *= 1 + 2.2 * Math.exp(-w.fl * 4.5); if (w.fl > 1.2) w.fl = -1; } }
         for (var j = 0; j < 4; j++) { var q = i * 12 + j * 3; A[q] = k * (s[3] ? 1 : .93); A[q + 1] = k * (s[3] ? .9 : .95); A[q + 2] = k * (s[3] ? .8 : 1); }
       }
       col.needsUpdate = true;

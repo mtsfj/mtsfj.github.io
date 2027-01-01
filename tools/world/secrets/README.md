@@ -15,10 +15,11 @@ street (`../live/`) come first, as they stand, then these. `?do=<name>` does a t
 | `flyer.js` | the sheet of paper that falls |
 | `things.js` | the arcade's screens, the drinks machines, the card, the plaque, the dome camera, the cherry tree, the computers |
 | `cameras.js` | the monitor's six real cameras |
+| `red.js` | the red night, from `live.clock.red` and each light's `red` |
 | `page.js` | joins them: `window.secrets` (event `secrets-ready`) |
 
 Names for `?do=`: `arcade claw fuses fuses-grey pc terminal secret valorant documents konami om star stars mars flyer fly soda-jugg
-soda-tap soda-speed center-pc slab heal tree shake plaque cameras switch blackout shell list`; the places to stand have the targets' names.
+soda-tap soda-speed center-pc slab heal tree shake plaque cameras switch red blackout shell list`; the places to stand have the targets' names.
 
 ```js
 secrets.router.add({name, kind, box: [x0, y0, ahead0, x1, y1, ahead1], max, near, act: (event) => { ... }, at: [x, ahead, yaw, pitch]});

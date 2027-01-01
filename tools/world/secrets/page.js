@@ -44,7 +44,7 @@
       clock: { get h() { return live.clock.h; }, get base() { return live.clock.base; }, get over() { return live.clock.over; }, live: true }, painting: function () { if (!pic) { pic = new Image(); pic.src = A + 'layer_city_off.webp'; } return pic.complete && pic.naturalWidth ? pic : null; },
       feed: function (M, t, f) { S.cameras.feed(M, t, f); }, ir: function () { return S.cameras.ir(); }
     });
-    S.red = function (on, o) { live.clock.redden(on, o && o.fade); if (o && o.persist) P.lsSet('mtsfj-night', on ? 'red' : ''); };
+    S.redNight = K.red(S); S.red = function (on, o) { live.clock.redden(on, o && o.fade); if (o && o.persist) P.lsSet('mtsfj-night', on ? 'red' : ''); };
     S.show = K.sky(S); S.power = K.cut(S); S.things = K.things(S); S.cameras = K.cameras(S); S.flyer = K.flyer(S);
 
     // ---- the street's frame
@@ -54,7 +54,7 @@
     S.go = function (s) { for (var i = 0, n = Math.round(s * 60); i < n; i++) { live.frame(1 / 60); S.frame(1 / 60); } };
     S.frame = function (dt) {
       var t = performance.now(); if (dt > .1) dt = .1;
-      P.step(dt); S.power.step(dt); S.show.step(dt); S.flyer.step(dt); S.flyer.follow(); S.things.step(dt); S.router.step(dt); S.walls.step();
+      S.redNight.step(dt); P.step(dt); S.power.step(dt); S.show.step(dt); S.flyer.step(dt); S.flyer.follow(); S.things.step(dt); S.router.step(dt); S.walls.step();
       S.cost += (performance.now() - t - S.cost) * .05;
     };
     // ---- the hour kept from last time, once the eleventh is found (the switch box)
@@ -65,7 +65,7 @@
   }
   // ?do=: a target's own, and what no click opens
   function actions(S) {
-    var P = S.panels, M = { konami: P.startFireworks, om: P.startOM, blackout: function () { S.power.cut(); }, shell: S.show.shell, shake: function () { S.things.shake(); }, terminal: function () { P.openPC(); P.openTerminal(); }, valorant: function () { P.openPC(); P.openValo(); }, secret: function () { P.openPC(); P.openSecret(); }, documents: function () { P.openPC(); P.openDocs(); },
+    var P = S.panels, M = { konami: P.startFireworks, red: function () { P.nightRed(!S.live.clock.rTo, { fade: 3 }); }, om: P.startOM, blackout: function () { S.power.cut(); }, shell: S.show.shell, shake: function () { S.things.shake(); }, terminal: function () { P.openPC(); P.openTerminal(); }, valorant: function () { P.openPC(); P.openValo(); }, secret: function () { P.openPC(); P.openSecret(); }, documents: function () { P.openPC(); P.openDocs(); },
       list: function () { P.secBtn.hidden = false; P.secBtn.click(); }, fly: function () { S.flyer.start(); }, stars: function () { for (var i = 0; i < 16; i++) S.show.touch(i); } }; return M;
   }
   function go() { start(); var S = window.secrets, M = actions(S); S.do = function (n) { if (M[n]) { M[n](); return true; } if (n === 'arcade') n = 'arcade-1'; if (n === 'soda') n = 'soda-jugg'; return S.router.act(n); }; }

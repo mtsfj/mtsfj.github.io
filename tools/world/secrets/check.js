@@ -12,7 +12,7 @@ const open = (q) => "!!document.querySelector('" + q + "')", ITEMS = {
   arcade: '!!window.ARCADE && ARCADE.isOpen()', claw: '!!window.ARCADE && ARCADE.isOpen() && ARCADE.cur === 3', fuses: open('.fz.on'), 'fuses-grey': open('.fz.on'), pc: open('.pc.on .pc-desk'), terminal: open('.pc-sub-term'), secret: open('.pc-secret'), valorant: open('.valo-cv'), documents: open('.pc-row'),
   cameras: 'secrets.panels.R6M.open && secrets.cameras.n > 0', mars: 'secrets.panels.SC.open', stars: 'secrets.show.stars.n === 16', plaque: open('.e33-tip.on'), slab: open('.slab-tip.on'), 'center-pc': 'secrets.panels.PK.on', heal: 'secrets.panels.CBX.on', tree: 'secrets.panels.CBX.on',
   switch: open('.sw-panel:not([hidden])'), list: open('.secrets-list:not([hidden])'), 'soda-jugg': 'secrets.panels.ZG.has.jugg', 'soda-tap': 'secrets.panels.ZG.has.tap',
-  konami: STILL() + " || secrets.panels.FWK.active || !!secrets.panels.FWK.want", flyer: "secrets.panels.found().indexOf('om') >= 0", shell: '!!secrets.panels.PW.shell', blackout: STILL() + ' || secrets.power.on'
+  red: 'secrets.redNight.on && live.clock.red > .1', konami: STILL() + " || secrets.panels.FWK.active || !!secrets.panels.FWK.want", flyer: "secrets.panels.found().indexOf('om') >= 0", shell: '!!secrets.panels.PW.shell', blackout: STILL() + ' || secrets.power.on'
 };
 function STILL() { return String(has('still')); }
 (async () => {
@@ -29,7 +29,7 @@ function STILL() { return String(has('still')); }
     await p.evaluate((k) => { window.drawn = 3; if (!secrets.do(k)) throw new Error('nothing named ' + k); }, name).catch((e) => bad.push(name + ': ' + e.message.split('\n')[0]));
     await p.waitForFunction(ITEMS[name], null, { timeout: 8000 }).then(() => n++, () => bad.push(name + ': did nothing'));
     for (let i = 0; i < 2; i++) await p.keyboard.press('Escape');
-    await p.evaluate(() => { const P = secrets.panels; P.closePC(); P.cbClose(); P.pkClose(); P.showSlab(null, false); P.E33.tipOn && P.e33Tip(null, false); document.body.click(); if (P.ZG.drink >= 0) P.ZG.drink = 9; });
+    await p.evaluate(() => { const P = secrets.panels; if (live.clock.rTo) secrets.red(false, { fade: 0 }); P.closePC(); P.cbClose(); P.pkClose(); P.showSlab(null, false); P.E33.tipOn && P.e33Tip(null, false); document.body.click(); if (P.ZG.drink >= 0) P.ZG.drink = 9; });
     await p.waitForFunction(() => !secrets.opened(), null, { timeout: 8000 }).catch(() => bad.push(name + ': stays open'));
   }
   name = 'state'; const s = await p.evaluate(() => ({ found: secrets.panels.found(), cost: secrets.cost, kept: JSON.parse(localStorage.getItem('mtsfj-secrets')) }));
