@@ -949,7 +949,81 @@ def hedge(b, x0, x1, y0, y1, z0, h, m_='bushy', dens=130, size=.09):
         b.leaves(P, size, m_, .15)
 
 
-def tree(b, p, h=5.0, spread=2.2, m_='green', bark='bark', n=2600, size=.15, lean=(0, 0), trunk=.16, limbs=6, clumps=None, flat=.55, seed=1, first=.42, petals=None):
+def foliage(b, ends, n, size, m_, puff, seed=0, flat=.75, twig='bark', twigs=True):
+    """a crown as the street's great cherry carries it: small uneven puffs on thin bent twigs round each limb's end (ends: centre,
+    radius), and in them n small blossoms of five sides (pink: tight balls, the sky between them) or narrow pointed leaves
+    (green, red: in tiers), close together, none alone against the sky"""
+    q = np.random.default_rng(seed + 77)
+    unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+    pink = m_ == 'blossom'
+    sq = np.array([1, 1, .88 if pink else .62])
+    puff = size * 2.0 if pink else puff
+    gap = (1.45 if pink else .86) * puff
+    want = max(6, round(n / 30)) if pink else 10 ** 6
+    w = np.array([r ** 2 for _, r in ends])
+    todo = q.choice(len(ends), want * 6, p=w / w.sum()) if pink else [k for k, (_, r) in enumerate(ends) for _ in range(max(2, round(2.2 * (r / puff) ** 1.6)))]
+    C, R = [], []
+    for i, e in enumerate(todo):
+        c, r = np.asarray(ends[e][0], float), ends[e][1]
+        d = unit(q.normal(size=3))
+        x = c + d * (r, r, r * flat) * q.uniform(.15 if pink else .25, 1.05 if pink else .95)
+        if len(C) >= want or C and (np.linalg.norm((np.array(C) - x) / (1, 1, .8), axis=1) < gap).any():
+            continue
+        C.append(x)
+        R.append(puff * q.uniform(.78, 1.22))
+        if twigs:
+            m = (c + x) / 2 + q.normal(0, .12, 3) * r + (0, 0, .12 * r)
+            b.tube([tuple(c), tuple(m), tuple(x + unit(x - m) * puff * (.3 if i % 4 else 1.15))], [.011, .007, .003], mat(twig), 3, caps=False)
+    C, R = np.array(C), np.array(R)
+    K = len(C)
+    top, low = (C[:, 2] + R).max(), (C[:, 2] - R).min()
+    k = q.choice(K, n * 4, p=R ** 2 / (R ** 2).sum())
+    d = unit(q.normal(size=(len(k), 3)))
+    P = C[k] + d * R[k][:, None] * sq * q.uniform(.45, 1.12, len(k))[:, None]
+    free = np.ones(len(k), bool)
+    for j in range(K):                                                           # (those deep inside a neighbour thrown away)
+        free &= (k == j) | (np.linalg.norm((P - C[j]) / sq, axis=1) > .50 * R[j])
+    i = np.flatnonzero(free)[:n]
+    P, d = P[i], d[i]
+    m = len(P)
+    L = (size * q.uniform(.78, 1.22, m))[:, None]
+    if pink:
+        N = unit(d + q.normal(0, .30, (m, 3)))
+        u = unit(np.cross(N, q.normal(size=(m, 3))))
+        v = np.cross(N, u)
+        A = 2 * np.pi * np.arange(5) / 5
+        X = P[:, None] + L[:, None] * q.uniform(.45, .55, (m, 5))[..., None] * (np.cos(A)[None, :, None] * u[:, None] + np.sin(A)[None, :, None] * v[:, None])
+        X[:, (1, 3)] += N[:, None] * L[:, None] * .07                            # (cupped)
+        g = 5
+    else:
+        u = unit(d * .55 + unit(np.cross(d, q.normal(size=(m, 3)))) + (0, 0, -.28))    # (the tip: outwards, along the puff, a little down)
+        N = unit(d + q.normal(0, .30, (m, 3)))
+        v = unit(np.cross(N, u))
+        X = np.stack([P + v * L * .25 - u * L * .35, P + u * L * .65, P - v * L * .25 - u * L * q.uniform(.15, .45, (m, 1))], 1)
+        g = 3
+    b.add(X.reshape(-1, 3), (np.arange(m)[:, None] * g + np.arange(g)).tolist(), mat(m_), np.repeat(unit(N * .45 + d), g, 0), np.tile([[0, 0, 0.]], (g * m, 1)))    # (the light turns round the puff, not on each leaf)
+    tn = {'blossom': .34, 'maple': .48}.get(m_, .32) + .45 * (P[:, 2] - low) / (top - low) + .30 * d[:, 2] + q.uniform(-.20, .22, m)
+    b.T[-1] = np.repeat(np.clip(tn, 0, 1), g)
+
+
+def grove(col, name, build_one, places, seed=0):
+    """one tree built once (build_one(b), its foot at the origin) and set at each of the places (x, y, z, scale), each turned its
+    own way and a little wider or taller: its shape is kept once in the file"""
+    q = np.random.default_rng(seed)
+    b = B(name, seed)
+    build_one(b)
+    o = b.done(coll=col)
+    for i, (x, y, z, k) in enumerate(places):
+        t = o if i == 0 else o.copy()
+        if i:
+            col.objects.link(t)
+            t.name = '%s_%d' % (name, i)
+        w = k * q.uniform(.94, 1.06)
+        t.matrix_world = T_((x, y, z)) @ Rz(i * 137.5 + q.uniform(-25, 25)) @ Matrix.Diagonal((w, w, k, 1))
+    return o
+
+
+def tree(b, p, h=5.0, spread=2.2, m_='green', bark='bark', n=2600, size=.15, lean=(0, 0), trunk=.16, limbs=6, clumps=None, flat=.55, seed=1, first=.42, puff=None):
     """a broad tree: a bent trunk, limbs that fork, its leaves in clumps round their ends"""
     q = np.random.default_rng(seed)
     lo = LIGHT[0]
@@ -975,14 +1049,7 @@ def tree(b, p, h=5.0, spread=2.2, m_='green', bark='bark', n=2600, size=.15, lea
             e2 = m + (math.cos(a + w * .8) * L * .55, math.sin(a + w * .8) * L * .55, h * q.uniform(.08, .20))
             b.tube([tuple(m), tuple((m + e2) / 2 + (0, 0, .06 * h * q.random())), tuple(e2)], [r0 * .36, r0 * .24, r0 * .10], mat(bark), 3 if lo else 5, caps=False)
             ends.append((e2, spread * q.uniform(.30, .44)))
-    V = sum(r ** 2 for _, r in ends)
-    for c, r in ends:
-        m = int(n * r ** 2 / V)
-        d = q.normal(size=(m, 3))
-        d /= np.linalg.norm(d, axis=1, keepdims=True)
-        rad = q.uniform(.45, 1.0, m)[:, None] ** .6
-        tn = np.clip(.45 + .45 * d[:, 2] * rad[:, 0], 0, 1)
-        b.leaves(c + d * rad * (r, r, r * flat), size, m_, .30, tone=tn)
+    foliage(b, ends, n, size, m_, puff or max(.24, spread * .27), seed, flat, bark)
     return ends
 
 
@@ -1374,16 +1441,17 @@ def land(b, s, P, top='moss', z=WALK, step=.9):
                 (p[0], p[1], z + .012), (q[0], q[1], z + .012), (q[0] + n.x, q[1] + n.y, z + .012), (p[0] + n.x, p[1] + n.y, z + .012)], 'granite')
 
 
-def verges(b, s, seed=0, far=(18.0, 41.5), near=(26.6, 40.5)):
+def verges(b, col, s, seed=0, far=(18.0, 41.5), near=(26.6, 40.5)):
     """two planted strips won over the broad road: street trees and clipped azaleas on the far side, a shorter one on the near
     side; 9.9 m of road stay clear between them. With them the road's worn lines: a broken middle line, the two edges"""
     q = np.random.default_rng(seed + 500)
+    trees = [], []                                                               # (the pink ones, the green ones: one shape each)
     for (a, c), y0, d in ((far, FARK, -2.5), (near, NEAR, 2.3)):
         land(b, s, [(a, y0), (a + .5, y0 + d * .72), (a + 1.7, y0 + d), ((a + c) / 2, y0 + d), (c - 1.7, y0 + d), (c - .5, y0 + d * .72), (c, y0), ((a + c) / 2, y0)], 'soil')
         n = round((c - a) / 6.2)
         for i in range(n):
             x, y = a + (c - a) * (i + .5) / n, y0 + d * .55
-            tree(b, (s * x, y, WALK), q.uniform(3.9, 4.7), 1.35, ('blossom', 'green')[(i + (d > 0)) % 2], 'bark_c', 425, .16, trunk=.075, limbs=6, seed=seed + 40 + i + (d > 0) * 9, flat=.8, first=.45)
+            trees[(i + (d > 0)) % 2].append((s * x, y, WALK, q.uniform(.91, 1.09)))
             if i < n - 1:
                 xh = x + (c - a) / n / 2
                 b.slab(s * xh - 1.1, s * xh + 1.1, *sorted((y0 + d * .30, y0 + d * .78)), WALK - .02, WALK + .50, 'dark_leaf', tone=.3)
@@ -1399,6 +1467,9 @@ def verges(b, s, seed=0, far=(18.0, 41.5), near=(26.6, 40.5)):
         for i in range(6):
             x = 18.4 + 3.9 * i
             kit_line(b, s * x, s * (x + 3.88), y, y + .12)
+    side = 'left' if s < 0 else 'right'
+    grove(col, side + '_pink_tree', lambda t: tree(t, (0, 0, 0), 4.3, 1.35, 'blossom', 'bark_c', 5300, .064, trunk=.075, limbs=6, seed=seed + 40, flat=.8, first=.45), trees[0], seed)
+    grove(col, side + '_green_tree', lambda t: tree(t, (0, 0, 0), 4.3, 1.40, 'green', 'bark_c', 4200, .145, trunk=.075, limbs=6, seed=seed + 41, flat=.8, first=.45), trees[1], seed + 1)
 
 
 def kit_line(b, x0, x1, y0, y1):
@@ -1415,7 +1486,7 @@ def bend(b, s, seed=0, kinds=('green', 'cedar')):
     land(b, s, near)
     land(b, s, far)
     for i, (x, y, h, r) in enumerate(((49.2, 32.2, 7.4, 2.6), (53.2, 31.8, 8.4, 2.9))):
-        tree(b, (s * x, y, WALK), h, r, kinds[0], 'bark', 1000, .30, trunk=.17, limbs=6, seed=seed + i, flat=.75, first=.30)
+        tree(b, (s * x, y, WALK), h, r, kinds[0], 'bark', 2400, .31, trunk=.17, limbs=6, seed=seed + i, flat=.75, first=.30)
     for i, (x, y) in enumerate(((60.4, 40.0), (63.4, 38.4), (66.9, 40.2), (63.4, 42.2))):
         cedar(b, (s * x, y, WALK), q.uniform(8.5, 11.5), q.uniform(2.0, 2.5), seed + 20 + i, 300, size=.48, base=.06)
     for i, (x, y) in enumerate(((47.9, 31.4), (49.8, 34.4), (52.4, 34.6), (54.4, 32.0), (51.0, 30.2), (59.4, 39.4), (61.8, 37.5), (64.8, 37.3), (58.6, 42.2), (67.8, 37.5))):
@@ -1476,13 +1547,7 @@ def far_tree(b, p, h=8.0, r=2.6, seed=0, m_='green', n=100, size=None):
         e = p + (math.cos(a) * r * .60, math.sin(a) * r * .60, h * q.uniform(.50, .70))
         b.tube([tuple(fork + (top - fork) * (i % 3) * .2), tuple(e)], [.07, .03], mat('bark'), 3, caps=False)
         ends.append((e, r * q.uniform(.46, .58)))
-    V = sum(c ** 2 for _, c in ends)
-    for e, c in ends:
-        m = round(n * c ** 2 / V)
-        d = q.normal(size=(m, 3))
-        d /= np.linalg.norm(d, axis=1, keepdims=True)
-        d *= q.uniform(.15, 1.0, m)[:, None] ** .55
-        b.leaves(e + d * (c, c, c * .78), size or r * .42, m_, .30, tone=np.clip(.45 + .45 * d[:, 2], 0, 1))
+    foliage(b, ends, n, size or r * .12, m_, r * .32, seed, .78, twigs=False)
 
 
 def thicket(b, x0, x1, y0, y1, z, h, n, m_='bushy', seed=0):
@@ -1510,6 +1575,12 @@ def export(name, obs):
     before = set(bpy.data.objects)                                               # (its shapes then compressed, as street.glb's)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
+    first = {}                                                                    # (the trees of a grove keep one shape between them)
+    for o in sorted((o for o in new if o.type == 'MESH'), key=lambda o: o.name):
+        co = np.empty(len(o.data.vertices) * 3, np.float32)
+        o.data.vertices.foreach_get('co', co)
+        k = (len(co), len(o.data.polygons)) + tuple(np.round(co[:30], 3)) + tuple(np.round(co[-30:], 3))
+        o.data = first.setdefault(k, o.data)
     bpy.ops.object.select_all(action='DESELECT')
     for o in new:
         o.select_set(True)
