@@ -19,6 +19,7 @@ THE NAMES TO ANIMATE (each its own object; a screen is one flat quad, UV 0..1 fr
   light_neon_painted       the pink tube seen through the door
   light_neon_wall_violet, light_neon_wall_pink, light_neon_back, light_neon_ceiling_1 .. 4   the room's other tubes
   light_blade_frame, light_blade_kana   the upright sign by the door
+  light_vend                            the tube in the drinks machine
   light_claw_1, light_claw_2   the claw machines' lit parts (1: the painted one)
   arcade_solo_*            what the big building and the ramen shop hide (the store behind the slanting partition): only when the
                            arcade is shown alone; lights named arc_solo_* go with them
@@ -947,15 +948,17 @@ def gacha(g, M, cols=2, rows=2):
 
 def vending(g, M):
     g.push(M); w, d, h = .95, .68, 1.83
-    g.box(P['vred'], 0, w, .03, d, .06, h, .02); g.box(P['white'], .012, w - .012, .018, .04, .1, .8, .008); g.box(P['white'], .012, w - .012, .018, .04, 1.755, h - .012, .008); g.box(P['black'], .03, w - .03, .06, d, 0, .07, .004); [g.cyl(P['steel'], (x_, y_, 0), (x_, y_, .06), .03, 12) for x_ in (.08, w - .08) for y_ in (.1, d - .08)]; g.cyl(P['chrome'], (w - .035, .02, 1.05), (w - .035, .004, 1.05), .014, 12); [g.cyl(P['steel'], (.008, .02, z_), (.008, .02, z_ + .09), .011, 10) for z_ in (.3, 1.0, 1.6)]; g.box(P['vendl'], .06, w - .06, .025, .034, .82, 1.72, .002); g.box(P['alu'], .04, w - .04, .015, .035, 1.72, 1.75, .003)
+    [g.box(P['vred'], *v, .012) for v in ((0, w, .03, d, .06, .8), (0, w, .03, d, 1.75, h), (0, .05, .03, d, .78, 1.77), (w - .05, w, .03, d, .78, 1.77), (.04, w - .04, .5, d, .78, 1.77))]; [g.box(P['white'], *v, 0) for v in ((.05, .056, .03, .5, .8, 1.75), (w - .056, w - .05, .03, .5, .8, 1.75), (.05, w - .05, .03, .5, .8, .806), (.05, w - .05, .03, .5, 1.744, 1.75))]; part('light_vend', g).box(P['white_l'], .08, w - .08, .04, .07, 1.725, 1.742, .003); g.box(P['white'], .012, w - .012, .018, .04, .1, .8, .008); g.box(P['white'], .012, w - .012, .018, .04, 1.755, h - .012, .008); g.box(P['black'], .03, w - .03, .06, d, 0, .07, .004); [g.cyl(P['steel'], (x_, y_, 0), (x_, y_, .06), .03, 12) for x_ in (.08, w - .08) for y_ in (.1, d - .08)]; g.cyl(P['chrome'], (w - .035, .02, 1.05), (w - .035, .004, 1.05), .014, 12); [g.cyl(P['steel'], (.008, .02, z_), (.008, .02, z_ + .09), .011, 10) for z_ in (.3, 1.0, 1.6)]; g.box(P['vendl'], .06, w - .06, .488, .498, .81, 1.74, .002); g.box(P['alu'], .04, w - .04, .015, .035, 1.72, 1.75, .003)
     r = random.Random(3)
     for j in range(3):
-        z = .88 + j * .28; g.box(P['alu'], .05, w - .05, .0, .03, z - .035, z, .003)
+        z = .88 + j * .28; g.box(P['alu'], .05, w - .05, -.002, .03, z - .035, z, .003); g.box(P['alu'], .056, w - .056, .03, .486, z - .012, z, .002)
         for i in range(11):
             x = .1 + i * .075; m = P[('red', 'blue', 'green', 'yellow', 'white', 'orange')[r.randrange(6)]]
-            if j % 2: g.lathe(m, (x, -.03 + .03, z), (0, 0, 1), [(.026, 0), (.03, .008), (.03, .1), (.025, .115)], 12)
-            else: g.lathe(m, (x, 0, z), (0, 0, 1), [(.028, 0), (.028, .12), (.012, .15), (.012, .175)], 12)
-            g.lathe(P[('paper', 'yellow', 'white')[(i * 5 + j * 2) % 3]], (x, 0, z + .035), (0, 0, 1), [(.0305, 0), (.0308, .002), (.0308, .04), (.0305, .042)], 12); g.box(P['paper'], x - .02, x + .02, -.006, -.002, z - .012, z - .001, 0)
+            for y_ in (.04, .15, .26, .37):
+                if j % 2: g.lathe(m, (x, y_, z), (0, 0, 1), [(0, 0), (.026, 0), (.03, .008), (.03, .1), (.025, .115), (0, .114)], 12)
+                else: g.lathe(m, (x, y_, z), (0, 0, 1), [(0, 0), (.028, 0), (.028, .12), (.012, .15), (.012, .175), (0, .175)], 12)
+                g.lathe(P[('paper', 'yellow', 'white')[(i * 5 + j * 2) % 3]], (x, y_, z + .035), (0, 0, 1), [(.0305, 0), (.0308, .002), (.0308, .04), (.0305, .042)], 12)
+            g.box(P['paper'], x - .02, x + .02, -.006, -.002, z - .012, z - .001, 0)
             g.box(P['ledr' if (i + j) % 5 == 0 else 'ledg'], x - .014, x + .014, -.004, .004, z - .026, z - .012, .001)
     g.box(P['glass'], .05, w - .05, -.04, -.036, .82, 1.74, 0)
     for x in (.04, w - .06): g.box(P['white'], x, x + .02, -.045, .03, .8, 1.76, .004)
@@ -1135,8 +1138,11 @@ def facade(col):
         y1 = y0 + .82
         for a, b in ((y0, y0 + .05), (y1 - .05, y1)): g.box(P['stile'], x, x + .035, a, b, SILL + .006, 2.44, .005)
         for a, b in ((SILL + .006, SILL + .12), (2.38, 2.44)): g.box(P['stile'], x, x + .035, y0, y1, a, b, .005)
-        g.box(P['rubber'], x + .010, x + .024, y0 + .048, y0 + .056, SILL + .12, 2.38, .001); g.box(P['rubber'], x + .010, x + .024, y1 - .056, y1 - .048, SILL + .12, 2.38, .001); g.pic(P['smudge'], (x + .0125, y1 - .05, 1.7), (x + .0125, y0 + .05, 1.7), (x + .0125, y0 + .05, .35), (x + .0125, y1 - .05, .35)); g.box(P['glass'], x + .014, x + .02, y0 + .05, y1 - .05, SILL + .12, 2.38, 0); g.tube(P['chrome'], [(x, y1 - .025, .95), (x - .04, y1 - .025, .95), (x - .04, y1 - .025, 1.35), (x, y1 - .025, 1.35)], .009, 8, .02)
-        g.pic(P['led'], (x + .012, y1 - .1, 1.72), (x + .012, y0 + .12, 1.72), (x + .012, y0 + .12, 1.6), (x + .012, y1 - .1, 1.6)); g.pic(P['pos14'], (x + .012, y1 - .3, 1.42), (x + .012, y0 + .28, 1.42), (x + .012, y0 + .28, 1.1), (x + .012, y1 - .3, 1.1))
+        g.box(P['rubber'], x + .010, x + .024, y0 + .048, y0 + .056, SILL + .12, 2.38, .001); g.box(P['rubber'], x + .010, x + .024, y1 - .056, y1 - .048, SILL + .12, 2.38, .001); g.box(P['glass'], x + .014, x + .02, y0 + .05, y1 - .05, SILL + .12, 2.38, 0); g.tube(P['chrome'], [(x, y1 - .025, .95), (x - .04, y1 - .025, .95), (x - .04, y1 - .025, 1.35), (x, y1 - .025, 1.35)], .009, 8, .02)
+    dots = Px(41, 7, '#000000').txt(2, 1, 'OPEN 10-24', '#ffffff').a[..., 0] > .5; yc, xd = D0 + .47, X + .17; g.box(P['black'], xd, xd + .07, yc - .46, yc + .46, 2.27, 2.45, .008); g.box(P['steel'], xd - .006, xd + .004, yc - .47, yc + .47, 2.445, 2.46, .003); g.box(P['steel'], xd - .006, xd + .004, yc - .47, yc + .47, 2.26, 2.275, .003)
+    for v, u in np.argwhere(np.ones_like(dots)): g.ball(P['ledr' if dots[v, u] else 'acdark'], (xd - .002, yc + .43 - u * .0215, 2.425 - v * .0215), .0085, (.7, 1, 1), 8)
+    for y_ in (yc - .38, yc + .38): g.cyl(P['steel'], (xd + .035, y_, 2.45), (xd + .035, y_, CEIL if CEIL < 3.3 else 3.2), .008, 8)
+    g.tube(P['rubber'], [(xd + .06, yc + .4, 2.44), (xd + .09, yc + .42, 2.6), (xd + .05, yc + .4, CEIL)], .005, 8, .05)
     # downpipe with its straps, hopper, shoe and guard
     y, x = 7.27, X - .026; g.cyl(P['pipe'], (x, y, .16), (x, y, 3.13), .0105, 12, .001)
     for y_ in (5.32, 4.55): g.box(P['black'], X - .0015, X + .002, y_ - .003, y_ + .003, 2.6, 3.2, 0)
@@ -1144,7 +1150,7 @@ def facade(col):
     g.box(P['steel'], X - .03, X, 5.06, 5.16, 2.78, 2.9, .006); g.tube(P['steel'], [(X - .012, 5.11, 2.9), (X - .012, 5.11, 3.2)], .007, 8); g.tube(P['steel'], [(X - .012, 5.16, 2.84), (X - .012, 5.77, 2.84)], .007, 8)
     # the little camera on the wall, right of the pipe
     g.cyl(P['black'], (X, 7.172, 3.06), (X - .018, 7.172, 3.06), .026, 14); g.ball(P['lens'], (X - .026, 7.172, 3.052), .022, seg=14); g.ball(P['white'], (X - .046, 7.168, 3.06), .0025, seg=6)
-    g.box(P['black'], X - .035, X - .012, 4.1, 4.4, 1.35, 1.75, .006); g.pic(P['pos3'], (X - .037, 4.385, 1.735), (X - .037, 4.115, 1.735), (X - .037, 4.115, 1.365), (X - .037, 4.385, 1.365))
+    g.box(P['black'], X - .035, X - .012, 4.1, 4.4, 1.35, 1.75, .006); g.pic(P['pos14'], (X - .037, 4.385, 1.735), (X - .037, 4.115, 1.735), (X - .037, 4.115, 1.365), (X - .037, 4.385, 1.365))
     # the pier between this house and the next, and the slit behind it
     g.box(P['plasterD'], 4.48, 5.0, 7.6, 7.635, .15, 2.96, .008); g.box(P['plasterD'], 4.62, 5.0, 7.63, 7.8, .15, 2.96, .004); g.box(P['plasterD'], 4.465, 5.0, 7.585, 7.64, .15, .225, .008); g.box(P['steel'], 4.465, 5.0, 7.59, 7.64, 2.93, 2.97, .006)
     for z in (1.02, 1.9): g.box(P['black'], 4.482, 4.99, 7.5993, 7.603, z, z + .003, 0)
@@ -1387,12 +1393,12 @@ def pendant(g, x, y, z, m='copper'): g.cyl(P['black'], (x, y, 6.0), (x, y, z + .
 
 
 def upstairs(g):
-    """Three real rooms behind the upper windows: the manager's office, a room with mats, a kitchen."""
+    """Three real rooms behind the upper windows: the manager's office open on a corner with mats, and the kitchen."""
     f, c = 3.55, 6.0; xa, xb, ya, yb = XU + .1, XB - .1, Y0 + .1, Y1 - .1
     g.box(P['white'], xa, xb, ya, yb, c, c + .05, 0); g.box(P['wood'], xa, xb, ya, yb, 3.48, 3.5, 0)
     for k in range(24): g.box(P['plank'], xa + k * .155, min(xb, xa + (k + 1) * .155 - .002), ya, yb, 3.5, f, .002)
-    g.box(P['ivory'], 8.5, 8.58, ya, yb, f, c, 0); g.box(P['ivory'], xa, 8.5, 5.8, 5.88, f, c, 0)
-    for v in ((xa, 8.5, 5.78, 5.8), (xa, 8.5, 5.88, 5.9), (8.48, 8.5, ya, 5.8), (8.58, 8.6, ya, yb)): g.box(P['wood'], *v, f, f + .09, .003)
+    g.box(P['ivory'], 8.5, 8.58, ya, yb, f, c, 0); g.box(P['ivory'], 7.0, 8.0, 5.81, 5.87, f + .12, 5.68, .004); [g.box(P['wood'], x, x + .05, 5.8, 5.88, f, 5.72, .006) for x in (6.95, 8.0)]; g.box(P['wood'], 6.95, 8.05, 5.8, 5.88, 5.68, 5.73, .006); g.box(P['wood'], 7.0, 8.0, 5.8, 5.88, f + .08, f + .13, .004); [g.box(P['wood'], x, x + .05, 5.64, 6.04, f, f + .05, .008) for x in (6.95, 8.0)]; g.box(P['wood'], xa, 8.5, 5.78, 5.9, c - .16, c, .01)
+    for v in ((8.48, 8.5, ya, yb), (8.58, 8.6, ya, yb)): g.box(P['wood'], *v, f, f + .09, .003)
     # office: desk with its machine, chair, files, board of notes, lamp, plant
     g.box(P['wood'], 6.95, 8.35, 5.18, 5.77, 4.25, 4.29, .006); g.box(P['steel'], 7.0, 7.35, 5.22, 5.74, f, 4.25, .008); [g.box(P['chrome'], 7.12, 7.23, 5.205, 5.22, z, z + .012, .003) for z in (3.75, 3.95, 4.15)]; [g.box(P['steel'], 8.28, 8.32, y, y + .04, f, 4.25, .004) for y in (5.22, 5.7)]
     g.box(P['black'], 7.6, 8.16, 5.6, 5.64, 4.42, 4.78, .008); g.box(P['black'], 7.84, 7.92, 5.56, 5.68, 4.29, 4.44, .006); screen_quad(g, P['scr2'], (7.62, 5.598, 4.76), (8.14, 5.598, 4.76), (8.14, 5.598, 4.44), (7.62, 5.598, 4.44)); g.box(P['white'], 7.66, 8.1, 5.28, 5.42, 4.29, 4.308, .005); g.ball(P['black'], (8.2, 5.34, 4.3), .025, (1, 1.5, .6))
@@ -1478,7 +1484,7 @@ def sides(col):
     for x in (6.1, 8.0): g.box(P['black'], x - .004, x + .004, Y0 - .002, Y0 + .01, .46, 3.3, 0)
     for y in (6.35, 8.9): g.box(P['black'], X1 - .01, X1 + .002, y - .004, y + .004, .46, 3.5, 0)
 
-    # the wing's metal roof: pans and standing seams falling to the back, fascias, gutter, skylight
+    # the wing's metal roof: pans and standing seams falling to the back, fascias, gutter, a shut steel hatch
     za, zb = 3.41, 3.36; zz = lambda x: za + (x - 4.58) / (XB + .15 - 4.58) * (zb - za)
     g.prism(P['steel'], (0, Y1, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), [(4.61, 3.3), (XB + .1, 3.3), (XB + .1, zz(XB + .1) - .01), (4.61, zz(4.61) - .01)], Y2 + .08 - Y1, .004)
     n = 10; w = (Y2 + .12 - Y1) / n
@@ -1491,7 +1497,7 @@ def sides(col):
     g.tube(P['gutter'], [(XB + .22, Y1 + .02, 3.28), (XB + .22, Y2 + .1, 3.28)], .05, 14); 
     g.tube(P['pvc'], [(XB + .22, 7.42, 3.26), (XB + .22, 7.42, 3.16), (XB + .05, 7.42, 3.04), (XB + .05, 7.42, .3), (XB + .13, 7.42, .2)], .028, 12); g.cyl(P['gutter'], (XB + .22, 7.42, 3.2), (XB + .22, 7.42, 3.255), .042, 14); g.box(P['steel'], XB + .06, XB + .26, 7.32, 7.52, .15, .162, .003); [g.box(P['black'], XB + .08 + q * .03, XB + .095 + q * .03, 7.34, 7.5, .16, .165, 0) for q in range(6)]; [g.cyl(P['steel'], (XB + .05, 7.42, z), (XB + .05, 7.42, z + .025), .034, 12, .003) for z in (.9, 2.0, 2.9)]
     for y in [7.55 + i * .75 for i in range(6)]: g.box(P['steel'], XB, XB + .2, y - .01, y + .01, 3.3, 3.325, .002)
-    g.box(P['alu'], 7.0, 8.1, 8.6, 9.6, 3.35, 3.58, .01); g.box(P['glass'], 7.06, 8.04, 8.66, 9.54, 3.575, 3.595, .004); g.box(P['alu'], 7.54, 7.56, 8.62, 9.58, 3.58, 3.605, .002)
+    g.box(P['alu'], 7.0, 8.1, 8.6, 9.6, 3.35, 3.58, .01); g.box(P['metalroof'], 6.97, 8.13, 8.57, 9.63, 3.58, 3.625, .012); [g.box(P['metalroof'], 7.1 + q * .27, 7.16 + q * .27, 8.66, 9.54, 3.62, 3.64, .006) for q in range(4)]; [g.cyl(P['steel'], (8.13, y, 3.6), (8.13, y + .14, 3.6), .016, 10) for y in (8.75, 9.3)]; g.tube(P['steel'], [(7.0, 8.98, 3.62), (7.0, 8.98, 3.68), (7.0, 9.22, 3.68), (7.0, 9.22, 3.62)], .008, 8, .02); g.box(P['brass'], 6.95, 6.975, 9.06, 9.14, 3.5, 3.58, .005)
     for x, y, r in ((8.9, 9.2, .09), (9.6, 10.4, .11)): g.cyl(P['alu'], (x, y, 3.3), (x, y, 3.95), r, 18); g.lathe(P['alu'], (x, y, 3.93), (0, 0, 1), [(r * 1.9, 0), (r * 1.9, .02), (r * .5, .1), (.01, .11)], 18)
     outdoor(g, T(8.6, 7.72, 3.52)); [g.box(P['conc'], 8.65 + q * .55, 8.8 + q * .55, 7.70, 8.06, 3.38, 3.505, .008) for q in (0, 1)]
 
@@ -1622,10 +1628,9 @@ def lights(col):
     A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#ece8b4', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('solo_lampw', 'POINT', (AX - .25, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
-    for k, (x, y, z, w_) in enumerate(((7.07, Y0 - .28, 1.85, 9), (8.75, Y0 - .28, 1.9, 7), (XB + .28, 8.2, 1.8, 9), (XB + .28, 10.0, 1.9, 7), (8.4, Y2 + .28, 1.85, 9), (6.4, Y2 + .28, 1.9, 7), (XU - .35, 5.05, 5.2, 7), (XU - .35, 6.5, 5.2, 5), (XB + .3, 5.15, 5.0, 8), (7.8, Y0 - .3, 5.0, 9), (8.3, Y1 + .35, 5.0, 1.2))): A('win%d' % k, 'POINT', (x, y, z), '#ffca8c', w_, .25)
     for k, (p_, c_) in enumerate(GLOWS): A('scr%d' % (k + 1), 'POINT', p_, {'0': '#30e8e0', '1': '#ff50c0', '2': '#6080ff', '3': '#ff9a60', '4': '#80e0ff', '5': '#b070ff', '6': '#ff60d8'}[c_], .55, .06)
     A('office', 'AREA', (7.5, 4.95, 5.9), '#ffcf98', 22, 1.1); A('officeS', 'POINT', (7.5, 4.9, 5.33), '#ffc88a', 11, .06); A('kitchen', 'POINT', (9.62, 5.5, 5.05), '#ffd8a8', 15, .06); A('kitchenA', 'AREA', (9.35, 5.7, 5.9), '#ffe0b8', 14, 1.0); A('mats', 'POINT', (7.37, 6.55, 5.44), '#ffc890', 8, .19); A('matsA', 'AREA', (7.5, 6.6, 5.92), '#ffd8a8', 16, 1.1); A('solo_store', 'POINT', (5.4, 10.1, 2.55), '#ffd8a0', 30, .06); A('solo_store2', 'AREA', (5.35, 9.2, 3.1), '#ffe0b8', 16, .8)
-    A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
+    A('vendin', 'AREA', (5.475, 3.58, SW + 1.7), '#f0f4ff', 9, .8, sy=.35); A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
 
 
 F = {}
@@ -1690,7 +1695,7 @@ def dusk(front):
 
 
 SHOTS = {  # name: (eye, target, lens, size)
-    'hero': ((-1.9, .5, 2.1), (6.0, 6.5, 2.75), 30, (1280, 960)), 'roof': ((-1.0, 1.0, 6.4), (5.6, 6.0, 3.3), 45, (1280, 960)),
+    'vend': ((4.1, 1.55, 1.75), (5.6, 3.7, 1.25), 28, (1280, 960)), 'hero': ((-1.9, .5, 2.1), (6.0, 6.5, 2.75), 30, (1280, 960)), 'roof': ((-1.0, 1.0, 6.4), (5.6, 6.0, 3.3), 45, (1280, 960)),
     'close': ((3.0, 4.9, 1.75), (5.4, 6.9, 2.0), 22, (1280, 960)), 'back': ((17.9, -1.0, 5.6), (7.9, 7.2, 3.55), 32, (1280, 960)),
     'a1': ((-3.9, 1.6, 2.5), (6.9, 7.0, 2.75), 31, (1280, 960)), 'a2': ((4.6, -6.6, 4.2), (7.3, 6.0, 2.9), 34, (1280, 960)), 'a3': ((17.0, 17.0, 7.2), (7.7, 7.4, 3.2), 32, (1280, 960)),
     'inside': ((5.35, 4.9, 1.75), (8.6, 9.4, 1.25), 20, (1280, 960)), 'inside2': ((8.7, 9.7, 1.8), (6.2, 5.0, 1.2), 20, (1280, 960)), 'sign': ((3.55, 5.75, 2.3), (4.62, 6.35, 2.85), 32, (1280, 960))}
