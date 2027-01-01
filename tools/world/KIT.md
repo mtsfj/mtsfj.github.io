@@ -102,7 +102,8 @@ on four cores; `size=1024, samples=6` takes 4, for a try.
   under 1 MB a building at `size=1536, samples=9`, 5 minutes. Without it the part can be walked round.
 - Stains laid on a wall: give their material `m['kit_film'] = True`, they go into the wall's picture. Clear panes made without
   the kit: `m['kit_glass'] = 'clear'`. Objects named `light_*` stay apart, `screen_*` keep their own small picture.
-- `proofs/viewer_demo/` is the right side of the street done so, a page on its own (in French) to put on any https server.
+- `proofs/viewer_demo/` is the whole street done so, a page on its own (in French) to put on any https server; `street/` holds
+  the scripts that assemble and bake it.
 
 **`viewer/`, the trial page.** Serve the repository and open `tools/world/viewer/?dir=folder/`: it shows every `.glb` of the
 folder (from `manifest.json`, which `bake_glb` writes) from the painting's exact camera, through a window: the glass is a

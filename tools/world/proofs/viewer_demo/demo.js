@@ -140,6 +140,7 @@
           (o.name[0] === 's' ? info.screens : info.lights).push(o.name);
           if (o.isMesh) o.material = o.material.clone();
         }
+        if (/^tree_/.test(o.name)) o.renderOrder = 1;                           // (after the panes, which would be laid over the leaves before them)
         if (o.isMesh && o.material.name === 'halo') {                             // (the lamps' halos, added to what is there, at their lamps' depth)
           o.material.blending = T.AdditiveBlending; o.material.depthTest = o.material.depthWrite = false; o.renderOrder = 5;
         }
