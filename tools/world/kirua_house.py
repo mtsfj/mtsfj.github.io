@@ -96,6 +96,8 @@ def siding_mat(name, top, foot, z0, course, warm=(1.0, 1.0, 1.0), lift=(5.7, 6.6
             c = g.mix(g.m('MULTIPLY', g.m('MULTIPLY', on, fall), g.m('MULTIPLY', line, .62)), c, tuple(top * 0.35))
         ao = g.n('ShaderNodeAmbientOcclusion', {'Distance': 0.20}, samples=3, only_local=False).outputs['AO']
         c = g.mix(g.step(ao, 0.6, 0.15, 0.0, 0.4), c, tuple(top * 0.35))
+        if name in ('siding_far', 'wing_near', 'siding_back', 'wing_back'):
+            c = g.v('SCALE', c, g.step(g.m('ADD', z, g.m('MULTIPLY', cloud, .9)), 2.9, 4.5, .55, 1.0))            # (damp at its foot)
         c = g.v('SCALE', c, g.step(z, lift[0], lift[1], 1.0, lift[2]))                       # (paler where the eave kept the sun off it)
         h = g.m('ADD', g.m('MULTIPLY', fib, 0.7), g.m('MULTIPLY', spk, 0.3))
         nrm = g.n('ShaderNodeBump', {'Strength': 0.75, 'Distance': 0.0028, 'Height': h}).outputs[0]
@@ -165,7 +167,7 @@ def image_mat(name, a, emit=1.0, diffuse=0.0, soft=False, pure=False):
         ip = 'Linear' if soft else 'Closest'
         t2 = g.n('ShaderNodeTexImage', {'Vector': uv}, image=light, interpolation=ip).outputs[0]
         b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': tuple(float(v) for v in kit.srgb_to_lin(plain.reshape(-1, 3).mean(0)) * diffuse), 'Roughness': 0.35,
-                                             'Specular IOR Level': 0.25, 'Emission Color': t2, 'Emission Strength': k})
+                                             'Specular IOR Level': 0.25 if diffuse else 0.0, 'Emission Color': t2, 'Emission Strength': k})
         if diffuse and nm == name:
             g.set(b.inputs['Base Color'], g.v('SCALE', g.n('ShaderNodeTexImage', {'Vector': uv}, image=p8, interpolation=ip).outputs[0], diffuse))
         g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
@@ -187,6 +189,29 @@ def image_mat(name, a, emit=1.0, diffuse=0.0, soft=False, pure=False):
     mt['picture'] = emit
     WEB[name] = material(name + '_web', p8, emit)
     return mt
+
+
+def pure_light(hexa, k=1.0):
+    """a lamp's glowing face and nothing else: no light falling on it makes it pale"""
+    e, rest = kit.vivid_split(hexa)
+
+    def make(mt, g):
+        g.nt.links.new(g.n('ShaderNodeEmission', {'Color': e, 'Strength': k}).outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        kit._vivid_out(g, rest, k)
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'], mt['kit_emit'] = (.1, .1, .1), .5, 0.0, [v * k for v in e]
+    return kit._cached('pure_light', (hexa, k), make)
+
+
+def matte(col):
+    """a clean painted ceiling: one colour, a breath of grain"""
+    c = kit.colour(col)
+
+    def make(mt, g):
+        n = g.noise(g.n('ShaderNodeTexCoord').outputs['Object'], 60, 3, .7)
+        b = g.n('ShaderNodeBsdfPrincipled', {'Base Color': g.v('SCALE', c, g.m('ADD', .95, g.m('MULTIPLY', n, .10))), 'Roughness': .9, 'Specular IOR Level': .1})
+        g.nt.links.new(b.outputs[0], g.n('ShaderNodeOutputMaterial').inputs[0])
+        mt['kit_colour'], mt['kit_rough'], mt['kit_metal'] = c, .9, 0.0
+    return kit._cached('matte', c, make)
 
 
 def mats():
@@ -215,8 +240,8 @@ def mats():
         under=kit.painted_wood('#1c2936', wear=0, flakes=0, grime=.2, streaks=0, rough=.9, spec=0),
         soffit=kit.painted_wood('#0e1a18', wear=.25, wear_col=(.012, .022, .022), flakes=0, grime=.25, streaks=0, tone=.9, vary=.3, rough=.9, spec=0),
         black=kit.plaster('#0a1210', grime=0, wear=0, streaks=0, spec=0),
-        tile=kit.kawara('#454f62', spec=.4, rough=.42, metal=.25, coat=.15, tone=.30, vary=.2, flakes=.03, wear=.75, wear_width=.005, wear_col=(.17, .21, .29), grime=.5),
-        tile_back=kit.kawara('#77859c', spec=.4, rough=.42, metal=.25, coat=.15, tone=.30, vary=.2, flakes=.03, wear=.75, wear_width=.005, wear_col=(.22, .27, .36), grime=.5),
+        tile=kit.kawara('#454f62', spec=.4, rough=.36, metal=.30, coat=.25, tone=.52, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.17, .22, .32), grime=.5),
+        tile_back=kit.kawara('#77859c', spec=.4, rough=.36, metal=.30, coat=.25, tone=.50, vary=.28, flakes=.07, wear=.9, wear_width=.008, wear_col=(.28, .35, .48), grime=.5),
         copper=kit.painted_metal('#a8543f', wear=.25, rough=.5, coat=0, metal=.1, wear_col=(.5, .2, .14)),
         corner=kit.painted_wood('#1e2c30', wear=.2, flakes=0),
         slate=kit.painted_wood('#343c58', wear=.3, flakes=.05),
@@ -226,7 +251,7 @@ def mats():
         pipe=kit.painted_metal('#7284bc', wear=.15, rough=.45, coat=0),
         pipe_dark=kit.painted_metal('#121a22', wear=.15, rough=.5, coat=0),
         wallr=kit.plaster('#a87658', grime=.25, wear=.1, streaks=0, splash=0, vary=.07, bump=.25),
-        ceil=kit.plaster('#905c46', grime=.05, wear=0, streaks=0, splash=0, vary=.02, bump=.15),
+        ceil=matte('#a06a50'),
         cove=kit.varnished_wood('#2e130d', coat=0, rough=.7, grime=.2, streaks=0, splash=0),
         floorr=kit.varnished_wood('#7a4a2c', coat=.2, rough=.5, streaks=0, splash=0, tone=.6),
         walnut=kit.varnished_wood('#4a2a1c', coat=.15, rough=.5, streaks=0, splash=0, grime=.3),
@@ -633,16 +658,19 @@ def roofs(c):
     L, n = xe - XRET, 3
     hz = lambda y: 6.566 + (y - ynear + .015) * TAN
     joints_ = (XRET, -5.040, -4.775, xe)
-    for k in range(n):
-        ya, yb = ynear - .015 + k * L / n - (.018 if k else 0), ynear - .015 + (k + 1) * L / n
-        for x0_, x1_ in zip(joints_, joints_[1:]):
-            lim = lambda y: min(x1_, xe - (y - ynear))
-            if lim(ya) < x0_ + .01:
-                continue
-            up, th = (.014 if k else 0), (.030 if k else .060)
-            V = [(x0_ + .002, ya, hz(ya) + up), (max(x0_ + .004, lim(ya) - .002), ya, hz(ya) + up), (max(x0_ + .004, lim(yb) - .002), yb, hz(yb)), (x0_ + .002, yb, hz(yb))]
-            V += [(x, y, z - th) for x, y, z in V]
-            b.add(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], R['tile'], kc=V, edge=np.full((24, 4), .02))
+
+    def clip2(v):
+        v = v.copy()
+        edge = ynear + (xe - v[:, 0]) - .050
+        ok = (v[:, 1] < edge - .015).any()
+        ny = np.minimum(v[:, 1], np.minimum(edge, YN + .12))
+        v[:, 2] += (ny - v[:, 1]) * TAN
+        v[:, 1] = ny
+        v[:, 0] = np.clip(v[:, 0], XRET, xe + .01)
+        return v, ok
+    tiles(b, slope_frame(XRET, ynear + .012, ze - .040, '-Y'), L, L / cs, clip2, eave=False, roll=.024)
+    for x0_, x1_ in zip(joints_, joints_[1:]):                                # the eave tiles' front edge, straight as painted
+        b.box(x0_ + .002, x1_ - .002, ynear - .016, ynear + .030, 6.506, 6.566, R['tile'], .005)
     for x_ in joints_[1:3]:
         q_ = xe - x_ - .03
         run_of_caps(b, (x_ + .014, ynear - .022, hz(ynear) - .006), (x_ + .014, ynear + q_, hz(ynear + q_) - .006), .013, .22)
@@ -938,8 +966,8 @@ def picture_mountain(w=132, h=112):
     a[m] = (56, 42, 54)
     a[m & (X > .58) & (Y > ridge_ + .05)] = (48, 37, 48)
     snow = m & (Y < top + .095 + .014 * np.sin(X * 60))
-    a[snow] = (206, 156, 124)
-    a[snow & (X > .575)] = (150, 104, 92)
+    a[snow] = (172, 114, 80)
+    a[snow & (X > .575)] = (134, 86, 70)
     for y0, col in ((.74, (78, 48, 52)), (.80, (92, 54, 48))):                       # mist, then the fields
         a[(np.abs(Y - y0 - .01 * np.sin(X * 30)) < .018) & m] = col
     hill = Y > .80 - .16 * np.exp(-((X - .16) / .20) ** 2) + .05 * np.sin(X * 9 + .6) + .012 * np.sin(X * 70)
@@ -1041,7 +1069,7 @@ def furniture(c):
     b.box(XW - .088, XW - .083, WIN[1], YR, WIN[2], WIN[3], R['wallr'], 0)
     cv = R['cove']
     for q in ((xr, xi, YR - .030, YR), (xr, xi, ya, ya + .030), (xr, xr + .030, ya, YR), (xi - .035, xi - .005, ya, YR)):
-        b.box(*q, ZC - .030, ZC + .002, cv, .003)
+        b.box(*q, ZC - .020, ZC + .002, cv, .003)
         b.box(*q, Z2, Z2 + .075, cv, .004)
     # the door in the back wall, ajar on the landing
     b.box(xr - .05, xr + .03, 11.89, 11.95, Z2, 6.26, R['walnut'], .004)
@@ -1054,17 +1082,17 @@ def furniture(c):
     # the round lamp by the far wall, recessed: its ring, its glowing disc, its cone of light
     lx, ly = on_depth(280, 254, 13.27)[:2]
     b.lathe([(.040, 0), (.044, 0), (.044, -.004), (.040, -.005)], R['ceil'], 32, m=Matrix.Translation((lx, ly, ZC)))
-    b.lathe([(0, 0), (.041, 0)][::-1], kit.emissive('#f6b030', 1.0), 32, m=Matrix.Translation((lx, ly, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
+    b.lathe([(0, 0), (.041, 0)][::-1], pure_light('#f2ac34'), 32, m=Matrix.Translation((lx, ly, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
     LC = (1.0, .60, .27)
-    b.light((lx, ly, ZC - .07), 8, LC, .05, 'SPOT', (0, .22, -1), 125)
+    b.light((lx, ly, ZC - .07), 5, LC, .05, 'SPOT', (0, .22, -1), 125)
     b.light((lx - .02, ly - .03, ZC - .09), 3.4, (1.0, .48, .13), .04)
-    b.light((-6.9, 12.0, 4.75), 16, (1.0, .60, .36), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
+    b.light((-6.9, 12.0, 4.75), 11, (1.0, .60, .36), (2.6, 2.2), 'AREA', (0, .15, 1))                 # (the floor's bounce)
     b.light((-6.5, 11.9, 5.25), 9, (1.0, .62, .33), (1.0, .9), 'AREA', (-.05, 1, -.05))              # (and the near walls', on the far one)
     b.light((-5.95, 10.95, 5.5), 17, (1.0, .72, .47), .15)                                           # (behind the curtain)
-    for (x, y, w) in ((-7.6, 12.9, 30), (-7.4, 10.6, 48), (-6.2, 10.9, 24)):
+    for (x, y, w) in ((-7.5, 12.7, 62), (-7.5, 10.9, 84), (-6.15, 10.9, 36)):
         b.lathe([(.060, 0), (.078, 0), (.078, -.008), (.064, -.010)], R['cream'], 24, m=Matrix.Translation((x, y, ZC)))
-        b.lathe([(0, 0), (.061, 0)][::-1], kit.emissive('#ffd060', 1.6), 24, m=Matrix.Translation((x, y, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
-        b.light((x, y, ZC - .08), w, LC, .07, 'SPOT', (0, 0, -1), 140)
+        b.lathe([(0, 0), (.061, 0)][::-1], pure_light('#f6b848'), 24, m=Matrix.Translation((x, y, ZC - .006)) @ Matrix.Diagonal((1, 1, -1, 1)))
+        b.light((x, y, ZC - .08), w, LC, .05, 'SPOT', (0, 0, -1), 104)
         b.light((x, y, ZC - .10), 2.6, (1.0, .50, .16), .04)
     b.done(coll=c)
 
@@ -1205,9 +1233,16 @@ def furniture(c):
                 w = r.uniform(.016, .034)
                 if y + w > y1 - .03:
                     break
-                h_ = hb + r.uniform(-.006, .006)
-                b.box(x0 + .05, x0 + .24 + r.uniform(-.01, .01), y, y + w - .001, z, z + h_, kit.cardboard(col), .0025)
-                b.box(x0 + .2402, x0 + .2412 + .011, y + .004, y + w - .005, z + h_ * tb, z + h_ * (tb + bd), kit.cardboard(bc), 0)
+                h_ = hb + r.uniform(-.022, .014)
+                last = _ and r.random() < .16 and y + w + .05 < y1 - .03
+                a_ = Matrix.Translation((0, y, z)) @ (Matrix.Rotation(math.radians(11), 4, 'X') if last else Matrix())
+                d_ = x0 + .225 + r.uniform(-.035, .025)
+                b.box(x0 + .05, d_, 0, w - .001, 0, h_, kit.cardboard(col), .0025, m=a_)
+                b.box(x0 + .052, d_ - .004, .002, w - .003, h_ - .002, h_ + .0005, kit.cardboard('#d8cdb4'), 0, m=a_)
+                if r.random() < .75:
+                    b.box(d_, d_ + .0008, .003, w - .004, h_ * tb, h_ * (tb + bd), kit.cardboard(bc), 0, m=a_)
+                if last:
+                    y += .045
                 y += w
     for y, s in ((10.85, .22), (11.3, .17)):
         b.box(x0 + .03, x0 + .28, y, y + .34, Z2 + hh - .0, Z2 + hh + s, kit.cardboard('#a9825a' if s > .2 else '#7a8a98'), .004)
@@ -1249,7 +1284,7 @@ def furniture(c):
     # on the door a jacket on its hook; a basket, a pile of comics and a cushion on the floor, a fern by the window, a ball
     b.tube([(xr + .01, 12.50, 5.90), (xr + .06, 12.50, 5.88), (xr + .07, 12.50, 5.93)], .006, R['steel'], 8)
     jk = kit.fabric('#33507a', streaks=0, thin=0)
-    b.sheet(lambda u, v: (xr + .045 + .05 * np.sin(u * 3.14) * (.5 + .5 * v) + .016 * np.sin(u * 21 + v * 3) * (.3 + v) + .008 * np.sin(u * 37 + v * 6) + .007 * np.sin(v * 17 + u * 9), 12.50 + (u - .5) * (.16 + .30 * np.minimum(1, v * 3.2)), 5.90 - v * (.78 + .03 * np.sin(u * 8)) - .10 * np.abs(u - .5) * (v < .5)), 64, 30, jk, .012)
+    b.sheet(lambda u, v: (xr + .045 + .06 * np.sin(u * 3.14) * (.5 + .5 * v) + .020 * np.maximum(0, np.sin(u * 15 + 1.5 * np.sin(v * 4))) * (.25 + v) + .012 * np.sin(v * 11 - u * 6) * np.abs(u - .5) + .016 * np.sin(u * 21 + v * 3) * (.3 + v) + .008 * np.sin(u * 37 + v * 6) + .007 * np.sin(v * 17 + u * 9), 12.50 + (u - .5) * (.16 + .30 * np.minimum(1, v * 3.2)), 5.90 - v * (.78 + .03 * np.sin(u * 8)) - .10 * np.abs(u - .5) * (v < .5)), 64, 30, jk, .012)
     b.sheet(lambda u, v: (xr + .085 + .018 * np.sin(u * 3.14), 12.50 + (u - .5) * .20, 5.915 - .050 * v - .05 * np.abs(u - .5) * 2 * v), 16, 5, jk, .014)             # its collar, its zip, its pockets
     b.tube([(xr + .112, 12.50, 5.84), (xr + .116, 12.505, 5.50), (xr + .108, 12.50, 5.16)], .0045, R['steel'], 6)
     for s in (-1, 1):
@@ -1725,6 +1760,13 @@ def fittings(c):
     b.box(-6.09, -5.91, Y - .085, Y, 4.55, 4.82, R['grey'], .01)
     b.done(coll=c)
     kit.vent(.34, .30, at=(-8.20, YW0 - .026, 7.15), face='-Y', coll=c, name='wing_vent_gable')
+    kit.wall_lamp('bell', watts=34, at=(-8.45, YF + .026, 4.05), face='+Y', coll=c, name='far_lamp')
+    b = Build('window_lights', 76)
+    b.light((-7.65, YF - .22, 5.75), 9, (1.0, .66, .34), .10)
+    b.light((-9.45, YF - .30, 3.70), 11, (1.0, .66, .34), .10)
+    b.light((-8.85, YW0 + .30, 6.25), 9, (1.0, .66, .34), .10)
+    b.box(-7.66, -7.64, YF - .225, YF - .223, 5.90, 5.902, R['cove'], 0)
+    b.done(coll=c)
     kit.vent(.34, .30, at=(-8.05, YF + .026, 6.95), face='+Y', coll=c, name='vent_gable')
     kit.vent(.20, .20, at=(-6.55, YF + .026, 3.55), face='+Y', coll=c, name='vent_far', kind='hood')
 
@@ -1745,6 +1787,9 @@ def build(coll=None):
     small_rooms(c)
     big_screen(c)
     fittings(c)
+    for o in c.all_objects:                                                   # (one sees the lamps, not the points that light for them)
+        if o.type == 'LIGHT':
+            o.visible_camera = False
     return c
 
 
