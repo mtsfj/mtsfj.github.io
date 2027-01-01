@@ -95,7 +95,7 @@ def build():
     f = dict(coll=c, face='-X')
     P = lambda uu, z, out=0.0: (XR - out, YC - uu, WALK + z)              # on the front: u, z over the walk, out to the road
 
-    cedar = kit.aged_boards(kit.albedo((1238, 530, 1262, 700), .62))
+    cedar = kit.aged_boards(kit.albedo((1238, 530, 1262, 700), .55))
     cedar_lit = kit.varnished_wood((1226, 600, 1234, 720))
     dark_wood = kit.varnished_wood('#2a1810')
     iron = kit.painted_metal('#1e2024')
@@ -106,7 +106,8 @@ def build():
     # the front: cedar boards, the door bay cut out (the lattice and the door go in it)
     bay = (u(BAY[1]), 0, u(BAY[0]), LAT_TOP - WALK)
     # (thin, 6 cm, so that through the door's far edge the painting's eye still sees into the room, as it does)
-    kit.boards_wall(W_FRONT, TOP, mat=cedar, board=0.12, thick=0.06, openings=[bay], at=P(0, 0), seed=1, name='front', **f)
+    kit.boards_wall(W_FRONT, TOP, mat=cedar, board=0.12, thick=0.06, gap=0.009, openings=[bay], at=P(0, 0), seed=1,
+                    name='front', **f)
     # the far side (C's party wall), the near side (by the arcade), the stepped back: the same boards
     kit.boards_wall(X_B - XR, TOP, mat=cedar, board=0.12, thick=0.12, at=((XR + X_B) / 2, D_FAR, WALK), face='+Y',
                     openings=[(-.1, 2.6, .5, 3.1)], coll=c, seed=2, name='side_far')
@@ -145,8 +146,18 @@ def build():
     # ================================================================================================ the front
     # the lit lattice over the door (x 1157..1226: 18 lit gaps before a recessed paper panel)
     lw = BAY[1] - BAY[0]
-    kit.lattice(lw, LAT_TOP - BAY_TOP, pitch=lw / 19, bar=0.02, depth=0.06, frame=dark_wood, back='#ffe0b0',
-                at=P(u((BAY[0] + BAY[1]) / 2), BAY_TOP - WALK, -0.03), name='lattice', **f)
+    tr = kit.Build('lattice', 13)
+    ld0, ld1, lh0, lh1 = BAY[0] + .04, BAY[1] - .04, BAY_TOP + .02, LAT_TOP - .02
+    for (a, b) in ((BAY[0], ld0), (ld1, BAY[1])):                                          # its frame
+        tr.box(XR - .05, XR + .05, a, b, BAY_TOP, LAT_TOP, dark_wood, .004)
+    tr.box(XR - .05, XR + .05, BAY[0], BAY[1], LAT_TOP - .04, LAT_TOP, dark_wood, .004)
+    tr.box(XR - .05, XR + .05, BAY[0], BAY[1], BAY_TOP, BAY_TOP + .03, dark_wood, .004)
+    for i in range(1, 19):                                                                 # thin dark red slats, upright
+        dd = ld0 + (ld1 - ld0) * i / 19
+        tr.box(XR - .03, XR - .01, dd - .0075, dd + .0075, lh0, lh1, kit.varnished_wood('#4a1a12'), .002)
+    tr.box(XR + .02, XR + .025, ld0, ld1, lh0, lh1, kit.washi('#ffb890', 1.2), 0)          # the lit paper behind
+    tr.box(XR + .025, XR + .05, ld0, ld1, lh0, lh1, dark_wood, 0)
+    tr.done(coll=c)
     # the door bay: posts, head beam, sill, tracks, the sliding door (glass to x 1163..1224, a pale mullion at x 1174
     # running down through the lower panel, a mid rail at rows 658..665, a ribbed lower panel, pulls), the lit right jamb
     d = kit.Build('door', 7)
@@ -178,12 +189,13 @@ def build():
     d.box(x + .02, x + .025, a + sw, b - sw, z0 + .12, zm0, kit.varnished_wood('#3a1a10'), 0)
     for pd in (a + sw + .04, b - sw - .04):
         d.box(x - .006, x + .004, pd - .015, pd + .015, 1.0, 1.18, iron, .003)    # the pulls
-    d.light((XR + .3, BAY[0] + .15, 2.2), 10, (1.0, .58, .30), .02, 'SPOT', to=(-1, 0, -1.2), spread=90)   # (the room's light spilling out)
+    d.light((XR + .3, BAY[0] + .15, 2.2), 10, (1.0, .58, .30), .02, 'SPOT', to=(-1, 0, -1.2), spread=90)
+    d.light((XR - .25, (BAY[0] + BAY[1]) / 2, 2.2), 70, (1.0, .58, .30), .02, 'SPOT', to=(0, 0, -1), spread=80)   # (its pool on the step)   # (the room's light spilling out)
     ym = dcol(1174, XD)                                                              # the pale mullion
     d.box(XD - .008, XD + .036, ym - .012, ym + .012, z0 + .12, z1 - .07, pale, .003)
     d.done(coll=c)
     # the granite step (x 1119..1235, rows 727..762)
-    kit.step(BAY[1] - BAY[0] + 0.25, 0.34, 0.15, mat=kit.stone('#8a8490', wet=.9, wear=.8),
+    kit.step(BAY[1] - BAY[0] + 0.25, 0.34, 0.15, mat=kit.stone('#6a6270', wet=.95, wear=.8),
              at=P(u((BAY[0] + BAY[1]) / 2), -WALK + WALK), name='step', **f)
 
     # the noren on its rod (x 1150..1224, rows 508..595): three panels, slits from rows 540..546, 一 and 楽
@@ -191,7 +203,7 @@ def build():
     nd0, nd1 = dcol(1224, xn), dcol(1150, xn)
     n_top = H(1187, 508, xn)
     kit.noren(nd1 - nd0, n_top - H(1187, 595, xn), panels=3, colour='#8f1626', text_=' 一楽', text_colour='#e8dcd0',
-              text_h=0.16, slit=0.6, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
+              text_h=0.16, slit=0.6, folds=0.045, at=(xn, (nd0 + nd1) / 2, n_top), face='-X', coll=c, name='noren')
 
     # the sign: a straight lacquered box 0.27 m deep parallel to the front, its face on the painted corners (top-left
     # (1113, 392), bottom-left (1116, 442)), its near end by Ichiraku's corner; its emblem at (1129, 411); the neon from
@@ -228,7 +240,7 @@ def build():
 
     # the two gooseneck lamps on the piers (their shades at (1131, 511) and (1241, 483))
     for k, (col, row) in enumerate(((1131, 511), (1241, 483))):
-        reach = 0.20
+        reach = 0.26
         dl = dcol(col, XR - reach)
         kit.wall_lamp('bell', reach=reach, rise=0.14, watts=14.0, glow_='#f0a060',
                       at=(XR - 0.02, dl, H(col, row, XR - reach) + (0.12 if k == 0 else 0.04)),
@@ -282,6 +294,12 @@ def build():
     kit.pipes([[(0, -.04, 0.1), (0, -.04, 1.6), (.4, -.04, 1.6), (.4, -.04, TOP - .1)]], r=.025, mat=galv,
               at=(XR + .45, D_FAR, WALK), face='+Y', coll=c, name='side_pipe')
     kit.electric_meter(at=(XR + .45, D_FAR, WALK + 1.0), conduit=.5, face='+Y', coll=c, name='side_meter')
+    kit.pipes([[(0, -.03, 0.4), (0, -.03, TOP - .3), (.6, -.03, TOP - .3)]], r=.015, mat=galv, at=(X_B - .6, D_FAR, WALK),
+              face='+Y', coll=c, name='side_conduit')
+    kit.ac_unit(.66, .48, .25, at=((XR + X_B) / 2 - .1, D_FAR, WALK + 1.5), face='+Y', coll=c, name='side_unit')
+    kit.pipes([[(0, -.03, 0.3), (0, -.03, 1.7)]], r=.03, mat=galv, at=(X_A + .2, D_NEAR, WALK), face='-Y', coll=c,
+              name='near_pipe')
+    kit.electric_meter(at=(X_A - .3, D_NEAR, WALK + 1.4), conduit=1.2, face='-Y', coll=c, name='near_meter')
 
     # ================================================================================================ the interior
     # what the painting shows through the glass (x 1163..1224, rows 592..660), object by object: the far wall face on
@@ -316,22 +334,31 @@ def build():
         kit.jar(.11, .03, content=col_, at=(x, dfw - .1, 1.19), coll=c, seed=i, name='jar_%d' % i)
         kit.jar(.1, .028, content=col_, kind='clay' if i % 2 else 'glass', at=(x + .03, dfw - .12, 1.46), coll=c, seed=10 + i,
                 name='jar_up_%d' % i)
-    # three rows of small round pans and bowls hung face on (rows 595..625: H 1.30..1.63), on their rails, close set
-    copper = [kit.bare_metal('#c0783a'), kit.bare_metal('#a85a2a'), kit.ceramic('#d8a070')]
-    for row, z in enumerate((1.62, 1.50, 1.38)):
-        it.box(xin + .02, xe - .02, dfw - .03, dfw - .01, z + .055, z + .065, iron, .002)
-        n_ = 16
-        for i in range(n_):
-            x = sx1 + .03 + (i + .5 * (row % 2)) * (xe - .05 - sx1) / n_
-            rr = .032 + .008 * ((i * 7 + row) % 3)
-            it.lathe([(0, 0), (rr * .95, 0), (rr * 1.05, .022), (rr, .028), (0, .028)], copper[(i + row) % 3], 18, axis='Y',
-                     m=kit.xform((x, dfw - .04, z - rr * .3)))
-    # the teal tiled backsplash behind the counter on the right (x 1205..1224, rows 620..640)
-    bx0, bx1 = (1203 - CX) * dfw / F, xe - .02
-    it.box(bx0, bx1, dfw - .012, dfw, COUNTER['top'], 1.40, kit.ceramic('#3a8a90'), .002)
-    for i in range(int((bx1 - bx0) / .05)):
-        x = bx0 + .05 * (i + 1)
-        it.box(x - .002, x + .002, dfw - .014, dfw - .011, COUNTER['top'], 1.40, kit.ceramic('#d8e0d8'), 0)
+    # the far wall covered with warm brown round plates and bowls of all sizes (rows 595..625: H 1.30..1.63): plates
+    # standing on three rails, some leaning, bowls stacked between them
+    browns = [kit.ceramic(h) for h in ('#a0582a', '#8a4422', '#c0783a', '#b06a34', '#7a3a1c')]
+    for row, z in enumerate((1.58, 1.46, 1.34)):
+        it.box(xin + .02, xe - .02, dfw - .09, dfw - .005, z - .012, z, wd, .003)             # its rail-shelf
+        x = sx1 + .02 + .015 * row
+        i = 0
+        while x < xe - .05:
+            rr = (.028, .04, .034, .05, .03)[(i + row) % 5]
+            if (i + row) % 4 == 3:                                                           # a stack of bowls
+                for s_ in range(3):
+                    it.lathe([(0, 0), (rr * .6, 0), (rr, rr * .6), (rr * 1.02, rr * .65), (0, rr * .65)],
+                             browns[(i + s_) % 5], 16, m=kit.xform((x + rr * .2, dfw - .05, z + s_ * rr * .55)))
+            else:                                                                            # a plate on its edge
+                tilt = (-8, 0, 6, -4)[(i + row) % 4]
+                m = kit.xform((x + rr, dfw - .03 - .01 * (i % 2), z + rr), rx=tilt)
+                it.cyl((0, 0, 0), rr, .014, browns[(i * 3 + row) % 5], seg=24, axis='Y', m=m)
+                it.cyl((0, -.002, 0), rr * .62, .004, browns[(i * 3 + row + 2) % 5], seg=20, axis='Y', m=m)
+            x += rr * 2 + .012
+            i += 1
+    # the white dish rack at lower left, on the counter by the wall
+    rack_x = (1166 - CX) * 10.2 / F
+    for s_ in range(6):
+        it.cyl((rack_x + .02 * (s_ % 2), 10.2, COUNTER['top'] + .01 + s_ * .025), .07, .02, kit.ceramic('#f0ece4'), seg=24)
+    it.box(rack_x - .09, rack_x + .11, 10.1, 10.3, COUNTER['top'], COUNTER['top'] + .01, kit.bare_metal('#c8c8cc'), .002)
     for i in range(6):                                                                            # ladles
         x = xe - .9 + i * .14
         it.tube([(x, dfw - .03, 2.05), (x, dfw - .04, 1.82)], .005, kit.bare_metal('#b0b0b4'), 6)
@@ -346,7 +373,7 @@ def build():
     gx, gz = (1179 - CX) * gd / F, EYE - (602 - CY) * gd / F
     it.tube([(gx, gd, gz + .07), (gx, gd, CEIL)], .004, iron, 6)
     it.lathe([(0, -.07), (.05, -.06), (.07, 0), (.05, .06), (0, .07)], kit.emissive('#ffd060', 3.5), 24, m=kit.xform((gx, gd, gz)))
-    it.light((gx, gd, gz - .08), 25, (1.0, .62, .28), .05)
+    it.light((gx, gd, gz - .08), 40, (1.0, .62, .28), .05)
     it.box(xin + .02, sx1, dfw - .2, dfw - .18, 1.43, 1.44, kit.emissive('#ffc070', 2.0), 0)
     it.light(((xin + sx1) / 2, dfw - .15, 1.40), 6, (1.0, .7, .4), .2, 'AREA', to=(0, 0, -1))
     # the counter across the room: its panelled front, its top at H 1.15; the stacked bowls (x 1164..1173) and the tray
@@ -377,7 +404,8 @@ def build():
         it.lathe([(0, 0), (.15, 0), (.16, .02), (.16, .34), (.17, .35), (0, .35)], kit.bare_metal('#a8a8ac'), 28,
                  m=kit.xform((x, 10.37, .9)))
     it.box(5.65, xe, 10.25, dfw, 2.05, 2.4, kit.bare_metal('#7a7a80'), .012)
-    it.light((5.1, 9.2, CEIL - .1), 45, (1.0, .64, .34), .9, 'AREA', to=(0, 0, -1))
+    it.light((5.1, 9.2, CEIL - .1), 80, (1.0, .64, .34), .9, 'AREA', to=(0, 0, -1))
+    it.light((5.0, 9.7, CEIL - .1), 40, (1.0, .6, .3), .5, 'AREA', to=(0, .6, -1))
     it.light((4.95, 8.4, 2.3), 20, (1.0, .6, .3), .02)
     it.done(coll=c)
     return c
