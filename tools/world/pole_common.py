@@ -92,7 +92,7 @@ class Net:
 def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, grain=55, grain_amt=.16, bump=.12,
         wear=None, wear_amt=.75, grime=.45, grime_col=(12, 12, 18), streak=.35, tone=.22, wood=None, emit=0.0,
         emit_col=None, spec=.4, damp=.5, ao=True, coat=0.0, cracks=0.0, mottle=1.0,
-        stucco=0.0, soot=None, broad=0.0, dirt_scale=4, flecks=.45, rise=None, kiss=None):
+        stucco=0.0, soot=None, broad=0.0, dirt_scale=4, flecks=.45, rise=None, kiss=None, crisp=0.0):
     """A painted, cast, wooden or metal surface. wood: the grain's axis ('x', 'y', 'z')."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -125,7 +125,7 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         dirt = N.math('MULTIPLY', N.math('MULTIPLY', N.step(s, .5, .72), N.step(s2, .4, .6)), streak)
     if grime:
         z = N.n('SeparateXYZ'); N.put(z.inputs[0], N.pos())
-        low = N.math('MULTIPLY', N.step(z.outputs[2], 1.25, .1), N.step(N.noise(dirt_scale, 5, .7), .28, .62) if dirt_scale < 9 else N.step(N.noise(dirt_scale, 7, .78), .46, .70))
+        low = N.math('MULTIPLY', N.step(z.outputs[2], 1.25, .1), N.step(N.math('ADD', N.noise(16, 8, .78), N.math('MULTIPLY', N.step(z.outputs[2], .9, .2), .09)), .50, .58) if crisp else N.step(N.noise(dirt_scale, 5, .7), .28, .62) if dirt_scale < 9 else N.step(N.noise(dirt_scale, 7, .78), .46, .70))
         g = N.math('MULTIPLY', low, grime * damp * 1.6)
         if ao:
             a = N.n('AmbientOcclusion', samples=4); a.inputs['Distance'].default_value = .22
@@ -141,7 +141,12 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
         fr_ = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), -soot[3]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[2]))      # (its near half only)
         d = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[0], soot[0]), soot[2]), N.math('MULTIPLY', N.math('SUBTRACT', q.outputs[1], soot[1]), soot[3]))
         d = N.math('ADD', d, N.math('MULTIPLY', N.math('SUBTRACT', N.noise(7, 6, .75, (1, 1, .22)), .5), .05))
-        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.075, -.030), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), soot[4]), col, lin((15, 15, 21)))
+        col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(d, -.090, -.010), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.step(d, .150, .175)), N.step(fr_, .10, -.02))), N.math('MULTIPLY', soot[4], N.math('ADD', .80, N.math('MULTIPLY', N.noise(9, 6, .75, (1, 1, .06)), .36)))), col, lin((21, 22, 36)))
+    if crisp:                                                # hard-edged chips in two sizes, a dark lip under each, fine scratches
+        for sc, lo, k in ((15, .618, 1.0), (48, .640, .8)):
+            c_ = N.noise(sc, 9, .78); col = N.mix(N.math('MULTIPLY', N.step(c_, lo - .016, lo - .010), crisp * .55 * k), col, lin((26, 24, 34)))
+            col = N.mix(N.math('MULTIPLY', N.step(c_, lo, lo + .006), crisp * k), col, lin(wear) if wear else tuple(v * 1.5 for v in base))
+        sc_ = N.noise(34, 3, .5, (1, 1, .035), 2.0); col = N.mix(N.math('MULTIPLY', N.math('MULTIPLY', N.step(sc_, .625, .645), N.step(N.noise(2.1, 2), .5, .6)), crisp * .6), col, lin(wear) if wear else base)
     if rise:                                                 # darker near the street, paler up by the sky: (z0, k0, z1, k1)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); mr = N.n('MapRange'); N.put(mr.inputs[0], q.outputs[2])
         for i, v in enumerate(rise):
@@ -180,8 +185,8 @@ def pbr(name, base, alt=None, scale=1.6, rough=.62, rough_var=.22, metal=0.0, gr
     if kiss:                                                 # a warm light just touching one edge: (x, y, side x, side y, from, to, z0, z1, colour, k)
         q = N.n('SeparateXYZ'); N.put(q.inputs[0], N.pos()); a, b = N.math('SUBTRACT', q.outputs[0], kiss[0]), N.math('SUBTRACT', q.outputs[1], kiss[1])
         d = N.math('ADD', N.math('MULTIPLY', a, kiss[2]), N.math('MULTIPLY', b, kiss[3])); f = N.math('ADD', N.math('MULTIPLY', a, -kiss[3]), N.math('MULTIPLY', b, kiss[2]))
-        w = N.math('MULTIPLY', N.step(d, kiss[4], kiss[5]), N.step(f, .10, .02))
-        w = N.math('MULTIPLY', w, N.math('MULTIPLY', N.step(q.outputs[2], kiss[6], kiss[6] + .7), N.step(q.outputs[2], kiss[7], kiss[7] - .25)))
+        w = N.math('MULTIPLY', N.step(d, kiss[4], kiss[5]), N.step(f, .05, -.06))
+        w = N.math('MULTIPLY', w, N.math('MULTIPLY', N.step(q.outputs[2], kiss[6] - .9, kiss[6] + .9), N.step(q.outputs[2], kiss[7], kiss[7] - .25)))
         N.put(p.inputs['Emission Color'], seen(kiss[8])); N.put(p.inputs['Emission Strength'], N.math('MULTIPLY', w, N.math('MULTIPLY', N.math('ADD', .6, N.math('MULTIPLY', fine, .8)), kiss[9])))
     N.put(N.out.inputs[0], p.outputs[0])
     m.diffuse_color = (*base, 1); m['base'] = list(base); m['rough'] = rough

@@ -30,23 +30,33 @@ XL, AL, BL, BULGE = 1.695, .215, .104, .042
 COLLAR = (1.95, 2.02, .032, .05)
 
 
+def rim_glow():
+    """The flange round the lens, lit by it: peach against the glass, falling to a dull red at the hood."""
+    N = Net('p_rim'); e = N.n('Emission'); r = N.n('ValToRGB'); N.put(r.inputs[0], N.attr('edge')); el = r.color_ramp.elements
+    el[0].position, el[0].color = 0, (*pc.seen((122, 52, 62)), 1); el[1].position, el[1].color = 1, (*pc.seen((246, 142, 118)), 1)
+    k = el.new(.55); k.color = (*pc.seen((214, 92, 86)), 1)
+    N.put(e.inputs[0], N.mix(N.math('MULTIPLY', N.step(N.noise(60, 5, .7), .4, .7), .25), r.outputs[0], pc.seen((120, 56, 60)))); N.put(N.out.inputs[0], e.outputs[0])
+    N.m['base'] = list(lin((232, 108, 100))); N.m['emit'] = 1.0
+    return N.m
+
+
 def mats():
     m = {}
     P = lambda k, *a, **kw: m.__setitem__(k, pbr('p_' + k, *a, **kw))
-    P('concrete', (118, 110, 146), (84, 80, 108), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(150, 140, 156), wear_amt=.7,
-      cracks=.22, spec=.2, tone=.04, stucco=.03, rise=(.6, .78, 6.5, 1.6), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .88),
+    P('concrete', (118, 110, 146), (84, 80, 108), scale=2.2, grain=85, grain_amt=.24, rough=.86, bump=.42, streak=1.0, grime=1.1, damp=1.1, wear=(172, 160, 172), wear_amt=.5, crisp=.62, mottle=.55,
+      cracks=.22, spec=.2, tone=.04, stucco=.03, rise=(.6, .78, 6.5, 1.6), soot=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .86),
       kiss=(PX, D, D / math.hypot(PX, D), -PX / math.hypot(PX, D), .160, .182, 4.25, 6.30, (222, 104, 78), 1.5))
     P('mortar', (128, 120, 126), (94, 88, 98), rough=.95, bump=.6, streak=0, grime=.7, wear=(150, 144, 146), cracks=.8)
     P('cap', (100, 106, 140), (78, 84, 116), wear=(120, 122, 148), rough=.45, metal=.2, streak=.3, bump=.05)
     P('band', (190, 186, 206), (150, 150, 172), wear=(206, 204, 212), rough=.32, metal=.8, streak=.35, bump=.03)
     P('galv', (160, 162, 184), (126, 130, 154), wear=(180, 182, 194), rough=.42, metal=.6, streak=.45, bump=.05)
-    P('arm', (168, 158, 196), (134, 128, 166), wear=(156, 156, 176), rough=.42, metal=.35, streak=.4, bump=.04)
-    P('hood', (124, 120, 154), (94, 92, 124), wear=(170, 160, 180), rough=.5, metal=.2, streak=.8, grime=.7, bump=.06)
+    P('arm', (168, 158, 196), (134, 128, 166), wear=(156, 156, 176), rough=.42, metal=.35, streak=.8, bump=.06, crisp=.5, rough_var=.35)
+    P('hood', (124, 120, 154), (94, 92, 124), wear=(170, 160, 180), rough=.5, metal=.2, streak=.9, grime=.8, bump=.08, crisp=.45, rough_var=.35)
     P('pvc', (132, 136, 142), (104, 108, 116), wear=(150, 150, 160), rough=.55, streak=.4, bump=.04)
     P('box', (188, 178, 156), (160, 150, 132), wear=(190, 188, 188), rough=.5, streak=.6, grime=.6, bump=.06)
     P('rubber', (24, 24, 30), rough=.7, streak=0, bump=.03)
     P('cover', (128, 130, 154), (96, 98, 122), wear=(150, 110, 92), rough=.5, metal=.4, streak=.6); P('dim', (58, 58, 72), (44, 44, 58), rough=.6, streak=.3)
-    P('joint', (56, 50, 56), rough=.95, bump=.4, streak=0); P('shoe', (92, 92, 120), (68, 68, 94), wear=(150, 98, 74), wear_amt=.9, rough=.55, metal=.3, streak=.5, grime=1.0, damp=1, bump=.12)
+    P('joint', (56, 50, 56), rough=.95, bump=.4, streak=0); P('shoe', (128, 126, 150), (98, 97, 122), wear=(150, 98, 74), wear_amt=.9, rough=.55, metal=.3, streak=.5, grime=1.0, damp=1, bump=.12)
     P('rust', (138, 82, 60), (92, 54, 46), rough=.85, metal=.2, bump=.35)
     P('porcelain', (222, 218, 214), (190, 188, 192), rough=.18, streak=.4, bump=.02)
     P('yellow', (222, 172, 58), (190, 140, 44), rough=.55, streak=.35, wear=(170, 160, 150))
@@ -58,11 +68,11 @@ def mats():
     P('brass', (190, 146, 84), (150, 110, 62), rough=.35, metal=.9, streak=0)
     N = Net('p_lens'); e = N.n('Emission'); t = N.attr('edge')
     r = N.n('ValToRGB'); N.put(r.inputs[0], t); el = r.color_ramp.elements
-    el[0].position, el[0].color = 0, (*pc.seen((255, 251, 240)), 1); el[1].position, el[1].color = 1, (*pc.seen((234, 112, 92)), 1)
-    for q, c in ((.28, (255, 240, 214)), (.50, (255, 214, 172)), (.72, (252, 168, 120))):
+    el[0].position, el[0].color = 0, (*pc.seen((255, 250, 250)), 1); el[1].position, el[1].color = 1, (*pc.seen((232, 104, 92)), 1)
+    for q, c in ((.28, (255, 236, 230)), (.50, (255, 210, 190)), (.72, (250, 162, 138))):
         k = el.new(q); k.color = (*pc.seen(c), 1)
     N.put(e.inputs[0], r.outputs[0]); e.inputs[1].default_value = 1.0; N.put(N.out.inputs[0], e.outputs[0])
-    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .85); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .55); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = pc.glow('p_rim', (232, 108, 100), 1.0)
+    N.m['base'] = list(lin((255, 236, 226))); N.m['emit'] = 1.25; m['lens'] = N.m; m['stain'] = pc.stain('p_stain', (12, 12, 20), .85); m['ruststain'] = pc.stain('p_ruststain', (120, 62, 44), .75); m['pale'] = pc.stain('p_pale', (150, 142, 160), .18); m['damp'] = pc.stain('p_damp', (18, 16, 22), .6); m['rim'] = rim_glow()
     return m
 
 
@@ -198,7 +208,9 @@ def arm(g, M):
     pts.append(P(947, 159.9)); pts.append((COLLAR[0] + .05, ZC, YB + COLLAR[3]))
     g.tube(M['arm'], pts, ra, 24)
     g.cyl(M['cap'], P(1010.5, 228.4), P(1010.5, 225.6), ra + .004, seg=24, bev=.003)
-    q, r_ = Vector(P(968, 164.5)), Vector(P(965, 163.9)); g.cyl(M['arm'], q, r_, ra + .003, seg=24, bev=.002)      # the joint's sleeve
+    q, r_ = Vector(P(968, 164.5)), Vector(P(965, 163.9)); g.cyl(M['arm'], q, r_, ra + .004, seg=24, bev=.002); g.cyl(M['rust'], q + (q - r_) * .10, q, ra + .0015, seg=24, bev=.0005); nut(g, M['band'], q.lerp(r_, .5) - Vector((0, ra + .003, 0)), q.lerp(r_, .5) - Vector((0, ra + .016, 0)), .006, False)
+    for c_, r2_ in ((990, 169.4), (931, 156.5)):              # two clips, the cable they once held painted over
+        w_ = Vector(P(c_, r2_)); u_ = (Vector(P(c_ + 3, r2_ + (1.0 if c_ > 980 else .65))) - w_).normalized(); g.cyl(M['band'], w_ - u_ * .007, w_ + u_ * .007, ra + .0028, seg=22, bev=.001); g.cyl(M['rust'], w_ + u_ * .007, w_ + u_ * .020, ra + .0006, ra + .0002, 22, 0)      # the joint's sleeve
     for row in (183, 215):
         z = sz(row + .3); x = sx(1010.5); h = .034
         # two half clamps round the tube, bolted; a flat bar on each side to the band's lug
@@ -242,8 +254,9 @@ def head(g, M):
     # the rolled rim, the gasket, the underside's flange with its screws
     rim = lambda o, z: [(plan(i / n, 1 + o / BH, XH, AH, BH) + (z,)) for i in range(n)]
     g.tube(M['hood'], rim(-.002, YB + .006), .0065, 10, True, .6)
-    fl = lambda s, t: (*[plan(s, 1 - .01, XH, AH, BH), plan(s, 1.0, XL, AL, BL)][0 if t < .5 else 1], YB + (.001 if t < .5 else .003))
-    g.grid(M['rim'], fl, n, 1, False, .4)
+    fa = [Vector((*plan(i / n, .99, XH, AH, BH), YB + .001)) for i in range(n)]; fb = [Vector((*plan(i / n, 1.0, XL, AL, BL), YB + .003)) for i in range(n)]
+    vs = [a.lerp(b, t / 4) for t in range(5) for a, b in zip(fa, fb)]
+    g.add(M['rim'], [tuple(v) for v in vs], [(t * n + i, t * n + (i + 1) % n, (t + 1) * n + (i + 1) % n, (t + 1) * n + i) for t in range(4) for i in range(n)], [t / 4 for t in range(5) for _ in range(n)], True)
     g.tube(M['rubber'], [(plan(i / n, 1.0, XL, AL, BL) + (YB + .001,)) for i in range(n)], .0035, 8, True)
     # the lens: its colour goes by its own distance from the middle; ribbed across
     n = 240; vs, fs, ed = [], [], []; k = 20
@@ -260,6 +273,10 @@ def head(g, M):
         for i in range(13):
             y = -1 + 2 * i / 12; p = abs(y) * .97; pts.append((x, ZC + y * BH * .97, YB + .010 + (c - .010) * max(0, 1 - p ** 6) ** (1 / 6) + .0006))
         g.tube(M['hood'], pts, .0028, 6, False, .75)
+    g.tube(M['rubber'], rim(.0005, YB + .024), .0016, 6, True)                                            # where the lid closes on the pan
+    for s_ in (-1, 1):
+        g.cyl(M['band'], (XH + AH - .030, ZC + s_ * .050 - .018, YB + .028), (XH + AH - .030, ZC + s_ * .050 + .018, YB + .028), .0060, seg=14); g.box(M['band'], (XH + AH - .040, ZC + s_ * .050 - .016, YB + .030), (XH + AH - .012, ZC + s_ * .050 + .016, YB + .034), .001)
+    g.box(M['white'], (XH - .06, ZC - BH - .0015, YB + .034), (XH + .06, ZC - BH + .006, YB + .054), .001); g.push(Matrix.Translation((XH, ZC - BH - .0016, YB + .044)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); g.text(M['ink'], '街24 200V', .013, .0006); g.pop()
     g.box(M['band'], (XH - AH - .004, ZC - .018, YB + .002), (XH - AH + .012, ZC + .018, YB + .030), .003)     # the latch at the nose
     g.cyl(M['band'], (XH - AH - .003, ZC - .022, YB + .006), (XH - AH - .003, ZC + .022, YB + .006), .004, seg=10)
     for s in (-1, 1):
@@ -269,6 +286,9 @@ def head(g, M):
     # the collar the arm goes into, its two set screws
     x0, x1, r, h = COLLAR
     g.cyl(M['hood'], (x0 - .03, ZC, YB + h), (x1, ZC, YB + h - .003), r + .004, r, 28, .004); g.cyl(M['hood'], (x1 - .012, ZC, YB + h - .003), (x1 + .004, ZC, YB + h - .003), r + .004, seg=28, bev=.003)
+    g.cyl(M['arm'], (x1 + .006, ZC, YB + h - .004), (x1 + .016, ZC, YB + h - .006), .046, seg=28, bev=.003); g.cyl(M['arm'], (x1 - .006, ZC, YB + h - .003), (x1 + .004, ZC, YB + h - .004), .046, seg=28, bev=.003)      # the flange, its four bolts
+    for a in range(4):
+        q = math.radians(45 + 90 * a); yy, zz = .036 * math.cos(q), .036 * math.sin(q); nut(g, M['band'], (x1 + .016, ZC + yy, YB + h - .005 + zz), (x1 + .032, ZC + yy, YB + h - .006 + zz), .0065, False); g.cyl(M['band'], (x1 - .016, ZC + yy, YB + h - .003 + zz), (x1 - .006, ZC + yy, YB + h - .004 + zz), .0062, seg=6)
     for x in (x0 + .012, x0 + .042):
         nut(g, M['band'], (x, ZC - r + .001, YB + h), (x, ZC - r - .014, YB + h), .006)
 
@@ -403,11 +423,11 @@ def build(collection):
     for r, b in zip(BANDS, (100, 60, 60, 140, 75, 110)):
         k = 0 if r in (183, 215) else g.rnd.uniform(-.012, .012); g.push(Matrix.Translation((PX, D, BZ[r])) @ Matrix.Rotation(k, 4, Vector((math.cos(r), math.sin(r), 0))) @ Matrix.Translation((-PX, -D, -BZ[r]))); strap(g, M, BZ[r], buckle=b); g.pop()
     arm(g, M); head(g, M); back(g, M)
-    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 230, (255, 196, 160), .10, to=(XL, ZC, 0), spot=96)
-    light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 4, (255, 170, 140), .10)
+    light(collection, 'p_lamp', 'SPOT', (XL, ZC, YB - .06), 420, (255, 178, 138), .10, to=(XL, ZC, 0), spot=84)
+    light(collection, 'p_lamp_side', 'POINT', (XL, ZC, YB - .09), 7, (255, 170, 140), .10)
     q = around(52, 1.0, 5.15)
-    light(collection, 'p_edge', 'AREA', q, 6, (255, 92, 48), .06, to=(PX, D, 5.42), size_y=1.7, spread=40)     # the painted warm edge
-    light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 1.6, (255, 150, 96), .05)
+    light(collection, 'p_edge', 'AREA', q, 4.5, (255, 104, 62), .10, to=(PX, D, 5.42), size_y=2.0, spread=95)     # the painted warm edge
+    light(collection, 'p_spill', 'POINT', (2.20, D - .16, 5.36), 5, (255, 150, 96), .05)
     return g.lay(collection)
 
 
