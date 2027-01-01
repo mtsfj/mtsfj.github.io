@@ -3,16 +3,16 @@ shop behind it thing by thing as the painting shows it through the door, the res
 
     blender -b --factory-startup -P tools/world/dagashiya.py -- [--proofs DIR] [--only front,close,...] [--fast] [--glb]
         --proofs DIR: front, compare, interior, close, inside, backroom, back, views (stand-ins of the neighbours are
-        read from --ctx DIR, *.glb, for the stills only); --glb: writes assets/world_parts/dagashiya.glb
+        read from --ctx DIR, *.glb, for the stills only: the drinks machines', the old lady's); --glb: writes assets/world_parts/dagashiya.glb
 
 THE BOX: x -10.90 .. -5.40, y 9.38 .. 13.70, z 0.15 .. 2.45 (kit's axes: x right, y ahead, z up, metres). Out of it: the sign
-and its navy band, as painted over the door (x -5.42 .. -5.29, y 9.27 .. 11.02, z 2.21 .. 2.75), the corner post (y 9.29).
+and its navy band, as painted over the door (x -5.42 .. -5.28, y 9.17 .. 10.87, z 2.21 .. 2.75), the corner post (y 9.31).
 
 FOR THE OLD LADY, who is made elsewhere. The painting's shop, read at life size, is deeper than the house (its counter would be
 15 m ahead, in the next building's yard); here it is the same picture brought nearer by K = 0.863 about the painting's eye
 (0, 0, 1.41), which changes nothing on the screen. Her place (columns 184-223, rows 617-655), left empty:
-    the counter's top     z 0.859, its front edge y 12.58, its back edge y 12.90, x -7.10 .. -5.56
-    the floor under her   z 0.323 (a low platform behind the counter, y 12.90 .. 13.40); the shop's floor z 0.27
+    the counter's top     z 0.859, its front edge y 12.58, its back edge y 13.05, x -7.10 .. -5.56
+    the floor under her   z 0.323 (a low platform behind the counter, y 13.05 .. 13.41); the shop's floor z 0.27
     her seat              middle (-6.81, 13.20), its top z 0.68 (the platform + 0.36)
     from her own file     every point p of hers goes to (0, 0, 1.41) + 0.863 (p - (0, 0, 1.41)): her (-7.896, 15.30, 0) then
                           stands at (-6.814, 13.204), her floor 0.15 on the platform, her folded hands on the counter
@@ -966,7 +966,7 @@ def lamp(c, M):
     gold = kit.emissive('#eda232', 1.35)
     gold.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
     gold.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
-    outer = kit.surface('lamp_shade', kit.hexcol('#4a2c16'), grain='brushed', rough=.32, metal=.35, coat=.4, wear=.5, wear_col=(.5, .3, .12), grime=.3, streaks=0, splash=0, extra=lambda g, bs, p, d, cc: (g.set(bs.inputs['Emission Color'], (.55, .24, .035)), g.set(bs.inputs['Emission Strength'], .15)))
+    outer = kit.surface('lamp_shade', kit.hexcol('#4a2c16'), grain='brushed', rough=.32, metal=.35, coat=.4, wear=.5, wear_col=(.5, .3, .12), grime=.3, streaks=0, splash=0, extra=lambda g, bs, p, d, cc: (g.set(bs.inputs['Emission Color'], (.62, .30, .045)), g.set(bs.inputs['Emission Strength'], .34)))
     o = T((x, d, zr))
     oo, o = o, o @ Rx(-14)                                                 # (it hangs a little askew: its gold inside shows, as painted)
     b.lathe([(r, 0), (r * .985, .012), (r * .90, .028), (r * .70, .050), (r * .42, .068), (r * .24, .078), (.030, .088), (.026, .135), (.018, .155), (0, .156)], outer, 40, m=o)
@@ -981,7 +981,7 @@ def lamp(c, M):
     b.light((x, d - .32, zr + .04), 6.0, (1.0, .78, .54), .10)
     b.light((x + .05, 13.05, 2.06), 11.0, (1.0, .55, .20), .08)                        # its halo on the boards behind
     fill = len(b.lights)
-    b.light((-5.86, 10.30, 1.75), 5, (1.0, .78, .58), .14)                         # the same light come back from the front boards and the sill
+    b.light((-5.86, 10.30, 1.75), 8, (1.0, .78, .58), .14)                         # the same light come back from the front boards and the sill
                          # what the shade lets through, on the beams and masks
     ob = b.done(coll=c)
     for q in ob.children:
@@ -1007,9 +1007,9 @@ def lamp(c, M):
 # ===================================================================================================================== counter, case, crate
 def counter(c, M):
     b = kit.Build(PART + '_counter', 5)
-    x0, x1, zt = X(158.2, DC), -5.56, Z(655.9, DC)
-    b.box(x0 - .02, x1, DC, DC + .32, zt - .030, zt, M['top'], .006, .001, 0)
-    b.box(x0, x1, DC + .012, DC + .30, zt - .052, zt - .030, M['slatgap'], .002, along=0)
+    x0, x1, zt = X(158.2, DC), -5.56, .859
+    b.box(x0 - .02, x1, DC, DC + .47, zt - .030, zt, M['top'], .006, .001, 0)
+    b.box(x0, x1, DC + .012, DC + .44, zt - .052, zt - .030, M['slatgap'], .002, along=0)
     zb = Z(697.0, DC)
     b.box(x0, x1, DC + .045, DC + .06, zb, zt - .03, M['slatgap'], 0)
     for c0, c1 in ((159.6, 165.0), (166.4, 171.4), (172.8, 177.8), (179.2, 183.6), (185.2, 190.4), (192.0, 196.8), (198.2, 203.6), (205.0, 210.0), (211.4, 216.0), (217.4, 222.4), (223.8, 228.8), (230.2, 235.0), (236.4, 241.4), (242.6, 247.6), (249.0, 254.0), (255.4, 260.4), (261.8, 266.6), (268, 273), (274.4, 279)):
@@ -1018,10 +1018,10 @@ def counter(c, M):
             b.box(p, q, DC + .024, DC + .046, zb + b.r.uniform(-.003, .003), zt - .034, M['slat'], .004, .0012, 2)
     b.box(x0, x1, DC + .030, DC + .05, zb - .014, zb + .012, M['slat'], .003, along=0)
     b.box(x0 + .02, x1, DC + .10, DC + .13, FL, zb, M['slatgap'], 0)
-    b.box(x0, x0 + .03, DC + .03, DC + .30, FL, zt - .03, M['slat'], .004)
-    b.box(x0, x1, DC + .32, YS, FL, .323, M['floor'], .004, along=0)                 # the platform she sits on
+    b.box(x0, x0 + .03, DC + .03, DC + .45, FL, zt - .03, M['slat'], .004)
+    b.box(x0, x1, DC + .47, YS, FL, .323, M['floor'], .004, along=0)                 # the platform she sits on
     # on it: the abacus and the coin tray, low, at the left; out of the painting's sight by the wall, the scales and a till
-    o = T((x0 + .17, DC + .15, zt)) @ Rz(4)
+    o = T((x0 + .15, DC + .15, zt)) @ Rz(4)
     for a in ((-.13, .13, -.055, -.047), (-.13, .13, .047, .055), (-.13, -.122, -.055, .055), (.122, .13, -.055, .055), (-.13, .13, .018, .022)):
         b.box(*a, .001, .014, M['beam'], .002, m=o)
     bd = []
@@ -1030,7 +1030,7 @@ def counter(c, M):
         b.cyl((bx, -.05, .008), .0011, .10, M['top'], axis='Y', seg=6, m=o)
         bd += [o @ T((bx, yy, .008)) @ S(.0078, .0048, .0066) for yy in (-.041, -.031, -.021, -.008 + .004 * (i % 3), .036 - .004 * (i % 2))]
     strew(b, BALL, bd, [sweet('#7a3a1c', .25, .8)] * len(bd))
-    o = T((x0 + .42, DC + .16, zt)) @ Rz(-5)
+    o = T((x0 + .36, DC + .10, zt)) @ S(.8) @ Rz(-5)
     b.lathe([(0, .002), (.062, .002), (.074, .012), (.070, .013), (.060, .005), (0, .005)], M['brass'], 28, m=o)
     strew(b, COOKIE, [o @ T((.035 * math.cos(i * 2.1) * (.4 + .1 * (i % 6)), .035 * math.sin(i * 2.1) * (.4 + .1 * (i % 6)), .006 + .0008 * i)) @ S(.0115, .0115, .0016) for i in range(11)], [M['steel'], M['brass'], M['steel']] * 4)
     o = T((-5.90, DC + .17, zt))
@@ -1489,8 +1489,8 @@ def front(c, M):
     # the head, the navy board behind the sign, the cap over it
     b.box(xo - .07, xo + .014, y0 - .02, yz, zh, zh + .085, N, .006, .001, 1)
     b.box(xo - .07, xo - .004, 9.33, 10.90, zh + .08, 2.70, M['band'], .004, along=1)
-    b.box(xo + .012, xo + .088, 9.300, 10.870, 2.694, 2.748, M['band'], .008, .001, 1)
-    b.box(xo + .012, xo + .060, 9.300, 10.866, 2.650, 2.697, N, .003, along=1)
+    b.box(xo + .012, xo + .135, 9.300, 10.870, 2.694, 2.748, M['band'], .008, .001, 1)
+    b.box(xo + .012, xo + .100, 9.300, 10.866, 2.650, 2.697, N, .003, along=1)
     # the fixed leaf: glass over a panelled foot
     t0, t1 = xo - .030, xo + .0
     b.box(t0, t1, ya, yb, FL - .01, zh, N, .004, .0008, 2)
@@ -1539,10 +1539,11 @@ def front(c, M):
     for x in (xo - .066, xo - .030):
         b.box(x, x + .010, y0, yc + .1, FL - .010, FL - .003, M['brass'], .002, along=1)
     # the sign
-    sx, z0, z1 = xo + .068, 2.300, 2.656
+    sx, z0, z1 = xo + .118, 2.300, 2.656                                   # (proud of the storey above, whose boards come to x -5.328)
     s0, s1 = Yc(148.6, sx), Yc(226.8, sx)
     fr = kit.painted_wood('#a87c60', under='#c8a484', flakes=.05, wear=.4)
-    b.box(xo - .004, sx - .006, s0, s1, z0, z1, M['corner'], .004)
+    b.box(xo + .066, sx - .006, s0, s1, z0, z1, M['corner'], .004)
+    b.box(xo - .004, xo + .07, 9.50, s1 - .05, z0 + .03, z1 - .03, M['corner'], .004)         # what holds it, in the wall
     w = .023
     for a in ((s0, s0 + w, z0, z1), (s1 - w, s1, z0, z1), (s0, s1, z0, z0 + w), (s0, s1, z1 - w, z1)):
         b.box(sx - .012, sx + .008, *a, fr, .003)
@@ -1665,8 +1666,8 @@ def outside(c, M):
     P(kit.electric_meter(conduit=.80, at=(XB - .028, 11.32, 1.55), face='-X', coll=c, name=PART + '_meter'))
     P(kit.vent(.26, .22, 'louvre', kit.painted_metal('#8a8c94'), at=(XB - .024, 13.26, 2.02), face='-X', coll=c, name=PART + '_vent'))
     P(kit.ac_unit(.72, .50, .27, stand='feet', at=(XB - .09, 12.72, .0), face='-X', coll=c, name=PART + '_cooler'))
-    P(kit.pipes([((-1.62, -.035, 2.37), (-1.62, -.035, .05)), ((-1.45, -.030, .95), (-1.45, -.030, .10)), ((-1.45, -.03, .95), (-1.14, -.03, .95))], .018, at=(XB - .02, ymid, 0), face='-X', coll=c, name=PART + '_pipes'))
-    P(kit.pipes([((-1.9, -.04, 2.37), (-1.9, -.04, .05)), ((.9, -.035, .12), (.9, -.035, .8), (1.3, -.035, .8))], .022, at=(fm, YF + .02, 0), face='+Y', coll=c, name=PART + '_far_pipes'))
+    P(kit.pipes([((-1.62, -.035, 2.37), (-1.62, -.035, .05)), ((-1.45, -.030, .95), (-1.45, -.030, .10)), ((-1.45, -.03, .95), (-1.14, -.03, .95), (-1.14, .05, .95))], .018, at=(XB - .02, ymid, 0), face='-X', coll=c, name=PART + '_pipes'))
+    P(kit.pipes([((-1.9, -.04, 2.37), (-1.9, -.04, .05)), ((.9, -.035, .12), (.9, -.035, .8), (1.3, -.035, .8), (1.3, .05, .8))], .022, at=(fm, YF + .02, 0), face='+Y', coll=c, name=PART + '_far_pipes'))
     P(kit.vent(.26, .20, at=(-7.6, YF + .024, 2.02), face='+Y', coll=c, name=PART + '_far_vent'))
     b = kit.Build(PART + '_alley', 43)
     b.M = T((-7.95, YF + .040, 0)) @ Rz(180)
@@ -1788,6 +1789,8 @@ def neighbours(ctx, coll):
     b = kit.Build('stand_ins')
     b.box(X(132.8, 9.31), X(139.9, 9.31), 9.31, 9.386, 2.765, 4.74, mats()['post'], .007, .001, 2)     # (the post runs on up the storey above)
     b.box(XB - .1, -5.3, YN, YF + .1, 4.74, 4.84, dark, .01)
+    for x, y in ((XB, YN), (XB, YF), (-5.44, YF)):
+        b.box(x - .05, x + .05, y - .05, y + .05, ZT, 4.74, mats()['navy'], .006, .001, 2)
     b.box(XB, -5.95, 4.0, 8.9, 0, 4.8, dark, .01)                        # the dojo's place
     b.done(coll=coll)
     for f in sorted(os.listdir(ctx)) if ctx and os.path.isdir(ctx) else []:
@@ -1798,7 +1801,7 @@ def neighbours(ctx, coll):
                 for q in list(o.users_collection):
                     q.objects.unlink(o)
                 coll.objects.link(o)
-                if o.type == 'MESH':                                     # (nothing of theirs inside this part's box)
+                if o.type == 'MESH' and 'obaachan' not in f:             # (nothing of theirs inside this part's box)
                     bpy.context.view_layer.update()
                     me, mw = o.data, np.array(o.matrix_world)
                     v = np.empty(len(me.vertices) * 3)
