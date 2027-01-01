@@ -1392,7 +1392,7 @@ def build(seed=4, density=2.5, log=True):
     kinds = [spray('s%d' % i, n, mat, i + 1, rc, buds=b, leaves=l) for i, (n, rc, b, l) in enumerate([(7, .078, 1, 0), (8, .078, 2, 0), (6, .086, 1, 1), (9, .092, 0, 0), (5, .070, 3, 0), (7, .098, 1, 0), (4, .078, 3, 2), (2, .070, 4, 1)])]
     pick = rng.choice(8, len(c), p=[.17, .17, .15, .15, .12, .12, .07, .05])
     scatter('cherry_blossom', base, ax, scl, tone, pick, kinds, coll)
-    inside = look(may, sk.P, True)                                              # (no bare twig out of the painted outline)
+    inside = look(may, sk.P, True) & (sk.P[:, 2] < 31.6 - .032 * ((sk.P[:, 0] - 18.5) ** 2 + (sk.P[:, 1] - 54.5) ** 2))                                              # (no bare twig out of the painted outline)
     sk.chains = [q[max(0, nt - 3):] if q[0] == 0 else q for q in sk.chains]
     sk.chains = [q if inside[q].all() else q[:int(np.argmin(inside[q]))] for q in sk.chains]
     from mathutils import kdtree
