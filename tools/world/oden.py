@@ -618,7 +618,7 @@ def light(name, kind, loc, e, col, size=0.1, size_y=None, aim=None, spot=None, b
 MATS = {
     # wood: the painted dark purple boards, the redder doors, light wood inside
     'board': ('wood', '#363c58', .72, {}), 'board_d': ('wood', '#2c3044', .74, {}), 'board_b': ('wood', '#6a5b52', .8, {}), 'board_g': ('wood', '#45434c', .76, {}), 'timber': ('wood', '#483c46', .68, {}),
-    'casing': ('pmetal', '#6a6080', .45, {'rust': .64}), 'plum': ('wood', '#7c5668', .8, {'emit': .035}), 'post': ('wood', '#302c48', .8, {}), 'black': ('pmetal', '#101018', .7, {'rust': .72}), 'mauve': ('plain', '#9a8a9e', .8, {}), 'header': ('cloth', '#7e4446', .9, {'emit': .08}),
+    'casing': ('pmetal', '#6a6080', .45, {'rust': .64}), 'plum': ('wood', '#7c5668', .8, {'emit': .035}), 'post': ('wood', '#302c48', .8, {}), 'black': ('pmetal', '#101018', .7, {'rust': .72}), 'mauve': ('plain', '#8a7a90', .8, {}), 'header': ('cloth', '#643438', .9, {'emit': .06}),
     'door': ('wood', '#5a3c4e', .60, {}), 'door_d': ('wood', '#483244', .62, {}), 'edge': ('pmetal', '#35305a', .6, {'rust': .74}), 'verge': ('wood', '#4c4658', .7, {}), 'eave': ('wood', '#434a78', .66, {}),
     'soffit': ('wood', '#5a4a58', .72, {}), 'bench': ('wood', '#68432f', .55, {}), 'plank_in': ('wood', '#7a5236', .55, {}),
     'counter': ('wood', '#a4683a', .26, {}), 'pale': ('wood', '#c9975c', .5, {}), 'dark_in': ('wood', '#4a2c1e', .5, {}),
@@ -1329,8 +1329,9 @@ def door_panes():
             text(k, tx, 0, 0, .0075, min(w * .62, h * .86 / len(tx) / 1.08) if v else min(h * .6, w * .8 / len(tx)), 'lit', lt(ink), .02, .001, v)
         return k, w, h
 
-    def thing(leaf, x0, y0, x1, y1, col, kind, dark='#3a1410', c=-.060, two=None):
+    def thing(leaf, x0, y0, x1, y1, col, kind, dark='#3a1410', c=None, two=None):
         """a round thing: its height and its foot by the pixels, its width too (the eye sees it in true width)"""
+        c = c or (-.036 if leaf == 'R' else -.022 if x0 > 436 else -.060)
         X = XF + G[leaf] + c
         D = on_X((x0 + x1) / 2, y1, X)[0]
         z0, z1 = EYE + (CY - y1) * D / F, EYE + (CY - y0) * D / F
@@ -1375,7 +1376,7 @@ def door_panes():
         bars = (d0,) + BARS['LR'.index(l)] + (d1,)
         for i, x in enumerate(bars):
             x += .058 if i == 3 else 0
-            box(f, x - .012, x + .012, 1.318, 2.13, g0 - .215, g0 - (.095 if 0 < i < 3 else .004), 'shelfw', .003, 1.9, .08)
+            box(f, x - .012, x + .012, 1.318, 2.13, g0 - .215, g0 - (.095 if i else .004), 'shelfw', .003, 1.9, .08)
         for x in bars[1:3]:
             box(f, x - .013, x + .013, 1.335, 2.13, g0 - .010, g0 - .003, 'door_d', .003, 1.1)
         for z in (1.663, 1.945):
@@ -1723,7 +1724,7 @@ def painted_side():
     # -- the lamp over it: a brass gooseneck, its shade tipped to the cloth
     group('oden_lamps')
     o = np.array(f.w((18.31, 3.03, .265)))
-    nn = np.array([.10, -.66, -.74])
+    nn = np.array([.10, -.58, -.82])
     nn /= np.linalg.norm(nn)
     u_ = np.cross((0, 0, 1.0), nn)
     u_ = u_ / np.linalg.norm(u_) + np.array([0, 0, -.30])
@@ -1743,14 +1744,14 @@ def painted_side():
         tube(f, [(x, 2.80, .06), (x, 2.945, .155)], .006, 'black', 6)
     light('oden_l_noren', 'SPOT', tuple(f.w((18.31, 2.97, .27))), 1.2, (1, .55, .32), .05, aim=tuple(f.w((18.6, 2.2, .10))), spot=130, blend=.9)
 
-    for y, e_ in ((17.58, 2.6), (19.74, 3.2)):                       # (its red on the boards and posts beside it)
+    for y, e_ in ((17.58, 1.3), (19.74, 1.6)):                       # (its red on the boards and posts beside it)
         light('oden_l_noren_e%d' % int(y * 10), 'AREA', tuple(f.w((y, 2.50, .16))), e_, (1, .16, .09), .25, .8, aim=tuple(f.w((y + (-.25 if y < 18 else .25), 2.45, -.05))))
     light('oden_l_noren_t', 'AREA', tuple(f.w((18.65, 2.80, .22))), 4, (1, .18, .10), 1.6, .1, aim=tuple(f.w((18.65, 3.1, .05))))
     light('oden_l_noren_s', 'AREA', tuple(f.w((18.7, 2.45, .24))), 6, (1, .32, .30), 1.9, .6, aim=tuple(f.w((18.7, 1.6, 1.6))))       # (the lit cloth on all that is near it)
     light('oden_l_noren_w', 'AREA', tuple(f.w((18.7, 2.10, .26))), 4, (1, .20, .10), 2.0, .12, aim=tuple(f.w((18.7, .4, .0))))
     for y, w_ in ((19.0, 2.6), (22.3, 2.4)):                     # what the panes throw on the pavement
         light('oden_l_pane%d' % int(y), 'AREA', tuple(f.w((y, 1.75, .10))), 16, (1, .48, .20), w_, .6, aim=tuple(f.w((y, 0, 1.25))))
-    light('oden_l_corner', 'AREA', (-4.55, 20.4, 2.3), 95, (1, .27, .17), .9, 2.6, aim=(-3.75, 20.2, 0))
+    light('oden_l_corner', 'AREA', (-4.55, 20.4, 2.3), 140, (1, .27, .17), .9, 2.6, aim=(-3.75, 20.2, 0))
     light('oden_l_cool', 'AREA', tuple(f.w((19.6, 1.5, 3.2))), 8, (.42, .46, 1), 5, 1.6, aim=tuple(f.w((19.8, .8, 0))))
     light('oden_l_spill', 'AREA', tuple(f.w((19.4, 1.9, .30))), 5, (1, .30, .16), 2.8, .3, aim=tuple(f.w((19.8, 0, 1.5))))
     light('oden_l_door', 'AREA', tuple(f.w((19.0, 2.02, .42))), 3.5, (1, .32, .26), 2.4, .15, aim=tuple(f.w((19.0, .8, -.2))))
@@ -1965,7 +1966,7 @@ def pavement():
             y1 = min(y + R.uniform(1.0, 1.9), ye)
             if y1 - y > .1 and not (x0 < XF - .0 and y1 > Y0 - .02 and y > Y0 - .5):
                 yy = np.linspace(y + .003, min(y1, Y0 - .01 if x0 < XF - .04 else 99) - .003, 5)
-                xx = np.array([x0 + .003, x0 + .010, x - .010, x - .003])
+                xx = np.array([x0 + .006, x0 + .013, x - .013, x - .006])
                 A, B = np.meshgrid(xx, yy)
                 Z = ground(A, B) + R.uniform(-.0012, .0012)
                 Z[:, [0, 3]] -= .005
@@ -1974,9 +1975,9 @@ def pavement():
             y = y1
         x = x0
     A, B = np.meshgrid(np.linspace(-9.7, -2.955, 40), np.linspace(11.2, 24.5, 40))
-    grid(G, np.stack([A, B, ground(A, B) - .006], -1), 'slab', .35, 0)
+    grid(G, np.stack([A, B, ground(A, B) - .006], -1), 'slab', .08, 0)
     A, B = np.meshgrid(np.linspace(XF, -2.955, 20), np.linspace(24.5, 25.6, 8))
-    grid(G, np.stack([A, B, ground(A, B) - .006], -1), 'slab', .35, 0)                                      # (the joints)
+    grid(G, np.stack([A, B, ground(A, B) - .006], -1), 'slab', .08, 0)                                      # (the joints)
     # the pools: their outlines laid back from the painting's pixels
     for pts in ([(408, 704.6), (414, 708.6), (432, 708.8), (446, 706.4), (460, 702), (476, 699.6), (484, 697.4), (472, 696.6), (452, 697.4), (436, 698.2), (420, 698), (412, 700.6)],):
         V = []
