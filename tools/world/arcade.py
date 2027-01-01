@@ -880,7 +880,7 @@ def plush(g, x, y, z, s, k, rz=0, rx=0, ry=0):
     g.pop()
 
 
-def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46):
+def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46, clear=False):
     g.push(M); lit = part('light_claw_%d' % (1 + ('light_claw_1' in PARTS)), g); hw = w / 2; e = .035; zb, zt = .70, 1.70
     g.box(P['clawb'], -hw, hw, .02, d, .05, zb - .06, .012); g.box(P['black'], -hw + .03, hw - .03, .05, d - .03, 0, .06, .004)
     g.box(P['trimpk'], -hw - .008, hw + .008, .0, d + .008, zb - .07, zb - .035, .006); g.box(P['white'], -hw, hw, .01, d, zb - .035, zb, .008)
@@ -894,7 +894,7 @@ def claw_machine(g, M, w=.9, d=.8, h=1.873, n=46):
         for o_ in (.004, .019): lit.box(P['headl'], sx * (hw - o_) - .003, sx * (hw - o_) + .003, .008, .016, zb, zt, .001)
         for y in (d - e / 2,): g.box(P['trimpk'], sx * (hw - .01) - .01, sx * (hw - .01) + .01, y - e / 2, y + e / 2, zb, zt, .004)
         lit.box(P['strip'], sx * (hw - .03) - .007, sx * (hw - .03) + .007, .03, .04, zb + .01, zt - .01, .002)
-        g.box(P['glass' if sx < 0 else 'clawside'], sx * (hw - .012) - .003, sx * (hw - .012) + .003, .05, d - .05, zb, zt, 0)
+        g.box(P['glass' if sx < 0 or clear else 'clawside'], sx * (hw - .012) - .003, sx * (hw - .012) + .003, .05, d - .05, zb, zt, 0)
     g.box(P['glassc'], -hw + e, hw - e, .016, .022, zb, zt, 0); lit.box(P['clawback'], -hw + e, hw - e, d - .03, d - .015, zb, zt, .002)
     g.box(P['white'], -hw + .02, hw - .02, .04, d - .03, zb, zb + .02, .004)
     r = random.Random(4)                                     # the heap: high in the near right corner, running down to the chute on the left
@@ -1365,7 +1365,7 @@ def room(col):
     for i, y in enumerate((7.13, 6.35)): candycab(g, T(6.65, y, FL, -90), (3, 5)[i])
     for i, y in enumerate((7.13, 6.35)): candycab(g, T(8.29, y, FL, 90), (4, 6)[i], 'candy', False)
     g.done(col)
-    g = Geo('arcade_games'); claw_machine(g, T(6.692, 10.12, FL), .9, .85); claw_machine(g, T(9.12, 6.3, FL, -90), .9, .82)
+    g = Geo('arcade_games'); claw_machine(g, T(6.692, 10.12, FL), .9, .85); claw_machine(g, T(9.12, 6.3, FL, -90), .9, .82, clear=True)
     racer(g, T(8.42, 4.74, FL, -90)); changer(g, T(6.0, 4.22 + .44, FL, 180)); gacha(g, T(6.72, 4.58, FL, 180), 2, 2)
     # counter with its till and prizes, near the way in
     g.box(P['wainscot'], 7.05, 8.0, 4.72, 5.1, FL, 1.05, .01); g.box(P['trimpk'], 7.01, 8.04, 4.68, 5.14, 1.05, 1.085, .008); g.box(P['steel'], 7.15, 7.45, 4.8, 5.04, 1.085, 1.2, .01); g.cb(P['black'], (7.3, 4.86, 1.27), (.26, .03, .17), rx=-15)
@@ -1439,7 +1439,8 @@ def upstairs(g):
 
 def store(col):
     """The store behind the hatch, for the arcade seen alone: shelves of boxes and spare tubes, a lamp, a broom, a cabinet under repair."""
-    g = Geo('arcade_solo_store'); f = .17; xa = AX + .1; g.box(P['conc'], xa, 6.14, 7.7, 11.28, .1, f, 0); g.box(P['white'], xa, 6.14, 7.7, 11.28, 3.16, 3.2, 0); ln = lambda y: 4.92 + (WX - .07 - 4.92) * (y - 7.42) / (WY + .1 - 7.42)
+    g = Geo('arcade_solo_store'); f = .17; xa = AX + .1; ln = lambda y: 4.92 + (WX - .07 - 4.92) * (y - 7.42) / (WY + .1 - 7.42); edge = [(xa, 7.7), (ln(7.7) - .01, 7.7), (WX - .08, WY + .1), (WX - .08, 11.28), (xa, 11.28)]
+    for m, z, t in (('conc', .1, f - .1), ('white', 3.16, .04)): g.prism(P[m], (0, 0, z), (1, 0, 0), (0, 1, 0), (0, 0, 1), edge, t, 0)
     g.prism(P['ivory'], (0, 0, f), (1, 0, 0), (0, 1, 0), (0, 0, 1), [(ln(7.7), 7.7), (WX - .07, WY + .1), (WX - .07, 11.28), (WX - .085, 11.28), (WX - .085, WY + .105), (ln(7.7) - .015, 7.71)], 2.98, 0)
     for v in ((xa, AX + .115, 7.7, 9.55, f, 3.16), (xa, AX + .115, 10.55, 11.28, f, 3.16), (xa, AX + .115, 9.55, 10.55, f, 1.5), (xa, AX + .115, 9.55, 10.55, 2.2, 3.16)): g.box(P['ivory'], *v, 0)
     shelf(g, 5.72, 6.1, 9.35, 11.1, (.5, .98, 1.46, 1.94, 2.42), 'boxes', 12, 'x'); shelf(g, xa + .05, 5.15, 10.72, 11.05, (.45, .9, 1.3), 'boxes', 5, 'y')
@@ -1632,9 +1633,9 @@ def lights(col):
     A('sign', 'AREA', (4.36, 6.4, 2.83), '#fff0d0', 6, .2, rot=(0, 90, 0), sy=1.1); A('signup', 'AREA', (4.42, 6.4, 3.0), '#ece8b4', 3.6, .1, rot=(0, -62, 0), sy=1.5)
     A('door', 'AREA', (4.5, 5.7, 1.9), '#ff5cc8', 42, 1.9, rot=(0, 55, 0), sy=1.6); A('solo_lampw', 'POINT', (AX - .25, 9.6, 2.55), '#ffc07a', 12, .06)
     A('blade', 'POINT', (3.95, 3.9, 2.4), '#ff7ac8', 16, .3)
-    for k, (x, y, z, w_) in enumerate(((7.07, Y0 - .28, 1.85, 9), (8.75, Y0 - .28, 1.9, 7), (XB + .28, 8.2, 1.8, 9), (XB + .28, 10.0, 1.9, 7), (8.4, Y2 + .28, 1.85, 9), (6.4, Y2 + .28, 1.9, 7), (XU - .35, 5.05, 5.2, 7), (XU - .35, 6.5, 5.2, 5), (XB + .3, 5.15, 5.0, 8), (7.8, Y0 - .3, 5.0, 9), (8.3, Y1 + .35, 5.0, 9))): A('win%d' % k, 'POINT', (x, y, z), '#ffca8c', w_, .25)
+    for k, (x, y, z, w_) in enumerate(((7.07, Y0 - .28, 1.85, 9), (8.75, Y0 - .28, 1.9, 7), (XB + .28, 8.2, 1.8, 9), (XB + .28, 10.0, 1.9, 7), (8.4, Y2 + .28, 1.85, 9), (6.4, Y2 + .28, 1.9, 7), (XU - .35, 5.05, 5.2, 7), (XU - .35, 6.5, 5.2, 5), (XB + .3, 5.15, 5.0, 8), (7.8, Y0 - .3, 5.0, 9), (8.3, Y1 + .35, 5.0, 1.2))): A('win%d' % k, 'POINT', (x, y, z), '#ffca8c', w_, .25)
     for k, (p_, c_) in enumerate(GLOWS): A('scr%d' % (k + 1), 'POINT', p_, {'0': '#30e8e0', '1': '#ff50c0', '2': '#6080ff', '3': '#ff9a60', '4': '#80e0ff', '5': '#b070ff', '6': '#ff60d8'}[c_], .55, .06)
-    A('office', 'AREA', (7.5, 4.95, 5.9), '#ffcf98', 22, 1.1); A('officeS', 'POINT', (7.5, 4.9, 5.33), '#ffc88a', 11, .06); A('kitchen', 'POINT', (9.62, 5.5, 5.05), '#ffd8a8', 15, .06); A('kitchenA', 'AREA', (9.35, 5.7, 5.9), '#ffe0b8', 14, 1.0); A('mats', 'POINT', (7.37, 6.55, 5.44), '#ffc890', 26, .19); A('solo_store', 'POINT', (5.4, 10.1, 2.55), '#ffd8a0', 30, .06); A('solo_store2', 'AREA', (5.35, 9.2, 3.1), '#ffe0b8', 16, .8)
+    A('office', 'AREA', (7.5, 4.95, 5.9), '#ffcf98', 22, 1.1); A('officeS', 'POINT', (7.5, 4.9, 5.33), '#ffc88a', 11, .06); A('kitchen', 'POINT', (9.62, 5.5, 5.05), '#ffd8a8', 15, .06); A('kitchenA', 'AREA', (9.35, 5.7, 5.9), '#ffe0b8', 14, 1.0); A('mats', 'POINT', (7.37, 6.55, 5.44), '#ffc890', 8, .19); A('matsA', 'AREA', (7.5, 6.6, 5.92), '#ffd8a8', 16, 1.1); A('solo_store', 'POINT', (5.4, 10.1, 2.55), '#ffd8a0', 30, .06); A('solo_store2', 'AREA', (5.35, 9.2, 3.1), '#ffe0b8', 16, .8)
     A('backdoor', 'POINT', (XB + .3, 5.45, 2.35), '#ffb060', 34, .06); A('flank', 'POINT', (9.9, Y0 - .3, 2.7), '#ffb060', 30, .06); A('farend', 'POINT', (5.6, Y2 + .3, 2.55), '#ffb060', 30, .06); A('vend', 'AREA', (5.3, 3.2, 1.3), '#dfe8ff', 14, .8, rot=(-90, 0, 0))
 
 
@@ -1785,7 +1786,7 @@ VIEWS = [((-3.9, 1.6, 2.5), (6.9, 7.0, 2.75), 31), ((-.2, -2.6, 3.0), (6.8, 6.2,
 TARGET, DOOR = (1230, 180, 1456, 816), (1356, 430, 1456, 816)       # the poster's box of the part, and of its doorway
 
 
-ANGLES = [((7.85, 3.28, 1.95), (6.55, 4.75, 1.7), 24), ((11.0, 7.35, 2.5), (9.4, 8.95, 1.95), 24), ((5.62, 4.25, 5.4), (7.3, 5.75, 4.8), 24), ((3.92, 9.32, 2.0), (5.5, 10.75, 1.5), 24), ((11.0, 4.4, 5.3), (9.4, 5.95, 4.65), 24), ((8.15, 7.92, 5.62), (7.15, 6.55, 3.95), 24)]
+ANGLES = [((7.85, 3.28, 1.95), (6.55, 4.75, 1.7), 24), ((11.0, 7.35, 2.5), (9.4, 8.95, 1.95), 24), ((5.62, 4.25, 5.4), (7.3, 5.75, 4.8), 24), ((3.92, 9.32, 2.0), (5.5, 10.75, 1.5), 24), ((11.0, 4.4, 5.3), (9.4, 5.95, 4.65), 24), ((8.15, 7.92, 5.62), (7.15, 6.55, 3.95), 24), ((11.25, 4.35, 2.0), (9.5, 6.05, 1.5), 24), ((10.3, 12.45, 2.45), (9.05, 10.9, 1.95), 24)]
 
 
 def proofs(out, only=None):
@@ -1810,10 +1811,10 @@ def proofs(out, only=None):
         stage(False)
         for n in ('close', 'back', 'room', 'room2', 'sign'):
             if n in want: e, t, l, z = SHOTS[n.replace('room', 'inside')]; kit.shot(P_(n + '.png'), kit.view_camera(e, t, l), z, .8 if 'room' in n else 1, 22, True)
-        if 'window_angle' in want:                                          # through the panes at 45 degrees: near flank, back, office, store, kitchen, far end
+        if 'window_angle' in want:                                          # through the panes at 45 degrees: near flank, back, office, store, kitchen, mats, back door, far wall
             t = []
             for e, g, l in ANGLES: kit.shot(P_('_v.png'), kit.view_camera(e, g, l), (720, 540), *((.6, 9) if '--quick' in sys.argv else (1, 22)), True); t.append(kit.read_png(P_('_v.png')))
-            os.remove(P_('_v.png')); kit.write_png(P_('window_angle.png'), np.concatenate([np.concatenate(t[:3], 1), np.concatenate(t[3:], 1)], 0))
+            os.remove(P_('_v.png')); kit.write_png(P_('window_angle.png'), np.concatenate([np.concatenate(t[:4], 1), np.concatenate(t[4:], 1)], 0))
         if 'views' in want:
             t = []
             for e, g, l in VIEWS: kit.shot(P_('_v.png'), kit.view_camera(e, g, l), (720, 540), *((.6, 9) if '--quick' in sys.argv else (1, 22)), True); t.append(kit.read_png(P_('_v.png')))
