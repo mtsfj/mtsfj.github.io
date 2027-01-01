@@ -55,7 +55,7 @@ def mats():
     P('rust', (128, 74, 54), (92, 52, 42), rough=.9, bump=.2); P('decal', (146, 150, 160), (120, 124, 136), rough=.8, bump=0, ao=False); P('scuff', (88, 97, 116), (74, 82, 100), rough=.8, bump=0, ao=False)
     m['lens'] = glass('k_lens', dust=.02); m['cloth'] = cloth('k_cloth', (56, 62, 88), (42, 47, 70), .05)
     P('mirror', (150, 154, 168), (128, 132, 148), rough=.16, metal=.55, bump=0, grain_amt=.03, grime=0, ao=False); P('cable', (70, 92, 138), (56, 76, 118), rough=.4, bump=.02, grain_amt=.05, spec=.5, grime=.1, ao=False)
-    P('sheet', (126, 124, 130), (104, 102, 112), rough=.9, bump=.1, grain_amt=.1, grime=.1, ao=False)
+    P('sheet', (92, 92, 104), (76, 76, 90), rough=.9, bump=.1, grain_amt=.1, grime=.1, ao=False)
     m['bulb'] = glow('k_bulb', (150, 142, 138), .35)
     return m
 
@@ -483,8 +483,12 @@ def main():
              light(c, 'sky', 'AREA', (2.6, 16.6, 3.0), 95, (176, 190, 255), 2.2, to=(4.17, 15.2, .5)),
              light(c, 'sunset', 'AREA', (2.3, 18.3, 1.15), 60, (255, 124, 92), .9, to=(4.17, 15.3, .55), size_y=.5), light(c, 'low', 'AREA', (6.6, 14.9, .75), 42, (168, 182, 255), 1.4, to=(4.17, 15.2, .4), size_y=.6),
              light(c, 'dusk', 'AREA', (6.0, 17.6, 1.5), 48, (255, 138, 110), .8, to=(4.17, 15.2, .55), size_y=.5)]
-    for o in lamps:                                          # (the dusk's own panels light it, the wet paving does not mirror them)
-        o.visible_glossy = o.name.split('.')[0] in ('window', 'street', 'sky')
+    floor = bpy.data.collections.new('floor')                # each lamp twice: one seen in the bicycle's metal, its like for the paving, which must not mirror it
+    for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in coll.objects]:
+        floor.objects.link(o)
+    for o in list(lamps):
+        q = o.copy(); q.data = o.data.copy(); c.objects.link(q); lamps.append(q); q.visible_glossy = False; q.light_linking.receiver_collection = floor
+        o.visible_glossy = o.name.split('.')[0] in ('window', 'street', 'sky'); o.light_linking.receiver_collection = coll
     pc.proofs(coll, VIEWS, (935, 630, 995, 705), ('building_b', 'pole'), lamps, (1.6, .11), street=(2.65, 13.6, 7.5, 21.4), zoom=10)
 
 

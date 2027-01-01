@@ -223,7 +223,7 @@ def glow(name, col, k=1.0, edge_col=None):
     return N.m
 
 
-def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.035, sky=(210, 206, 232), painted=None):
+def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.035, sky=(210, 206, 232)):
     """A pane: the room seen through it, the sky on it, a little dust. frost: how much of it is milky."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -242,13 +242,6 @@ def glass(name, tint=(205, 215, 230), rough=.03, frost=0.0, reflect=1.0, dust=.0
     d = N.math('ADD', frost, N.math('MULTIPLY', N.step(N.noise(3, 6, .7), .35, .8), dust), clamp=True)
     mz = N.n('MixShader'); N.put(mz.inputs[0], d); N.put(mz.inputs[1], mx.outputs[0]); N.put(mz.inputs[2], ml.outputs[0])
     last = mz.outputs[0]
-    if painted:                                              # what the painting shows on the pane: painted(net, y, z) -> how pale; two colours, how much
-        fn, dark, pale, k = painted[:4]
-        xyz = N.n('SeparateXYZ'); N.put(xyz.inputs[0], N.pos())
-        em = N.n('Emission'); N.put(em.inputs[0], N.mix(fn(N, xyz.outputs[1], xyz.outputs[2]), seen(dark), seen(pale))); ms = N.n('MixShader')
-        lw = N.n('LayerWeight'); lw.inputs[0].default_value = .5; gz = N.step(lw.outputs[1], .42, .66)      # (a pane mirrors when one looks along it, not straight into it)
-        k_ = N.math('MULTIPLY', fn(N, xyz.outputs[1], xyz.outputs[2]), k) if len(painted) > 4 else k
-        N.put(ms.inputs[0], N.math('MULTIPLY', k_, gz)); N.put(ms.inputs[1], last); N.put(ms.inputs[2], em.outputs[0]); last = ms.outputs[0]
     N.put(N.out.inputs[0], last); N.m['base'] = list(lin(tint)); N.m['glass'] = .25 + .6 * frost
     return N.m
 
@@ -627,7 +620,7 @@ def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), str
             if not os.path.exists(at('f%04d' % i)):
                 shoot(at('f%04d' % i), round_(i / (N - 1)), None, 1, (960, 540), n, True)
         return
-    only = opt('--only'); want = only.split(',') if only else ['close', 'back', 'views', 'details', 'front']; tmp = os.path.join(out, '_t.png')
+    only = opt('--only'); want = only.split(',') if only else ['close', 'back', *(k for k in table if isinstance(table[k], list)), 'views', 'details', 'front']; tmp = os.path.join(out, '_t.png')
 
     def sheet(name, shots, size, cols):
         """Several small pictures in one."""
@@ -641,7 +634,9 @@ def proofs(coll, table, box, others=(), off=(), sky=(2.0, 4.0), openings=(), str
         if v == 'views':
             sheet(v, [lambda i=i: round_(i / 6) for i in range(7)] + [lambda: round_(.42, c[2] + R * .86, .55)], vsize, 4)
         elif v == 'details':
-            sheet(v, [lambda k=k: kit.view_camera(*table[k]) for k in table if k not in ('orbit', 'close', 'back')], (800, 600), 2)
+            sheet(v, [lambda k=k: kit.view_camera(*table[k]) for k in table if k not in ('orbit', 'close', 'back') and not isinstance(table[k], list)], (800, 600), 2)
+        elif isinstance(table.get(v), list):                 # several looks through the panes, or from inside
+            sheet(v, [lambda q=q: kit.view_camera(*q) for q in table[v]], (880, 620), 2)
         elif v != 'front':
             shoot(at(v), kit.view_camera(*table[v]), None, 1, (1200, 800), n, True)
         else:
