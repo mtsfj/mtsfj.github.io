@@ -439,7 +439,10 @@ def build(col, rng=None):
     for j in pick:
         x, y = xs[j] + np.random.rand() - 0.5, ys[j] + np.random.rand() - 0.5
         hd = half_depth(e[ys[j], xs[j]]) * (1.0 + 0.45 * np.clip((y - 250) / 230.0, 0, 1))   # the low tiers spread wider
-        D = DEPTH + hd * (2 * np.random.rand() - 1)
+        u = 2 * np.random.rand() - 1
+        # lobes: the crown's depth swells and falls by tiers and masses (not an ovoid), more behind than in front
+        lob = 0.55 + 0.9 * max(0.0, noise.noise(Vector((x / 60.0, y / 45.0, 1.0 if u > 0 else 7.0))) + 0.35)
+        D = DEPTH + hd * u * lob
         pts.append(S.ray_point(x, y, D))
     # the painter's own limbs: his dark strokes inside the crown draw them; points along them, near the crown's middle
     # depth, so the main limbs grow where he drew them
