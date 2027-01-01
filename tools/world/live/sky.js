@@ -5,7 +5,7 @@
   'use strict';
   var T = window.THREE, C = LIVE;
   var STARS = [.7, 1, .55, .6, .6, .85, .9, .6, .65, .65, .75, .65, .75, .8, .75, .7];   // (the site's sixteen: their light)
-  var ROAD = [[703, 634], [712, 614], [721, 596], [730, 582], [738, 572], [744, 565]], BEACONS = [[700.5, 457, 0], [706.5, 457, 0], [642.5, 475, .7], [806.5, 480, 1.3]];
+  var ROAD = [[703, 634], [712, 614], [721, 596], [730, 582], [738, 572], [744, 565]], BEACONS = [[700.5, 457, 0], [706.5, 457, 0], [642.5, 475, .7], [672, 482, 1.3]];
   LIVE.sky = function (live, v) {
     var rnd = live.random, bag = live.bag, clk = live.clock, still = live.reduced, far = live.far, night = clk.night, on = true, i;
     if (!far || !far.on) return { step: function () { }, show: function () { } };
@@ -35,14 +35,14 @@
     // ---- a shooting star: a short pale streak every 20-65 s, 0.7 s long
     var sg = new T.PlaneGeometry(1, 1), streak = new T.Mesh(sg, new T.ShaderMaterial({ uniforms: { uK: { value: 0 } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor,
       vertexShader: 'varying float vX; void main() { vX = position.x + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float vX; uniform float uK; void main() { gl_FragColor = vec4(vec3(1., .945, .847) * uK * (.35 + .65 * vX), 0.); }' })), shot = { t: -1, next: 5 + rnd() * 50, x: 0, y: 0 };
-    streak.visible = false; streak.frustumCulled = false; streak.renderOrder = -.45; streak.rotation.z = -Math.atan2(9, 22); group.add(streak); bag.add(function () { sg.dispose(); streak.material.dispose(); });
+    streak.visible = false; streak.frustumCulled = false; streak.renderOrder = -.45; streak.rotation.z = -Math.atan2(9, 22); var round = new T.Group(), gaze = new T.Vector3(); round.add(streak); group.add(round); bag.add(function () { sg.dispose(); streak.material.dispose(); });
     function shooting(dt) {
       if (still) return;
       if (shot.t < 0) {
         streak.visible = false; if ((shot.next -= dt) > 0) return;
         shot.x = 420 + rnd() * 420; shot.y = 20 + rnd() * 140;                     // (over the street's own gap of sky)
         if (!live.stage.spot('shoot', .8, { sky: true, area: [[shot.x - 1, shot.y - 1, shot.x + 207, shot.y + 85]] })) { shot.next = 2 + rnd() * 3; return; }
-        shot.t = 0;
+        v.camera.getWorldDirection(gaze); round.rotation.y = Math.atan2(-gaze.x, -gaze.z); shot.t = 0;   // (before the eyes, wherever they are turned)
       }
       shot.t += dt; var u = shot.t / .7, k = D / C.F; if (u >= 1) { shot.t = -1; shot.next = 20 + rnd() * 45; streak.visible = false; live.stage.done('shoot'); return; }
       at(streak, shot.x + 260 * shot.t + 11, shot.y + 105 * shot.t + 4.5); streak.scale.set(23.8 * k, 1.15 * k, 1); streak.material.uniforms.uK.value = u < .25 ? u * 4 : Math.max(0, 1 - (u - .25) / .75); streak.visible = on;
@@ -73,7 +73,7 @@
     }
 
     // ---- the towers' red lights: a two-second beat, each roof on its own phase
-    function beacons(t) { for (var i = 0; i < 4; i++) { var b = BEACONS[i], u = ((t + b[2]) % 2) / 2, k = still ? 0 : u < .06 ? C.smooth(0, 1, u / .06) : u < .44 ? 1 : u < .56 ? 1 - C.smooth(0, 1, (u - .44) / .12) : 0; k *= .8 * (live.far.pow); dot(i, b[0], b[1], .9 * k, .14 * k, .12 * k, k > .004 ? 5 : 0); } }
+    function beacons(t) { for (var i = 0; i < 4; i++) { var b = BEACONS[i], u = ((t + b[2]) % 2) / 2, k = still ? 1 : u < .06 ? C.smooth(0, 1, u / .06) : u < .44 ? 1 : u < .56 ? 1 - C.smooth(0, 1, (u - .44) / .12) : 0; k *= .8 * (live.far.pow); dot(i, b[0], b[1], .9 * k, .14 * k, .12 * k, k > .004 ? 5 : 0); } }
 
     // ---- the lane's cars: a red tail light going away into the haze, now and then a headlight coming up that turns off
     var cars = [{ on: false }, { on: false }], cn = 4 + rnd() * 8, len = [0], roadL = 0, spot = [0, 0]; for (i = 1; i < ROAD.length; i++) len.push(roadL += Math.hypot(ROAD[i][0] - ROAD[i - 1][0], ROAD[i][1] - ROAD[i - 1][1]));
@@ -84,7 +84,7 @@
       for (var i = 0; i < 2; i++) {
         c = cars[i]; if (!c.on) { L[(4 + i) * 4 + 3] = 0; continue; }
         c.u += (c.away ? 1 : -1) * c.v * (1.15 - .75 * c.u) * dt; if (c.away ? c.u >= 1 : c.u <= .42) { c.on = false; L[(4 + i) * 4 + 3] = 0; continue; }
-        lane(c.u); var near = 1 - c.u, k = (.25 + .55 * near) * (c.away ? Math.min(1, c.u / .04, (1 - c.u) / .25) : Math.min(1, (1 - c.u) / .06, (c.u - .42) / .08));
+        lane(c.u); var near = 1 - c.u, k = (.25 + .55 * near) * (c.away ? Math.min(1, c.u / .04, (1 - c.u) / .25) : Math.min(1, (1 - c.u) / .06, (c.u - .42) / .08)) * far.pow;
         if (c.away) dot(4 + i, spot[0], spot[1], k, .29 * k, .23 * k, 4 + 1.5 * near); else dot(4 + i, spot[0], spot[1], k, .94 * k, .81 * k, 4 + 1.5 * near);
       }
     }
@@ -93,14 +93,14 @@
     var train = { t: -1, done: false, wait: 6 + rnd() * 24 }, OFF = [0, 1.5, 4, 5.5, 8, 9.5, 12, 13.5, 16, 17.5];
     function lastTrain(dt) {
       var R = train, i; if (still) return;
-      if (R.t < 0) { if (R.done || clk.over || clk.h < .917 || clk.h >= 1.417 || (R.wait -= dt) > 0) return; if (!live.stage.spot('train', 30, { sky: true, area: [[604, 602, 751, 609]] })) { R.wait = 2; return; } R.t = 0; }
+      if (R.t < 0) { if (R.done || !R.called && (clk.over || clk.h < .917 || clk.h >= 1.417) || (R.wait -= dt) > 0) return; if (!live.stage.spot('train', 30, { sky: true, area: [[604, 602, 751, 609]] })) { R.wait = 2; return; } R.t = 0; }
       R.t += dt; var head = 592 + 6.5 * R.t;
       for (i = 0; i < 10; i++) { var x = head - OFF[i], k = x > 606 && x < 760 ? (i ? .6 : .8) * Math.min(1, (x - 606) / 4, (760 - x) / 4) : 0; dot(6 + i, x, 605, k, .86 * k, .64 * k, k > 0 ? 3 : 0); }
-      if (head - 18 > 760) { R.t = -1; R.done = true; live.stage.done('train'); }
+      if (head - 18 > 760) { R.t = -1; R.done = true; R.called = false; live.stage.done('train'); }
     }
     var size = new T.Vector2();
     return {
-      strike: strike, shoot: function () { shot.next = 0; }, train: function () { train.done = false; train.wait = 0; },   // (for a scene, or a proof)
+      strike: strike, shoot: function () { shot.next = 0; }, train: function () { train.done = false; train.wait = 0; train.called = true; },   // (for a scene, or a proof)
       step: function (dt, t) {
         var c = v.camera; group.position.copy(c.position); v.renderer.getDrawingBufferSize(size); px.value = Math.abs(c.projectionMatrix.elements[5]) * size.y / 2 / C.F;
         stars(t); moon(t); shooting(dt); lightning(dt); windows(dt); beacons(t); traffic(dt); lastTrain(dt); pa.needsUpdate = la.needsUpdate = true; dots.visible = on;

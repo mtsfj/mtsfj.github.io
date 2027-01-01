@@ -111,6 +111,10 @@ def pano():
     far = np.ones((2048, W), bool); far[:808, 1860:1909] = False; far[:840, 2180:2260] = False                         # (the pagoda, the spire: sky under them)
     land &= ~((red > 78) & far); land |= (np.maximum.accumulate(land & far, 0)) & (red < 78)
     land = np.asarray(Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))) > 0
+    for x in list(range(0, 1400)) + list(range(2740, W)):  # (the hills all round: one clean ridge, no steps)
+        q = np.nonzero(red[880:1012, x] >= 70)[0]; land[:, x] = False; land[881 + (q[-1] if len(q) else 0):, x] = True
+    top = np.argmax(land, 0); out = np.r_[0:1380, 2760:W]; side = np.array([np.median(np.take(top, range(x - 9, x + 10), mode='wrap')) for x in out]).astype(int)
+    for x, t in zip(out, side): land[:, x] = np.arange(2048) >= t
     lab, n = label(~land); size = np.bincount(lab.ravel()); land |= (size[lab] < 4000) & (lab > 0)                        # (no holes of sky in the land)
     gap = np.asarray(Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.MinFilter(13))) > 0; gap[:830] = False; land |= gap
     lab, n = label(land); land &= (lab == lab[2000, 10]) | (~far & (np.bincount(lab.ravel())[lab] > 600))                                                     # (one land, and the two towers)
