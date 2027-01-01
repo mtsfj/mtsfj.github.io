@@ -396,8 +396,8 @@ def boards(T, u0, u1, v0, v1, holes, tint, h=.185, n=0.0, clip=None, mat='wood',
 
 C = {k: lin(v) for k, v in dict(
     conc='#7a6c92', conc2='#786e8c', concd='#606c86', cap='#3b3850', frame='#2e2a3d', alu='#8e8fa8', shut='#7c8a96', shutd='#46505e',
-    door='#9a5444', doord='#5e3430', navy='#74748e', navyd='#625c72', navyl='#646c8e', post='#686680', tile='#646872', tiled='#484c56',
-    plas='#a29478', plasd='#877a64', rose='#b48e8e', oak='#94603c', oakd='#663e2a', floor='#805c42', teal='#23606a', teald='#17424a', ink='#1b1c26',
+    door='#86483a', doord='#5e3430', navy='#6a6b88', navyd='#625c72', navyl='#646c8e', post='#686680', tile='#646872', tiled='#484c56',
+    plas='#a29478', plasd='#877a64', rose='#b29a92', oak='#94603c', oakd='#663e2a', floor='#805c42', teal='#23606a', teald='#17424a', ink='#1b1c26',
     white='#d9d4d2', paper='#e8ded0', steel='#8c90a4', galv='#9a9fb2', green='#4c6a3c', greend='#33503a', red='#a02c34', stone='#7c7c90',
     soil='#3a2c28', terra='#96583c', brass='#a9874a', rust='#7c4a34', rail='#fbf6fc', tatami='#9a9460', ply='#a87c50', black='#14141c').items()}
 
@@ -978,7 +978,7 @@ def study_room():
     for zz, r in ((r0 - .008, .218), (r1 - .004, .167)): lathe('metal', Matrix.Translation((lx, ly, zz)), [(r, 0), (r + .004, .006), (r, .012), (r - .006, .006), (r, 0)], C['oakd'], 32, caps=False)
     lathe('glow', Matrix.Translation((lx, ly, r0 + .08)), [(.02, 0), (.045, .05), (.045, .09), (.02, .12)], tuple(q * 7 for q in lin('#ffd9a0')), 14)
     tube('metal', [(lx + .05, ly, r0 + .06), (lx + .05, ly, r0 - .14)], .002, C['brass'], 5)
-    lamp('floor_lamp', (lx, ly - .30, (r0 + r1) / 2 + .02), 105, '#ff9f58', .16); lamp('study_fill', (lx - 1.9, YF + 1.5, CE - .5), 9, '#e8d0a8', .3); lamp('floor_lamp_low', (lx - .02, ly - .26, r0 - .1), 14, '#ff9448', .12)
+    lamp('floor_lamp', (lx, ly - .30, (r0 + r1) / 2 + .02), 125, '#ff9f58', .16); lamp('study_fill', (lx - 1.9, YF + 1.5, CE - .5), 9, '#e8d0a8', .3); lamp('floor_lamp_low', (lx - .02, ly - .26, r0 - .1), 34, '#ff9448', .12)
     lamp('screen', (mc, ym - .10, (mz0 + mz1) / 2), 75, '#8fe0e4', .2, 'AREA', (mw, mh), (0, -1, 0)); lamp('screen_back', (mc, ym + .15, (mz0 + mz1) / 2 + .05), 16, '#8fd8cc', .12)
     # the dusk landscape: sky, sun, mountains, lake, a cherry tree on its hill, a torii
     ax0, ax1, az0, az1 = Xc(583.6, YW), Xc(597.4, YW), Zr(532.6, YW), Zr(511, YW); TA = frame((ax0, YW, az0), (1, 0, 0), (0, 0, 1)); aw, ah = ax1 - ax0, az1 - az0
@@ -1019,8 +1019,10 @@ def study_room():
                 for i, v_ in enumerate(n_): P[i][0] = v_
     def fold(x, y, z):
         d_ = Vector((x * 2.6 + y * 1.5, y * .8 - x * .5, 2)); k_ = 1 - min(1, abs(noise.noise(d_)) * 3.6); dn = max(0, zt - .10 - z)
-        return (x - (.05 * math.sin(y * 13 + 2 * math.sin(y * 5)) * min(1, dn * 4) if x < b0f + .05 else 0), y - (.05 * abs(math.sin(x * 8 + 1.5 * math.sin(x * 3))) ** 1.5 * min(1, dn * 5) if y < hy0 else 0), z + (.045 * k_ ** 1.6 if dn == 0 else 0))
-    P = [[fold(*q_) for q_ in q] for q in P]
+        return (x - (.05 * math.sin(y * 13 + 2 * math.sin(y * 5)) * min(1, dn * 4) if x < b0f + .05 else 0), y - (.05 * abs(math.sin(x * 8 + 1.5 * math.sin(x * 3))) ** 1.5 * min(1, dn * 5) if y < hy0 else 0), z + .045 * k_ ** 1.6 * max(0, 1 - dn * 12))
+    P = [[fold(*q_) for q_ in q] for q in P]; a_ = np.array(P)
+    for k_ in range(3): b_s = a_.copy(); b_s[1:-1, 1:-1] = (a_[:-2, 1:-1] + a_[2:, 1:-1] + a_[1:-1, :-2] + a_[1:-1, 2:]) / 4; b_s[0, 1:-1] = (a_[0, :-2] + a_[0, 2:]) / 2; b_s[-1, 1:-1] = (a_[-1, :-2] + a_[-1, 2:]) / 2; b_s[1:-1, 0] = (a_[:-2, 0] + a_[2:, 0]) / 2; b_s[1:-1, -1] = (a_[:-2, -1] + a_[2:, -1]) / 2; a_ = b_s
+    a_[-1, :, 2] = a_[-3, :, 2].mean(); a_[-2, :, 2] = (a_[-1, :, 2] + a_[-3, :, 2]) / 2; P = a_.tolist()
     sheet('cloth', P, lin('#2f7480'), tone=0)
     tube('cloth', P[0], .011, lin('#2f7a84'), 6, 0); tube('cloth', [q[0] for q in P], .011, lin('#2f7a84'), 6, 0)      # its hem
     nx_, L_ = 40, b1 - b0f + .26; P = []                                                            # the sheet turned down over it, hanging at its side
@@ -1057,6 +1059,11 @@ def study_room():
     # --- the room behind (upstairs, back): a kitchen; downstairs: the garage, the hall
     k0, k1 = YW + .1, YB - .2; ix0, ix1 = LX0 + .2, LX1 - .2
     for a in np.arange(k0, k1 - .05, .3): B('wood', ix0, ix1, a, min(k1, a + .298), FL - .03, FL, C['floor'], .003, .2)
+    wl = walls(LX0, LX1, YF, YB); wg = walls(LX0, LX1, GY, YB); D_ = YB - YF
+    for t_, u_, v_, h_ in ((wl['right'], (YW + .1 - YF, D_ - .2), (FL, CE), [(4.3, 5.2, 5.75, 6.65)]), (wl['left'], (.2, YB - YW - .1), (FL, CE), [(1.2, 2.2, 5.6, 6.5)]), (wl['back'], (.2, LX1 - LX0 - .2), (FL, CE), [(.5, 2.0, 5.2, 6.7), (3.3, 4.5, 4.42, 6.55)]), (wg['right'], (.2, YB - GY - .2), (.28, 3.42), [(1.3, 1.9, 1.55, 2.75), (4.05, 5.0, .28, 2.45)]), (wg['back'], (.2, 2.25), (.28, 3.42), [(.55, 1.4, .28, 2.45)])):
+        panels('plaster', t_, list(u_), list(v_), h_, -.214, -.2, pl, .001, tone=0)
+        for h0 in h_:
+            for a, b_, c, d in ((h0[0] - .05, h0[0], h0[2] - .05, h0[3] + .05), (h0[1], h0[1] + .05, h0[2] - .05, h0[3] + .05), (h0[0], h0[1], h0[3], h0[3] + .05), (h0[0], h0[1], h0[2] - .05, h0[2])): box('wood', a, b_, max(c, v_[0]), d, -.236, -.2, C['oak'], .005, T=t_) if d > v_[0] + .02 else None
     # (cabinets along the partition, facing the back window)
     TK = frame((ix1, k0, FL), (-1, 0, 0), (0, 0, 1))
     B('metal', 2.75, 3.4, 0, 1.75, .02, .62, lin('#c9c6cc'), .02, T=TK); B('metal', 2.78, 3.37, 1.12, 1.13, .61, .625, C['steel'], .002, T=TK)
@@ -1069,6 +1076,8 @@ def study_room():
         for j in range(4): B('ceramic', .08 + .1625 * i, .08 + .1625 * i + .158, .92 + .155 * j, .92 + .155 * j + .15, 0, .012, lin('#d4cabc'), .003, .1, T=TK)
     p = TK @ Vector((1.0, .9, .3)); lathe('metal', Matrix.Translation(p), [(.10, 0), (.11, .01), (.11, .12), (.02, .14), (.02, .16), (.001, .165)], C['red'], 18); cyl('metal', TK @ Vector((2.1, .9, .15)), TK @ Vector((2.1, 1.15, .15)), .012, C['steel'], 8)
     for i in range(5): q = TK @ Vector((1.35 + .1 * i, .9, .12)); cyl('ceramic', q, q + Vector((0, 0, rng.uniform(.1, .22))), .035, rng.choice([C['terra'], C['white'], C['teal'], C['brass']]), 12)
+    kitchenware(TK, .15, 2.6, .9); fridge_notes(TK, 2.80, 1.35, .625)
+    for u_, v_, w_, h_, t_ in ((.6, 1.35, .5, .38, '#5a7a8a'), (1.35, 1.5, .34, .46, '#b8785a')): bars(frame((LX0 + .214, YW + .1, FL), (0, 1, 0), (0, 0, 1)), u_ - .3, u_ - .3 + w_, v_, v_ + h_, 0, .02, .022, C['oakd'], 'wood', .003) if u_ < 1 else None
     lamp('kitchen', ((ix0 + ix1) / 2 + .4, (k0 + k1) / 2 + .2, CE - .55), 150, '#ffb676', .12)
     for q in (0,): cyl('plastic', ((ix0 + ix1) / 2 + .4, (k0 + k1) / 2 + .2, CE), ((ix0 + ix1) / 2 + .4, (k0 + k1) / 2 + .2, CE - .3), .004, C['ink'], 6); lathe('metal', Matrix.Translation(((ix0 + ix1) / 2 + .4, (k0 + k1) / 2 + .2, CE - .45)), [(.17, 0), (.15, .05), (.05, .14), (.02, .16)], C['teald'], 20, caps=False)
     tx, ty = -8.6, YB - 1.0
@@ -1112,6 +1121,25 @@ def study_room():
     lathe('ceramic', Matrix.Translation((-5.95, 50.86, gz + .012)), [(.10, 0), (.12, .02), (.11, .42), (.12, .44), (.10, .44)], C['teald'], 18); [cyl('cloth', (-5.95 + a, 50.86, gz + .1), (-5.95 + a * 2, 50.88, gz + .84), .022, t_, 8) for a, t_ in ((-.04, C['red']), (.03, C['shut']), (.0, C['brass']))]
     B('wood', -5.05, -5.02, 51.95, 52.3, 1.9, 1.97, C['oakd'], .005); cyl('wood', (-5.2, 50.78, gz + .02), (-5.28, 50.74, 1.75), .012, C['oak'], 8); cyl('cloth', (-5.2, 50.78, gz + .02), (-5.2, 50.78, gz + .2), .05, C['brass'], 10, r1=.02)
     cyl('plastic', (-5.8, 51.5, 3.42), (-5.8, 51.5, 3.05), .005, C['ink'], 6); lathe('metal', Matrix.Translation((-5.8, 51.5, 2.9)), [(.17, 0), (.14, .07), (.03, .15)], C['red'], 20, caps=False); lathe('glow', Matrix.Translation((-5.8, 51.5, 2.86)), [(.01, 0), (.04, .03), (.03, .08)], tuple(q * 3 for q in lin('#ffdca8')), 12); lamp('back_hall', (-5.8, 51.5, 2.78), 60, '#ffc080', .08)
+
+
+def kitchenware(T, u0, u1, v, n=.02):
+    """what hangs and stands over a worktop at height v: a rail of tools, lidded jars with labels, a board, a kettle's trivet"""
+    cyl('metal', T @ Vector((u0, v + .50, n + .05)), T @ Vector((u1, v + .50, n + .05)), .008, C['steel'], 8); k = int((u1 - u0) / .13)
+    for q in (u0, u1): cyl('metal', T @ Vector((q, v + .50, n)), T @ Vector((q, v + .50, n + .05)), .008, C['steel'], 8)
+    for i in range(k):
+        u = u0 + .06 + .13 * i; L = rng.uniform(.18, .26); cyl('metal' if i % 3 else 'wood', T @ Vector((u, v + .50, n + .05)), T @ Vector((u, v + .50 - L, n + .05)), .007, C['steel'] if i % 3 else C['oak'], 8); q = T @ Vector((u, v + .48 - L, n + .05))
+        if i % 3 == 0: box('wood', u - .03, u + .03, v + .41 - L, v + .50 - L, n + .043, n + .057, C['oak'], .006, T=T)
+        elif i % 3 == 1: lathe('metal', Matrix.Translation(q), [(.001, -.035), (.030, -.025), (.042, 0), (.038, 0), (.026, -.02)], C['steel'], 16, caps=False)
+        else: box('metal', u - .035, u + .035, v + .42 - L, v + .50 - L, n + .047, n + .053, C['steel'], .002, T=T)
+    for i in range(int((u1 - u0) / .24)):
+        u = u0 + .10 + .24 * i; h = rng.uniform(.10, .17); t = rng.choice([C['paper'], C['teal'], C['terra'], C['brass'], lin('#8a9a7a')]); q = Matrix.Translation(T @ Vector((u, v, n + .11))); lathe('ceramic', q, [(.045, 0), (.05, .008), (.05, h), (.044, h + .008)], t, 18); lathe('wood', q @ Matrix.Translation((0, 0, h + .006)), [(.047, 0), (.047, .016), (.014, .02), (.014, .034), (.001, .036)], C['oak'], 16); box('paper', u - .025, u + .025, v + h * .35, v + h * .7, n + .158, n + .161, C['paper'], .001, T=T)
+    obox('wood', T, ((u0 + u1) / 2, v + .17, n + .04), (.26, .34, .018), C['oak'], .01, R=Matrix.Rotation(-.12, 4, 'X'))
+
+
+def fridge_notes(T, u, v, n):
+    """notes, magnets and a postcard on a fridge door"""
+    for du, dv, w, h, t in ((.10, .05, .10, .13, C['paper']), (.25, .10, .13, .09, lin('#c9785a')), (.12, -.17, .08, .08, lin('#d8c060')), (.30, -.10, .09, .12, lin('#7a9ab0'))): obox('paper', T, (u + du + w / 2, v + dv + h / 2, n + .002), (w, h, .002), t, .0005, R=Matrix.Rotation(rng.uniform(-.12, .12), 4, 'Z')); cyl('plastic', T @ Vector((u + du + w / 2, v + dv + h - .015, n + .003)), T @ Vector((u + du + w / 2, v + dv + h - .015, n + .012)), .011, rng.choice([C['red'], C['teal'], C['brass']]), 12)
 
 
 def bicycle(p, a, col):
@@ -1296,7 +1324,7 @@ def dark_house():
         bars(TF, a, b_, v0 + .09, v1 - .09, n - .015, n + .015, .05, nl, 'wood', .005); glass(TF, a + .04, b_ - .04, v0 + .13, v1 - .13, n)
     box('wood', m - .05, m + .05, v0 + .09, v1 - .09, -.03, .012, nl, .006, T=TF)
     def cur(fu, fv, s): return tuple(q * 1.0 for q in glowcol(min(1, .10 + 1.0 * min(1, fv * 1.45)) * (.70 + .30 * s) * (1.04 - .42 * abs(2 * fu - 1) ** 2.2)))
-    cw = (u1 - u0) * .28; pk = lin('#ea8c90')
+    cw = (u1 - u0) * .37; pk = lin('#f0959a')
     for a, b_ in ((u0 + .06, u0 + .06 + cw), (u1 - .06 - cw, u1 - .06)): folds(TF, a, b_, v0 - .25, v1 - .06, -.19, pk, 7, .040, 'sheer', rows=12); box('sheer', a + .03, b_ - .03, v0 + .62, v0 + .67, -.235, -.145, lin('#c8606a'), .012, T=TF)
     for i in range(14): lathe('metal', frame(TF @ Vector((u0 + .1 + (i % 7) * .09 + (cw * 3 - .05 if i > 6 else 0), v1 - .07, -.19)), (0, 1, 0), (0, 0, 1)), [(.014, -.003), (.019, 0), (.014, .003)], C['brass'], 10, caps=False)
     cyl('metal', TF @ Vector((u0 + .05, v1 - .07, -.15)), TF @ Vector((u1 - .05, v1 - .07, -.15)), .012, C['brass'], 8)
@@ -1321,11 +1349,11 @@ def dark_house():
 
 def dark_sides(T, D, WI, top2, hl1, hl2, hr1, hr2, hb1, hb2):
     nv, nd, nl, ps = C['navy'], C['navyd'], C['navyl'], C['post']; zs = Z(634)
-    sv = lin('#7a7080')
+    sv = lin('#5c5a74'); bk = lin('#4c516c')
     for side, h1, h2 in (('left', hl1, hl2), ('right', hr1, hr2)):
         t = T[side]
         g = [(a - .04, b_ + .04, c - .04, d + .04) for a, b_, c, d in h1 + h2]
-        for a, b_ in ((.2, 2.95), (3.15, D - .2)): boards(t, a, b_, zs, 3.62, g, sv if side == 'left' else nv, studs=True); boards(t, a, b_, 3.82, 6.85, g, sv if side == 'left' else nv, studs=True)
+        for a, b_ in ((.2, 2.95), (3.15, D - .2)): boards(t, a, b_, zs, 3.62, g, sv if side == 'left' else bk, studs=True); boards(t, a, b_, 3.82, 6.85, g, sv if side == 'left' else bk, studs=True)
         for u in (1.0 - .2, 4.0): 
             if side == 'left': box('wood', u - .025, u + .025, zs, 3.62, .012, .055, nl, .006, T=t); box('wood', u - .025, u + .025, 3.82, 6.85, .012, .055, nl, .006, T=t)
         for i, o in enumerate(h1 + h2): window(t, *o, n=0, sash=2 if o[1] - o[0] > 1 else 1, tint=nl, mat='wood', fr=.055, hood=i % 2 == 0, midrail=True)
@@ -1355,7 +1383,7 @@ def dark_sides(T, D, WI, top2, hl1, hl2, hr1, hr2, hb1, hb2):
     # the back
     pw = .3; g = [(a - .04, b_ + .04, c - .04, d + .04) for a, b_, c, d in hb1 + hb2]
     cl = lambda v: (RXC - RX0 - max(0, (APZ - RT - .1 - v) / math.tan(SL)), RXC - RX0 + max(0, (APZ - RT - .1 - v) / math.tan(SL)))
-    boards(TB, pw, WI - pw, zs, 3.62, g, nv, studs=True); boards(TB, pw, WI - pw, 3.82, APZ - RT - .12, g, nv, clip=cl, studs=True)
+    boards(TB, pw, WI - pw, zs, 3.62, g, bk, studs=True); boards(TB, pw, WI - pw, 3.82, APZ - RT - .12, g, bk, clip=cl, studs=True)
     q0, q1 = cl(7.72); box('wood', q0 + .1, q1 - .1, 7.60, 7.82, -.02, .085, nd, .012, T=TB); box('wood', q0 + .02, q1 - .02, 7.82, 7.87, -.02, .12, nl, .008, T=TB)
     window(TB, *hb1[0], n=0, tint=nl, mat='wood', fr=.07, sill=False, midrail=True, hood=True); window(TB, *hb2[0], n=0, tint=nl, mat='wood', fr=.055, hood=True, midrail=True); window(TB, *hb2[1], n=0, tint=nl, mat='wood', fr=.055, hood=True)
     door_plain(TB, *hb1[1], tint=C['navy'])
@@ -1459,8 +1487,8 @@ def tatami(x0, x1, y0, y1, z):
 def dark_rooms():
     group('dark_rooms')
     x0, x1, y0, y1 = RX0 + .13, RX1 - .13, YF + .13, YB - .13; B = box; ys = 49.6; xp = X(805) + .02; f1 = .49; pl = C['rose']
-    B('wood', x0, x1, y0, y1, f1 - .1, f1, C['floor'], .004); B('plaster', x0, x1, y0, y1, 3.5, 3.56, C['plasd'], .003)
-    B('wood', x0, x1, y0, y1, F2 - .06, F2, C['floor'], .004); B('plaster', x0, x1, y0, y1, C2, C2 + .04, C['plasd'], .003)
+    B('wood', x0, x1, y0, y1, f1 - .1, f1, C['floor'], .004); [B('wood', x0, x1, y0 + .3 * i, min(y1, y0 + .3 * i + .298), 3.5, 3.56, C['oak'], .004, .2) for i in range(20)]
+    B('wood', x0, x1, y0, y1, F2 - .06, F2, C['floor'], .004); [B('wood', x0, x1, y0 + .3 * i, min(y1, y0 + .3 * i + .298), C2, C2 + .04, C['oak'], .004, .2) for i in range(20)]
     B('plaster', x0, x1, ys, ys + .08, f1, 3.5, pl, .003); B('plaster', xp, xp + .08, y0, ys, f1, 3.5, pl, .003); B('plaster', x0, x1, ys, ys + .08, F2, C2, pl, .003)
     # the front room: tatami, a low table, cushions, a paper lamp, a chest, a scroll
     tatami(x0, xp, y0, ys, f1); z = f1 + .04
@@ -1475,7 +1503,14 @@ def dark_rooms():
     lathe('ceramic', Matrix.Translation((x0 + .3, ys - .24, z + .85)), [(.05, 0), (.10, .08), (.09, .18), (.035, .25), (.05, .29), (.04, .29)], lin('#6a86a8'), 18)
     B('paper', x0 + 1.12, x0 + 1.42, ys - .012, ys, z + 1.0, z + 2.1, C['paper'], .002); B('cloth', x0 + 1.09, x0 + 1.45, ys - .008, ys, z + .92, z + 2.18, lin('#5a4a6a'), .002); tube('paint', [(x0 + 1.2, ys - .015, z + 1.9), (x0 + 1.3, ys - .015, z + 1.7), (x0 + 1.22, ys - .015, z + 1.5), (x0 + 1.32, ys - .015, z + 1.25)], .008, C['ink'], 5)
     lathe('shade', Matrix.Translation((cx, cy, 2.86)), globe(.19, .34), lin('#ffb08c'), 28, 0); cyl('plastic', (cx, cy, 3.15), (cx, cy, 3.5), .005, C['ink'], 6)
-    lamp('front_room', (cx, cy, 2.62), 190, '#ff7478', .2)
+    lamp('front_room', (cx, cy, 2.62), 200, '#ff8478', .2)
+    TW_ = frame((xp, ys, 0), (0, -1, 0), (0, 0, 1))                                                # the wall it shares with the hall: posts, a beam, a scroll, fans, a cabinet with its radio lamp
+    for u_ in (.0, 1.42, 2.84): B('wood', u_, u_ + .10, z, 3.5, 0, .028, C['oakd'], .005, T=TW_)
+    B('wood', 0, 2.94, 2.55, 2.64, 0, .034, C['oakd'], .005, T=TW_); B('wood', 0, 2.94, z, z + .08, 0, .022, C['oakd'], .004, T=TW_)
+    B('cloth', .50, .94, 1.15, 2.45, .002, .008, lin('#6a7a5c'), .001, T=TW_); B('paper', .55, .89, 1.35, 2.28, .008, .011, C['paper'], .001, T=TW_); [cyl('wood', TW_ @ Vector((.47, q, .016)), TW_ @ Vector((.97, q, .016)), .013, C['oakd'], 10) for q in (1.15, 2.46)]; [tube('paint', [TW_ @ Vector((.60 + a_, 1.5 + b_, .0125)) for a_, b_ in l_], .007, C['ink'], 5) for l_ in (((0, 0), (.05, .22), (.02, .45), (.08, .66)), ((.05, .22), (.14, .32), (.2, .30)), ((.02, .45), (.12, .55), (.22, .50)), ((.16, .05), (.24, .02)))]; crown(TW_ @ Vector((.74, 2.05, .02)), .09, 40, [lin('#d87a88')], .03, flat=.9) if False else None
+    B('wood', 1.62, 2.72, z, z + .72, .03, .42, C['oakd'], .012, T=TW_); [B('wood', 1.65 + .53 * i, 2.16 + .53 * i, z + .05, z + .67, .41, .43, C['oak'], .008, T=TW_) for i in range(2)]; [cyl('metal', TW_ @ Vector((q, z + .38, .43)), TW_ @ Vector((q, z + .38, .455)), .014, C['brass'], 10) for q in (2.10, 2.24)]
+    for i, (u_, h_, r_, t_) in enumerate(((1.78, .24, .055, '#6a86a8'), (1.98, .14, .07, '#b8785a'), (2.5, .19, .05, '#4c6a5c'))): lathe('ceramic', Matrix.Translation(TW_ @ Vector((u_, z + .72, .22))), [(r_ * .6, 0), (r_, h_ * .35), (r_ * .8, h_ * .75), (r_ * .45, h_), (r_ * .35, h_ * .98)], lin(t_), 18)
+    bars(TW_, 1.80, 2.30, 1.75, 2.15, 0, .022, .022, C['oak'], 'wood', .004); B('paper', 1.82, 2.28, 1.77, 2.13, .002, .010, lin('#d8b49a'), .001, T=TW_); prism('paint', TW_, [(1.86, 1.81), (2.24, 1.81), (2.24, 1.90), (2.12, 2.02), (2.02, 1.92), (1.94, 1.97), (1.86, 1.90)], .010, .0125, lin('#56688c'), .0005)
     sx0_, sx1_ = X(776.5), X(801); B('wood', sx0_ - .05, sx1_ + .05, y0 + .01, y0 + .30, 1.88, 1.92, C['oak'], .006); [B('wood', q, q + .03, y0 + .01, y0 + .26, 1.72, 1.88, C['oakd'], .005) for q in (sx0_ + .1, sx1_ - .13)]      # a shelf under the sill: bottles, pots, plants
     pot(sx0_ + .16, y0 + .16, 1.92, .085, .14, C['terra']); _st = Vector((sx0_ + .16, y0 + .16, 2.04))
     for i in range(7): a_ = i * .9; e_ = _st + Vector((.10 * math.cos(a_), .07 * math.sin(a_), .16 + .045 * i)); tube('bark', [_st, _st.lerp(e_, .6) + Vector((0, 0, .03)), e_], [.006, .004, .003], C['green'], 5); [leaf('leaf', _st.lerp(e_, t_), rnddir(0), .11, rng.choice([C['green'], lin('#6d7c3c')]), rnddir()) for t_ in (.5, .7, .85, 1, 1)]
@@ -1491,8 +1526,8 @@ def dark_rooms():
     B('wood', x1 - .42, x1 - .02, y0 + .15, y0 + 1.05, f1, f1 + 1.0, C['oakd'], .012); [B('wood', x1 - .44, x1 - .41, y0 + .19 + .42 * i, y0 + .58 + .42 * i, f1 + .05, f1 + .95, C['oak'], .008) for i in range(2)]
     for i in range(3): [B('leather', 6.9 + .32 * i + q, 6.9 + .32 * i + q + .09, y0 + .72, y0 + .98, f1 + .005, f1 + .07, [C['ink'], C['red'], C['oak']][i], .025) for q in (0, .12)]
     lathe('ceramic', Matrix.Translation((xp + .3, y0 + .8, f1)), [(.10, 0), (.12, .02), (.11, .45), (.12, .47), (.10, .47)], C['teald'], 18); [cyl('cloth', (xp + .3 + a, y0 + .8, f1 + .1), (xp + .3 + a * 2.2, y0 + .82, f1 + .85), .022, t, 8) for a, t in ((-.04, C['red']), (.04, C['shut']))]
-    B('cloth', 6.3, 7.1, y0 + 1.5, ys - .3, f1 + .2, f1 + .212, C['red'], .003); lamp('entrance', (7.6, 48.1, 3.0), 210, '#ff7c7c', .15); lamp('behind_paper', (7.3, ys - .28, 2.35), 230, '#ff8484', .12)
-    lathe('shade', Matrix.Translation((7.6, 48.1, 3.12)), globe(.15, .28), lin('#ffb090'), 24, 0)
+    B('cloth', 6.3, 7.1, y0 + 1.5, ys - .3, f1 + .2, f1 + .212, C['red'], .003); lamp('entrance', (7.9, 48.5, 2.80), 150, '#ff8a7c', .15); lamp('behind_paper', (7.3, ys - .28, 2.35), 210, '#ff8c84', .12)
+    lathe('shade', Matrix.Translation((7.9, 48.5, 2.92)), globe(.15, .28), lin('#ffb090'), 24, 0)
     B('wood', 6.60, 7.24, ys - .36, ys - .04, f1 + .2, f1 + .88, C['oakd'], .01); B('wood', 6.56, 7.28, ys - .40, ys - .02, f1 + .88, f1 + .92, C['oak'], .008); [B('wood', 6.62 + .31 * i, 6.91 + .31 * i, ys - .38, ys - .35, f1 + .24, f1 + .85, C['oak'], .008) for i in range(2)]
     lathe('ceramic', Matrix.Translation((6.88, ys - .2, f1 + .92)), [(.05, 0), (.09, .07), (.08, .16), (.035, .22), (.045, .25), (.035, .25)], C['teal'], 18); crown((6.88, ys - .2, f1 + 1.32), .15, 70, [lin('#e08090'), lin('#f0b0a8'), C['green']], .07, flat=1.1)
     B('wood', 6.66, 7.10, ys - .02, ys, 2.1, 2.6, C['oakd'], .005); B('paper', 6.70, 7.06, ys - .026, ys - .018, 2.14, 2.56, C['paper'], .001);
@@ -1517,6 +1552,8 @@ def dark_rooms():
     for i in range(3): B('wood', .3 + .7 * i, .98 + .7 * i, .05, .85, .02, .56, C['oak'], .008, T=TK); B('metal', .55 + .7 * i, .75 + .7 * i, .74, .755, .56, .585, C['steel'], .003, T=TK); B('wood', .3 + .7 * i, .98 + .7 * i, 1.6, 2.25, .02, .33, C['oak'], .008, T=TK)
     B('metal', .28, 2.42, .85, .89, 0, .6, C['steel'], .006, T=TK); B('metal', 2.5, 3.12, 0, 1.7, .02, .62, lin('#b6c4c0'), .025, T=TK)
     for i in range(6): q = TK @ Vector((.5 + .3 * i, .89, .2)); cyl('ceramic', q, q + Vector((0, 0, rng.uniform(.12, .25))), rng.uniform(.04, .08), rng.choice([C['terra'], C['brass'], C['teal'], C['red']]), 14)
+    kitchenware(TK, .32, 2.38, .89); fridge_notes(TK, 2.55, 1.25, .625); [cyl('metal', TK @ Vector((2.56, z_, .62)), TK @ Vector((2.56, z_ + .32, .62)), .012, C['steel'], 8) for z_ in (.55, 1.25)]; B('metal', 2.5, 3.12, 1.08, 1.09, .612, .626, C['steel'], .002, T=TK)
+    for i in range(3): bars(frame((4.6 + .62 * i, ys + .08, 0), (-1, 0, 0), (0, 0, 1)), 0, .42, 1.75, 2.25, 0, .022, .022, C['oakd'], 'wood', .004); B('paper', 4.2 + .62 * i, 4.58 + .62 * i, ys + .08, ys + .088, 1.77, 2.23, [lin('#c98a6a'), lin('#6a8a92'), lin('#a8a070')][i], .001)
     cx, cy = 7.55, 51.55; tatami(6.3, 8.9, 50.95, 52.3, f1); B('wood', cx - .7, cx + .7, cy - .4, cy + .4, f1 + .68, f1 + .72, C['oak'], .012); [B('wood', cx + a, cx + a + .06, cy + b_, cy + b_ + .06, f1, f1 + .68, C['oakd'], .006) for a in (-.65, .59) for b_ in (-.34, .28)]
     for s in (-1, 1): B('wood', cx + s * .95 - .2, cx + s * .95 + .2, cy - .2, cy + .2, f1 + .40, f1 + .44, C['oakd'], .012); [B('wood', cx + s * .95 + a, cx + s * .95 + a + .04, cy + b_, cy + b_ + .04, f1, f1 + (.4 if a * s < 0 else .85), C['oakd'], .005) for a in (-.2, .16) for b_ in (-.2, .16)]; B('wood', cx + s * 1.13 - .015, cx + s * 1.13 + .015, cy - .2, cy + .2, f1 + .6, f1 + .85, C['oakd'], .008)
     lathe('shade', Matrix.Translation((cx, cy, 2.35)), [(.2, 0), (.12, .16), (.04, .2)], lin('#ffb880'), 24, 0, caps=False); cyl('plastic', (cx, cy, 2.55), (cx, cy, 3.5), .005, C['ink'], 6); lamp('kitchen2', (cx, cy, 2.28), 190, '#ffc89a', .15)
@@ -1525,13 +1562,20 @@ def dark_rooms():
     tatami(x0, x1, y0, ys, F2); z = F2 + .04
     B('cloth', 4.0, 5.3, 47.2, 49.2, z, z + .12, C['paper'], .05); B('cloth', 3.96, 5.34, 47.1, 48.6, z + .10, z + .20, lin('#a8586a'), .05); B('cloth', 4.3, 5.0, 48.75, 49.1, z + .12, z + .24, C['white'], .05)
     B('wood', 7.2, 8.6, ys - .5, ys - .03, z, z + 1.7, C['oakd'], .012); [B('wood', 7.23 + .69 * i, 7.9 + .67 * i, ys - .52, ys - .49, z + .06, z + 1.64, C['oak'], .01) for i in range(2)]
-    lathe('shade', Matrix.Translation((RXC - .5, 48.3, 6.60)), globe(.21, .32), lin('#ffac90'), 28, 0); cyl('plastic', (RXC - .5, 48.3, 6.90), (RXC - .5, 48.3, C2), .004, C['ink'], 6); lamp('bedroom', (RXC - .5, 48.3, 6.42), 180, '#ff7a78', .22)
+    lathe('shade', Matrix.Translation((RXC - .5, 48.3, 6.60)), globe(.21, .32), lin('#ffac90'), 28, 0); cyl('plastic', (RXC - .5, 48.3, 6.90), (RXC - .5, 48.3, C2), .004, C['ink'], 6); lamp('bedroom', (RXC - .5, 48.3, 6.42), 110, '#ff9480', .22)
+    for lx_ in (5.75, 7.0): lathe('washi', Matrix.Translation((lx_, 47.15, z + .05)), [(.12 + .015 * math.sin(3 * t_), .55 * t_) for t_ in np.linspace(0, 1, 9)], lin('#f0d8c0'), 20, 0, caps=False); [lathe('wood', Matrix.Translation((lx_, 47.15, z + q)), [(.13, 0), (.14, .01), (.13, .03)], C['oakd'], 20) for q in (.03, .59)]; lathe('glow', Matrix.Translation((lx_, 47.15, z + .24)), [(.01, 0), (.035, .03), (.03, .09), (.01, .11)], tuple(q * 2 for q in lin('#ffd8a8')), 12); lamp('floor_paper%d' % (lx_ * 100), (lx_, 47.15, z + .32), 62, '#ff9a80', .09)
+    TR_ = frame((x1, 47.0, 0), (0, 1, 0), (0, 0, 1)); TR_ = frame((x1, 49.0, 0), (0, -1, 0), (0, 0, 1)) @ Matrix.Diagonal((1, 1, 1, 1))                                       # by the balcony door: a chest, its lamp, a mirror, a print
+    B('wood', x1 - .42, x1 - .01, 47.35, 48.55, z, z + .82, C['oakd'], .012); [[B('wood', x1 - .44, x1 - .41, 47.38 + .575 * j, 47.93 + .575 * j, z + .05 + .255 * i, z + .28 + .255 * i, C['oak'], .008), cyl('metal', (x1 - .44, 47.655 + .575 * j, z + .165 + .255 * i), (x1 - .465, 47.655 + .575 * j, z + .165 + .255 * i), .016, C['brass'], 10)] for i in range(3) for j in range(2)]
+    lathe('ceramic', Matrix.Translation((x1 - .2, 48.3, z + .82)), [(.06, 0), (.08, .05), (.03, .16), (.015, .22)], C['teald'], 18); lathe('shade', Matrix.Translation((x1 - .2, 48.3, z + 1.03)), [(.13, 0), (.085, .17)], lin('#ffc090'), 22, 0, caps=False); lamp('chest_lamp', (x1 - .36, 48.3, z + 1.05), 24, '#ffb080', .06)
+    B('wood', x1 - .03, x1, 47.45, 47.95, z + 1.15, z + 1.95, C['oak'], .01); B('mirror', x1 - .035, x1 - .029, 47.49, 47.91, z + 1.19, z + 1.91, (.8, .8, .85), .001, 0); B('wood', x1 - .025, x1, 48.15, 48.75, z + 1.45, z + 1.95, C['oakd'], .006); B('paper', x1 - .03, x1 - .024, 48.18, 48.72, z + 1.48, z + 1.92, C['paper'], .001); B('paint', x1 - .033, x1 - .029, 48.26, 48.64, z + 1.53, z + 1.87, lin('#4a6a86'), .0005); B('paint', x1 - .036, x1 - .032, 48.26, 48.64, z + 1.53, z + 1.66, lin('#c0564e'), .0005)
+    for i, (t_, h_) in enumerate((('#b8505e', .10), ('#c9a05a', .07), ('#4a6a86', .13))): cyl('ceramic', (x1 - .22, 47.5 + .16 * i, z + .82), (x1 - .22, 47.5 + .16 * i, z + .82 + h_), .04, lin(t_), 14)
+    B('wood', x0, x1, ys - .03, ys, 7.0 - .12, 7.0, C['oakd'], .006); [B('wood', q, q + .10, ys - .035, ys, F2, C2, C['oakd'], .006) for q in (5.52, 7.98)]
     bx_ = X(875); lathe('cloth', Matrix.Translation((bx_ + .35, 47.5, z)), [(.22, 0), (.27, .05), (.22, .11), (.001, .12)], lin('#b8505e'), 20)
     lathe('washi', Matrix.Translation((bx_ + .55, 48.9, z + .06)), [(.15 + .02 * math.sin(3 * t_), 1.1 * t_) for t_ in np.linspace(0, 1, 12)], lin('#f0d8c0'), 24, 0, caps=False); [lathe('wood', Matrix.Translation((bx_ + .55, 48.9, z + q)), [(.17, 0), (.18, .01), (.17, .03)], C['oakd'], 20) for q in (.04, 1.15)]; lamp('paper_lamp', (bx_ + .55, 48.9, z + .6), 45, '#ffa878', .08)
     cyl('wood', (7.25, 49.05, z + 1.72), (8.75, 49.05, z + 1.72), .018, C['oakd'], 10); [B('wood', q, q + .04, 49.02, 49.08, z, z + 1.75, C['oakd'], .005) for q in (7.25, 8.71)]
     for i, (t_, u_) in enumerate((('#7a4a72', 7.5), ('#4a6a8a', 8.0), ('#c06a6a', 8.45))): folds(frame((u_ - .2, 49.03, 0), (1, 0, 0), (0, 0, 1)), 0, .42, z + .35, z + 1.72, 0, lin(t_), 3, .035, rows=12)
-    B('wood', 4.9, 6.9, ys - .24, ys - .02, 6.05, 6.09, C['oak'], .006); books(4.95, 5.7, ys - .20, 6.09, (.18, .28), [C['red'], C['teal'], C['shut'], C['brass'], C['paper']]); pot(6.0, ys - .13, 6.09, .07, .11, C['terra']); crown((6.0, ys - .13, 6.28), .11, 90, [C['green'], C['greend']], .06, flat=1); lathe('ceramic', Matrix.Translation((6.5, ys - .13, 6.09)), [(.05, 0), (.08, .06), (.04, .16), (.05, .2)], lin('#6a86a8'), 18)
-    bars(frame((5.3, ys, 0), (1, 0, 0), (0, 0, 1)), 0, .7, 6.3, 6.85, 0, .025, .025, C['oakd'], 'wood'); B('paper', 5.32, 5.98, ys - .012, ys - .004, 6.32, 6.83, C['paper'], .001); prism('paint', frame((5.3, ys - .012, 0), (1, 0, 0), (0, 0, 1)), [(.05, 6.36), (.65, 6.36), (.65, 6.50), (.45, 6.66), (.33, 6.54), (.2, 6.60), (.05, 6.46)], 0, .003, lin('#4a5a8a'), .0005)
+    B('wood', 5.7, 7.9, ys - .24, ys - .02, 6.05, 6.09, C['oak'], .006); books(5.78, 6.5, ys - .20, 6.09, (.18, .28), [C['red'], C['teal'], C['shut'], C['brass'], C['paper']]); pot(7.65, ys - .13, 6.09, .07, .11, C['terra']); crown((7.65, ys - .13, 6.28), .11, 90, [C['green'], C['greend']], .06, flat=1); lathe('ceramic', Matrix.Translation((6.72, ys - .13, 6.09)), [(.05, 0), (.08, .06), (.04, .16), (.05, .2)], lin('#6a86a8'), 18)
+    bars(frame((6.85, ys, 0), (1, 0, 0), (0, 0, 1)), 0, .7, 6.3, 6.85, 0, .025, .025, C['oakd'], 'wood'); B('paper', 6.87, 7.53, ys - .012, ys - .004, 6.32, 6.83, C['paper'], .001); prism('paint', frame((6.85, ys - .012, 0), (1, 0, 0), (0, 0, 1)), [(.05, 6.36), (.65, 6.36), (.65, 6.50), (.45, 6.66), (.33, 6.54), (.2, 6.60), (.05, 6.46)], 0, .003, lin('#4a5a8a'), .0005)
     for i in range(3): books(4.2, 5.6, ys + .1, F2 + .3 + .42 * i, (.2, .32), [C['red'], C['teal'], C['shut'], C['brass'], C['paper']]); B('wood', 4.15, 5.65, ys + .08, ys + .36, F2 + .27 + .42 * i, F2 + .30 + .42 * i, C['oak'], .005)
     for q in (4.13, 5.63): B('wood', q, q + .03, ys + .08, ys + .36, F2, F2 + 1.6, C['oak'], .005)
     B('wood', 6.6, 8.0, 50.2, 50.8, F2 + .68, F2 + .72, C['oak'], .01); [B('wood', 6.62 + a, 6.68 + a, 50.22, 50.78, F2, F2 + .68, C['oakd'], .006) for a in (0, 1.3)]; books(6.7, 7.2, 50.3, F2 + .72, (.18, .27), [C['red'], C['teal'], C['shut'], C['brass']])
@@ -1650,7 +1694,7 @@ def make_materials():
             a = N('ShaderNodeMix', data_type='RGBA', blend_type='ADD'); a.inputs[0].default_value = 1; L(col, a.inputs[6]); a.inputs[7].default_value = (.24, .23, .24, 1); L(a.outputs[2], g.inputs[7]); col = g.outputs[2]
         L(col, b.inputs['Base Color']); L(rng_(big, .3, .7, r0, r1), b.inputs['Roughness'])
         if bump: bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = .01; L(h, bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal'])
-        if kind in ('leaf', 'sheer', 'washi'): tl_ = N('ShaderNodeBsdfTranslucent'); L(col, tl_.inputs[0]); ms_ = N('ShaderNodeMixShader'); ms_.inputs[0].default_value = dict(leaf=.42, sheer=.62, washi=.72)[kind]; L(b.outputs[0], ms_.inputs[1]); L(tl_.outputs[0], ms_.inputs[2]); L(ms_.outputs[0], o.inputs[0])
+        if kind in ('leaf', 'sheer', 'washi'): tl_ = N('ShaderNodeBsdfTranslucent'); L(col, tl_.inputs[0]); ms_ = N('ShaderNodeMixShader'); ms_.inputs[0].default_value = dict(leaf=.42, sheer=.74, washi=.72)[kind]; L(b.outputs[0], ms_.inputs[1]); L(tl_.outputs[0], ms_.inputs[2]); L(ms_.outputs[0], o.inputs[0])
         out[kind] = m
     m, t = nodes('eh_bottle'); o = _node(t, 'ShaderNodeOutputMaterial'); ti = _node(t, 'ShaderNodeVertexColor', layer_name='Tint'); tr = _node(t, 'ShaderNodeBsdfTranslucent'); gl = _node(t, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .08; df = _node(t, 'ShaderNodeBsdfDiffuse'); a_ = _node(t, 'ShaderNodeMixShader'); b_ = _node(t, 'ShaderNodeMixShader'); a_.inputs[0].default_value = .5; b_.inputs[0].default_value = .18; t.links.new(ti.outputs[0], tr.inputs[0]); t.links.new(ti.outputs[0], df.inputs[0]); t.links.new(df.outputs[0], a_.inputs[1]); t.links.new(tr.outputs[0], a_.inputs[2]); t.links.new(a_.outputs[0], b_.inputs[1]); t.links.new(gl.outputs[0], b_.inputs[2]); t.links.new(b_.outputs[0], o.inputs[0]); out['bottle'] = m
     m, t = nodes('eh_mirror'); o = _node(t, 'ShaderNodeOutputMaterial'); g_ = _node(t, 'ShaderNodeBsdfGlossy'); g_.inputs['Roughness'].default_value = .03; t.links.new(g_.outputs[0], o.inputs[0]); out['mirror'] = m
