@@ -3,6 +3,9 @@
    sky_mask.webp   R: the land (Fuji, towers, clouds) over the sky, G: the clouds, B: each painted star's number x 12 in a small
                    square round it, 255 round the moon
    town_off.webp   the town with its windows and lamps out
+   pano_mask.webp  the same for the panorama (4096 x 2048): R the land, G the clouds, B a number 1..250 for each star, window or lamp
+                   (the moon 255)
+   pano_off.webp   the panorama's town, windows out: its columns 1400..2760, rows 860..1080
    town_ids.webp   R, G: each window's or lamp's number (1..), B: 255 a window, 128 a street lamp or a sign; its glow has its number too"""
 import os
 import numpy as np
@@ -76,12 +79,7 @@ def town():
     road = np.abs(cx[order] - (1003 - (cy[order] - 285) * .0)) < 28                         # (the lane's own lamps, down the middle)
     print(len(order), 'windows and lamps,', int((road & (cy[order] > 125)).sum()), 'by the lane')
     glow = grow(lab, 4)
-    off = rgb.copy(); hole = np.asarray(Image.fromarray(((lab > 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
-    for c in range(3):                                                                       # the wall round a window, in its place
-        v = np.where(hole | ~solid, 0, rgb[..., c]); w = (~hole & solid).astype(float)
-        for r in (2, 3, 5, 9):
-            f = mean(v, r) / np.maximum(mean(w, r), 1e-4); todo = hole & (w == 0) & (mean(w, r) > .15); v[todo] = f[todo] * .82; w[todo] = 1
-        off[..., c] = np.where(hole, v, rgb[..., c])
+    hole = np.asarray(Image.fromarray(((lab > 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0; off = walls(rgb, hole, solid)
     m = glow > 0                                                                             # (its glow on the wall goes too: never warmer than the dark round it)
     lo = np.asarray(Image.fromarray(np.clip(off, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(11))).astype(float)
     off = np.where(m[..., None], np.minimum(off, lo * 1.08), off)
@@ -91,4 +89,50 @@ def town():
     Image.fromarray(np.clip(off, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'town_off.webp'), quality=84, method=6)
 
 
-sky(); town()
+
+def walls(rgb, hole, solid):                             # the picture with its holes filled from what stands round them
+    off = rgb.copy()
+    for c in range(3):
+        v = np.where(hole | ~solid, 0, rgb[..., c]); w = (~hole & solid).astype(float)
+        for r in (2, 3, 5, 9):
+            f = mean(v, r) / np.maximum(mean(w, r), 1e-4); todo = hole & (w == 0) & (mean(w, r) > .15); v[todo] = f[todo] * .82; w[todo] = 1
+        off[..., c] = np.where(hole, v, rgb[..., c])
+    return off
+
+
+def pano():
+    im = Image.open(os.path.join(SRC, 'panorama.webp')).convert('RGB').resize((4096, 2048), Image.BOX); a = np.asarray(im).astype(float)
+    b = np.asarray(im.filter(ImageFilter.MedianFilter(5))).astype(float); W = 4096
+    # the sky has one colour for each lightness (read where it is bare, left and right): what has another is the land
+    bare = np.concatenate([b[:900, 1300:1360], b[:900, 2800:2860], b[:900, 1000:1060]], 1).reshape(-1, 3); bare = np.concatenate([bare, b[900:975, 2780:2860].reshape(-1, 3)]); k = np.clip(bare @ LUM, 0, 255).astype(int)
+    n = np.bincount(k, minlength=256); E = np.stack([np.bincount(k, bare[:, i], 256) / np.maximum(n, 1) for i in range(3)], 1); ok = np.nonzero(n > 3)[0]
+    E = np.stack([np.interp(np.arange(256), ok, E[ok, i]) for i in range(3)], 1)
+    d = np.abs(b - E[np.clip(b @ LUM, 0, 255).astype(int)]).sum(2); land = d > 30; land[:690] = False; land[1012:] = True; red = b[..., 0] - b[..., 1]
+    far = np.ones((2048, W), bool); far[:808, 1840:1925] = False; far[:840, 2180:2260] = False                         # (the pagoda, the spire: sky under them)
+    land &= ~((red > 78) & far); land |= (np.maximum.accumulate(land & far, 0)) & (red < 78)
+    land = np.asarray(Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))) > 0
+    lab, n = label(~land); size = np.bincount(lab.ravel()); land |= (size[lab] < 4000) & (lab > 0)                        # (no holes of sky in the land)
+    gap = np.asarray(Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.MinFilter(13))) > 0; gap[:830] = False; land |= gap
+    lab, n = label(land); land &= (lab == lab[2000, 10]) | (~far & (np.bincount(lab.ravel())[lab] > 600))                                                     # (one land, and the two towers)
+    land = np.asarray(Image.fromarray((land * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7))).astype(float) / 255
+    lum = a @ LUM; num = np.zeros((2048, W), np.uint8)
+    def put(hot, r, k0):
+        lab, n = label(hot); g = grow(lab, r); return np.where(g > 0, (g * 37 + k0) % 250 + 1, 0), n
+    d = lum - np.asarray(Image.fromarray(np.clip(lum, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(9))).astype(float)
+    st = (d > 9) & (mean(land, 5) < .01); st[930:] = False; q, n1 = put(st, 3, 0); num = np.where(q > 0, q, num)
+    box = (slice(660, 748), slice(1926, 1960)); num[box] = 255; land[box] = 0          # the moon
+    T = (slice(860, 1080), slice(1400, 2760)); t = a[T]; tl = t @ LUM; warm = t[..., 0] - .5 * t[..., 1] - .5 * t[..., 2]
+    bg = np.asarray(Image.fromarray(np.clip(tl, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(13))).astype(float)
+    solid = land[T] > .9; hot = solid & (tl - bg > 16) & (warm > 24); hot[:42] = False; hot[:120, :330] = False; hot[:135, 950:] = False
+    q, n2 = put(hot, 4, 11); num[T] = np.where(q > 0, q, num[T])
+    hole = np.asarray(Image.fromarray(((grow(label(hot)[0], 1)) > 0).astype(np.uint8) * 255)) > 0
+    off = walls(t, hole, solid); lo = np.asarray(Image.fromarray(np.clip(off, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(11))).astype(float)
+    off = np.where((q > 0)[..., None], np.minimum(off, lo * 1.08), off)
+    c = (a[..., 2] - a[..., 1] > 22) & (land > .5); c[:815] = False; c[985:] = False; c[:, :1380] = False; c[:, 2760:] = False; c[905:, 1660:2340] = False
+    c = np.asarray(Image.fromarray((c * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(.7)))
+    print('panorama:', n1, 'stars,', n2, 'windows and lamps')
+    Image.fromarray(np.stack([(land * 255).astype(np.uint8), c, num], 2).astype(np.uint8)).save(os.path.join(OUT, 'pano_mask.webp'), lossless=True, method=4)
+    Image.fromarray(np.clip(off, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'pano_off.webp'), quality=84, method=6)
+
+
+if __name__ == "__main__": sky(); town(); pano()
