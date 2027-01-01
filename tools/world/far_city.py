@@ -528,9 +528,9 @@ def halo(col, x, y, z, r=1.5):
     if not me:
         import far_sky
         v, f = far_sky.sphere(24, 12); me = bpy.data.meshes.new('lamp_halo'); me.from_pydata(v.tolist(), [], f); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
-        m, n = fc.material('town_halo'); lw = n.new('ShaderNodeLayerWeight'); k = n.math('POWER', n.math('SUBTRACT', 1.0, lw.outputs['Facing']), 2.6); a = n.new('ShaderNodeAddShader')
+        m, n = fc.material('town_halo'); lw = n.new('ShaderNodeLayerWeight'); k = n.math('POWER', n.math('SUBTRACT', 1.0, lw.outputs['Facing']), 4.5); a = n.new('ShaderNodeAddShader')
         g = n.new('ShaderNodeNewGeometry'); k = n.math('MULTIPLY', k, n.math('SUBTRACT', 1.0, g.outputs['Backfacing']))
-        n.t.links.new(n.emit(glow((214, 104, 76)), n.math('MULTIPLY', k, 0.55)), a.inputs[0]); n.t.links.new(n.new('ShaderNodeBsdfTransparent').outputs[0], a.inputs[1]); n.out(a.outputs[0]); me.materials.append(m)
+        n.t.links.new(n.emit(glow((214, 104, 76)), n.math('MULTIPLY', k, 0.26)), a.inputs[0]); n.t.links.new(n.new('ShaderNodeBsdfTransparent').outputs[0], a.inputs[1]); n.out(a.outputs[0]); me.materials.append(m)
     o = bpy.data.objects.new('town_halo', me); col.objects.link(o); o.location = (x, y, z); o.scale = (r, r, r)
     for k in ('visible_shadow', 'visible_diffuse', 'visible_glossy'):
         setattr(o, k, False)
@@ -764,7 +764,7 @@ HERO = [
     (741, 212, 14.0, 600.0, dict(seed=11, W=6.4, L=6.0, floors=2, kind='x', pitch=0.60, litp=0.6)),
     (740, 240, -8.0, 591.0, dict(seed=32, W=5.4, L=7.0, floors=2, kind='y', pitch=0.88, litp=0.95)),
     (760, 236, 18.0, 588.0, dict(seed=13, W=7.0, L=5.8, floors=2, kind='iri', pitch=0.62, litp=0.8)),
-    (703.5, 197, -9.0, 602.5, dict(seed=41, W=3.5, L=6.5, floors=2, kind='y', pitch=0.85, litp=1.0, front='slat')),
+    (697.0, 199, -9.0, 602.5, dict(seed=41, W=3.2, L=6.5, floors=2, kind='y', pitch=0.85, litp=1.0, front='slat')),
     (727.5, 200, 22.0, 603.0, dict(seed=42, W=3.8, L=5.5, floors=2, kind='y', pitch=0.90, litp=1.0, front='slat')),
     (725, 231, 14.0, 592.5, dict(seed=43, W=4.0, L=5.0, floors=2, kind='x', pitch=0.60, litp=1.0, front='slat')),
     (705, 262, -16.0, 579.0, dict(seed=34, W=6.0, L=5.4, floors=2, kind='iri', pitch=0.62, litp=0.8)),
