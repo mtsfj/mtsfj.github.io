@@ -95,7 +95,7 @@ def build():
     f = dict(coll=c, face='-X')
     P = lambda uu, z, out=0.0: (XR - out, YC - uu, WALK + z)              # on the front: u, z over the walk, out to the road
 
-    cedar = kit.aged_boards(kit.albedo((1238, 530, 1262, 700), .8))
+    cedar = kit.aged_boards('#2a2a36')
     cedar_lit = kit.varnished_wood((1226, 600, 1234, 720))
     dark_wood = kit.varnished_wood('#2a1810')
     iron = kit.painted_metal('#1e2024')
@@ -199,9 +199,10 @@ def build():
     d.light((XR - .25, (BAY[0] + BAY[1]) / 2, 2.2), 70, (1.0, .58, .30), .02, 'SPOT', to=(0, 0, -1), spread=80)   # (its pool on the step)   # (the room's light spilling out)
     ym = dcol(1174, XD)                                                              # the pale mullion
     d.box(XD - .008, XD + .036, ym - .012, ym + .012, z0 + .12, z1 - .07, pale, .003)
+    d.light((XR + .12, (BAY[0] + BAY[1]) / 2, .55), 45, (1.0, .56, .26), .9, 'AREA', to=(-1, 0, -.35))   # (its spill out)
     d.done(coll=c)
     # the granite step (x 1119..1235, rows 727..762)
-    kit.step(BAY[1] - BAY[0] + 0.25, 0.34, 0.15, mat=kit.stone('#6a6270', wet=.95, wear=.8),
+    kit.step(BAY[1] - BAY[0] + 0.25, 0.34, 0.15, mat=kit.stone('#4a4250', wet=.95, wear=.8),
              at=P(u((BAY[0] + BAY[1]) / 2), -WALK + WALK), name='step', **f)
 
     # the noren on its rod (x 1150..1224, rows 508..595): three panels, slits from rows 540..546, 一 and 楽
@@ -248,7 +249,7 @@ def build():
     for k, (col, row) in enumerate(((1131, 511), (1241, 483))):
         reach = 0.26
         dl = dcol(col, XR - reach)
-        kit.wall_lamp('bell', reach=reach, rise=0.14, watts=22.0, glow_='#f0a060',
+        kit.wall_lamp('bell', reach=reach, rise=0.14, watts=22.0, glow_='#e08030', r=.036,
                       at=(XR - 0.02, dl, H(col, row, XR - reach) + (0.12 if k == 0 else 0.04)),
                       face='-X', coll=c, name='lamp_%d' % (k + 1))
 
@@ -313,7 +314,7 @@ def build():
     # (rows 595..625), the globe lamp at (1179, 602), the counter (its top at row 640) with the stacked bowls (x 1164..1173)
     # and a tray (x 1176..1186); then what a ramen bar has where the painting cannot see
     it = kit.Build('interior', 12)
-    wall_in = kit.plaster('#7a4c2c', grime=.4)
+    wall_in = kit.plaster('#5a2c1c', grime=.5)
     boards_in = kit.varnished_wood('#6a3c22')
     wd = kit.varnished_wood('#8a4a28')
     dfw = D_FAR - 0.18                                      # the far wall's inner face
@@ -363,7 +364,7 @@ def build():
     # the pale blue-grey block right of the middle at the counter's height (x 1205..1224, rows 620..640): a steel
     # pot warmer standing on the counter's back
     px0 = (1205 - CX) * 10.35 / F
-    it.box(px0, px0 + .22, 10.25, 10.45, COUNTER['top'], COUNTER['top'] + .22, kit.painted_metal('#8aa0b4'), .012)
+    it.box(px0, px0 + .16, 10.3, 10.45, COUNTER['top'], COUNTER['top'] + .16, kit.painted_metal('#4a5a6a'), .012)
     it.box(px0 + .02, px0 + .2, 10.24, 10.25, COUNTER['top'] + .14, COUNTER['top'] + .18, kit.bare_metal('#c0c8d0'), .002)
     # the customer's bowl on the counter before his stool (column 1196)
     kit.bowl(food='ramen', chopsticks=True, at=((1196 - CX) * 9.98 / F, 9.98, COUNTER['top']), coll=c, seed=40,
@@ -397,7 +398,7 @@ def build():
     for i in range(int((cx1 - cx0) / .16)):
         x = cx0 + .08 + i * .16
         it.box(x - .065, x + .065, cf - .012, cf, FLOOR + .08, ct - .1, kit.varnished_wood('#7a4426'), .004)
-    it.box(cx0 - .03, cx1 + .02, cf - .06, cf + .5, ct - .04, ct, kit.varnished_wood('#c8925a'), .008)
+    it.box(cx0 - .03, cx1 + .02, cf - .06, cf + .5, ct - .04, ct, kit.varnished_wood('#8a4a22'), .008)
     bx = (1168.5 - CX) * 9.98 / F
     for s_ in range(5):
         it.lathe([(0, 0), (.045, 0), (.06, .035), (.062, .04), (0, .04)], kit.ceramic('#f4f0e8'), 20,
@@ -418,8 +419,8 @@ def build():
         it.lathe([(0, 0), (.15, 0), (.16, .02), (.16, .34), (.17, .35), (0, .35)], kit.bare_metal('#a8a8ac'), 28,
                  m=kit.xform((x, 10.37, .9)))
     it.box(5.65, xe, 10.25, dfw, 2.05, 2.4, kit.bare_metal('#7a7a80'), .012)
-    it.light((5.1, 9.2, CEIL - .1), 80, (1.0, .64, .34), .9, 'AREA', to=(0, 0, -1))
-    it.light((5.0, 9.7, CEIL - .1), 40, (1.0, .6, .3), .5, 'AREA', to=(0, .6, -1))
+    it.light((5.1, 9.2, CEIL - .1), 40, (1.0, .6, .3), .9, 'AREA', to=(0, 0, -1))
+    it.light((5.0, 9.7, CEIL - .1), 18, (1.0, .56, .26), .5, 'AREA', to=(0, .6, -1))
     it.light((4.95, 8.4, 2.3), 20, (1.0, .6, .3), .02)
     it.done(coll=c)
     return c
